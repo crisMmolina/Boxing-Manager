@@ -25,6 +25,7 @@ import com.sigebox.central.ui.log.LogQuery;
 import com.sigebox.central.ui.log.LogScreen;
 import com.sigebox.central.ui.result.ResultScreen;
 import com.sigebox.central.ui.result.ResultStepScreen;
+import com.sigebox.central.ui.rounds.RoundShortcuts;
 import com.sigebox.central.ui.rounds.RoundsScreen;
 import com.sigebox.central.ui.setup.SetupScreen;
 import com.sigebox.central.ui.splash.Splash;
@@ -39,9 +40,6 @@ import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.Scene;
-import javafx.scene.input.KeyCode;
-import javafx.scene.input.KeyCodeCombination;
-import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -185,12 +183,10 @@ public final class App {
             show(screens, root, content, firstScreen(gate));
             scene.setRoot(root);
 
-            // Ctrl+Enter (DESIGN §7): en el tablero abre o cierra el round; en otra pantalla lleva al tablero.
-            scene.getAccelerators().put(new KeyCodeCombination(KeyCode.ENTER, KeyCombination.CONTROL_DOWN), () -> {
-                if (!(RoundsScreen.ID.equals(current[0]) && RoundsScreen.firePrimary(content))) {
-                    show(screens, root, content, RoundsScreen.ID);
-                }
-            });
+            // Ctrl+Enter (DESIGN §7): en el tablero abre el round; en otra pantalla lleva al tablero. Cerrar el
+            // round pide Ctrl+Mayús+Enter (DSK-056).
+            RoundShortcuts.install(scene, () -> RoundsScreen.ID.equals(current[0]) ? content : null,
+                    () -> show(screens, root, content, RoundsScreen.ID), () -> System.nanoTime() / 1_000_000);
             if (loaded.serverError() != null) {
                 var msg = loaded.serverError();
                 Platform.runLater(() -> Ui.toast(content, msg));
