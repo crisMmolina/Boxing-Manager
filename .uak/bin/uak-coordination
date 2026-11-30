@@ -94,22 +94,10 @@ coord_init() {
     sleep $((coord_try * 2))
   done
   COORD_BASE_FROM=$TX
-  git -C "$TX" show refs/uak/config:.uak/TASKS.md > "$TXROOT/canonical-TASKS.md" 2>/dev/null || : > "$TXROOT/canonical-TASKS.md"
+  # One builder for the transaction and every read path (lib/backlog.sh). Why (UAK-053): two copies drifted once already.
+  backlog_canonical "$TXROOT/canonical-TASKS.md"
   git -C "$TX" show refs/uak/config:.uak/OWNERS.md > "$TXROOT/canonical-OWNERS.md" 2>/dev/null || : > "$TXROOT/canonical-OWNERS.md"
-  # Backlog published with `uak plan` on claims is appended to main's, no PR.
-  # Why: at Hack-Nation 8 PRs only added tasks and 3 merges fell to the human queue over TASKS.md.
-  [ ! -f "$TX/backlog/TASKS.md" ] || { printf '\n'; cat "$TX/backlog/TASKS.md"; } >> "$TXROOT/canonical-TASKS.md"
-  # `plan --amend`: the last amended section of an ID replaces its section, in place.
-  if [ -f "$TX/backlog/AMEND.md" ]; then
-    awk 'FNR == NR { if ($0 ~ /^## [A-Z][A-Z0-9]*-[0-9]/) { id = $2; sec[id] = "" } else if ($0 ~ /^# /) id = ""
-                     if (id != "") sec[id] = sec[id] $0 "\n"; next }
-         /^## [A-Z][A-Z0-9]*-[0-9]/ { skip = 0; if ($2 in sec) { if (!($2 in done)) { printf "%s", sec[$2]; done[$2] = 1 }; skip = 1; next } }
-         /^# / { skip = 0 }
-         !skip { print }' "$TX/backlog/AMEND.md" "$TXROOT/canonical-TASKS.md" > "$TXROOT/canonical-TASKS.amended" &&
-      mv "$TXROOT/canonical-TASKS.amended" "$TXROOT/canonical-TASKS.md"
-  fi
   [ ! -f "$TX/backlog/OWNERS.md" ] || { printf '\n'; cat "$TX/backlog/OWNERS.md"; } >> "$TXROOT/canonical-OWNERS.md"
-  coord_fold_backlog "$TXROOT/canonical-TASKS.md"
   BACKLOG="$TXROOT/canonical-TASKS.md"; OWNERS="$TXROOT/canonical-OWNERS.md"
   coord_source=$(git -C "$TX" rev-parse --verify 'refs/uak/config:.uak/PROJECT.md' 2>/dev/null || printf '%s' '-')
   git -C "$TX" show refs/uak/config:.uak/PROJECT.md > "$TXROOT/coord-source" 2>/dev/null || : > "$TXROOT/coord-source"
@@ -308,7 +296,8 @@ coord_claim_gate() {
   fi
   coord_cfg Freeze-Epoch 0; coord_freeze=$coord_v
   if [ "$coord_freeze" -gt 0 ] && [ "$NOW" -ge "$coord_freeze" ]; then
-    coord_freeze_allowed || UAK_CODE=freeze conflict "FREEZE: $ID is not allowed after the freeze. A human can allow it: UAK_HUMAN=NAME bash .uak/bin/uak allow $ID --reason TEXT"
+    # Why (DevDay hackathon, 2026-11-08): an agent retried this same refusal 7 times; say it cannot change by retrying.
+    coord_freeze_allowed || UAK_CODE=freeze conflict "FREEZE: $ID is not allowed after the freeze. A human can allow it: UAK_HUMAN=NAME bash .uak/bin/uak allow $ID --reason TEXT. Do not retry: the answer only changes when a human runs it. Take other work: uak next."
   fi
   coord_af="$TX/meta/agents/$AGENT.md"; coord_since=0
   [ ! -f "$coord_af" ] || { coord_rv "$coord_af" Events-Since-Checkpoint; coord_since=$coord_r; }
@@ -368,6 +357,45 @@ coord_session() {
   coord_sid=${UAK_SESSION:-stable}
   printf '%s\n' "$coord_sid" | grep -Eq '^[A-Za-z0-9_.-]{1,64}$' || die "UAK_SESSION must be 1-64 letters, digits, dot or dash."
 }
+# Who runs this process (UAK-118): the harness and the model, else what the session-start hook saw in this worktree
+# (.git/uak-harness, .git/uak-model), else unknown. A subagent sets its own UAK_MODEL.
+coord_who() {
+  [ -z "${coord_who_done:-}" ] || return 0
+  coord_who_done=yes coord_harness=${UAK_HARNESS:-} coord_model=${UAK_MODEL:-}
+  local gd= l=
+  if [ -z "$coord_harness" ] || [ -z "$coord_model" ]; then
+    # This worktree's git dir with builtins only (a linked worktree's .git is a file "gitdir: PATH"): no process on the hot path.
+    if [ -d "$ROOT/.git" ]; then gd=$ROOT/.git
+    elif [ -f "$ROOT/.git" ]; then IFS= read -r l < "$ROOT/.git" || :; l=${l%$'\r'}; gd=${l#gitdir: }; fi
+  fi
+  if [ -n "$gd" ]; then
+    [ -n "$coord_harness" ] || [ ! -f "$gd/uak-harness" ] || { IFS= read -r coord_harness < "$gd/uak-harness" || :; }
+    [ -n "$coord_model" ] || [ ! -f "$gd/uak-model" ] || { IFS= read -r coord_model < "$gd/uak-model" || :; }
+  fi
+  coord_harness=${coord_harness%$'\r'} coord_model=${coord_model%$'\r'}
+  case "$coord_harness" in ''|*[!A-Za-z0-9._:/-]*) coord_harness=unknown;; esac
+  case "$coord_model" in ''|*[!A-Za-z0-9._:/-]*) coord_model=unknown;; esac
+  coord_harness=${coord_harness:0:40} coord_model=${coord_model:0:64}
+}
+# A field of a record read with builtins (coord_read forks awk; this runs on every event).
+coord_bi_read() {
+  coord_bi_v=; local l
+  while IFS= read -r l || [ -n "$l" ]; do case "$l" in "$2: "*) coord_bi_v=${l#"$2: "}; return 0;; esac; done < "$1"
+}
+# The task record lists participants by role, once each: author, reviewer (with the verdict), merged-by, integrated-by, human.
+coord_participant() {
+  local role entry
+  case "$CMD" in
+    review) [ -n "${REVIEW_VERDICT:-}" ] || return 0; role=reviewer;;
+    merge) role=merged-by;; integrate) role=integrated-by;;
+    claim|checkpoint|done|handover|log|heartbeat|release) role=author; [ -z "$HUMAN" ] || [ "$AGENT" != "$HUMAN" ] || role=human;;
+    *) return 0;;
+  esac
+  entry="$role $AGENT ($coord_model)"; [ "$role" != reviewer ] || entry="$entry $REVIEW_VERDICT"
+  coord_bi_read "$RECORD" Participants
+  case "; $coord_bi_v;" in *"; $entry;"*) return 0;; esac
+  coord_put "$RECORD" Participants "${coord_bi_v:+$coord_bi_v; }$entry"
+}
 coord_counter_inc() {
   coord_counter_file=$1 coord_counter_key=$2
   coord_n=$(coord_read "$coord_counter_file" "$coord_counter_key")
@@ -411,6 +439,10 @@ coord_event() {
     printf '%s\n' "Agent: $AGENT" "Session: $coord_sid" "Started: $NOW" > "$coord_tf"
     coord_counter_inc "$coord_taskstats" Sessions
   fi
+  coord_who
+  coord_bi_read "$coord_tf" Harness; [ "$coord_bi_v" = "$coord_harness" ] || coord_put "$coord_tf" Harness "$coord_harness"
+  coord_bi_read "$coord_tf" Model; [ "$coord_bi_v" = "$coord_model" ] || coord_put "$coord_tf" Model "$coord_model"
+  coord_participant
   coord_counter_inc "$coord_af" Events; coord_counter_inc "$coord_sf" Events
   coord_counter_inc "$coord_taskstats" Events
   if [ "$CMD" = checkpoint ]; then
@@ -655,6 +687,18 @@ coord_next() {
     coord_status_budget
     [ -z "${CLOCK_NOTE:-}" ] || say "$CLOCK_NOTE"
     return 0
+  fi
+  # A registered reviewer with nothing claimed reviews what waits before it starts coding: a REVIEW task nobody has a
+  # verdict on or is reviewing. Plain file tests and the loop coord_review_candidate already is: no process added.
+  # Why (DevDay): a review-only Codex agent was offered coding work while a REVIEW task waited, and missed it.
+  if [ -n "$AGENT" ] && [ -f "$TX/roles/reviewers/$AGENT.md" ] && [ ! -f "$TX/meta/retired/$AGENT.md" ]; then
+    coord_review_candidate
+    if [ -n "$coord_rc" ]; then
+      msg_orphans
+      say "Review first (registered reviewer): ${coord_rc#* } of ${coord_rc%% *}: /uak-review ${coord_rc%% *}"
+      say "Coding work comes after: uak next again once no review waits for you."
+      coord_status_budget; [ -z "${CLOCK_NOTE:-}" ] || say "$CLOCK_NOTE"; return 0
+    fi
   fi
   if [ -f "$BACKLOG" ]; then
     # Cheap prefilter before the full gates: skip tasks that are taken or done, and tasks whose dependencies are

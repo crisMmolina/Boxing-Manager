@@ -16,7 +16,7 @@ check_dependencies() {
   done
 }
 check_collisions() {
-  [ ! -f "$(claim_file)" ] || UAK_CODE=already-claimed conflict "$ID already has claims/$ID.md; read its summary."
+  [ ! -f "$(claim_file)" ] || UAK_CODE=already-claimed conflict "$ID already has claims/$ID.md; read its summary. Owner: $(field "$(claim_file)" Owner)."
   if [ -f "$(task_file)" ]; then
     old_state=$(field "$(task_file)" State)
     case "$old_state" in INTEGRATED|CANCELLED) UAK_CODE=task-closed conflict "$ID is already $old_state.";; esac
@@ -29,7 +29,8 @@ check_collisions() {
     if [ "${UAK_MULTI_CLAIM:-}" != 1 ] && [ "$(field "$other" Owner)" = "$AGENT" ]; then
       case "$(field "$other" State)" in CLAIMED|BLOCKED)
         other_until=$(field "$other" Lease-Until)
-        case "$other_until" in ''|*[!0-9]*) other_until=0;; esac
+        # A damaged Lease-Until counts as live: it cannot be used to take a second task (audit #10).
+        case "$other_until" in ''|*[!0-9]*) other_until=$((NOW + 1));; esac
         [ "$NOW" -ge "$other_until" ] ||
           UAK_CODE=one-live-task conflict "$AGENT already holds $(field "$other" ID) ($(field "$other" State)). One identity = one live task: finish or release it, or let another agent take it: bash .uak/bin/wt new $ID (picks a free identity of this machine).";;
       esac
@@ -209,6 +210,17 @@ claim_mutate() {
   coord_tick_mutate; load_task
   [ -n "$REQUEST_NEXT" ] || NEXT_TEXT=$DEFAULT_NEXT
   coord_claim_gate
+  # wt new ID --agent NAME on a claim that already belongs to NAME (after a handover, or a claim made on another
+  # machine): a resume, not a new claim. Why (UpiixSol, Nov 2026): "wt new refuses owner of a handed-over claim"; the
+  # agent had to git worktree add by hand. Only the owner, only on the claim's own branch, only from wt (UAK_WT_RESUME).
+  if [ "${UAK_WT_RESUME:-}" = 1 ] && [ -f "$CLAIM" ] && [ -f "$RECORD" ] && [ "$(field "$CLAIM" Owner)" = "$AGENT" ] &&
+     [ "$(field "$CLAIM" Branch)" = "$BRANCH" ]; then
+    check_renewable
+    put "$RECORD" Worktree "$WORKTREE"; put "$CLAIM" Worktree "$WORKTREE"
+    WL=$(field "$RECORD" Worklog); STATE=$(field "$RECORD" State)
+    refresh_lease; event "claim resumed in a new worktree"
+    return 0
+  fi
   check_collisions; STATE=CLAIMED; UNTIL=$((NOW + LEASE))
   WL="worklog/WL-$NOW-$AGENT-$ID-$(basename "$TXROOT").md"
   task_base=$CLAIM_BASE
@@ -233,7 +245,9 @@ claim_mutate() {
   WHY_TEXT="Parallel work without touching the main checkout"
   FAILS_TEXT="No validation run yet"; COMMANDS_TEXT=$VERIFY
   if [ -f "$TX/$WL" ]; then update_summary_field Next "$NEXT_TEXT"; else set_summary; fi
-  event "claim; next: $NEXT_TEXT"
+  # The lessons the claim shows (memory.sh, three per path) are named in its record: "did the lesson reach anyone?" (UAK-201).
+  mem_shown_ids "$ID"; local shown=$MEM_CACHE_IDS
+  event "claim; next: $NEXT_TEXT${shown:+; lessons shown $shown}"
 }
 # heartbeat: renew the lease and record the worktree's progress. A no-op (MUTATE_NOOP) on the owner's own task that
 # already left CLAIMED/REVIEW.
@@ -247,7 +261,7 @@ heartbeat_mutate() {
   if [ ! -f "$CLAIM" ] && [ -f "$RECORD" ] && [ "$(field "$RECORD" Owner)" = "$AGENT" ]; then
     say "OK heartbeat $ID | $(field "$RECORD" State): nothing to renew. Next: uak next"; MUTATE_NOOP=yes; return 0
   fi
-  require_owner; STATE=$(field "$RECORD" State)
+  require_owner; STATE=$(field "$RECORD" State); check_renewable
   refresh_lease; event "heartbeat; lease until $UNTIL"
   task_progress
 }
@@ -278,7 +292,7 @@ release_mutate() {
 }
 # log: one event line; --state moves CLAIMED <-> BLOCKED.
 log_mutate() {
-  require_owner; STATE=$(field "$RECORD" State)
+  require_owner; STATE=$(field "$RECORD" State); check_renewable
   if [ -n "$NEW_STATE" ]; then
     case "$STATE" in CLAIMED|BLOCKED) ;; *) conflict "log cannot move $ID out of $STATE.";; esac
     STATE=$NEW_STATE; put "$RECORD" State "$STATE"; put "$CLAIM" State "$STATE"
@@ -290,7 +304,7 @@ log_mutate() {
 checkpoint_mutate() {
   if [ "$SESSION_ONLY" = yes ]; then coord_checkpoint_session
   else
-    if [ -f "$CLAIM" ]; then require_owner
+    if [ -f "$CLAIM" ]; then require_owner; check_renewable
     else
       released_from_me
       [ -f "$RECORD" ] && [ "$(field "$RECORD" Owner)" = "$AGENT" ] || conflict "Checkpoint needs your own task record or --session."
@@ -309,7 +323,7 @@ checkpoint_mutate() {
 }
 # handoff: an event and the summary printed for the next session.
 handoff_mutate() {
-  if [ -f "$CLAIM" ]; then require_owner; refresh_lease
+  if [ -f "$CLAIM" ]; then require_owner; check_renewable; refresh_lease
   else
     [ -f "$RECORD" ] && [ "$(field "$RECORD" Owner)" = "$AGENT" ] || conflict "Only the owner can close a handoff."
     WL=$(field "$RECORD" Worklog)

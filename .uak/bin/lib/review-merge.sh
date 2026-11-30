@@ -33,6 +33,11 @@ rm_task_value() {
   [ -n "$v" ] || v=$(field "$RECORD" "$1")
   printf '%s\n' "$v"
 }
+# An approval counts only if its reviewer is an identity uak has seen on claims and not retired (the merge gate's rule).
+# Why (private sprint v6.4.0): an approval by an unseen name made review SKIP while merge rejected it: a human-only dead end.
+rm_approval_seen() {
+  [ -f "$TX/meta/agents/$1.md" ] && [ ! -f "$TX/meta/retired/$1.md" ]
+}
 review_identity_eligible() {
   local who=${1:-$AGENT} c until state
   RM_ELIGIBLE_VIA=
@@ -137,6 +142,19 @@ rm_main_merges_only() {
     c=$p1
   done
 }
+# A reject carries its cause, from REJECT_CAUSES (memory.sh). A missing cause is accepted only under UAK_NOW, the simulated
+# clock the guard forbids an agent to set and the kit's older tests set on every call: those events carry no cause and
+# `uak metrics --trend` says "no cause recorded" for them (UAK-201).
+rm_cause_check() {
+  [ "$REVIEW_LEARN_GIVEN" != yes ] || case "$REVIEW_LEARN_TEXT" in *[![:space:]]*) ;; *) die "--learn \"TEXT\" needs the sentence: what bites, where, what to do instead (a bare --learn records the --note).";; esac
+  [ "$REVIEW_START" != yes ] && [ -n "$REVIEW_VERDICT" ] || return 0
+  if [ -n "$REVIEW_CAUSE" ]; then
+    [ "$REVIEW_VERDICT" = reject ] || die "--cause goes with --verdict reject only."
+    case " $REJECT_CAUSES " in *" $REVIEW_CAUSE "*) ;; *) die "--cause $REVIEW_CAUSE is not one of: $REJECT_CAUSES.";; esac
+  elif [ "$REVIEW_VERDICT" = reject ] && [ -z "${UAK_NOW:-}" ]; then
+    die "A reject needs its cause: --cause one of: $REJECT_CAUSES (so the next agent and uak metrics --trend can see what keeps coming back)."
+  fi
+}
 # A reject that still covers the current tip: same SHA, or later commits that are only clean merges of the base
 # (the rejected code is unchanged). Sets RM_REJECTER. Why (audit of v5.5.0): a second reviewer undid a reject by
 # rejecting too and then approving, or by approving the rejected SHA after the owner merged main into the branch.
@@ -165,6 +183,7 @@ review_mutate() {
     MSG_DECLINED="$ID $AGENT"; msg_reoffer_reviews; MSG_DECLINED=
     return 0
   fi
+  rm_cause_check
   if [ "$AGENT" = "$(field "$RECORD" Owner)" ]; then
     # In the author's worktree its .uak-env wins over the shell's UAK_AGENT: say so, and where a review runs from.
     [ -z "${UAK_ENV_SHELL_AGENT:-}" ] || UAK_CODE=own-review conflict "The owner cannot approve their own task. This worktree's .uak-env names $AGENT (the shell had $UAK_ENV_SHELL_AGENT): review from the main checkout or your own clone, not the author's worktree."
@@ -179,7 +198,7 @@ review_mutate() {
     [ -n "$REVIEW_SHA" ] || REVIEW_SHA=$RM_TIP
     [ "$REVIEW_SHA" = "$RM_TIP" ] || conflict "The task's current HEAD is ${RM_TIP%"${RM_TIP#???????}"}; review that SHA."
     if [ -f "$TX/reviews/$ID.md" ] && [ "$(field "$TX/reviews/$ID.md" SHA)" = "$RM_TIP" ] &&
-       [ "$(field "$TX/reviews/$ID.md" Verdict)" = approve ]; then
+       [ "$(field "$TX/reviews/$ID.md" Verdict)" = approve ] && rm_approval_seen "$(field "$TX/reviews/$ID.md" Reviewer)"; then
       say "SKIP review $ID | already approved by $(field "$TX/reviews/$ID.md" Reviewer) on this SHA; it needs a merge, not a reviewer."
       return 0
     fi
@@ -234,37 +253,62 @@ review_mutate() {
   rm -f "$TX/reviews/$ID.reviewing"
   # An approval of a SHA that already has one is duplicate work (Reap: HACK-005 got 7 approvals, 3 on one SHA).
   if [ -f "$TX/reviews/$ID.md" ] && [ "$(field "$TX/reviews/$ID.md" SHA)" = "$RM_TIP" ] &&
-     [ "$(field "$TX/reviews/$ID.md" Verdict)" = approve ] && [ "$REVIEW_VERDICT" = approve ]; then
+     [ "$(field "$TX/reviews/$ID.md" Verdict)" = approve ] && [ "$REVIEW_VERDICT" = approve ] &&
+     rm_approval_seen "$(field "$TX/reviews/$ID.md" Reviewer)"; then
     say "OK review $ID | already approved by $(field "$TX/reviews/$ID.md" Reviewer) on this SHA; nothing recorded. Next: the owner runs uak merge $ID"
     return 0
+  fi
+  local unseen=
+  if [ -f "$TX/reviews/$ID.md" ] && [ "$(field "$TX/reviews/$ID.md" SHA)" = "$RM_TIP" ] &&
+     [ "$(field "$TX/reviews/$ID.md" Verdict)" = approve ] && ! rm_approval_seen "$(field "$TX/reviews/$ID.md" Reviewer)"; then
+    unseen=$(field "$TX/reviews/$ID.md" Reviewer)
   fi
   mkdir -p "$TX/reviews"
   printf '%s\n' "ID: $ID" "SHA: $RM_TIP" "Reviewer: $AGENT" "Owner: $(field "$RECORD" Owner)" \
     "Verdict: $REVIEW_VERDICT" "Reviewed: $NOW" "Eligible-Via: $RM_ELIGIBLE_VIA" 'Command: uak review' > "$TX/reviews/$ID.md"
   [ -z "$carried" ] || printf '%s\n' "Carried-From: $carried (later commits are clean merges of $BASE)" >> "$TX/reviews/$ID.md"
   [ "$REVIEW_VERDICT" != reject ] || printf '%s\n' "Rejected-By: $AGENT" >> "$TX/reviews/$ID.md"
+  [ -z "$unseen" ] || say "NOTE review $ID | replaces an approval by $unseen, never seen on claims or retired (merge would have refused it)."
   put "$RECORD" Task-Tip "$RM_TIP"
   WL=$(field "$RECORD" Worklog); STATE=$(field "$RECORD" State)
-  event "review; $REVIEW_VERDICT; SHA $RM_TIP; reviewer $AGENT"
+  event "review; $REVIEW_VERDICT; SHA $RM_TIP; reviewer $AGENT${REVIEW_CAUSE:+; cause $REVIEW_CAUSE}"
   # --note goes in the same message: one message per verdict, not a verdict plus a separate detail message.
   local note=; [ -z "$REVIEW_NOTE" ] || note=" · $REVIEW_NOTE"
   if [ "$REVIEW_VERDICT" = approve ]; then
     msg_append "task:$ID" approve "$ID" "Approved SHA ${RM_TIP%"${RM_TIP#???????}"} by $AGENT$note. Next: bash .uak/bin/uak merge $ID (the owner; after $(( $(rm_config Merge-Adopt-Seconds 1200) / 60 )) min any agent can)"
   else
     msg_append "task:$ID" reject "$ID" "Rejected SHA ${RM_TIP%"${RM_TIP#???????}"} by $AGENT$note. Fix, push, and rerun /uak-ship"
-    # --learn: the reason becomes a lesson on the task's paths, so the next task there does not repeat it.
-    if [ "$REVIEW_LEARN" = yes ] && [ -n "$REVIEW_NOTE" ]; then MEM_TEXT=$REVIEW_NOTE; MEM_PATHS=; learn_mutate
-    else REVIEW_HINT="If this mistake can happen in other tasks too, keep it for them: bash .uak/bin/uak learn \"what bites · where · what to do\" --task $ID"; fi
+    # --learn "TEXT" records TEXT, a bare --learn the note (it becomes a lesson on the task's paths); nothing is recorded
+    # unless the reviewer wrote the sentence. Without --learn the engine offers the one command that records it.
+    if [ "$REVIEW_LEARN_GIVEN" = yes ]; then MEM_TEXT=$REVIEW_LEARN_TEXT; MEM_PATHS=; learn_mutate
+    elif [ "$REVIEW_LEARN" = yes ] && [ -n "$REVIEW_NOTE" ]; then MEM_TEXT=$REVIEW_NOTE; MEM_PATHS=; learn_mutate
+    else
+      local lp; lp=$(mem_paths_of "$ID")
+      REVIEW_HINT="If this mistake can happen in other tasks too, keep it for them: bash .uak/bin/uak learn \"what bites · where · what to do\"${lp:+ --path $lp} --task $ID"
+    fi
   fi
+}
+# Review-Mode: auto with no gh in PATH reviews on claims; the command says so once per run, on stderr (UAK-189: it never
+# said, and a project that expected GitHub approvals waited for reviews that could not come).
+rm_auto_note_for() { # PR: the same choice approval_check makes, said without judging anything
+  case "${1:-}" in https://github.com/*/pull/*)
+    [ "$(rm_config Review-Mode auto)" = auto ] && ! command -v gh >/dev/null 2>&1 && rm_auto_note;; esac
+  return 0
+}
+rm_auto_note() {
+  [ -z "${RM_AUTO_NOTED:-}" ] || return 0
+  RM_AUTO_NOTED=yes
+  printf 'uak: Review-Mode is auto and gh is not in PATH, so the review is read on claims (uak review), not on GitHub. Install gh, or set Review-Mode: claims in .uak/PROJECT.md to say it on purpose.\n' >&2
 }
 approval_check() {
   local tip=$1 pr=${2:-} mode review who author meta gh_tip gh_author gh_base gh_branch gh_repo gh_state gh_merged gh_merge remote_repo
   APPROVED_BY= RM_REASON=
   RM_GH_MERGED= RM_GH_MERGE=
-  mode=${UAK_REVIEW_MODE:-$(rm_config Review-Mode auto)}
+  # The mode is the base's: no variable of the shell that runs the merge can turn a gh project into one approved on claims (UAK-186).
+  mode=$(rm_config Review-Mode auto)
   if [ "$mode" = auto ]; then
     case "$pr" in https://github.com/*/pull/*)
-      if command -v gh >/dev/null 2>&1; then mode=gh; else mode=claims; fi;;
+      if command -v gh >/dev/null 2>&1; then mode=gh; else mode=claims; rm_auto_note; fi;;
       *) mode=claims;;
     esac
   fi
@@ -327,6 +371,36 @@ approval_check() {
   esac
   return 0
 }
+# Work that is on the base without passing the gate. The task's own diff is its commits that the base does not have
+# (merge commits and the base's commits that a "merge main into the branch" brought in are not its own), and each
+# file those commits touched must read on the base as the branch tip has it (mode and content, or absent in both):
+# never the whole tree hash, which any other change on the base or any base merge in the branch breaks.
+# Why (deus-ex-machina, 2026-11-09): squash merges, a PR merged after more commits, base merges in the branch and
+# equal content from another commit each ended in "tree hash does not match" or "changes no task file". Limits: a
+# file the base changed again after the merge no longer matches, and nothing is proven for an own diff with no files.
+integrated_outside_check() { # TIP; sets RM_PROOF, RM_REASON
+  local tip=$1 task_base base=refs/uak/base path n=0 a b
+  RM_PROOF= RM_REASON=
+  task_base=$(field "$RECORD" Task-Base); case "$task_base" in -|*[!0-9a-f]*) task_base=;; esac
+  git -C "$TX" cat-file -e "$tip^{commit}" 2>/dev/null || { RM_REASON='Task branch tip not available'; return 1; }
+  [ "$tip" != "$task_base" ] || { RM_REASON='TIP equals base; nothing implemented'; return 1; }
+  if git -C "$TX" merge-base --is-ancestor "$tip" "$base"; then
+    # The branch is in the history of the base: real work only if it is not just a point the base passed through.
+    if [ -n "$task_base" ]; then git -C "$TX" diff --quiet "$task_base" "$tip" && { RM_REASON='The task has no diff against its base'; return 1; }
+    elif git -C "$TX" rev-list --first-parent "$base" | grep -qx "$tip"; then RM_REASON="The branch tip is a commit $BASE passed through, not task work"; return 1; fi
+    RM_PROOF=ancestry; return 0
+  fi
+  git -C "$TX" log --no-merges --no-renames --name-only --format= -z "$tip" --not "$base" > "$TXROOT/outside-paths" || { RM_REASON='Could not read the task branch'; return 1; }
+  sort -zu "$TXROOT/outside-paths" > "$TXROOT/outside-paths.u" 2>/dev/null || cp "$TXROOT/outside-paths" "$TXROOT/outside-paths.u"
+  while IFS= read -r -d '' path; do
+    [ -n "$path" ] || continue
+    n=$((n + 1))
+    a=$(git -C "$TX" ls-tree "$tip" -- "$path" | cut -f 1); b=$(git -C "$TX" ls-tree "$base" -- "$path" | cut -f 1)
+    [ "$a" = "$b" ] || { RM_REASON="$path is not on $BASE as the task branch has it: the work did not land (or $BASE changed it again; merge it with uak merge or record it as a human)"; return 1; }
+  done < "$TXROOT/outside-paths.u"
+  [ "$n" -gt 0 ] || { RM_REASON='The task branch has no commits of its own to find on the base'; return 1; }
+  RM_PROOF="outside:content:$n"
+}
 integrated_check() {
   local tip=$1 merged=$2 task_base parent expected actual path entry mode type blob changed=no
   RM_PROOF= RM_REASON=
@@ -336,16 +410,7 @@ integrated_check() {
       RM_REASON='GitHub does not show this COMMIT as a merged PR result'; return 1;
     }
   fi
-  if [ -z "$task_base" ] || [ "$tip" = "$task_base" ]; then
-    # Claimed with the work already on the branch: accept only a real merge
-    # of TIP into COMMIT (TIP reaches COMMIT but not its first parent).
-    git -C "$TX" merge-base --is-ancestor "$merged" refs/uak/base || { RM_REASON='COMMIT not integrated in the remote base'; return 1; }
-    if git -C "$TX" merge-base --is-ancestor "$tip" "$merged" \
-      && ! git -C "$TX" merge-base --is-ancestor "$tip" "$merged^1" 2>/dev/null; then
-      RM_PROOF=ancestry; return 0
-    fi
-    RM_REASON='TIP equals base; nothing implemented'; return 1
-  fi
+  [ -n "$task_base" ] && [ "$tip" != "$task_base" ] || { RM_REASON='TIP equals base; nothing implemented'; return 1; }
   git -C "$TX" diff --quiet "$task_base" "$tip" && { RM_REASON='The task has no diff against its base'; return 1; }
   git -C "$TX" merge-base --is-ancestor "$merged" refs/uak/base || { RM_REASON='COMMIT not integrated in the remote base'; return 1; }
   if git -C "$TX" merge-base --is-ancestor "$tip" "$merged"; then RM_PROOF=ancestry; return 0; fi
@@ -481,13 +546,18 @@ rm_coord_mutate() {
       resolve_task_tip || return 3
       [ "$RM_TIP" = "$RM_REVIEWED_TIP" ] || { RM_REASON='Task SHA changed during validation'; return 3; }
       approval_check "$RM_TIP" "$(field "$RECORD" PR)" || return 3
+      # The smoke took minutes: read the forge again, so a check that went red or was re-run meanwhile stops the merge.
+      [ "$RM_CI_RELEASED" != yes ] || rm_ci_checks "$(field "$RECORD" PR)" "$RM_TIP" || return 3
       git -C "$TX" fetch -q "$RM_BUILD" "$RM_CANDIDATE:refs/uak/candidate" || { RM_REASON='Candidate not available'; return 3; }
       STATE=INTEGRATED; WL=$(field "$RECORD" Worklog)
       put "$RECORD" State INTEGRATED; put "$RECORD" Merge-Commit "$RM_CANDIDATE"; put "$RECORD" Reviewer "$APPROVED_BY"
       put "$RECORD" Task-Tip "$RM_REVIEWED_TIP"; put "$RECORD" Integration-Proof ancestry
+      put "$RECORD" Smoke "${RM_SMOKE_NOTE:-full}"
+      [ -z "${RM_REGENERATED:-}" ] || put "$RECORD" Regenerated "$RM_REGENERATED"
+      if [ "$RM_CI_RELEASED" = yes ]; then put "$RECORD" Merge-Policy ci; put "$RECORD" Merge-Checks "$RM_CI_COUNT: $RM_CI_CHECKS"; fi
       [ "${RM_ADOPTED:-no}" != yes ] || put "$RECORD" Merged-By "$AGENT"
       put "$RECORD" Lease-Until 0; put "$RECORD" Updated "$NOW"; put "$RECORD" Next "Integrated in $BASE: $RM_CANDIDATE"
-      update_summary_field Next "Integrated in $BASE: $RM_CANDIDATE"; event "merge; smoke and Verify PASS; commit $RM_CANDIDATE; reviewer $APPROVED_BY"
+      update_summary_field Next "Integrated in $BASE: $RM_CANDIDATE"; event "merge; smoke and Verify PASS (smoke: ${RM_SMOKE_NOTE:-full}); commit $RM_CANDIDATE; reviewer $APPROVED_BY${RM_REGENERATED:+; regenerated $RM_REGENERATED}$([ "$RM_CI_RELEASED" != yes ] || printf '; policy ci (%s checks)' "$RM_CI_COUNT")"
       rm -f "$CLAIM" "$lock"; put "$TX/queue/$ID.md" State INTEGRATED; put "$TX/queue/$ID.md" Commit "$RM_CANDIDATE"
       msg_notify_related "$ID" integrated "$ID integrated in $BASE ($RM_CANDIDATE). If you depend on it: git fetch origin && git merge --no-edit origin/$BASE";;
   esac
@@ -518,8 +588,22 @@ rm_coord_update() {
   done
   RM_REASON='Contention exceeded retries; try again'; return 3
 }
+# Is this shell the process that installed the merge's traps ($$ is the main shell's pid in every subshell)? The lease
+# renewer is forked while those traps are set, and a subshell that is killed before its own first `trap` line runs the
+# INHERITED handlers: `exit 143`, then rm_exit_cleanup, which released the lock, queued the task for a human and removed
+# the PARENT's temp dir. The merge then failed "Cannot create transaction" (exit 1, not 3). The check is made where the
+# trap runs, by the process that runs it, so no timing can open the window again. bash 4+: BASHPID; bash 3.2 has none, so
+# an `sh` started from this very shell (a pipeline element is a direct child) reports it as its $PPID: one process,
+# only on the exit path, only on 3.2. Why (UAK-138): gate_and_lease failed 1 in ~10 runs under load.
+rm_is_owner() {
+  # Explicit statuses: a bare `return` inside a function that a trap handler runs reports the status from BEFORE the trap.
+  if [ -n "${BASHPID:-}" ]; then [ "$BASHPID" = "$$" ] && return 0; return 1; fi
+  if sh -c 'echo $PPID' | { IFS= read -r rm_me && [ "$rm_me" = "$$" ]; }; then return 0; fi
+  return 1
+}
 rm_exit_cleanup() {
   local rc=$1
+  rm_is_owner || exit "$rc"  # a subshell that inherited this trap leaves quietly: the cleanup is the owner's
   trap - EXIT INT TERM
   [ -z "${RM_RENEWER:-}" ] || kill "$RM_RENEWER" 2>/dev/null || true
   if [ "$RM_HELD" = yes ]; then
@@ -544,6 +628,148 @@ rm_path_owner() {
     normalize_paths "$(field "$t" Paths)" > "$TXROOT/owner-paths" 2>/dev/null || continue
     if overlaps "$TXROOT/owner-path" "$TXROOT/owner-paths"; then printf ' (Paths of %s)' "$(field "$t" ID)"; return 0; fi
   done
+}
+# Merge-Engine (UAK-131): `human` (default) or `ci`, read from PROJECT.md on the BASE tip the candidate is built on
+# (the merged-to side), never from the task's branch or from claims: a task cannot turn the policy on for itself, and a
+# diff that touches PROJECT.md goes to the human anyway. Anything but exactly `ci` (a typo included) is `human`.
+# The checks a `ci` merge needs are named on the base side too (Merge-Engine-Checks, or the forge's required checks).
+RM_ENGINE=human RM_CI_RELEASED=no RM_CI_WAIT=no RM_CI_CHECKS= RM_CI_COUNT=0 RM_PROJECT_MODE= RM_INDEPENDENCE= RM_ENGINE_CHECKS=
+RM_CI_REQ= RM_CI_REQ_SRC=
+rm_merge_engine() {
+  local f="$TXROOT/merge-engine-project"
+  RM_ENGINE=human RM_PROJECT_MODE= RM_INDEPENDENCE=agent RM_ENGINE_CHECKS=; : > "$TXROOT/merge-generated-list"
+  [ -n "${RM_BUILD:-}" ] && [ -n "${RM_BASE_TIP:-}" ] || return 0
+  git -C "$RM_BUILD" show "$RM_BASE_TIP:.uak/PROJECT.md" > "$f" 2>/dev/null || return 0
+  uak_cfg_var "$f" Merge-Engine human; [ "$CFG" != ci ] || RM_ENGINE=ci
+  uak_cfg_var "$f" Mode ''; RM_PROJECT_MODE=$(printf '%s' "$CFG" | tr '[:upper:]' '[:lower:]')
+  uak_cfg_var "$f" Review-Independence agent; RM_INDEPENDENCE=$CFG
+  uak_cfg_var "$f" Merge-Engine-Checks ''; RM_ENGINE_CHECKS=$CFG
+  # Generated: lines of the same base PROJECT.md (UAK-148), never of the candidate's.
+  uak_generated_list < "$f" > "$TXROOT/merge-generated-list" 2>/dev/null || : > "$TXROOT/merge-generated-list"
+}
+# What `ci` may release (UAK-131, decided by the human 2026-11-21): the files of .uak/bin/lib/ that are not loaded into the
+# gate's process. bin/uak sources its libs into ONE bash process and a later definition wins, so any file the gate loads
+# can redefine approval_check, rm_ci_checks or merge_run: a deny list by name cannot be a boundary. The rule implemented:
+# every .sh, .awk and .tsv under lib/ (and bin/uak, bin/uak-coordination) counts as LOADED, whether or not a chain of
+# `. lib/X` lines reaches it, so there is nothing to parse wrongly (a dynamic path, a glob loop); a NEW .sh/.awk/.tsv is
+# loaded for the same reason. Of the rest, a .py or .html of lib/ is released only when no loaded file names it
+# (basename, comments included: a helper the gate may call is never released). Read from the git ref given, never the
+# task's branch. Prints the basenames, lower case, one per line.
+rm_released_lib() {
+  local d=$1 ref=$2 tmp p b
+  tmp=$(mktemp "${TMPDIR:-/tmp}/uak-loaded.XXXXXX") || return 1
+  git -C "$d" ls-tree -r --name-only "$ref" 2>/dev/null |
+    grep -E '(^|/)\.uak/bin/(uak|uak-coordination)$|(^|/)\.uak/bin/lib/[^/]+\.(sh|awk|tsv)$' |
+    while IFS= read -r p; do git -C "$d" show "$ref:$p" 2>/dev/null; done > "$tmp"
+  git -C "$d" ls-tree -r --name-only "$ref" 2>/dev/null | grep -E '(^|/)\.uak/bin/lib/[^/]+\.(py|html)$' | sed 's@.*/@@' | sort -u |
+    while IFS= read -r b; do grep -qF -- "$b" "$tmp" || printf '%s\n' "$b" | tr '[:upper:]' '[:lower:]'; done
+  rm -f "$tmp"
+}
+rm_libok_file() {
+  : > "$TXROOT/merge-libok"
+  [ "$RM_ENGINE" = ci ] && [ -n "${RM_BUILD:-}" ] && [ -n "${RM_BASE_TIP:-}" ] || return 0
+  rm_released_lib "$RM_BUILD" "$RM_BASE_TIP" > "$TXROOT/merge-libok" || : > "$TXROOT/merge-libok"
+}
+# The checks a `ci` merge requires, from the BASE side only: (a) the forge's required status checks of the base branch,
+# exact names, when readable and non-empty; else (b) `Merge-Engine-Checks:` in the base tip's PROJECT.md, comma-separated
+# check-run names, a trailing `*` a prefix (shards: `suite (*`, `windows (*`). Neither: no policy, the human, and the
+# reason says how to set it. Names are trimmed; an empty one, or a bare `*`, is never a requirement.
+# Why (UAK-131 review): counting whatever checks exist proved nothing: one status posted by a collaborator, or a single
+# `x` check, made an engine change "green".
+rm_ci_required() {
+  local repo=$1 out
+  RM_CI_REQ= RM_CI_REQ_SRC=
+  if command -v gh >/dev/null 2>&1 &&
+     out=$(gh api "repos/$repo/branches/$BASE/protection/required_status_checks" --template '{{range .contexts}}{{.}}{{"\n"}}{{end}}{{range .checks}}{{.context}}{{"\n"}}{{end}}' 2>/dev/null); then
+    out=$(printf '%s\n' "$out" | awk '{ sub(/^[ \t]+/, ""); sub(/[ \t]+$/, ""); if ($0 != "" && $0 != "*") print }' | sort -u)
+    [ -z "$out" ] || { RM_CI_REQ=$out; RM_CI_REQ_SRC="the required status checks of $BASE on GitHub"; return 0; }
+  fi
+  out=$(printf '%s\n' "$RM_ENGINE_CHECKS" | tr ',' '\n' | awk '{ sub(/^[ \t]+/, ""); sub(/[ \t]+$/, ""); if ($0 != "" && $0 != "*") print }' | sort -u)
+  [ -z "$out" ] || { RM_CI_REQ=$out; RM_CI_REQ_SRC="Merge-Engine-Checks in PROJECT.md on $BASE"; return 0; }
+  RM_REASON="Merge-Engine ci needs the checks to require: protect $BASE on GitHub with required status checks, or set Merge-Engine-Checks: in .uak/PROJECT.md on $BASE (check-run names, comma-separated, a trailing * is a prefix: suite (*, windows (*)"
+  return 1
+}
+# Every required check of the approved tip, on the forge. Each required name or pattern must match at least one check RUN
+# of the tip, and every run it matches must be completed/success (skipped is not success here). A run outside the list
+# must not be red, and none may still be running. Commit statuses never count towards green (anyone with a write token
+# can post one on their own tip); a failed one blocks and a pending one waits. Runs without a name never count.
+# A pattern that matches nothing waits while any check run or workflow run of the tip is still going (not created yet),
+# and is refused once everything else is complete. Sets RM_CI_CHECKS (the runs counted by THIS read) and RM_CI_COUNT.
+# A wait sets RM_CI_WAIT=yes and the reason starts with "Merge-Engine ci: waiting"; the rest are refusals.
+rm_ci_checks() {
+  local pr=$1 tip=$2 repo remote_repo st total okn bad red pend missing wf
+  RM_CI_WAIT=no RM_CI_CHECKS= RM_CI_COUNT=0
+  printf '%s\n' "$pr" | grep -Eq '^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/pull/[1-9][0-9]*$' || {
+    RM_REASON='Merge-Engine ci reads the checks of a github.com PR: this task has none'; return 1; }
+  repo=$(printf '%s\n' "$pr" | sed 's@^https://github.com/@@;s@/pull/.*@@')
+  remote_repo=$(printf '%s\n' "$REMOTE_URL" | sed 's@^git\@github.com:@@;s@^https://github.com/@@;s@\.git$@@')
+  [ "$(printf '%s' "$remote_repo" | tr '[:upper:]' '[:lower:]')" = "$(printf '%s' "$repo" | tr '[:upper:]' '[:lower:]')" ] || {
+    RM_REASON='Merge-Engine ci: the PR does not belong to the configured github.com remote'; return 1; }
+  command -v gh >/dev/null 2>&1 || { RM_REASON='Merge-Engine ci: gh is not available, so the checks of the tip cannot be read'; return 1; }
+  rm_ci_required "$repo" || return 1
+  printf '%s\n' "$RM_CI_REQ" > "$TXROOT/ci-req"
+  gh api "repos/$repo/commits/$tip/check-runs" --paginate \
+    --template '{{range .check_runs}}{{.name}}|{{.status}}|{{.conclusion}}{{"\n"}}{{end}}' > "$TXROOT/ci-checks" 2>/dev/null || {
+    RM_REASON='Merge-Engine ci: GitHub could not be read for the checks of the tip'; return 1; }
+  st=$(gh api "repos/$repo/commits/$tip/status" --template '{{.state}}|{{.total_count}}' 2>/dev/null) || {
+    RM_REASON='Merge-Engine ci: GitHub could not be read for the commit statuses of the tip'; return 1; }
+  total=${st#*|}; st=${st%%|*}
+  case "$total" in ''|*[!0-9]*) RM_REASON='Merge-Engine ci: the commit statuses of the tip are unreadable'; return 1;; esac
+  wf=$(gh api "repos/$repo/actions/runs?head_sha=$tip" --template '{{range .workflow_runs}}{{.status}}{{"\n"}}{{end}}' 2>/dev/null) || {
+    RM_REASON='Merge-Engine ci: GitHub could not be read for the workflow runs of the tip'; return 1; }
+  : > "$TXROOT/ci-names"
+  awk -F'|' -v req="$TXROOT/ci-req" -v names="$TXROOT/ci-names" '
+    function trim(x) { sub(/^[ \t]+/, "", x); sub(/[ \t]+$/, "", x); return x }
+    function add(list, x) { return list (list == "" ? "" : ", ") x }
+    BEGIN {
+      while ((getline l < req) > 0) { l = trim(l); if (l == "") continue; n++; pat[n] = l
+        if (substr(l, length(l)) == "*") { star[n] = 1; pre[n] = substr(l, 1, length(l) - 1) } else pre[n] = l }
+    }
+    $0 == "" { next }
+    NF != 3 { bad = add(bad, $1); next }
+    {
+      name = trim($1); st = $2; cc = $3; hit = 0
+      if (name != "") for (i = 1; i <= n; i++) if (star[i] ? index(name, pre[i]) == 1 : name == pat[i]) { hit = 1; seen[i] = 1 }
+      if (st != "completed") { pend = add(pend, name == "" ? "(unnamed)" : name); next }
+      if (cc == "success") { if (hit && !(name in counted)) { counted[name] = 1; print name > names } next }
+      if (hit) { red = add(red, name " (" cc ")"); next }
+      if (cc == "skipped" || cc == "neutral") next
+      red = add(red, (name == "" ? "(unnamed)" : name) " (" cc ")")
+    }
+    END {
+      for (i = 1; i <= n; i++) if (!seen[i]) missing = add(missing, pat[i])
+      print "bad=" bad; print "red=" red; print "pend=" pend; print "missing=" missing; print "runs=" NR
+    }' "$TXROOT/ci-checks" > "$TXROOT/ci-verdict"
+  bad=$(sed -n 's/^bad=//p' "$TXROOT/ci-verdict"); red=$(sed -n 's/^red=//p' "$TXROOT/ci-verdict")
+  pend=$(sed -n 's/^pend=//p' "$TXROOT/ci-verdict"); missing=$(sed -n 's/^missing=//p' "$TXROOT/ci-verdict")
+  [ -z "$bad" ] || { RM_REASON="Merge-Engine ci: a check of the tip could not be read ($bad)"; return 1; }
+  [ -z "$red" ] || { RM_REASON="Merge-Engine ci: a check of the tip is red or not a success: $red"; return 1; }
+  case "$st" in failure|error) RM_REASON="Merge-Engine ci: a commit status of the tip is $st"; return 1;; esac
+  if [ -n "$pend" ]; then RM_CI_WAIT=yes; RM_REASON="Merge-Engine ci: waiting for $pend to finish on the tip"; return 1; fi
+  if [ "$st" = pending ] && [ "$total" -gt 0 ]; then RM_CI_WAIT=yes; RM_REASON='Merge-Engine ci: waiting for a commit status of the tip to finish'; return 1; fi
+  if printf '%s\n' "$wf" | grep -Eqv '^(completed)?$'; then
+    RM_CI_WAIT=yes; RM_REASON='Merge-Engine ci: waiting for a workflow run of the tip to finish (its checks may not exist yet)'; return 1; fi
+  if [ -n "$missing" ]; then
+    if [ ! -s "$TXROOT/ci-checks" ]; then RM_CI_WAIT=yes; RM_REASON="Merge-Engine ci: waiting, no check found on the tip yet (required: $missing)"; return 1; fi
+    RM_REASON="Merge-Engine ci: no check run of the tip matches the required $missing, and everything else is complete (required by $RM_CI_REQ_SRC)"; return 1
+  fi
+  RM_CI_COUNT=$(wc -l < "$TXROOT/ci-names" | tr -d ' ')
+  [ "$RM_CI_COUNT" -gt 0 ] || { RM_REASON='Merge-Engine ci: no required check run succeeded on the tip'; return 1; }
+  RM_CI_CHECKS=$(sort -u "$TXROOT/ci-names" | tr -d '\r|' | awk 'NR > 1 { printf "; " } { printf "%s", $0 }' | cut -c 1-300)
+  return 0
+}
+# The engine files of a diff may land through the gate (Merge-Engine: ci) when another identity approved the exact tip
+# (approval_check, UAK-114), the forge shows every REQUIRED check of that tip green, and, outside sprint mode,
+# Review-Independence is `human`. Sprint mode needs no more than the approval.
+rm_ci_release() {
+  RM_CI_WAIT=no
+  [ "$RM_ENGINE" = ci ] || { RM_REASON='Shared resource/CI needs a human'; return 1; }
+  [ -n "$APPROVED_BY" ] && [ "$APPROVED_BY" != "$(field "$RECORD" Owner)" ] || {
+    RM_REASON='Merge-Engine ci needs the approval of an identity other than the author'; return 1; }
+  if [ "$RM_PROJECT_MODE" != sprint ] && [ "$RM_INDEPENDENCE" != human ]; then
+    RM_REASON="Merge-Engine ci outside sprint mode needs Review-Independence: human in PROJECT.md (Mode: ${RM_PROJECT_MODE:-unset})"; return 1; fi
+  rm_ci_checks "$(field "$RECORD" PR)" "$RM_REVIEWED_TIP" || return 1
+  RM_CI_RELEASED=yes
 }
 rm_gate_scope() {
   local code path additive owner_t added
@@ -571,6 +797,18 @@ rm_gate_scope() {
   # Paths pattern. Why (UAK-008): src/app,x.txt was split at its comma and src/app[1].txt cut at its glob, and both
   # passed as inside src/app/.
   # The lists by ENVIRON: awk -v would read the backslashes of a path as escapes.
+  # Merge-Engine: ci (UAK-131) releases only the ENGINE subset of the shared list, and only for a path whose every
+  # shared match is an engine entry: lock files, migrations, PROJECT.md, hackathon.md, the smoke provenance file,
+  # smoke-project and secret-scan stay the human's, as does a path that is an engine file and one of those at once.
+  # Why (`uak metrics`, 2026-11-21): 38 of 39 queued tasks were "Shared resource/CI needs a human"; 46 of 104 integrated
+  # tasks were built by the gate and landed by a person who added no check.
+  RM_CI_RELEASED=no; : > "$TXROOT/merge-released"; rm_merge_engine
+  rm_libok_file
+  # Generated: files (UAK-148): a path named by the BASE tip's PROJECT.md that is no shared resource of the human is not
+  # out of scope; each one is printed to merge-generated (with its command) for rm_generated_check, which holds the content.
+  : > "$TXROOT/merge-generated"
+  UAK_SCOPE_SHARED=$UAK_SHARED_RES UAK_SCOPE_GEN="$TXROOT/merge-generated-list" UAK_SCOPE_GENOUT="$TXROOT/merge-generated" \
+  UAK_SCOPE_ENGINE=$RM_ENGINE UAK_SCOPE_RELEASED="$TXROOT/merge-released" UAK_SCOPE_LIBOK="$TXROOT/merge-libok" \
   UAK_SCOPE_ALLOWED="$TXROOT/merge-allowed" UAK_SCOPE_ADDITIVE="$TXROOT/merge-additive" awk '
     function load(f, list,   n, l) { n = 0; while ((getline l < f) > 0) if (l != "") list[++n] = l; close(f); return n }
     function fold(p) {
@@ -585,17 +823,42 @@ rm_gate_scope() {
       return 0
     }
     function has(s, list, n,   i) { for (i = 1; i <= n; i++) if (index(s, list[i])) return 1; return 0 }
+    # 0 = no shared resource, 1 = a human'"'"'s, 2 = a lib file `ci` may release (see rm_released_lib: a .py or .html of
+    # lib/ that nothing the gate loads names). Every other shared match, and every other file of lib/, is a human'"'"'s.
+    function shared_kind(s,   i, hit, other, lib, rest, k) {
+      hit = 0; other = 0; lib = 0
+      for (i = 1; i <= nsh; i++) if (index(s, shared[i])) { hit = 1; if (shared[i] == "/.uak/bin/lib/") lib = 1; else other = 1 }
+      if (!hit) return 0
+      if (engine && lib && !other) {
+        k = index(s, "/.uak/bin/lib/"); rest = substr(s, k + 14); sub(/\/$/, "", rest)
+        if (rest != "" && index(rest, "/") == 0 && (rest in relset)) return 2
+      }
+      return 1
+    }
     BEGIN {
+      engine = (ENVIRON["UAK_SCOPE_ENGINE"] == "ci"); rel = ENVIRON["UAK_SCOPE_RELEASED"]
+      if (engine) { while ((getline l < ENVIRON["UAK_SCOPE_LIBOK"]) > 0) if (l != "") relset[l] = 1; close(ENVIRON["UAK_SCOPE_LIBOK"]) }
+      # By the exact path (a case or accent variant is another file) and only once: a path listed twice goes to the human.
+      while ((getline l < ENVIRON["UAK_SCOPE_GEN"]) > 0) if ((t = index(l, "\t")) > 1) {
+        gk = substr(l, 1, t - 1); if (gk in genset) gdup[gk] = 1; else genset[gk] = l
+      }
+      close(ENVIRON["UAK_SCOPE_GEN"]); genout = ENVIRON["UAK_SCOPE_GENOUT"]
       na = load(ENVIRON["UAK_SCOPE_ALLOWED"], allow); nd = load(ENVIRON["UAK_SCOPE_ADDITIVE"], add)
       nfx = split("/fixtures/ /testdata/ /__fixtures__/ /test-fixtures/", fx, " ")
       nkeep = split("/contracts/ /types/ /shared-types/ /migrations/ /db/migration/ /.github/ /.uak/", keep, " ")
       # Each is a "*/name/*" pattern on "/path/": "*/*.lock/*" is any ".lock/" (the path starts with a slash).
-      nsh = split("/contracts/ /types/ /shared-types/ /migrations/ /db/migration/ /gradle.lockfile/ /.github/workflows/ " \
-        "/.gitlab-ci.yml/ /azure-pipelines.yml/ /package-lock.json/ /pnpm-lock.yaml/ .lock/ .lockb/ /go.sum/ " \
-        "/.uak/bin/smoke/ /.uak/bin/smoke-project/ /.uak/bin/.smoke-project.provenance/ /.uak/bin/secret-scan/ " \
-        "/.uak/bin/uak/ /.uak/bin/lib/ /.uak/bin/uak-coordination/ /.githooks/ /hackathon.md/ /.uak/project.md/", shared, " ")
+      nsh = split(ENVIRON["UAK_SCOPE_SHARED"], shared, " ")
+      # Under `ci` what judges or guards a merge is never released (workflows, smoke, smoke-project, secret-scan and
+      # .githooks/ are shared and not engine above; guard joins them here, and none of them is test data under a
+      # fixtures directory). `human` keeps the list as it was.
+      # Under ci the whole of .github/ (a composite action a required workflow calls, CODEOWNERS) and guard go to a human too
+      # (the path is folded to lower case before this match, so any letter case is caught).
+      if (engine) {
+        shared[++nsh] = "/.uak/bin/guard/"; shared[++nsh] = "/.github/"
+        keep[++nkeep] = "/.githooks/"; keep[++nkeep] = "/.uak/bin/guard/"
+      }
     }
-    NR % 2 == 1 { n = split($0, m, " "); st = m[n]; blob = m[4]; next }
+    NR % 2 == 1 { n = split($0, m, " "); st = m[n]; blob = m[4]; omode = substr(m[1], 2); nmode = m[2]; next }
     {
       path = $0
       if (index(path, "\001") || index(path, "\r")) { print "newline"; print ""; exit }
@@ -605,9 +868,22 @@ rm_gate_scope() {
       # db/migration/fixtures/V9__x.sql is still a migration (Flyway scans db/migration recursively). Why (audit, Oct 2026).
       lp = "/" tolower(path) "/"; fixture = 0
       for (i = 1; i <= nfx; i++) if ((k = index(lp, fx[i])) && !has(substr(lp, 1, k - 1) "/", keep, nkeep)) fixture = 1
-      if (!fixture && has(lp, shared, nsh)) { print "shared"; print path; exit }
+      sk = fixture ? 0 : shared_kind(lp)
+      # A symlink (mode 120000, before or after) is never a released file: a released name linked to a loaded file
+      # would put that file on the allowlist by its name.
+      if (sk == 2 && (nmode == "120000" || omode == "120000")) sk = 1
+      if (sk == 1 || (sk == 2 && !engine)) { print "shared"; print path; exit }
+      if (sk == 2) print path >> rel
       p = fold(path)
       if (under(p, allow, na)) next
+      # A generated file: only one the human did not keep (sk 0: no shared resource, and never .github/ or guard), never a
+      # symlink; its content is checked against its command after the merge, not trusted here.
+      # Only a plain file, added or edited with its mode kept (a deletion or a mode change goes to the human).
+      if (sk == 0 && (path in genset) && !(path in gdup) && nmode == "100644" && (st == "A" || (st == "M" && omode == nmode)) &&
+          index(lp, "/.github/") == 0 && index(lp, "/.uak/bin/guard/") == 0) {
+        if (!(path in genseen)) { genseen[path] = 1; print genset[path] >> genout }
+        next
+      }
       # A new EMPTY file (package marker such as __init__.py, .gitkeep) changes no behavior of other tasks: the empty
       # blob, SHA-1 or SHA-256. Why (MLB hackathon): an empty app/__init__.py and analysis/__init__.py sent two merges to the human.
       if (st == "A" && (under(p, add, nd) || blob == "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391" ||
@@ -616,7 +892,8 @@ rm_gate_scope() {
     }' "$TXROOT/merge-list" > "$TXROOT/merge-verdict" || { RM_REASON='Scope check failed'; return 1; }
   { IFS= read -r code; IFS= read -r path; } < "$TXROOT/merge-verdict"
   case "$code" in
-    '') return 0;;
+    '') [ ! -s "$TXROOT/merge-released" ] || rm_ci_release || return 1
+        return 0;;
     newline) RM_REASON='Path with newline not supported'; return 1;;
     shared) RM_REASON="Shared resource/CI needs a human: $path"; return 1;;
   esac
@@ -741,6 +1018,36 @@ rm_gate_log() {
   [ -n "$line" ] || line=$(grep -Ev '^[[:space:]]*$' "$dst" | tail -n 1 | cut -c 1-140)
   printf ': %s (log: %s)' "$(one_line "$line" | tr '|' '/')" "$dst"
 }
+# Merge-Smoke: affected (PROJECT.md on the base): the gate hands the project's smoke only the test files that name a changed
+# file or were changed themselves (UAK_SMOKE_TESTS, honoured by .uak/bin/smoke); lint, the project smoke and Verify still
+# run. A change under .uak/bin (the engine) or to the test harness runs everything. Default: full.
+# Sets RM_SMOKE_NOTE (the merge record's Smoke line) and RM_SMOKE_TESTS (set only when a list is handed over).
+# Why (v6.1.0 session): each `uak merge` ran the whole suite on the maintainer's machine, over 10 minutes per task; CI
+# runs every test on every push anyway.
+rm_smoke_scope() {
+  local changed="$TXROOT/smoke-changed" tests="$TXROOT/smoke-tests" pats="$TXROOT/smoke-pats" hit="$TXROOT/smoke-hit" total n
+  RM_SMOKE_NOTE=full; unset RM_SMOKE_TESTS RM_SMOKE_NONE
+  [ "$(coord_source_field Merge-Smoke full)" = affected ] || return 0
+  git -C "$RM_BUILD" diff --cached --name-only HEAD > "$changed" 2>/dev/null || { RM_SMOKE_NOTE='full (changed files not readable)'; return 0; }
+  # Any change under .uak/bin is the engine: every test sources its libs, and no test names lib/claim.sh by file name.
+  # Why (review of UAK-052): basename matching ran 0 of 52 tests for a change to lib/claim.sh.
+  if grep -Eq '(^|/)\.uak/bin/|(^|/)\.uak/tests/test_hack\.py$' "$changed"; then
+    RM_SMOKE_NOTE='full (engine changed)'; return 0; fi
+  git -C "$RM_BUILD" ls-files | grep -E '(^|/)\.uak/tests/test_[A-Za-z0-9_]+\.py$' > "$tests" || :
+  total=$(sed 's@.*/@@' "$tests" | sort -u | wc -l | tr -d ' ')
+  [ "${total:-0}" -gt 0 ] || { RM_SMOKE_NOTE='full (no test files)'; return 0; }
+  # Test files changed themselves, and test files that name a changed file (by its file name).
+  grep -E '(^|/)\.uak/tests/test_[A-Za-z0-9_]+\.py$' "$changed" > "$hit" || :
+  grep -Ev '(^|/)\.uak/tests/' "$changed" | sed 's@.*/@@' | sort -u > "$pats" || :
+  if [ -s "$pats" ]; then
+    (cd "$RM_BUILD" && xargs grep -lFf "$pats" < "$tests" 2>/dev/null) >> "$hit" || :
+  fi
+  RM_SMOKE_TESTS=$(sed 's@.*/@@;s@\.py$@@' "$hit" | sort -u | tr '\n' ' ' | sed 's@ $@@')
+  n=0; [ -z "$RM_SMOKE_TESTS" ] || n=$(printf '%s\n' $RM_SMOKE_TESTS | wc -l | tr -d ' ')
+  # The none-signal is a token file only the gate creates; smoke ignores any other value (a stale export of the user's).
+  [ -n "$RM_SMOKE_TESTS" ] || { printf 'affected-none\n' > "$TXROOT/smoke-none-token" && RM_SMOKE_NONE=$TXROOT/smoke-none-token; }
+  RM_SMOKE_NOTE="affected $n of $total test files"
+}
 rm_prepare_candidate() {
   local branch task_base verify missing
   RECORD=$(task_file); CLAIM=$(claim_file)
@@ -759,7 +1066,9 @@ rm_prepare_candidate() {
   git -C "$RM_BUILD" fetch -q "$TX" "$RM_REVIEWED_TIP:refs/uak/task" || { RM_REASON='Task TIP not available'; return 1; }
   git -C "$RM_BUILD" checkout -q --detach "$RM_BASE_TIP" || return 1
   # Validates the merge with the current base without rewriting the approved SHA.
-  git -C "$RM_BUILD" merge --no-ff --no-commit "$RM_REVIEWED_TIP" > "$TXROOT/candidate-merge.log" 2>&1 || {
+  # A conflict only in files the base declares Generated: is resolved by regenerating them (UAK-203, rm_generated_conflict).
+  RM_REGEN= RM_REGENERATED= RM_GEN_HINT=
+  git -C "$RM_BUILD" merge --no-ff --no-commit "$RM_REVIEWED_TIP" > "$TXROOT/candidate-merge.log" 2>&1 || rm_generated_conflict || {
     RM_REASON='Conflict with current base; a human must resolve and request a new review'; return 1;
   }
   RM_TREE=$(git -C "$RM_BUILD" write-tree) || { RM_REASON='Could not capture the candidate tree'; return 1; }
@@ -768,9 +1077,18 @@ rm_prepare_candidate() {
   (cd "$RM_BUILD" && bash .uak/bin/secret-scan --tracked --decisions "$TX/DECISIONS.md") > "$TXROOT/gate-secrets.log" 2>&1 || {
     RM_REASON='Secret gate red'; return 1;
   }
+  # The regenerated files (UAK-203): only once the scope check and the secret scan passed, then scanned again.
+  if [ -n "$RM_REGEN" ]; then
+    rm_gate_env; rm_regenerate || return 1
+    RM_TREE=$(git -C "$RM_BUILD" write-tree) || { RM_REASON='Could not capture the candidate tree'; return 1; }
+    (cd "$RM_BUILD" && bash .uak/bin/secret-scan --tracked --decisions "$TX/DECISIONS.md") > "$TXROOT/gate-secrets.log" 2>&1 || {
+      RM_REASON='Secret gate red'; return 1;
+    }
+  fi
   rm_gate_env
+  rm_smoke_scope
   # The project's commands run with the caller's SSH settings, not uak's (lib/net.sh, uak_caller_ssh).
-  (cd "$RM_BUILD" && { uak_caller_ssh 2>/dev/null || :; } && PATH="$RM_GATE_PATH" UAK_MAIN_CHECKOUT="$RM_MAIN" UAK_PORT="$RM_GATE_PORT" bash .uak/bin/smoke) > "$TXROOT/gate-smoke.log" 2>&1 ||
+  (cd "$RM_BUILD" && { uak_caller_ssh 2>/dev/null || :; } && unset UAK_SMOKE_TESTS UAK_SMOKE_GATE_NONE UAK_TASK UAK_SESSION UAK_AGENT UAK_AGENT_HUMAN && { [ -z "${RM_SMOKE_TESTS:-}" ] || export UAK_SMOKE_TESTS="$RM_SMOKE_TESTS"; } && { [ -z "${RM_SMOKE_NONE:-}" ] || export UAK_SMOKE_GATE_NONE="$RM_SMOKE_NONE"; } && PATH="$RM_GATE_PATH" UAK_MAIN_CHECKOUT="$RM_MAIN" UAK_PORT="$RM_GATE_PORT" bash .uak/bin/smoke) > "$TXROOT/gate-smoke.log" 2>&1 ||
     { RM_REASON="Smoke red or product unverified$(rm_gate_log smoke)"; return 1; }
   verify=$(rm_task_value Verify); verify=$(printf '%s\n' "$verify" | sed 's/^`//;s/`$//')
   [ -n "$verify" ] || { RM_REASON='Missing runnable Verify'; return 1; }
@@ -790,19 +1108,215 @@ rm_prepare_candidate() {
   git -C "$RM_BUILD" diff --quiet && git -C "$RM_BUILD" diff --cached --quiet && {
     RM_REASON='Candidate adds no changes'; return 1;
   }
+  rm_commit_and_check
+}
+# Generated files (UAK-148): the gate does not trust the content of a file it released from Paths. On the merge COMMIT
+# (HEAD = the result with both parents, so a generator that reads history sees the task's commits, as it does on the
+# task's tip), in the gate's own checkout, after smoke and Verify and with their environment (PATH, port, SSH, no time
+# limit but the lock's), it runs the BASE tip's COMMAND for each released file and requires that nothing changed: no
+# tracked file (content or mode, staged or not), the file still tracked, no new untracked file COMMAND left that is not
+# ignored, HEAD where it was. Otherwise the merge is refused naming the file and the command, and the commit, which
+# lives only in the gate's clone, is never pushed: the commit that lands is the one this ran on. A COMMAND that fails or
+# is missing refuses too. The command comes from the base tip's PROJECT.md only; what it runs (kit_hashes.py of the
+# candidate) just ran in smoke and Verify. Why (v6.8): 21 tasks went to the human for known-files.txt.
+rm_generated_check() {
+  local line gp cmd head0 changed fresh
+  [ -s "$TXROOT/merge-generated" ] || return 0
+  head0=$(git -C "$RM_BUILD" rev-parse HEAD) || return 1
+  while IFS= read -r line || [ -n "$line" ]; do
+    gp=${line%%$'\t'*}; cmd=${line#*$'\t'}
+    git -C "$RM_BUILD" ls-files --others --exclude-standard > "$TXROOT/gen-before" 2>/dev/null
+    (cd "$RM_BUILD" && { uak_caller_ssh 2>/dev/null || :; } && PATH="${RM_GATE_PATH:-$PATH}" UAK_MAIN_CHECKOUT="${RM_MAIN:-}" UAK_PORT="${RM_GATE_PORT:-}" bash -c "$cmd" < /dev/null) > "$TXROOT/gate-generated.log" 2>&1 ||
+      { RM_REASON="Generated file $gp: its command failed or is missing ($cmd)$(rm_gate_log generated)"; return 1; }
+    [ "$(git -C "$RM_BUILD" rev-parse HEAD 2>/dev/null)" = "$head0" ] && git -C "$RM_BUILD" diff --cached --quiet ||
+      { RM_REASON="Generated file $gp: its command ($cmd) moved HEAD or staged changes"; return 1; }
+    git -C "$RM_BUILD" ls-files --others --exclude-standard 2>/dev/null | grep -vxF -f "$TXROOT/gen-before" > "$TXROOT/gen-after" || :
+    fresh=$(head -n 5 "$TXROOT/gen-after" | tr '\n' ' ')
+    [ -z "$fresh" ] || { RM_REASON="Generated file $gp: its command ($cmd) left untracked files: ${fresh% }"; return 1; }
+    changed=$(git -C "$RM_BUILD" -c core.quotePath=false diff --name-only HEAD 2>/dev/null | head -n 5 | tr '\n' ' ')
+    [ -z "$changed" ] || {
+      case "$changed" in
+        "$gp ") RM_REASON="Generated file $gp differs from what its command produces ($cmd): run it and commit the result";;
+        *) RM_REASON="Generated file $gp: its command ($cmd) changed other files too: ${changed% }";;
+      esac
+      return 1
+    }
+    git -C "$RM_BUILD" ls-files --error-unmatch -- "$gp" > /dev/null 2>&1 ||
+      { RM_REASON="Generated file $gp is not in the merge result (a deletion is the human's)"; return 1; }
+  done < "$TXROOT/merge-generated"
+  return 0
+}
+# A conflict only in generated files (UAK-203). After a merge that stopped on conflicts: when every unmerged path is a
+# file the BASE tip's PROJECT.md declares `Generated:` (once, never the branch's lines), each one a plain file (mode
+# 100644 at every stage) that both sides changed in place (stages 2 and 3 are the base tip's and the reviewed tip's blob
+# at that same path, stage 1 the single merge base's, or no stage 1 and no file in the merge base: add/add), it takes
+# the branch's side of each, stages it, writes the paths and the base's commands to merge-regen and sets RM_REGEN;
+# rm_regenerate puts the command's output there later. Anything else (another file, a deletion, a rename, a symlink, a
+# mode, a criss-cross history with no single merge base) returns 1 before anything is resolved, and the caller refuses
+# as before. RM_GEN_HINT keeps "PATH<TAB>COMMAND" of the generated files among the conflicts, refused or not, for the
+# human's hint. Runs only on a conflict: the clean merge starts no process for it.
+rm_generated_conflict() {
+  local gl="$TXROOT/merge-conflict-gen" u="$TXROOT/merge-unmerged" v="$TXROOT/merge-conflict-verdict" mb verdict gp s1 s2 s3 cmd
+  RM_REGEN= RM_GEN_HINT=; : > "$TXROOT/merge-regen"; : > "$TXROOT/merge-gen-hint"
+  git -C "$RM_BUILD" show "$RM_BASE_TIP:.uak/PROJECT.md" 2>/dev/null | uak_generated_list > "$gl" 2>/dev/null
+  [ -s "$gl" ] || return 1
+  git -C "$RM_BUILD" ls-files -u -z > "$u.z" 2>/dev/null || return 1
+  tr '\n\000' '\001\n' < "$u.z" > "$u" || return 1
+  [ -s "$u" ] || return 1
+  UAK_GC_GEN=$gl UAK_GC_HINT="$TXROOT/merge-gen-hint" awk '
+    BEGIN { f = ENVIRON["UAK_GC_GEN"]; while ((getline l < f) > 0) { t = index(l, "\t"); p = substr(l, 1, t - 1); n[p]++; c[p] = substr(l, t + 1) }
+            close(f); hint = ENVIRON["UAK_GC_HINT"]; ok = 1 }
+    { t = index($0, "\t"); split(substr($0, 1, t - 1), m, " "); p = substr($0, t + 1)
+      if (!(p in seen)) { seen[p] = 1; order[++np] = p; if (n[p] == 1) print p "\t" c[p] >> hint }
+      mode[p, m[3]] = m[1]; sha[p, m[3]] = m[2] }
+    END {
+      for (i = 1; i <= np; i++) {
+        p = order[i]
+        if (n[p] != 1 || index(p, "\001") || index(p, "\r") || sha[p, 2] == "" || sha[p, 3] == "") ok = 0
+        for (s = 1; s <= 3; s++) if (sha[p, s] != "" && mode[p, s] != "100644") ok = 0
+      }
+      if (!ok) { print "no"; exit }
+      print "ok"
+      for (i = 1; i <= np; i++) { p = order[i]; print p "\t" (sha[p, 1] == "" ? "-" : sha[p, 1]) "\t" sha[p, 2] "\t" sha[p, 3] "\t" c[p] }
+    }' "$u" > "$v" || return 1
+  [ ! -s "$TXROOT/merge-gen-hint" ] || RM_GEN_HINT=$(cat "$TXROOT/merge-gen-hint")
+  IFS= read -r verdict < "$v"; [ "$verdict" = ok ] || return 1
+  mb=$(git -C "$RM_BUILD" merge-base --all "$RM_BASE_TIP" "$RM_REVIEWED_TIP" 2>/dev/null) || return 1
+  case "$mb" in ''|*[!0-9a-f]*) return 1;; esac
+  while IFS="$(printf '\t')" read -r gp s1 s2 s3 cmd; do
+    [ "$s2" = "$(git -C "$RM_BUILD" rev-parse -q --verify "$RM_BASE_TIP:$gp" 2>/dev/null)" ] &&
+      [ "$s3" = "$(git -C "$RM_BUILD" rev-parse -q --verify "$RM_REVIEWED_TIP:$gp" 2>/dev/null)" ] || return 1
+    if [ "$s1" = - ]; then ! git -C "$RM_BUILD" cat-file -e "$mb:$gp" 2>/dev/null || return 1
+    else [ "$s1" = "$(git -C "$RM_BUILD" rev-parse -q --verify "$mb:$gp" 2>/dev/null)" ] || return 1; fi
+  done <<EOF
+$(sed 1d "$v")
+EOF
+  while IFS="$(printf '\t')" read -r gp s1 s2 s3 cmd; do
+    git -C "$RM_BUILD" checkout -q --theirs -- "$gp" && git -C "$RM_BUILD" add -- "$gp" || return 1
+    printf '%s\t%s\n' "$gp" "$cmd" >> "$TXROOT/merge-regen"
+  done <<EOF
+$(sed 1d "$v")
+EOF
+  [ -z "$(git -C "$RM_BUILD" ls-files -u 2>/dev/null)" ] || return 1
+  RM_REGEN=yes
+}
+# The regeneration (UAK-203), after the scope check and the secret scan, with the gate's environment (rm_gate_env):
+# on a merge commit of the base tip and the reviewed tip (made in the gate's clone, never pushed: a generator that reads
+# history sees the task's commits) checked out in a worktree of that clone under TXROOT, it runs each base command of
+# merge-regen there, as the check of a generated file does (no stdin, the gate's PATH, port and SSH), each within
+# Generated-Seconds (base PROJECT.md, default 600). Refused, nothing written into the clone, when a command fails, is
+# missing or runs over; moves HEAD or stages; leaves an untracked file that is not ignored; changes a tracked file that
+# is not one of the conflicted generated files; writes in the clone itself; or leaves the file deleted or with another
+# mode. Then the regenerated blobs replace the branch's side in the clone's index and tree, and the files join
+# merge-generated, so the merge commit is checked against the command again before it can land.
+rm_regenerate() {
+  local wt="$TXROOT/regen" tree m0 line gp cmd limit changed fresh entry
+  RM_REGENERATED=
+  uak_cfg_var "$TXROOT/merge-engine-project" Generated-Seconds 600; limit=$CFG
+  case "$limit" in ''|*[!0-9]*|0) limit=600;; esac
+  git -C "$RM_BUILD" ls-files --others --exclude-standard > "$TXROOT/regen-clone-before" 2>/dev/null
+  cut -f 1 "$TXROOT/merge-regen" > "$TXROOT/regen-paths"
+  tree=$(git -C "$RM_BUILD" write-tree) &&
+    m0=$(git -C "$RM_BUILD" commit-tree "$tree" -p "$RM_BASE_TIP" -p "$RM_REVIEWED_TIP" -m "Merge $ID (regeneration of generated files)") &&
+    git -C "$RM_BUILD" worktree add -q --detach "$wt" "$m0" > "$TXROOT/gate-regenerate.log" 2>&1 ||
+    { RM_REASON="Could not prepare the regeneration of a generated file$(rm_gate_log regenerate)"; rm_regen_drop; return 1; }
+  # The node_modules rm_gate_node linked into the clone, linked into the worktree too (the same environment); each link
+  # is listed in gate-links before it is made, so the exit cleanup unlinks it before any recursive delete.
+  : > "$TXROOT/regen-links"
+  if [ -s "$TXROOT/gate-links" ]; then
+    cp "$TXROOT/gate-links" "$TXROOT/regen-gate-links"
+    while IFS= read -r line; do
+      case "$line" in "$RM_BUILD"/*) entry="$wt/${line#"$RM_BUILD"/}";; *) continue;; esac
+      [ ! -e "$entry" ] && [ ! -L "$entry" ] && [ -d "$(dirname "$entry")" ] || continue
+      printf '%s\n' "$entry" >> "$TXROOT/gate-links"
+      if rm_link_dir "$line" "$entry"; then printf '%s\n' "$entry" >> "$TXROOT/regen-links"; fi
+    done < "$TXROOT/regen-gate-links"
+  fi
+  git -C "$wt" ls-files --others --exclude-standard > "$TXROOT/regen-wt-before" 2>/dev/null
+  while IFS= read -r line || [ -n "$line" ]; do
+    gp=${line%%$'\t'*}; cmd=${line#*$'\t'}
+    if ! rm_regen_run "$wt" "$cmd" "$limit"; then
+      if [ "$RM_REGEN_LATE" = yes ]; then RM_REASON="Generated file $gp: conflict with $BASE, and its command ran over $limit s ($cmd)"
+      else RM_REASON="Generated file $gp: conflict with $BASE, and its command failed or is missing ($cmd)$(rm_gate_log regenerate)"; fi
+      rm_regen_drop; return 1
+    fi
+    RM_REASON="Generated file $gp: conflict with $BASE, and its command ($cmd)"
+    [ "$(git -C "$wt" rev-parse HEAD 2>/dev/null)" = "$m0" ] && git -C "$wt" diff --cached --quiet ||
+      { RM_REASON="$RM_REASON moved HEAD or staged changes"; rm_regen_drop; return 1; }
+    fresh=$(git -C "$wt" ls-files --others --exclude-standard 2>/dev/null | grep -vxF -f "$TXROOT/regen-wt-before" | head -n 5 | tr '\n' ' ')
+    [ -z "$fresh" ] || { RM_REASON="$RM_REASON left untracked files: ${fresh% }"; rm_regen_drop; return 1; }
+    changed=$(git -C "$wt" -c core.quotePath=false diff --name-only HEAD 2>/dev/null | grep -vxF -f "$TXROOT/regen-paths" 2>/dev/null | head -n 5 | tr '\n' ' ')
+    [ -z "$changed" ] || { RM_REASON="$RM_REASON changed other files too: ${changed% }"; rm_regen_drop; return 1; }
+    fresh=$(git -C "$RM_BUILD" ls-files --others --exclude-standard 2>/dev/null | grep -vxF -f "$TXROOT/regen-clone-before" | head -n 5 | tr '\n' ' ')
+    changed=$(git -C "$RM_BUILD" -c core.quotePath=false diff --name-only 2>/dev/null | head -n 5 | tr '\n' ' ')
+    [ -z "$fresh$changed" ] || { RM_REASON="$RM_REASON wrote in the gate's clone: ${changed}${fresh% }"; RM_REASON=${RM_REASON% }; rm_regen_drop; return 1; }
+  done < "$TXROOT/merge-regen"
+  : > "$TXROOT/regen-blobs"
+  while IFS= read -r line || [ -n "$line" ]; do
+    gp=${line%%$'\t'*}; cmd=${line#*$'\t'}
+    git -C "$wt" add -- "$gp" 2>/dev/null; entry=$(git -C "$wt" ls-files -s -- "$gp" 2>/dev/null)
+    case "$entry" in
+      '') RM_REASON="Generated file $gp: conflict with $BASE, and after its command ($cmd) the file is not in the result (a deletion is the human's)"; rm_regen_drop; return 1;;
+      '100644 '*) printf '%s\t%s\n' "$(printf '%s' "$entry" | cut -d ' ' -f 2)" "$gp" >> "$TXROOT/regen-blobs";;
+      *) RM_REASON="Generated file $gp: conflict with $BASE, and its command ($cmd) changed its mode (${entry%% *})"; rm_regen_drop; return 1;;
+    esac
+  done < "$TXROOT/merge-regen"
+  rm_regen_drop
+  while IFS="$(printf '\t')" read -r entry gp; do
+    git -C "$RM_BUILD" update-index --cacheinfo "100644,$entry,$gp" && git -C "$RM_BUILD" checkout-index -f -- "$gp" ||
+      { RM_REASON="Generated file $gp: could not write the regenerated file into the candidate"; return 1; }
+    RM_REGENERATED="$RM_REGENERATED${RM_REGENERATED:+ }$gp"
+  done < "$TXROOT/regen-blobs"
+  grep -vxF -f "$TXROOT/merge-generated" "$TXROOT/merge-regen" > "$TXROOT/regen-more" 2>/dev/null || :
+  cat "$TXROOT/regen-more" >> "$TXROOT/merge-generated"
+}
+# One command of rm_regenerate in DIR, stopped after SECONDS (RM_REGEN_LATE=yes). The process is the gate's own child.
+rm_regen_run() {
+  local pid t=0
+  RM_REGEN_LATE=no
+  (cd "$1" && { uak_caller_ssh 2>/dev/null || :; } && PATH="${RM_GATE_PATH:-$PATH}" UAK_MAIN_CHECKOUT="${RM_MAIN:-}" UAK_PORT="${RM_GATE_PORT:-}" exec bash -c "$2" < /dev/null) > "$TXROOT/gate-regenerate.log" 2>&1 &
+  pid=$!
+  while kill -0 "$pid" 2>/dev/null; do
+    if [ "$t" -ge "$3" ]; then RM_REGEN_LATE=yes; kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null; return 1; fi
+    sleep 1; t=$((t + 1))
+  done
+  wait "$pid"
+}
+# The regeneration worktree is a folder of the gate's temp dir: its node_modules links undone first (never followed by
+# the delete, as at exit), then removed and forgotten by the clone.
+rm_regen_drop() {
+  local l
+  if [ -s "$TXROOT/regen-links" ]; then
+    while IFS= read -r l; do
+      case "$(uname -s 2>/dev/null)" in
+        MINGW*|MSYS*|CYGWIN*) MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' cmd /c rmdir "$(cygpath -w "$l")" >/dev/null 2>&1 || rm -f "$l";;
+        *) rm -f "$l";;
+      esac
+    done < "$TXROOT/regen-links"
+    : > "$TXROOT/regen-links"
+  fi
+  rm -rf "$TXROOT/regen"; git -C "$RM_BUILD" worktree prune 2>/dev/null || :
+}
+# The merge commit, then the generated-file check ON it (UAK-148: a generator reads the history of the result), then the
+# commit the gate lands. One function so the test drives the gate's own sequence, not a copy of it.
+rm_commit_and_check() {
   git -C "$RM_BUILD" commit -q -m "Merge $ID reviewed by $APPROVED_BY" || { RM_REASON='Could not create the merge commit'; return 1; }
+  rm_generated_check || return 1
   RM_CANDIDATE=$(git -C "$RM_BUILD" rev-parse HEAD)
 }
 # Why (Reap): 9 merges went to the human queue; the fast path (merge on the forge + integrate) was not said.
 rm_human_hint() {
   local pr; pr=$(field "$(task_file)" PR)
   say "HUMAN: review the reason; if the PR is fine, merge ${pr:-it} on the forge, then any agent runs: bash .uak/bin/uak integrate $ID"
+  [ -z "${RM_GEN_HINT:-}" ] || generated_conflict_hint "$RM_GEN_HINT"
 }
 rm_already_integrated() {
   local rec; rec=$(task_file)
   say "OK merge $ID | already INTEGRATED by $(field "$rec" Merged-By | grep . || field "$rec" Owner) | $(field "$rec" Merge-Commit | cut -c 1-12) | nothing to do"
 }
-merge_run() {
+# merge is not a claims transaction (it pushes the queue and the base itself): the read cache is forgotten before and after.
+merge_run() { local rc=0; rc_drop; merge_run_gate || rc=$?; rc_drop; return "$rc"; }
+merge_run_gate() {
   local waited=0 rc wait_started
   # No approval on the current SHA yet is a "wait", not a human-queue entry.
   # Why (Reap buildathon): HACK-008 and HACK-010 ran merge before any review; both landed in the human queue
@@ -858,12 +1372,16 @@ merge_run() {
   # Its own temp dir: coord_init rewrites the backlog and config files there, which the gate is reading. No stdio of
   # ours (an orphaned sleep holding the caller's pipe made a harness wait 240 s on macOS), and sleeps of 5 s, so a
   # TERM ends it at once (the trap kills the sleep it waits on) and nothing outlives the merge for long.
+  # The parent pid is captured before the subshell ($$ is the merge, $BASHPID is not portable to Bash 3.2); each round
+  # asks `kill -0` whether the merge still lives, so a SIGKILL (no EXIT trap) leaves no renewer behind (audit #6).
+  rm_parent=$$
   ( RM_ATTEMPT_PREFIX=renew; TXROOT=$(mktemp -d "$TMP_BASE/hack.XXXXXX") || exit 0; trap 'rm -rf "$TXROOT"' EXIT
     COORD_INITIALIZED_TX=; COORD_BASE_FROM=; rm_sleep_pid=; rm_slept=0
     trap '[ -z "$rm_sleep_pid" ] || kill "$rm_sleep_pid" 2>/dev/null; exit 0' TERM INT
     rm_every=$(( RM_LOCK_LEASE / 3 > 5 ? RM_LOCK_LEASE / 3 : 5 ))
     while :; do
       sleep 5 & rm_sleep_pid=$!; wait "$rm_sleep_pid"; rm_sleep_pid=
+      kill -0 "$rm_parent" 2>/dev/null || exit 0
       rm_slept=$((rm_slept + 5)); [ "$rm_slept" -ge "$rm_every" ] || continue; rm_slept=0
       NOW=${UAK_NOW:-$(date +%s)}; RM_ACTION=renew
       rm_coord_update renew || break
@@ -871,6 +1389,12 @@ merge_run() {
   RM_RENEWER=$!
   if ! rm_prepare_candidate; then
     kill "$RM_RENEWER" 2>/dev/null; wait "$RM_RENEWER" 2>/dev/null
+    # A check of the tip still running (Merge-Engine: ci) is a wait, not a human's problem: nothing is queued.
+    case "$RM_REASON" in 'Merge-Engine ci: waiting'*)
+      if rm_coord_update unlock; then RM_HELD=no; fi
+      say "MERGE_WAIT $ID | $RM_REASON. Nothing was queued: run uak merge $ID again when it has finished."
+      return 3;;
+    esac
     RM_QUEUE_REASON=${RM_REASON:-'Candidate validation failed'}
     if rm_coord_update human; then RM_HELD=no; fi
     [ "$(field "$(task_file)" State)" != INTEGRATED ] || { rm_already_integrated; return 0; }
@@ -882,6 +1406,11 @@ merge_run() {
   if [ "$rc" -ne 0 ]; then
     # The base moved or the owner pushed while the gate ran: run it again, it is nobody's fault. Why (Hacktoberfest):
     # an owner's push during a merge sent the task to the human queue.
+    case "$RM_REASON" in 'Merge-Engine ci: waiting'*)
+      if rm_coord_update unlock; then RM_HELD=no; fi
+      say "MERGE_WAIT $ID | $RM_REASON. Nothing was queued: run uak merge $ID again when it has finished."
+      return 3;;
+    esac
     case "$RM_REASON" in 'Base moved; revalidate the candidate'|'Task SHA changed during validation')
       if rm_coord_update unlock; then RM_HELD=no; fi
       say "MERGE_WAIT $ID | $RM_REASON. Nothing was lost: run uak merge $ID again (the gate re-checks the new commits)."
@@ -894,4 +1423,5 @@ merge_run() {
   fi
   RM_FINISHED=yes; RM_HELD=no
   say "OK merge $ID | INTEGRATED | $RM_CANDIDATE | review $APPROVED_BY | atomic claims+$BASE"
+  [ -z "${RM_REGENERATED:-}" ] || say "NOTE $ID: the gate regenerated $RM_REGENERATED after a conflict with $BASE, so the forge may still show the pull request as conflicting although the merge is in $BASE."
 }

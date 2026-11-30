@@ -3,16 +3,29 @@
 #   design-lint [SRC_DIR]   default: web/src, else src, else app (Next.js); UI kit: SRC/lib/ui, SRC/components/ui, components/ui
 #   design-lint --changed [BASE]   only the lines this branch adds since origin/BASE (uak done runs it)
 #   design-lint --file PATH        one file (the post-edit hook runs it on each UI file an agent writes)
+#   design-lint --strict ...       the scale warnings below fail too
+#   design-lint [--strict] FILE.html...   whole HTML pages (UAK-158): their <style>, style= and scripts are read like code
+#                                  (colour literals outside :root and the token rules, coloured side stripes, glass, glow,
+#                                  gradients, emoji and glyphs used as icons, more than 6 font sizes, more than one primary
+#                                  button visible in a view). Every finding fails; a line marked "design-lint: ok" is skipped.
+#   design-lint .uak/design/rounds/R<k>   a round of static pages: every v*/index.html, tokens read from its <style>,
+#                                  each warning names the variant by its path (R2/v3/index.html:44)
 # Fails on, outside the UI kit: raw Tailwind palette classes (bg-stone-400, text-emerald-900), hex colors in code
 # (#c2410c; a fallback inside var(--x, #fff) is fine), and a local component named like one of the UI kit's.
 # A line with "design-lint: ok" is skipped (say why on that line).
+# Warns (DESIGN_LINT_WARN, exit 0; --strict fails): font size above 96 px (px, rem at 16, Tailwind text-[..], text-8xl/9xl,
+# the max of a clamp()), vw type above 12vw, a button or input taller than 56 px. Why (F0, 2026-11-11, docs/design/
+# failures.md): two landings with 168 and 207 px display type scored 1; the one scored 5 topped out at 36 px.
 # Why (Chilangatón): view agents started before the design system landed; each built its own badge, toggle and boxes
 # from stone-*/emerald-* and a hand-typed orange, and the first UI was redone 3 hours in.
 set -u
+[ -z "${UAK_LG_OWED:-}" ] || { . "${0%/*}/lib/ledger.sh"; ledger_owed; }  # closes the ledger line (UAK-136)
 LC_ALL=C; export LC_ALL
 root=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
 cd "$root" || exit 2
-changed= base=${UAK_BASE:-main} only=
+changed= base=${UAK_BASE:-main} only= strict=no
+for a in "$@"; do [ "$a" != --strict ] || strict=yes; done
+if [ "$strict" = yes ]; then n=$#; while [ "$n" -gt 0 ]; do a=$1; shift; n=$((n - 1)); [ "$a" = --strict ] || set -- "$@" "$a"; done; fi
 if [ "${1:-}" = --changed ]; then changed=yes; shift; [ -z "${1:-}" ] || { base=$1; shift; }; fi
 if [ "${1:-}" = --file ]; then
   only=${2:-}; shift 2 2>/dev/null || shift
@@ -35,6 +48,77 @@ for h in web/public/design-lock/*.html public/design-lock/*.html design-lock/*.h
     inroot && /\}/ { inroot = 0 }' "$h" | head -n 10)
 "
 done
+# Whole HTML pages: design-lint [--strict] a.html b.html. Why (UAK-158, 2026-11-22): both pages of the visual setup printed
+# PASS because only code files were read; a copy renamed .js gave 40 findings. The pages carry their tokens in :root rules
+# (and [data-pal] / [data-theme] rules): those hold the only colour literals. Bash 3.2 and mawk: no {n} intervals.
+html_lint() {
+  local f out n=0 k=0 emoji sym
+  emoji=$(printf '\360\237'); sym=$(printf '\342\234\250|\342\232\241|\342\234\205|\342\230\205|\342\255\220|\342\234\224|\342\235\214|\342\232\240')
+  out=$(mktemp "${TMPDIR:-/tmp}/uak-dlint.XXXXXX") || exit 2
+  for f in "$@"; do
+    k=$((k + 1))
+    LINT_FILE="$f" awk -v q="'" '
+      function hexlit(l,   r, c, m) { r = l
+        while (match(r, /(^|[^,&0-9A-Za-z_-])#[0-9a-fA-F]+([^0-9A-Za-z_-]|$)/)) { c = substr(r, RSTART, RLENGTH); r = substr(r, RSTART + RLENGTH - 1)
+          m = c; sub(/^[^#]*#/, "", m); sub(/[^0-9a-fA-F].*$/, "", m); if (length(m) == 3 || length(m) == 6 || length(m) == 8) return "#" m }
+        return "" }
+      BEGIN { f = ENVIRON["LINT_FILE"]; tok = 0; depth = 0; nsz = 0 }
+      { line = $0; n = FNR }
+      line ~ /design-lint: ok/ { next }
+      { if (!tok && line ~ /^[[:space:]]*(:root|\[data-pal|\[data-theme|@font-face)/) { tok = 1; depth = 0 }
+        if (tok) { o = gsub(/\{/, "{", line); c = gsub(/\}/, "}", line); depth += o - c; if (depth <= 0 && (o + c) > 0) tok = 0; next }
+        if ((h = hexlit(line)) != "") printf "%s:%d · colour literal %s outside :root: read it from a token (var(--x))\n", f, n, h
+        if (line ~ /(^|[^A-Za-z0-9_-])(rgba?|hsla?|oklch|oklab|lab|lch|hwb)\([[:space:]]*[0-9.]/) printf "%s:%d · colour literal in code: read it from a token (var(--x))\n", f, n
+        if (line ~ /border-(left|right|inline-start|inline-end)(-width)?:[^;}]*[2-9]px/ || line ~ /box-shadow:[^;}]*inset[[:space:]]+-?[2-9][0-9.]*px[[:space:]]+0(px)?[[:space:]]+0(px)?[[:space:]]/)
+          printf "%s:%d · coloured side stripe on a row or card reads as generated: use a leading icon, a pill or weight\n", f, n
+        if (line ~ /backdrop-filter/) printf "%s:%d · glass (backdrop-filter): one solid surface per level\n", f, n
+        if (line ~ /text-shadow|drop-shadow\(|(box-shadow:|,)[[:space:]]*0(px)?[[:space:]]+0(px)?[[:space:]]+[1-9][0-9.]*px/) printf "%s:%d · glow or text shadow reads as generated: contrast comes from the tokens, depth from the one elevation\n", f, n
+        if (line ~ /linear-gradient\(|radial-gradient\(|conic-gradient\(/) printf "%s:%d · gradient: if the direction has one, it is a token\n", f, n
+        if (line ~ /(✓|✔|✗|✘|✕|✖|✅|❌|⚠|★|☆|▶|⬢|⧖|↻|•)/ || line ~ ("[\"" q ">][[:space:]]*![[:space:]]*[\"" q "<]")) printf "%s:%d · glyph used as an icon: draw an inline SVG with a text label next to it\n", f, n
+        r = line
+        while (match(r, /font-size:[[:space:]]*[0-9.]+(px|rem)/)) { t = substr(r, RSTART, RLENGTH); r = substr(r, RSTART + RLENGTH); sub(/^[^0-9.]*/, "", t); v = t + 0; if (t ~ /rem$/) v = v * 16; if (!(v in seen)) { seen[v] = 1; nsz++; list = list " " v; if (!first) first = n } }
+        r = line
+        while (match(r, /font:[^;}"]*[0-9.]+(px|rem)/)) { t = substr(r, RSTART, RLENGTH); r = substr(r, RSTART + RLENGTH); sub(/^font:/, "", t); match(t, /[0-9.]+(px|rem)/); t = substr(t, RSTART, RLENGTH); v = t + 0; if (t ~ /rem$/) v = v * 16; if (!(v in seen)) { seen[v] = 1; nsz++; list = list " " v; if (!first) first = n } }
+      }
+      END { if (nsz > 6) printf "%s:%d · %d font sizes (%s ): a scale has 6 at most\n", f, first, nsz, substr(list, 2) }' "$f" >> "$out"
+    # emoji bytes, byte-wise as the code mode does
+    { grep -n "$emoji" "$f"; grep -nE "$sym" "$f"; } 2>/dev/null | grep -v 'design-lint: ok' | while IFS= read -r l; do
+      printf '%s:%s · emoji in the UI: draw an inline SVG icon at one size and stroke\n' "$f" "${l%%:*}"
+    done >> "$out"
+    grep -niE "(^|[^A-Za-z])(elevate your|unlock (the|your)|supercharge|revolutioni[sz]e|seamless(ly)?|effortless(ly)?|unleash|game[- ]?changer|cutting[- ]edge|next[- ]level|world[- ]class|harness the power|in today.s (fast|digital|world))([^A-Za-z]|$)" "$f" 2>/dev/null |
+      grep -v 'design-lint: ok' | head -n 2 | while IFS= read -r l; do
+        printf '%s:%s · marketing filler: say what it does for whom, with a number\n' "$f" "${l%%:*}"
+      done >> "$out"
+    # more than one primary button visible in a view: a view is a <section>; a button inside an element marked hidden is not visible
+    LINT_FILE="$f" awk '
+      BEGIN { f = ENVIRON["LINT_FILE"]; RS = "<"; top = 0; ln = 1 }
+      function voidtag(t) { return t ~ /^(input|br|img|meta|link|hr|source|track|area|base|col|embed|wbr)$/ }
+      { rec = $0; nl = gsub(/\n/, "\n", rec); cur = ln; ln += nl
+        if (NR == 1) next
+        if (rec ~ /^!--/) next
+        if (rec ~ /^\//) { t = rec; sub(/^\/[[:space:]]*/, "", t); sub(/[^A-Za-z0-9].*$/, "", t); t = tolower(t)
+          while (top > 0 && tag[top] != t) top--
+          if (top > 0) { top--; } ; next }
+        t = rec; sub(/[^A-Za-z0-9].*$/, "", t); t = tolower(t); if (t == "") next
+        head = rec; sub(/>.*$/, "", head); hid = (head ~ /[[:space:]]hidden([[:space:]=\/]|$)/)
+        cls = ""; if (match(head, /class="[^"]*"/)) cls = substr(head, RSTART, RLENGTH)
+        isprim = (t == "button" || t == "a") && cls ~ /(^|[" ])(primary|btn)([" ])/ 
+        if (isprim) { vis = !hid; sec = 0; for (i = top; i >= 1 && !sec; i--) { if (tag[i] == "section") sec = i; else if (hide[i]) vis = 0 }
+          if (sec && vis) { cnt[secline[sec]]++; if (cnt[secline[sec]] == 2) printf "%s:%d · more than one primary button visible in the view starting at line %d: one primary action, the rest ghost\n", f, cur, secline[sec] } }
+        if (!voidtag(t) && head !~ /\/$/) { top++; tag[top] = t; hide[top] = hid; secline[top] = cur } }' "$f" >> "$out"
+  done
+  n=$(awk 'END {print NR + 0}' "$out")
+  if [ "$n" -gt 0 ]; then
+    head -n 30 "$out" | sed 's/^/DESIGN_LINT /'
+    [ "$n" -le 30 ] || printf 'DESIGN_LINT … %s more\n' "$((n - 30))"
+    printf 'DESIGN_LINT_FAIL %s finding(s) in %s file(s) of %s\n' "$n" "$(cut -d: -f1 "$out" | sort -u | awk 'END {print NR + 0}')" "$k"
+    rm -f "$out"; exit 1
+  fi
+  rm -f "$out"
+  printf 'DESIGN_LINT_PASS files=%s html\n' "$k"; exit 0
+}
+htmls=1; for a in "$@"; do case "$a" in *.html) [ -f "$a" ] || htmls=0;; *) htmls=0;; esac; done
+[ "$#" -gt 0 ] && [ "$htmls" = 1 ] && html_lint "$@"
 src=${1:-}
 if [ -z "$src" ]; then for d in web/src src app; do [ -d "$d" ] && { src=$d; break; }; done; fi
 if [ -z "$src" ] || [ ! -d "$src" ]; then
@@ -50,7 +134,14 @@ tokfiles=$(find "$src" constants theme -type f \( -iname '*token*' -o -iname 'th
 # After the design lock (web/DESIGN.md exists) a screen with no tokens is a failure, not a skip. Why (frontend audit,
 # Oct 2026): the skip let screens built before or around the tokens pass.
 locked=no; for d in web/DESIGN.md DESIGN.md "$src/../DESIGN.md"; do [ -f "$d" ] && locked=yes; done
-if [ -z "$tokfiles" ] && ! find "$src" "${ui:-$src}" -name '*.css' -type f 2>/dev/null | while IFS= read -r f; do grep -Eq -- '(--[a-z][a-z0-9-]*:|@theme)' "$f" && echo y; done | grep -q y; then
+# Static pages (a design round's v*/index.html) keep their tokens in a <style> block: those count too. Why (AXIA R1,
+# 2026-11-11): design-lint skipped all six variants of the first real round, so its scale warnings never ran on them.
+html_tokens() {
+  find "$src" -type f -name '*.html' ! -path '*/node_modules/*' 2>/dev/null | while IFS= read -r f; do
+    awk '/<[Ss][Tt][Yy][Ll][Ee]/ { ins = 1 } ins && /--[a-z][a-z0-9-]*[[:space:]]*:/ { found = 1; exit } /<\/[Ss][Tt][Yy][Ll][Ee]/ { ins = 0 } END { exit !found }' "$f" && echo y
+  done | grep -q y
+}
+if [ -z "$tokfiles" ] && ! html_tokens && ! find "$src" "${ui:-$src}" -name '*.css' -type f 2>/dev/null | while IFS= read -r f; do grep -Eq -- '(--[a-z][a-z0-9-]*:|@theme)' "$f" && echo y; done | grep -q y; then
   if [ "$locked" = yes ]; then printf 'DESIGN_LINT_FAIL DESIGN.md exists but no stylesheet defines its tokens (CSS custom properties or @theme): write them in the tokens file\n'; exit 1; fi
   printf 'DESIGN_LINT_SKIP: no design tokens yet (CSS custom properties or @theme): the design lock writes them\n'; exit 0
 fi
@@ -206,8 +297,56 @@ find "$src" "${ui:-$src}" -type f -name '*.css' ! -path '*/node_modules/*' 2>/de
     END { check("--text", "--bg"); check("--text", "--surface"); check("--text-2", "--bg"); check("--text-2", "--surface")
       for (k in def) if (k ~ /-ink$/) { b = k; sub(/-ink$/, "", b); check(k, b) } }' "$f"
 done >> "$out"
+# Scale (F0): sizes above the bounds are warnings. Every stylesheet and component under src, the UI kit and tokens included.
+warn=$(mktemp "${TMPDIR:-/tmp}/uak-dlint.XXXXXX") || exit 2
+trap 'rm -f "$list" "$out" "$warn"' EXIT
+find "$src" -type f \( -name '*.css' -o -name '*.scss' -o -name '*.tsx' -o -name '*.jsx' -o -name '*.ts' -o -name '*.js' -o -name '*.vue' -o -name '*.svelte' -o -name '*.html' \) \
+  ! -name '*.d.ts' ! -name '*.test.*' ! -name '*.spec.*' ! -path '*/node_modules/*' 2>/dev/null | sort |
+  while IFS= read -r f; do
+    [ -z "$only" ] || [ "$f" = "$only" ] || [ "$f" = "./$only" ] || continue
+    awk -v f="$f" '
+      function scan(e) { mpx = -1; mvw = -1
+        while (match(e, /[0-9]*\.?[0-9]+(px|rem|vw)/)) { t = substr(e, RSTART, RLENGTH); e = substr(e, RSTART + RLENGTH)
+          if (t ~ /vw$/) { if (t + 0 > mvw) mvw = t + 0 } else { v = (t ~ /rem$/) ? (t + 0) * 16 : t + 0; if (v > mpx) mpx = v } } }
+      function size(e, n,   capped) { scan(e); capped = (mpx >= 0 && e ~ /(clamp|min)\(/)
+        if (mpx > 96) printf "%s:%d · font size %d px is above the 96 px bound at 1280 (F0, docs/design/failures.md): hero display 96 px at most, 48 px at 390\n", f, n, mpx
+        else if (mvw > 12 && !capped) printf "%s:%d · font size %svw is above 12vw (F0, docs/design/failures.md): mega type only when the human picked it\n", f, n, mvw }
+      function cut(e) { sub(/^[^-0-9a-z.(]+/, "", e)
+        if (e ~ /^(clamp|min|calc)\(/) { i = index(e, ")"); return i ? substr(e, 1, i) : e }
+        sub(/[,;}].*/, "", e); return e }
+      function px_h(n, v, what) { if (v > 56) printf "%s:%d · %s height %d px is above 56 px (F0, docs/design/failures.md): primary buttons are 40-52 px tall\n", f, n, what, v }
+      { line = $0; n = FNR
+        if (line ~ /\{/) { sel = line; sub(/\{.*/, "", sel) }
+        if (line !~ /design-lint: ok/) {
+          rest = line
+          while (match(rest, /font-size[[:space:]]*:[[:space:]]*[^;}]*/)) { e = substr(rest, RSTART, RLENGTH); rest = substr(rest, RSTART + RLENGTH); sub(/^[^:]*:/, "", e); size(cut(e), n) }
+          rest = line
+          while (match(rest, /fontSize[[:space:]]*:[[:space:]]*[^}]*/)) { e = substr(rest, RSTART, RLENGTH); rest = substr(rest, RSTART + RLENGTH); sub(/^[^:]*:/, "", e); e = cut(e)
+            gsub(/[[:space:]]/, "", e); if (e ~ /^[0-9.]+$/) e = e "px"; size(e, n) }
+          rest = line
+          while (match(rest, /--(font|text|fs|type)[a-z0-9-]*[[:space:]]*:[[:space:]]*[^;}]*/)) { e = substr(rest, RSTART, RLENGTH); rest = substr(rest, RSTART + RLENGTH); sub(/^[^:]*:/, "", e); if (e !~ /^[[:space:]]*var\(/) size(cut(e), n) }
+          rest = line
+          while (match(rest, /text-\[[^]]+\]/)) { e = substr(rest, RSTART, RLENGTH); pre = (RSTART > 1) ? substr(rest, RSTART - 1, 1) : " "; rest = substr(rest, RSTART + RLENGTH)
+            if (pre !~ /[A-Za-z0-9-]/) size(e, n) }
+          if (line ~ /(^|[^A-Za-z0-9-])text-(8|9)xl([^A-Za-z0-9-]|$)/) printf "%s:%d · text-8xl or text-9xl is a font size of 96 px or more (F0, docs/design/failures.md): hero display 96 px at most, 48 px at 390\n", f, n
+          # Heights of buttons and inputs: a CSS rule whose selector names one, or a Tailwind class on a line that has one.
+          if (line ~ /(^|[^-A-Za-z])(min-)?height[[:space:]]*:[[:space:]]*[0-9.]+(px|rem)/ && (sel ~ /button|btn|input/ || line ~ /button|btn|input/)) {
+            match(line, /(^|[^-A-Za-z])(min-)?height[[:space:]]*:[[:space:]]*[0-9.]+(px|rem)/); e = substr(line, RSTART, RLENGTH); scan(e); px_h(n, mpx, "button or input") }
+          if (line ~ /<(button|Button|input|Input|textarea)|btn|button|Button/) {
+            rest = line
+            while (match(rest, /(^|[^A-Za-z0-9-])(min-)?h-(\[[0-9.]+(px|rem)\]|[0-9]+)/)) { e = substr(rest, RSTART, RLENGTH); rest = substr(rest, RSTART + RLENGTH)
+              if (e ~ /\[/) { scan(e); px_h(n, mpx, "button or input") } else { sub(/^.*h-/, "", e); px_h(n, (e + 0) * 4, "button or input") } } } }
+        if (line ~ /\}/) sel = "" }' "$f"
+  done > "$warn"
+# A round folder (v*/genome.json): the page must load the Google Fonts pair TASK.md assigned (UAK-071). Why (AXIA R3): all six
+# variants loaded the same pair whatever the type gene said. A warning, like the scale checks.
+if [ -z "$only" ] && [ "$changed" != yes ] && command -v python3 >/dev/null 2>&1 && [ -f "$(dirname "$0")/lib/design_fonts.py" ]; then
+  python3 "$(dirname "$0")/lib/design_fonts.py" check "$src" 2>/dev/null >> "$warn" || :
+fi
 [ -z "$(printf '%s' "$lock_out" | tr -d '\n')" ] || printf '%s\n' "$lock_out" | grep -v '^$' >> "$out"
 files=$(awk 'END {print NR + 0}' "$list")
+# Why (AXIA R2): a round of static pages has no code files; the pass line counts the pages the scale checks read.
+[ "$files" != 0 ] || files=$(find "$src" -type f -name '*.html' ! -path '*/node_modules/*' 2>/dev/null | awk 'END {print NR + 0}')
 if [ "$changed" = yes ]; then
   # Keep only findings on lines this branch adds (committed or not) since its fork from origin/BASE.
   mb=$(git merge-base HEAD "refs/remotes/${UAK_REMOTE:-origin}/$base" 2>/dev/null) || { printf 'DESIGN_LINT_SKIP: no origin/%s to compare with\n' "$base"; exit 0; }
@@ -216,8 +355,12 @@ if [ "$changed" = yes ]; then
     /^@@/ { h = $3; sub(/^\+/, "", h); n = split(h, a, ","); c = (n > 1) ? a[2] + 0 : 1; for (i = 0; i < c; i++) print f ":" (a[1] + i) }' > "$list.added"
   awk 'NR == FNR { ok[$0] = 1; next } { k = $0; sub(/ · .*/, "", k); if (k in ok) print }' "$list.added" "$out" > "$out.c"
   mv "$out.c" "$out"
+  awk 'NR == FNR { ok[$0] = 1; next } { k = $0; sub(/ · .*/, "", k); if (k in ok) print }' "$list.added" "$warn" > "$warn.c"
+  mv "$warn.c" "$warn"
   files=$(cut -d: -f1 "$list.added" | sort -u | awk 'END {print NR + 0}'); rm -f "$list.added"
 fi
+[ "$strict" != yes ] || { cat "$warn" >> "$out"; : > "$warn"; }
+if [ -s "$warn" ]; then head -n 10 "$warn" | sed 's/^/DESIGN_LINT_WARN /'; fi
 if [ -s "$out" ]; then
   head -n 30 "$out" | sed 's/^/DESIGN_LINT /'
   n=$(awk 'END {print NR + 0}' "$out")
