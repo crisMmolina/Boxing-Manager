@@ -224,11 +224,13 @@ EOF_WT
     esac
     repo=${repo%.git}; repo=${repo%/}
     branch=$(git symbolic-ref --short HEAD 2>/dev/null) || die "Detached HEAD."
-    case "$url" in *github.com*) ;; *) die "Not a GitHub remote: open the PR in your forge's web UI for $branch.";; esac
+    task=$(sed -n 's/^UAK_TASK=//p' "$(git rev-parse --show-toplevel)/.uak-env" 2>/dev/null | tr -d '\r')
+    # No GitHub: name the way to finish with no PR. Why (QA round C, Nov 2026): this line and done's "needs --pr HTTPS
+    # URL (… wt pr)" sent each other in a loop on a local bare remote.
+    case "$url" in *github.com*) ;; *) die "Not a GitHub remote: open the PR in your forge's web UI for $branch and pass its https URL, or ship with no PR (another agent identity reviews it with uak review on claims): bash .uak/bin/uak done ${task:-ID} --pr none --evidence \"<Verify command> exit 0; <criteria checked>\"";; esac
     # Why (UpiixSol): a fine-grained token without "Pull requests: write" made gh pr create fail for a day.
     say "Open this URL to create the PR (gh pr create needs a token with Pull requests: write):"
     say "https://github.com/$repo/compare/$BASE...$branch?expand=1"
-    task=$(sed -n 's/^UAK_TASK=//p' "$(git rev-parse --show-toplevel)/.uak-env" 2>/dev/null | tr -d '\r')
     say "Then: bash .uak/bin/uak done ${task:-ID} --pr <the PR's URL> --evidence \"<Verify command> exit 0; <criteria checked>\""; exit 0;;
   new) ;;
   *) usage >&2; exit 2;;
@@ -255,6 +257,8 @@ elif [ "$agent_flag" = yes ] && ! wt_machine_agents "$(main_root)" | grep -qxF -
   [ "$WT_PICK_REUSE" != yes ] || say "wt: $WT_PICKED on this machine holds no claim; reusing it keeps one inbox: wt new $id (or --agent $WT_PICKED)." >&2
 fi
 [ "$agent_flag" = yes ] || [ -z "${UAK_AGENT:-}" ] || say "wt: no --agent given; using UAK_AGENT=$UAK_AGENT from your shell. A subagent needs its own: --agent NAME." >&2
+# Why (v6.0 review): a fresh laptop got "--human: letters, digits..." about a flag it never passed.
+[ -n "$human" ] || die "git has no identity: git config --global user.name \"Your Name\" && git config --global user.email you@example.com"
 clean_id "$agent" || die "--agent: letters, digits, dot, dash or underscore only."
 clean_id "$human" || die "--human: letters, digits, dot, dash or underscore only."
 
@@ -266,8 +270,32 @@ path=$(wt_path "$root" "$id")
 git -C "$root" show-ref --verify --quiet "refs/heads/$branch" && die "Branch $branch already exists locally; check uak status --task $id --summary."
 
 # Writes .git/config only if needed: several agents on one machine start at once.
-hooks_dir=.uak/githooks; [ -d "$root/$hooks_dir" ] || hooks_dir=.githooks   # v5.2 moved them under .uak
-[ "$(git -C "$root" config --get core.hooksPath)" = "$hooks_dir" ] || git -C "$root" config core.hooksPath "$hooks_dir"
+# UAK-135. Why (v6.7.0): the kit's own repository had core.hooksPath=.githooks with no such directory for weeks, set here
+# without looking: git ran no hook (no secret scan, no pre-push) and nothing said so. Only a directory that exists and
+# holds the kit's pre-commit is set; otherwise the setting stays as it is, and one notice says so (doctor says the fix).
+hooks_dir=
+for hd in .uak/githooks .githooks; do [ -f "$root/$hd/pre-commit" ] && { hooks_dir=$hd; break; }; done
+# UAK-146: a setting that already names a directory (another hook manager's: husky, lefthook) is not replaced; the notice
+# tells the team to call the kit's hooks from theirs. The kit's directory is set only when the setting is unset.
+hp_cur=$(git -C "$root" config --get core.hooksPath 2>/dev/null || true)
+hp_foreign=no
+if [ -n "$hp_cur" ]; then
+  case "$hp_cur" in /*|[A-Za-z]:*) hp_abs=$hp_cur;; *) hp_abs=$root/$hp_cur;; esac
+  if [ -d "$hp_abs" ] && { [ -z "$hooks_dir" ] || [ ! "$hp_abs" -ef "$root/$hooks_dir" ]; }; then hp_foreign=yes; fi
+fi
+if [ "$hp_foreign" = no ] && [ -n "$hooks_dir" ]; then
+  [ -n "$hp_cur" ] || git -C "$root" config core.hooksPath "$hooks_dir"   # unset only; a path that names nothing is doctor's to report
+else
+  hp_note="$(git -C "$root" rev-parse --git-common-dir 2>/dev/null)/uak-hooks-noted"
+  case "$hp_note" in /*|[A-Za-z]:*) ;; *) hp_note="$root/$hp_note";; esac
+  if [ "$hp_foreign" = yes ] && [ ! -e "$hp_note" ]; then
+    say "wt: core.hooksPath is $hp_cur (another hook manager): left as it is, so the kit's secret scan and pre-push do not run until its hooks call them. Add 'bash .uak/githooks/pre-commit' to its pre-commit and 'bash .uak/githooks/pre-push \"\$@\"' to its pre-push (bash .uak/bin/doctor checks)." >&2
+    : > "$hp_note" 2>/dev/null || true
+  elif [ "$hp_foreign" = no ] && [ ! -e "$hp_note" ]; then
+    say "wt: neither .uak/githooks nor .githooks holds the kit's hooks, so core.hooksPath is left as it is ($(git -C "$root" config --get core.hooksPath || echo unset)): the secret scan and the pre-push do not run. Fix: bash .uak/bin/doctor, then bash install.sh --update." >&2
+    : > "$hp_note" 2>/dev/null || true
+  fi
+fi
 git -C "$root" fetch -q "$REMOTE" "$BASE" || die "Could not fetch $REMOTE/$BASE."
 # The task was claimed before (released, expired, handed over from another machine): its branch is on the remote,
 # and the new worktree continues it. Why (Hacktoberfest second autopsy): 7 takeovers started from main and one agent
@@ -282,17 +310,20 @@ fi
 mkdir -p "$(dirname "$path")"
 # --no-track: no upstream means no .git/config write (avoids lock contention).
 added=no
+# mktemp, not a name with $$ in a shared temp dir (predictable); removed on every exit path, die included.
+wt_err=$(mktemp "${TMPDIR:-/tmp}/wt-add.XXXXXX") || die "Could not create a temporary file in ${TMPDIR:-/tmp}."
+trap 'rm -f "$wt_err"' EXIT
 for attempt in 1 2 3 4 5; do
-  if git -C "$root" worktree add -q --no-track -b "$branch" "$path" "$start" 2> "${TMPDIR:-/tmp}/wt-add.$$"; then added=yes; break; fi
+  if git -C "$root" worktree add -q --no-track -b "$branch" "$path" "$start" 2> "$wt_err"; then added=yes; break; fi
   # A failed attempt may leave the branch without a worktree: reuse it only if still at base.
   if [ ! -e "$path" ] && git -C "$root" show-ref --verify --quiet "refs/heads/$branch" &&
      [ -z "$(git -C "$root" rev-list "$start..$branch" 2>/dev/null)" ]; then
-    git -C "$root" worktree add -q "$path" "$branch" 2>> "${TMPDIR:-/tmp}/wt-add.$$" && { added=yes; break; }
+    git -C "$root" worktree add -q "$path" "$branch" 2>> "$wt_err" && { added=yes; break; }
   fi
   sleep "$attempt"
 done
-[ "$added" = yes ] || { cat "${TMPDIR:-/tmp}/wt-add.$$" >&2; rm -f "${TMPDIR:-/tmp}/wt-add.$$"; die "Could not create the worktree."; }
-rm -f "${TMPDIR:-/tmp}/wt-add.$$"
+[ "$added" = yes ] || { cat "$wt_err" >&2; die "Could not create the worktree."; }
+rm -f "$wt_err"
 write_env "$path" "$agent" "$human" "$id"
 # The git-ignored .env files of the main checkout reach the worktree (a link; a copy on Windows), so the app finds its
 # keys there too. Why (HackADA): the map said "needs a key" in every worktree; the keys lived in the main checkout only.
@@ -302,10 +333,16 @@ for f in .env web/.env app/.env; do
   if wt_windows; then cp "$root/$f" "$path/$f" 2>/dev/null; else ln -s "$root/$f" "$path/$f" 2>/dev/null; fi
 done
 
+# A claim that already belongs to this identity (handover, another machine) is resumed, not refused.
+resumed=no
+if git -C "$root" fetch -q "$REMOTE" "+refs/heads/claims:refs/uak/wt-resume-$$" 2>/dev/null; then
+  [ "$(git -C "$root" cat-file -p "refs/uak/wt-resume-$$:claims/$id.md" 2>/dev/null | sed -n 's/^Owner: //p' | tr -d '\r')" != "$agent" ] || resumed=yes
+  git -C "$root" update-ref -d "refs/uak/wt-resume-$$" 2>/dev/null
+fi
 set -- claim "$id" --branch "$branch" --worktree "$path"
 [ -z "$next_text" ] || set -- "$@" --next "$next_text"
 code=0
-(cd "$path" && bash .uak/bin/uak "$@") || code=$?
+(cd "$path" && UAK_WT_RESUME=$([ "$resumed" = yes ] && echo 1 || echo 0) bash .uak/bin/uak "$@") || code=$?
 if [ "$code" -ne 0 ]; then
   # Undo only what this command created and that has no own commits yet.
   if [ -z "$(git -C "$root" rev-list "$start..$branch" 2>/dev/null)" ]; then
@@ -316,6 +353,7 @@ if [ "$code" -ne 0 ]; then
   exit "$code"
 fi
 (cd "$path" && bash .uak/bin/uak inbox --task "$id" 2>/dev/null | tail -n 20)
+[ "$resumed" != yes ] || say "wt: resumed the claim of $agent on $id (it was already yours: branch $branch, new worktree)."
 say "WT_READY: $id · branch $branch · worktree $path"
 say "Next: cd \"$path\" and open your agent there (claude / codex / cursor)."
 # Codex's sandbox writes only inside the worktree; git and uak also write the shared .git (index, refs, uak-out).

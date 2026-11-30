@@ -76,6 +76,7 @@ SERVER_INFO = {"name": "uak", "title": "UPIIXIA Agentic Kit", "version": VERSION
 _out = threading.Lock()
 _procs = {}  # request id → Popen, for cancellation
 _inflight = set()  # request ids of tools/call and resources/read still running
+_hard = set()  # process groups with a delayed SIGKILL pending (POSIX)
 _cancelled = set()  # in-flight request ids the client cancelled: never answered, never started
 _state = {"version": None}  # the protocol version initialize negotiated (legacy clients)
 _tl = threading.local()  # .batch: the responses of a JSON-RPC batch, sent together
@@ -136,9 +137,14 @@ def registry():
             c = line.rstrip("\r").split("\t")
             if line and not line.startswith("#") and len(c) == 6 and c[1] != "-":
                 out.setdefault(c[0], c[4])
+                if re.search(r"\b(CMD|COMMAND)\b", c[5]):  # its usage takes a command (red, loop, up…)
+                    TAKES_COMMAND.add(c[0])
     except OSError:
         pass
     return out
+
+
+TAKES_COMMAND = set()
 
 
 REGISTRY = registry()
@@ -323,7 +329,7 @@ def run(argv, args, timeout, rid=None, progress=None):
         _procs[rid] = p
         if rid in _cancelled:  # the cancel arrived between the check above and the registration
             kill(p)
-    started, n, out = time.time(), 0, ""
+    started, n, out, exited = time.time(), 0, "", None
     try:
         while True:
             try:
@@ -331,8 +337,17 @@ def run(argv, args, timeout, rid=None, progress=None):
                 # had given up); progress still goes out every 10 s.
                 out, _ = p.communicate(timeout=1)
                 break
-            except subprocess.TimeoutExpired:
+            except subprocess.TimeoutExpired as late:
                 elapsed = time.time() - started
+                # The tool itself is gone but something it started still holds the pipe (a git or sleep that
+                # escaped the kill): what it printed is all there is, and its call ends instead of waiting for it.
+                if p.poll() is not None:
+                    if exited is None:
+                        exited = time.time()
+                    elif time.time() - exited >= 1:
+                        partial = late.output or ""
+                        out = partial.decode("utf-8", "replace") if isinstance(partial, bytes) else partial
+                        break
                 if elapsed > timeout:
                     kill(p)
                     out, _ = p.communicate()
@@ -355,13 +370,17 @@ def kill(p, grace=KILL_GRACE):
     try:
         if os.name != "nt":
             os.killpg(p.pid, signal.SIGTERM)
+            _hard.add(p.pid)
             def hard():
+                _hard.discard(p.pid)
                 try:
                     os.killpg(p.pid, signal.SIGKILL)
                 except OSError:
                     pass
             if grace:
-                threading.Timer(grace, hard).start()
+                t = threading.Timer(grace, hard)
+                t.daemon = True  # a pending hard kill must not hold the server's exit
+                t.start()
         else:  # the whole tree: terminate() stops bash and leaves its git and sleep children holding the worktree
             if subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], capture_output=True, timeout=15).returncode:
                 p.terminate()
@@ -391,15 +410,20 @@ def shape(text):
 # Subcommands that run a command given as an argument: through MCP, guard (a Bash PreToolUse hook) never sees it.
 # Why (audit, Oct 2026): uak_cli ["loop", "--verify", "git reset --hard …"] ran with no prompt and no guard.
 # The registry marks them "shell"; q and smoke are scripts, not uak commands.
-RUNS_COMMANDS = {n for n, m in REGISTRY.items() if m == "shell"} | {"loop", "init-smoke", "deploy", "up", "q", "smoke"}
+# Also the commands whose usage line shows a COMMAND/CMD placeholder (red ID -- COMMAND), so a new one is covered by
+# the registry alone. Why (audit of v6.5.0, #2): `red ID -- CMD` and ["--json", "loop", …] reached eval with no guard.
+RUNS_COMMANDS = ({n for n, m in REGISTRY.items() if m == "shell"} | TAKES_COMMAND
+                 | {"loop", "init-smoke", "deploy", "up", "q", "smoke", "red"})
 
 
 def cli_args(a):
     args = a["args"]
     if not isinstance(args, list) or not all(isinstance(x, str) and "\x00" not in x for x in args):
         raise ValueError("args is a list of strings, e.g. [\"board\"]")
-    if args and args[0] in RUNS_COMMANDS:
-        raise ValueError("uak %s runs a command you pass; run it in the shell (bash .uak/bin/uak %s …), where guard checks it" % (args[0], args[0]))
+    # uak takes global flags before the command (--json): the command is the first argument that is not a flag.
+    name = next((x for x in args if not x.startswith("-")), "")
+    if name in RUNS_COMMANDS:
+        raise ValueError("uak %s runs a command you pass; run it in the shell (bash .uak/bin/uak %s …), where guard checks it" % (name, name))
     return ["uak"] + args
 
 
@@ -581,7 +605,7 @@ def main():
             signal.signal(getattr(signal, sig), on_signal)
         except (AttributeError, ValueError, OSError):  # Windows has no SIGHUP
             pass
-    workers = []
+    workers = []  # (thread, request id)
     for line in sys.stdin:
         line = line.strip()
         if not line:
@@ -606,14 +630,17 @@ def main():
                 _inflight.add(msg["id"])
             w = threading.Thread(target=safe, args=(msg,), daemon=True)   # a long uak_wait does not block others
             w.start()
-            workers.append(w)
+            workers.append((w, msg.get("id")))
         else:
             safe(msg)
     # stdin closed: answer the calls already running (a script that writes a request and closes stdin waited for
-    # nothing before), at most 60 s, then stop what is left.
+    # nothing before), at most 60 s, then stop what is left. A call the client cancelled has no one to answer: it is
+    # never waited for. Why (Windows CI, Nov 2026): a cancelled tool whose grandchild still held its output pipe kept
+    # its worker, and so the server, alive for the tool's whole timeout after stdin closed.
     deadline = time.time() + 60
-    for w in workers:
-        w.join(max(0, deadline - time.time()))
+    for w, rid in workers:
+        while w.is_alive() and time.time() < deadline and rid not in _cancelled:
+            w.join(0.1)
     stop_children()
     return 0
 
@@ -628,9 +655,9 @@ def stop_children(grace=KILL_GRACE):
     while time.time() < end and any(p.poll() is None for p in procs):
         time.sleep(0.1)
     if os.name != "nt":
-        for p in procs:
+        for pid in [p.pid for p in procs] + list(_hard):  # _hard: a group whose delayed KILL has not fired yet
             try:
-                os.killpg(p.pid, signal.SIGKILL)
+                os.killpg(pid, signal.SIGKILL)
             except OSError:
                 pass
 

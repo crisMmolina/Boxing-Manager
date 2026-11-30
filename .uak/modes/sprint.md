@@ -37,6 +37,7 @@ Goal: win the rubric with a demo people remember. Speed beats polish, and the fr
 1. A feature or bug task lists `Tests:` (2 to 4 behavior names on the demo path). Write them with the stub, `uak red ID` (it must fail on an assertion), then implement. Design lock, docs and pure styling tasks say `Test-First: no (why)`.
 2. Tests only grow: `done` refuses a changed assertion, a skip or a deleted test. A wrong test → `uak msg human`.
 3. Fakes for the model, payments and external APIs (the recorded `demo_data` responses are the Fake), a frozen clock; one integration test on the real DB engine for the demo path.
+4. Before `done` and in a review run the task's Verify plus `bash .uak/bin/smoke --affected` (lint, secret scan, Verify and only the test files the diff touches or names; it prints what it chose and how many it left, `--list` only prints), and the approval note says which was run; the merge gate still runs the whole suite on the merged result, because `--affected` is a flag for a person or an agent and the gate never passes it.
 
 ## A stunning frontend (what judges see)
 1. The wow moment happens within 90 s of the demo and is fully visible at 1280×720 (projector) without scrolling. Legal or "not a diagnosis" notices stay inside the viewport.
@@ -52,6 +53,7 @@ Goal: win the rubric with a demo people remember. Speed beats polish, and the fr
 6. Animations respect `prefers-reduced-motion`. UI checks run with reduced motion, so a slow GPU never fakes a failure.
 7. On the demo path: AA contrast, visible focus, fully keyboard-operable.
 8. Every number on screen has a source (tooltip or footnote). Judges ask "where does that number come from?".
+9. A measure that was not measured is `null` with "not measured", never 0: cost, tokens, latency or any score you did not instrument. The pitch and README say which measures are real.
 
 ## AI products
 - Pin model IDs in one config file and check with a spike that they exist.
@@ -66,6 +68,7 @@ Goal: win the rubric with a demo people remember. Speed beats polish, and the fr
 
 ## Submission checklist
 - [ ] Product README in English: real screenshots, setup (`uv sync` / `npm ci`), `.env.example` variables, and how to run the demo with no keys.
+- [ ] Check every disqualification rule in `.uak/PROJECT.md` §Event rules against its official source, including repository requirements and sponsor requirements only when the rules require them. Record evidence or resolve unknowns before submission.
 - [ ] Videos within the event limits, with links open to judges.
 - [ ] The demo is deployed (`uak deploy` since T0+2h, on a plan that does not sleep), or reproducible from a clean clone in 5 min or less.
 - [ ] Data and library licenses declared (non-commercial ones explicit).

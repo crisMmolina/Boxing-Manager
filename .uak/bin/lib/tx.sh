@@ -104,7 +104,8 @@ set_summary() {
   } > "$TXROOT/summary"
   mv "$TXROOT/summary" "$TX/$WL"
 }
-event() { printf '%s\n' "- $NOW | $STATE | $AGENT | $(one_line "$1")" >> "$TX/$WL"; coord_event; }
+# The tail `| Harness: H | Model: M` (UAK-118) comes after the four columns every reader takes; they ignore it.
+event() { coord_who; printf '%s\n' "- $NOW | $STATE | $AGENT | $(one_line "$1") | Harness: $coord_harness | Model: $coord_model" >> "$TX/$WL"; coord_event; }
 update_summary_field() {
   label=$1 text=$(one_line "$2")
   UAK_AWK_TEXT="$text" awk -v label="$label" '
@@ -113,6 +114,24 @@ update_summary_field() {
     on && index($0,"- " label ": ")==1 {$0="- " label ": " text}
     {print}' "$TX/$WL" > "$TXROOT/summary"
   mv "$TXROOT/summary" "$TX/$WL"
+}
+# One identity = one live task also when renewing: an expired claim on this task cannot be renewed once the identity
+# holds another live one (a damaged Lease-Until counts as live). Why (audit of v6.5.0 #1 and #10; a TLA+ model of
+# claims found: claim t1, lease expires, claim t2, heartbeat t1).
+check_renewable() {
+  [ "${UAK_MULTI_CLAIM:-}" != 1 ] || return 0
+  local until c cu
+  until=$(field "$CLAIM" Lease-Until)
+  case "$until" in ''|*[!0-9]*) return 0;; esac
+  [ "$NOW" -ge "$until" ] || return 0
+  case "$(field "$CLAIM" State)" in CLAIMED|BLOCKED) ;; *) return 0;; esac
+  for c in "$TX"/claims/*.md; do
+    [ -f "$c" ] && [ "$c" != "$CLAIM" ] && [ "$(field "$c" Owner)" = "$AGENT" ] || continue
+    case "$(field "$c" State)" in CLAIMED|BLOCKED) ;; *) continue;; esac
+    cu=$(field "$c" Lease-Until)
+    case "$cu" in ''|*[!0-9]*) ;; *) [ "$NOW" -lt "$cu" ] || continue;; esac
+    UAK_CODE=one-live-task conflict "The lease of $ID expired and $AGENT now holds $(field "$c" ID) ($(field "$c" State)): one identity = one live task, so $ID cannot be renewed. Give $ID up: uak release $ID; or take it back: release $(field "$c" ID) first, then renew."
+  done
 }
 refresh_lease() {
   UNTIL=$((NOW + LEASE))
@@ -180,7 +199,9 @@ snapshot() {
     snap_k=0
     while [ "$snap_k" -lt "${#snap_c[@]}" ] && [ "$snap_k" -lt 96 ]; do
       # An expired lease says so (Hacktoberfest: STATE.md showed a stale Lease-Until as if the claim were live).
-      lu=${snap_c[$((snap_k + 3))]}; case "$lu" in ''|*[!0-9]*) lu=0;; esac
+      lu=${snap_c[$((snap_k + 3))]}
+      # tick reports a damaged lease (it counts as live for one-live-task); STATE.md keeps its format.
+      case "$lu" in ''|*[!0-9]*) lu=0; [ "${CMD:-}" != tick ] || printf "%s\n" "DAMAGED LEASE ${snap_c[$snap_k]} (${snap_c[$((snap_k + 2))]}): Lease-Until is not a number; it counts as live. Fix the claim file or release it." >&2;; esac
       snap_x=
       [ "${snap_c[$((snap_k + 1))]}" = REVIEW ] || [ "$lu" -eq 0 ] || [ "$NOW" -lt "$lu" ] || snap_x=' (EXPIRED: release --expired --read-summary TOKEN)'
       printf '%s | %s | %s | until %s%s\n' "${snap_c[$snap_k]}" "${snap_c[$((snap_k + 1))]}" "${snap_c[$((snap_k + 2))]}" "$lu" "$snap_x"
@@ -220,6 +241,8 @@ transaction() {
     # A retry runs on a fresh clock too. Why (Hacktoberfest, slow Wi-Fi): a lock committed after 36 min of retries
     # carried the first attempt's time, already expired, and a second reviewer took the same SHA.
     [ "$ATTEMPT" -eq 1 ] || clock_now
+    # A writer starts by forgetting the read cache (a merge pushes more than once); a clean push refreshes it below.
+    [ "$ATTEMPT" -ne 1 ] || case "$CMD" in tick|heartbeat) ;; *) rc_drop;; esac
     fresh_state; mutate
     git -C "$TX" add -A || gitfail "git add failed."
     # Nothing that looks like a key reaches claims: every clone of the repository reads it (public repo = public).
@@ -234,6 +257,10 @@ transaction() {
     git -C "$TX" commit -q -m "uak: $CMD $ID ($AGENT)" || gitfail "git commit failed."
     if git -C "$TX" push --porcelain origin HEAD:refs/heads/claims > "$TXROOT/push" 2>&1; then
       [ -z "$HANDOVER_ENV_WT" ] || handover_env_apply
+      # Read-your-writes (UAK-130): the clone just pushed is what the next read in the window sees. done, integrate and
+      # merge hold the whole base, a heavier clone than a read keeps: they forget again and leave no entry, the next read fetches. A heartbeat
+      # only moves a lease (and is not a read's concern, UAK-130): it leaves the cache as it is.
+      case "$CMD" in tick|heartbeat) ;; done|integrate|merge) rc_drop;; *) rc_put "$TX" write || :;; esac
       if [ "${QUIET:-no}" != yes ]; then
         if [ "$SESSION_ONLY" = yes ]; then say "OK checkpoint --session | budget reset | attempt $ATTEMPT"
         elif [ "$CMD" = tick ]; then say "OK tick | deadlines reconciled | attempt $ATTEMPT"

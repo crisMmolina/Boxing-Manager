@@ -15,6 +15,8 @@ MSYS2_ARG_CONV_EXCL="refs/;origin/;${UAK_REMOTE:-origin}/;HEAD;FETCH_HEAD;:"; ex
 # so the black box tells the agent's own calls from the harness's. Why (MLB): status/inbox looked like half of all
 # calls, but the hooks made many of them.
 UAK_CALLER=hook; export UAK_CALLER
+# UAK_FG_LOG (tests only, UAK-177): the session-start process count. A process launched while it is set is counted as
+# work the session waits for; every background launch below clears it (a prefix assignment, no extra process).
 # Speed: tick runs after every tool call, and a process costs 20-50 ms in Git Bash (Windows), so its common path
 # reads with builtins: stdin by read, one git call for the top and the git dir, .uak-env and the payload's ids by
 # loops, the clock once, and state files that hold their epoch (see fresh).
@@ -60,30 +62,442 @@ if [ "${BASH_VERSINFO[0]}" -ge 5 ] || { [ "${BASH_VERSINFO[0]}" -eq 4 ] && [ "${
 else NOW=$(date +%s); fi
 # Written less than $2 minutes ago. The hook writes the epoch into its own state files (stamp) and reads it back; a
 # file without one (touched by bb or by an older kit, or one that holds text) is judged by its mtime, through find.
+# AGE: the seconds since the epoch in $1; fails, with AGE empty, when it is not plain digits (a leading 0 is not octal),
+# has over 11 digits, is before 2001 or lies more than 15 s ahead of now: such a value is stale, never an arithmetic error (UAK-185).
+epoch_age() {
+  local v=${1%$'\r'}
+  AGE=
+  case "$v" in ''|*[!0-9]*) return 1;; esac
+  [ "${#v}" -le 11 ] || return 1
+  v=$((10#$v))
+  [ "$v" -ge 1000000000 ] || return 1   # before 2001 is not a time this kit wrote: `08` and `0` are not epochs
+  # A few seconds ahead is another start's clock read a moment after ours (each start reads NOW when it begins), not a
+  # time from the future: it counts as now.
+  [ "$v" -le $((NOW + 15)) ] || return 1
+  if [ "$v" -gt "$NOW" ]; then AGE=0; else AGE=$((NOW - v)); fi
+}
 fresh() {
   local v=
   [ -f "$1" ] || return 1
   { IFS= read -r v < "$1"; } 2>/dev/null
   v=${v%$'\r'}  # written with CRLF it is still an epoch, not "no epoch, go by mtime" (UAK-021)
-  case "$v" in ''|*[!0-9]*) [ -n "$(find "$1" -mmin "-$2" 2>/dev/null)" ];; *) [ $((NOW - v)) -lt $(($2 * 60)) ];; esac
+  case "$v" in ''|*[!0-9]*) [ -n "$(find "$1" -mmin "-$2" 2>/dev/null)" ];; *) epoch_age "$v" && [ "$AGE" -lt $(($2 * 60)) ];; esac
 }
 stamp() { printf '%s\n' "$NOW" > "$1" 2>/dev/null; }
+# This machine's token totals to claims:tokens/, at most every 30 min, in background. From the Claude Code Stop hook,
+# the session start (the previous sessions' transcripts are complete by then) and the Codex hooks, which have no
+# reliable Stop. Why (deus-ex-machina, DevDay): tokens came from 1 of 3 Macs; a Mac that never reached Stop never published.
+# The common git dir without a process, into COMMON: a worktree's git dir names it in "commondir" (as cache.sh reads it).
+common_dir() {
+  local l=
+  COMMON=$gd
+  if [ -f "$gd/commondir" ]; then
+    { IFS= read -r l < "$gd/commondir"; } 2>/dev/null; l=${l%$'\r'}
+    case "$l" in '') ;; /*|[A-Za-z]:[\\/]*) COMMON=$l;; *) COMMON=$gd/$l;; esac
+  fi
+}
+# A map build killed mid-way leaves a partial index: `build` writes the stamp last, so no stamp (and no symbols) means
+# "not built" to the lens and to the next `map` call, which rebuilds.
+map_unbuild() { rm -f "$gd/uak-map/stamp" "$gd/uak-map/symbols.tsv"; }
+# `bb flush` moves the pending lines to uak-blackbox.pending.PID (the ledger likewise) before it pushes, and a flush
+# the limit kills leaves them there. Before a flush, each leftover whose owner is gone goes back to the end of the
+# pending file (a claimed rename first, so two starts never put it back twice); a half-made .d copy is dropped, its
+# snapshot is whole; a clone directory of a flush killed long ago is removed. A line published and then killed before
+# bb removed its snapshot would be published twice: that window is a few milliseconds. Why (UAK-185 review): killed
+# mid-push, the lines were never retried.
+bb_leftover() { # any: 0 when a dead owner left something; take: put it all back
+  local f= pid= base= target=
+  for f in "$COMMON"/uak-blackbox.pending.* "$COMMON"/uak-ledger.pending.*; do
+    [ -f "$f" ] || continue
+    base=${f%.d}; pid=${base##*.}; target=${base%.*}
+    case "$pid" in ''|*[!0-9]*) continue;; esac
+    start_pid_ok "$pid" || continue
+    ! kill -0 "$pid" 2>/dev/null || continue
+    # kill -0 also fails for lack of permission: a process of another user is alive, its file is its own (UAK-189).
+    ! ps -p "$pid" >/dev/null 2>&1 || continue
+    [ "$1" != any ] || return 0
+    if [ "$base" != "$f" ]; then rm -f "$f"; continue; fi
+    mv "$f" "$target.$$" 2>/dev/null || continue
+    cat "$target.$$" >> "$target" && rm -f "$target.$$"
+  done
+  return 1
+}
+bb_work() { [ -n "$COMMON" ] && { [ -s "$COMMON/uak-blackbox.pending" ] || bb_leftover any; }; }
+# A clone directory is uak-bb-tmp.TIME.HOOKPID, and its file `owner` holds the PID of the process that lives as long as
+# the flush (the job's own shell). The PID in the name is the session-start hook's, gone in seconds while the flush
+# lives up to 300 s, so it says nothing about the flush. Swept: a link named like a clone (the link only, never its
+# target), a directory older than the flush's limit (600 s), a directory whose owner is gone. A young one that records
+# no owner yet stays. BB_LEFT: how many of those could not be removed (Windows refuses while a file is in use).
+bb_sweep() {
+  local d= ts= o=
+  BB_LEFT=0
+  for d in "$COMMON"/uak-bb-tmp.*; do
+    if [ -L "$d" ]; then rm -f "$d" 2>/dev/null; continue; fi
+    [ -d "$d" ] || continue
+    case "${d##*.}" in ''|*[!0-9]*) continue;; esac   # only uak-bb-tmp.TIME.PID
+    ts=${d##*/uak-bb-tmp.}; ts=${ts%%.*}
+    o=; { IFS= read -r o < "$d/owner"; } 2>/dev/null; o=${o%$'\r'}
+    if { epoch_age "$ts" && [ "$AGE" -gt 600 ]; } || { start_pid_ok "$o" && ! kill -0 "$o" 2>/dev/null && ! ps -p "$o" >/dev/null 2>&1; }; then
+      rm -rf "$d" 2>/dev/null
+      # rm takes `owner` early: a clone it could not finish keeps the owner's record, so it is still known as a dead one's.
+      [ ! -e "$d" ] || { BB_LEFT=$((BB_LEFT + 1)); [ ! -d "$d" ] || [ -z "$o" ] || printf '%s\n' "$o" > "$d/owner" 2>/dev/null; }
+    fi
+  done
+}
+# A killed flush: its clone goes with it. Windows refuses to remove a directory a dying process still uses (its cwd, an
+# open file), so the removal is tried again for up to 10 s, in this background job; what stays is the next flush's.
+bb_unclone() {
+  local n=0
+  while :; do
+    bb_sweep
+    [ "$BB_LEFT" -gt 0 ] && [ "$n" -lt 10 ] || return 0
+    sleep 1; n=$((n + 1))
+  done
+}
+bb_flush_job() {
+  local t=
+  common_dir
+  bb_leftover take
+  bb_sweep
+  # The clone bb makes lives in a directory of this job, so a kill leaves one place to clean, never /tmp.
+  t="$COMMON/uak-bb-tmp.$NOW.$$"
+  mkdir "$t" 2>/dev/null || t=
+  # The owner is this job's shell: $BASHPID where bash has it; Bash 3.2 has none (a subshell keeps $$), so a child
+  # sh asks for its parent, once, here in the background (Git Bash gives the same PID kill -0 and ps -p read).
+  if [ -n "$t" ]; then
+    if [ -n "${BASHPID:-}" ]; then printf '%s\n' "$BASHPID" > "$t/owner"; else sh -c 'echo $PPID' > "$t/owner"; fi
+  fi
+  TMPDIR=${t:-${TMPDIR:-/tmp}} bash .uak/bin/bb flush --quiet
+  [ -z "$t" ] || rm -rf "$t"
+}
+tokens_unstamp() { rm -f "$COMMON/uak-tokens.published"; }
+tokens_publish() {
+  local c=
+  common_dir; c=$COMMON
+  [ -n "$c" ] && ! fresh "$c/uak-tokens.published" 30 || return 0
+  stamp "$c/uak-tokens.published"
+  # 300 s: it reads every transcript (6.4 s for 864 MB on Linux) and pushes. Killed, it is not "published": retry at once.
+  start_detached 300 tokens_unstamp bash .uak/bin/tokens --publish --quiet > /dev/null 2>&1
+}
 # The inbox as tick keeps it: uak-inbox.txt, read at the claims tip in uak-claims.tip. One ls-remote of claims; the full
 # `uak inbox --peek` (a fresh clone, 19 git calls) only when the tip moved or the copy is over 5 min old. The tip is
 # taken before the read: a read that saw a newer state is redone next time, never kept under a tip it was not read at.
 # Why (UAK-007): stop paid the full read at the end of every turn, 3-5 s on Git Bash, for an inbox tick already had.
 inbox_kept() {
-  local tip=
+  local tip= output= private=no result=0
   . .uak/bin/lib/net.sh 2>/dev/null && ssh_mux
   tip=$(git ls-remote "${UAK_REMOTE:-origin}" refs/heads/claims 2>/dev/null); tip=${tip%%[[:space:]]*}
   if [ -n "$tip" ] && [ -f "$gd/uak-inbox.txt" ] && fresh "$gd/uak-inbox.txt" 5 && rd "$gd/uak-claims.tip" && [ "$RD" = "$tip" ]; then
     return 0
   fi
-  bash .uak/bin/uak inbox --peek > "$gd/uak-inbox.tmp" 2>/dev/null && mv "$gd/uak-inbox.tmp" "$gd/uak-inbox.txt" &&
-    { [ -z "$tip" ] || printf '%s' "$tip" > "$gd/uak-claims.tip"; }
+  if [ -n "${1:-}" ]; then output=$1/inbox.new
+  else output=$(mktemp "$gd/uak-inbox.XXXXXX") || return 1; private=yes; fi
+  bash .uak/bin/uak inbox --peek > "$output" 2>/dev/null && mv -f "$output" "$gd/uak-inbox.txt" &&
+    { [ -z "$tip" ] || printf '%s' "$tip" > "$gd/uak-claims.tip"; } || result=$?
+  [ "$private" != yes ] || rm -f "$output"
+  return "$result"
+}
+# Session start never waits for the network (UAK-174: /doctor measured the kit's SessionStart hook at 9.5 s typical,
+# up to 28 s, blocking every session). Each network step refreshes a cached copy in background; the hook waits at
+# most UAK_START_WAIT tenths of a second in all (default 10: on CI runners and Git Bash the rest of the hook already
+# costs 1.5 s), then shows what it has: the fresh copy, or the last one with a note. A first start on a slow machine
+# may only point at `uak next`; every later start shows the kept copy at once.
+start_pid_ok() {
+  case "$1" in ''|0*|*[!0-9]*) return 1;; esac
+  [ "$1" -gt 0 ] 2>/dev/null
+}
+start_record() { # NAME OID: validate persisted data before deriving any cleanup path
+  local name=$1 record= rest= suffix=
+  record=$(git cat-file blob "$2" 2>/dev/null) || return 1
+  START_STATE=${record%% *}; rest=${record#* }
+  START_PID=${rest%% *}; START_TOKEN=${rest#* }
+  [ "$record" = "$START_STATE $START_PID $START_TOKEN" ] || return 1
+  case "$START_STATE" in STARTING|RUNNING|REAP) ;; *) return 1;; esac
+  start_pid_ok "$START_PID" || return 1
+  case "$START_TOKEN" in "uak-start.$name."*) suffix=${START_TOKEN#"uak-start.$name."};; *) return 1;; esac
+  [ "${#suffix}" -eq 6 ] || return 1
+  case "$suffix" in *[!A-Za-z0-9]*) return 1;; esac
+}
+start_blob() { # STATE PID TOKEN HOOKS: objects carry immutable ownership, refs provide compare-and-swap
+  printf '%s %s %s\n' "$1" "$2" "$3" | git -c core.hooksPath="$4" hash-object -w --stdin 2>/dev/null
+}
+start_cas() {
+  git -c core.hooksPath="$4" -c core.filesRefLockTimeout=0 update-ref --no-deref "$1" "$2" "$3" 2>/dev/null
+}
+start_drop() {
+  git -c core.hooksPath="$3" -c core.filesRefLockTimeout=0 update-ref --no-deref -d "$1" "$2" 2>/dev/null
+}
+start_path_ok() {
+  local actual=
+  [ ! -L "$1" ] || return 1
+  if [ -e "$1" ]; then
+    [ -d "$1" ] || return 1
+    actual=$(CDPATH= cd -- "$1" && pwd -P) || return 1
+    [ "$actual" = "$1" ] || return 1
+  fi
+}
+start_revoke() { # exact validated generation; unlink sources before any replacement can publish
+  start_path_ok "$1" || return 1
+  rm -rf -- "$1" 2>/dev/null || return 1
+  [ ! -e "$1" ] && [ ! -L "$1" ] || return 1
+  rm -f -- "$1.running" 2>/dev/null || return 1
+  [ ! -e "$1.running" ] && [ ! -L "$1.running" ]
+}
+start_bg() { # NAME CMD...: age never revokes a live owner; dead owners first enter fenced REAP
+  local name=$1 root= ref= old= status= old_dir= dir= token= hooks= parent_oid= reap_oid= base=
+  local start_dir= worker_pid= worker_oid= n=0
+  shift
+  root=$(CDPATH= cd -- "$gd" && pwd -P) || return 0
+  ref=refs/worktree/uak-start/$name
+  if old=$(git rev-parse --verify -q "$ref" 2>/dev/null); then
+    start_record "$name" "$old" || return 0
+    kill -0 "$START_PID" 2>/dev/null && return 0
+    old_dir=$root/$START_TOKEN
+    start_path_ok "$old_dir" || return 0
+  else
+    status=$?; [ "$status" -eq 1 ] || return 0
+  fi
+  dir=$(mktemp -d "$root/uak-start.$name.XXXXXX") || return 0
+  token=${dir##*/}; hooks=$dir/hooks
+  mkdir "$hooks" || { start_revoke "$dir"; return 0; }
+  base=$old
+  if [ -n "$old" ]; then
+    # A reaper owns the old token until all its publication sources are gone. Another reaper must CAS-adopt
+    # this same token after a crash; it must never skip cleanup because a replacement directory was prepared.
+    reap_oid=$(start_blob REAP "$$" "$START_TOKEN" "$hooks") || { start_revoke "$dir"; return 0; }
+    start_cas "$ref" "$reap_oid" "$old" "$hooks" || { start_revoke "$dir"; return 0; }
+    start_revoke "$old_dir" || { start_revoke "$dir"; return 0; }
+    base=$reap_oid
+  fi
+  parent_oid=$(start_blob STARTING "$$" "$token" "$hooks") || { start_revoke "$dir"; return 0; }
+  start_cas "$ref" "$parent_oid" "$base" "$hooks" || { start_revoke "$dir"; return 0; }
+  printf '%s\n' "$NOW" > "$dir.running" || { start_revoke "$dir" && start_drop "$ref" "$parent_oid" "$hooks"; return 0; }
+  start_dir=$dir
+  (
+    trap '' HUP
+    UAK_FG_LOG=   # background: outside the session-start process count (UAK-177)
+    # $$ remains the parent's PID in Bash 3.2 subshells. The parent supplies the actual $! PID and only then opens
+    # the ready gate, so a partial PID file can never become an ownership record.
+    while [ ! -f "$start_dir/ready" ] && [ -d "$start_dir" ] && [ "$n" -lt 50 ]; do sleep 0.1; n=$((n + 1)); done
+    [ -f "$start_dir/ready" ] || exit 0
+    IFS= read -r worker_pid < "$start_dir/pid" || exit 0
+    start_pid_ok "$worker_pid" || exit 0
+    worker_oid=$(start_blob RUNNING "$worker_pid" "$token" "$hooks") || exit 0
+    start_cas "$ref" "$worker_oid" "$parent_oid" "$hooks" || exit 0
+    # Never release ownership before revoking possible surviving publication children. A failed revocation stays
+    # referenced and is recovered through REAP after this owner exits; a failed handoff never cleans another owner.
+    trap 'if start_revoke "$start_dir"; then start_drop "$ref" "$worker_oid" "$hooks" || :; fi' EXIT
+    start_limited "$@"
+  ) < /dev/null > /dev/null 2>&1 &
+  worker_pid=$!
+  printf '%s\n' "$worker_pid" > "$dir/pid" && : > "$dir/ready"
+  return 0
+}
+# A worker has a time limit (UAK_START_LIMIT seconds, default 60): a git that waits on a dead remote is killed with
+# everything it started, so it never lingers as a process of PID 1. Why (UAK-157): the worker had no timeout.
+start_children() { # PID: its direct children
+  if command -v pgrep >/dev/null 2>&1; then pgrep -P "$1" 2>/dev/null; return 0; fi
+  { ps -A -o pid= -o ppid= 2>/dev/null || ps -e 2>/dev/null; } | awk -v p="$1" '$2 == p && $1 ~ /^[0-9]+$/ { print $1 }'
+}
+start_tree() { # PID: itself and all its descendants, parents first
+  local c=
+  printf '%s\n' "$1"
+  for c in $(start_children "$1"); do start_tree "$c"; done
+}
+start_kill_tree() { # PID: the list is taken before the first signal, as a killed parent hides its children
+  local pids= p=
+  pids=$(start_tree "$1")
+  for p in $pids; do kill -TERM "$p" 2>/dev/null; done
+  sleep 0.5
+  for p in $pids; do ! kill -0 "$p" 2>/dev/null || kill -KILL "$p" 2>/dev/null; done
+  return 0
+}
+# The limit of a job is UAK_START_LIMIT when set, else the job's own (job_limit: a status read is not a push over a slow
+# link nor a map of a big repository), else 60. LIM gets it; job_onkill names what to undo when the limit kills the job.
+start_limit_value() {
+  LIM=${UAK_START_LIMIT:-${job_limit:-60}}
+  case "$LIM" in ''|*[!0-9]*|0) LIM=60;; esac
+  [ "${#LIM}" -le 6 ] || LIM=60
+  LIM=$((10#$LIM))
+}
+start_limited() { # CMD...: run it; past the limit, kill it and its children (then job_onkill); 1 when it had to
+  local began=$SECONDS pid= polls=0 left= killed=
+  start_limit_value
+  "$@" &
+  pid=$!
+  # Polls: 5 x 0.2 s, 10 x 1 s, then every 5 s (never past the limit): a 300 s job costs about 73 sleeps, not 300.
+  while kill -0 "$pid" 2>/dev/null; do
+    left=$((LIM - (SECONDS - began)))
+    if [ "$left" -le 0 ]; then start_kill_tree "$pid"; killed=1; break; fi
+    if [ "$polls" -lt 5 ]; then sleep 0.2
+    elif [ "$polls" -lt 15 ]; then sleep 1
+    elif [ "$left" -gt 5 ]; then sleep 5
+    else sleep "$left"; fi
+    polls=$((polls + 1))
+  done
+  wait "$pid" 2>/dev/null
+  [ -z "$killed" ] || { [ -z "${job_onkill:-}" ] || "$job_onkill"; return 1; }
+  return 0
+}
+# A background job under a limit, outside the session-start process count, immune to the hangup of the hook's
+# terminal; the caller redirects its output. LIMIT seconds (UAK_START_LIMIT overrides), ONKILL a function or ":".
+# Why (UAK-185): five jobs were plain nohup, with no limit at all.
+start_detached() { # LIMIT ONKILL CMD...
+  local job_limit=$1 job_onkill=$2
+  shift 2
+  ( trap '' HUP; UAK_FG_LOG=; start_limited "$@" ) < /dev/null &
+}
+# NAME SECONDS CMD...: for work that has no cached copy of its own (pace, map build): one live worker at a time, and
+# none within SECONDS of the last start, so ten session starts in ten seconds run it once. A builtin-only claim (a
+# no-clobber create): the foreground pays no process for it. The file .at keeps the start time, .running the worker.
+# A lock is "PID SINCE LIMIT": live while SINCE is a usable time less than the worker's limit plus 30 s ago (the limit kills
+# the worker, so a lock older than that is a crash's). The hook that took it exits long before its worker does, so its
+# PID says nothing. A bad, missing or future time is stale, never "now". An empty file is read again: its owner is
+# writing it right now.
+start_once_live() { # LOCK
+  local pid= since= life= n=0
+  while [ "$n" -lt 200 ]; do
+    pid= since= life=
+    { IFS=' ' read -r pid since life < "$1"; } 2>/dev/null
+    [ -z "$pid$since" ] || break
+    [ -f "$1" ] || return 1
+    n=$((n + 1))
+  done
+  # The third field is the limit its worker runs under (60 when it says nothing usable).
+  case "$life" in ''|*[!0-9]*|0) life=60;; esac
+  [ "${#life}" -le 6 ] || life=60
+  life=$((10#$life + 30))
+  epoch_age "$since" && [ "$AGE" -lt "$life" ]
+}
+start_once_recent() { # AT GAP: the last start is a usable time less than GAP seconds ago
+  local began=
+  [ -f "$1" ] || return 1
+  { IFS= read -r began < "$1"; } 2>/dev/null
+  epoch_age "$began" && [ "$AGE" -lt "$2" ]
+}
+start_once_mine() { # LOCK MARK: the lock still holds what this start wrote (another start may have replaced the file)
+  local cur=
+  { IFS= read -r cur < "$1"; } 2>/dev/null
+  [ "$cur" = "$2" ]
+}
+start_once() {
+  local name=$1 gap=$2 lock="$gd/uak-once.$1.running" at="$gd/uak-once.$1.at" guard="$gd/uak-once.$1.reclaim" g=
+  local mark=
+  shift 2
+  start_limit_value
+  mark="$$ $NOW $LIM"
+  start_once_recent "$at" "$gap" && return 0
+  if ! ( set -C; printf '%s\n' "$mark" > "$lock" ) 2>/dev/null; then
+    start_once_live "$lock" && return 0
+    # One reclaimer at a time, and it judges the lock again under the guard: a lock another start took after our first
+    # read is live and stays (before UAK-185 two starts removed each other's lock and both ran the job).
+    if ! ( set -C; printf '%s\n' "$NOW" > "$guard" ) 2>/dev/null; then
+      { IFS= read -r g < "$guard"; } 2>/dev/null
+      # A guard is held for microseconds: one that is old, or holds something that is not a time, is a crash's.
+      # An empty one may be its owner between create and write: judged by the file's own age, one find, only here.
+      case "$g" in '') [ -z "$(find "$guard" -mmin +1 2>/dev/null)" ] || rm -f "$guard";;
+        *) { epoch_age "$g" && [ "$AGE" -lt 30 ]; } || rm -f "$guard";; esac
+      return 0
+    fi
+    if start_once_live "$lock"; then rm -f "$guard"; return 0; fi
+    rm -f "$lock"
+    ( set -C; printf '%s\n' "$mark" > "$lock" ) 2>/dev/null || { rm -f "$guard"; return 0; }
+    rm -f "$guard"
+  fi
+  # Our write may have gone to a file another start has since replaced; and another start may have finished the job
+  # between our first look and the lock.
+  start_once_mine "$lock" "$mark" || return 0
+  if start_once_recent "$at" "$gap"; then rm -f "$lock"; return 0; fi
+  printf '%s\n' "$NOW" > "$at" 2>/dev/null
+  (
+    trap '' HUP
+    UAK_FG_LOG=
+    trap '! start_once_mine "$lock" "$mark" || rm -f "$lock"' EXIT
+    start_limited "$@"
+  ) < /dev/null > /dev/null 2>&1 &
+  return 0
+}
+start_busy() { # NAME: a refresh of it is running
+  local marker=
+  for marker in "$gd"/uak-start."$1".*.running; do [ ! -f "$marker" ] || return 0; done
+  [ -f "$gd/uak-once.$1.running" ] || return 1
+  start_once_live "$gd/uak-once.$1.running"
+}
+start_has_copy() { # NAME: there is something to show without waiting
+  case "$1" in pace) [ -n "$p" ];; *) [ -s "$gd/uak-start.$1.txt" ];; esac
+}
+start_wait() { # NAME...: wait for these refreshes, bounded; never for a name that has a copy to show
+  # The same bound in growing steps (0.1, 0.2, 0.3, 0.4 s for the default 1 s): each sleep is a process, 20-50 ms on
+  # Git Bash, and ten of them were a quarter of what session-start launched (UAK-177).
+  local n=0 step=1 limit=${UAK_START_WAIT:-10} name busy
+  case "$limit" in ''|*[!0-9]*) limit=10;; esac
+  while [ "$n" -lt "$limit" ]; do
+    busy=
+    for name in "$@"; do start_has_copy "$name" || ! start_busy "$name" || busy=1; done
+    [ -n "$busy" ] || return 0
+    [ $((n + step)) -le "$limit" ] || step=$((limit - n))
+    sleep "$((step / 10)).$((step % 10))"; n=$((n + step)); step=$((step + 1))
+  done
+  return 1
+}
+start_show() { # NAME LINES WHAT [age]: the cached copy, and a note when it is still being refreshed
+  local f="$gd/uak-start.$1.txt" n=0 l=
+  [ ! -s "$f" ] || while [ "$n" -lt "$2" ] && { IFS= read -r l || [ -n "$l" ]; }; do printf '%s\n' "$l"; n=$((n + 1)); done < "$f"
+  # `age`: the "claims as of N s ago" line of the full output stays visible when it falls after the lines cut above
+  if [ "${4:-}" = age ] && [ -s "$f" ]; then
+    awk -v n="$2" 'NR > n && /^claims as of [0-9]+ s ago$/ { age = $0 } END { if (age != "") print age }' "$f"
+  fi
+  if [ -s "$f" ]; then
+    local at= ago=
+    { IFS= read -r at < "$gd/uak-start.$1.at"; } 2>/dev/null
+    if epoch_age "$at"; then ago="$AGE s ago"; else ago="age unknown"; fi
+    if start_busy "$1"; then
+      printf '(uak: refreshing %s in the background; the lines above are from the last check, %s)\n' "$3" "$ago"
+    else printf '(uak: the lines above are from the last check, %s)\n' "$ago"; fi
+  elif start_busy "$1"; then
+    printf '(uak: %s is loading in the background; run bash .uak/bin/uak %s for it now)\n' "$3" "$3"
+  fi
+}
+start_next_inbox() { start_capture next bash .uak/bin/uak next --full; inbox_kept "$start_dir"; }
+start_capture() { # NAME CMD...: run CMD into the cached copy, replaced atomically
+  local name=$1 f="$gd/uak-start.$1.txt" output="$start_dir/$1.new"
+  shift
+  "$@" > "$output" 2>&1; mv -f "$output" "$f"
+  # When this copy was made, for the age the next start reports.
+  if [ "${BASH_VERSINFO[0]}" -ge 5 ] || { [ "${BASH_VERSINFO[0]}" -eq 4 ] && [ "${BASH_VERSINFO[1]}" -ge 2 ]; }; then
+    printf '%(%s)T\n' -1 > "$gd/uak-start.$name.at"
+  else date +%s > "$gd/uak-start.$name.at"; fi
+}
+# Pace: the reading the last session start kept, when it is under 30 min old, into p; a new one comes in background
+# (start_pace); a level that changes meanwhile reaches the agent through tick (uak-pace.note). `uak pace` was a dozen
+# processes in the foreground (UAK-177).
+pace_load() {
+  local pace_at= l=
+  p=
+  [ -s "$gd/uak-pace.start" ] || return 0
+  { IFS= read -r pace_at; while IFS= read -r l || [ -n "$l" ]; do p="$p${p:+$NL}$l"; done; } 2>/dev/null < "$gd/uak-pace.start"
+  pace_at=${pace_at%$CR}; case "$pace_at" in ''|*[!0-9]*) p=;; *) { epoch_age "$pace_at" && [ "$AGE" -lt 1800 ]; } || p=;; esac
+}
+pace_show() { case "$p" in "PACE surge"*|"PACE conserve"*|"PACE critical"*) printf '%s\n' "$p";; esac; }
+pace_late() { # the first start after an install had no reading: the one that just arrived, which the note must not repeat
+  [ -z "$p" ] || return 0
+  pace_load
+  [ -z "$p" ] || { pace_show; rm -f "$gd/uak-pace.note"; }
+}
+start_pace() {
+  local out=
+  out=$(bash .uak/bin/pace 2>/dev/null) &&
+    printf '%s\n%s\n' "$NOW" "$out" > "$gd/uak-pace.start.$$" && mv -f "$gd/uak-pace.start.$$" "$gd/uak-pace.start" &&
+    case "$p:$out" in
+      :"PACE surge"*|:"PACE conserve"*|:"PACE critical"*)
+        printf '%s\n' "$out" > "$gd/uak-pace.note.$$" && mv -f "$gd/uak-pace.note.$$" "$gd/uak-pace.note";;
+    esac
 }
 # A small file's first line into RD (as $(cat) for the one-line state files); 1 when there is no file.
 rd() { RD=; [ -f "$1" ] || return 1; { IFS= read -r RD < "$1"; } 2>/dev/null; return 0; }
+# A counter file into RD: digits only, at most 9, read as decimal (08 is 8, not an octal error); anything else is 0.
+# Never arithmetic on the raw text: `a[$(cmd)]` in $(( )) runs cmd (UAK-185).
+rdn() { rd "$1" || RD=0; RD=${RD%$'\r'}; case "$RD" in ''|*[!0-9]*) RD=0;; esac; [ "${#RD}" -le 9 ] || RD=0; RD=$((10#$RD)); }
 # What sed -n 's/.*"KEY"[[:space:]]*:[[:space:]]*"\([CHARS]*\)".*/\1/p' | head -n 1 printed, into ID: on the first
 # line that has one, the last "KEY": "value" (sed's .* is greedy). sed does it when the key is also past IN_HEAD.
 ID_CHARS='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.-' TOOL_CHARS='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_'
@@ -228,8 +642,93 @@ coach_dir() { # sets CDIR; 1 when it cannot be made
   x=${x//[!$ID_CHARS]/}; CDIR="$gd/uak-coach-${x:0:60}"   # kit-lint: ok (a session id)
   [ -d "$CDIR" ] || mkdir -p "$CDIR" 2>/dev/null
 }
+# Manual moves (UAK-121): the moves the black boxes show most, done by hand instead of through the kit, become one
+# `manual` line (auto) per kind per session. Only the KIND is recorded (bb holds a fixed text per kind), never the
+# command. A move counts only as the command itself at a command position: quoted text, a heredoc body and the
+# arguments of echo/grep/git commit -m are prose and never count (a missed exotic move is better than a counted one).
+# Hot path: one `case` on the payload's first 4 KB; builtins only, and a process starts only when a move is recognized.
+# The command's skeleton: quoted spans become Q, ; & | ( ) ` $ and newlines become line breaks, a heredoc body is cut.
+manual_skeleton() { # $1 command; sets SKEL
+  local c=$1 n i=0 ch q= hd= x
+  SKEL=; n=${#c}
+  while [ "$i" -lt "$n" ]; do
+    ch=${c:i:1}
+    if [ -n "$q" ]; then
+      if [ "$q" = d ] && [ "$ch" = '\' ]; then i=$((i + 2)); continue; fi
+      case "$q$ch" in "s'"|'d"') q=;; esac
+      i=$((i + 1)); continue
+    fi
+    case "$ch" in
+      "'") q=s; SKEL=${SKEL}Q;;
+      '"') q=d; SKEL=${SKEL}Q;;
+      '\') SKEL=${SKEL}Q; i=$((i + 1));;
+      ';'|'&'|'|'|'('|')'|'`'|"$NL") [ "$ch" != "$NL" ] || [ -z "$hd" ] || break; SKEL=$SKEL$NL;;
+      '<') x=${c:i:2}; [ "$x" = '<<' ] && { hd=1; i=$((i + 1)); }; SKEL=${SKEL}' ';;
+      *) SKEL=$SKEL$ch;;
+    esac
+    i=$((i + 1))
+  done
+}
+manual_kind_of() { # $1 one segment of the skeleton; sets MK (worktree|merge-human|commit|push|uakmerge) or empty
+  local seg=$1 w
+  MK=
+  seg=${seg#"${seg%%[![:space:]]*}"}
+  while :; do
+    w=${seg%%[[:space:]]*}
+    case "$w" in [A-Za-z_]*=*|env) seg=${seg#"$w"}; seg=${seg#"${seg%%[![:space:]]*}"};; *) break;; esac
+  done
+  set -f; set -- $seg; set +f
+  case "${1:-}" in
+    git) shift
+      while :; do case "${1:-}" in -C|-c|--git-dir|--work-tree|--namespace) shift 2;; -*) shift;; *) break;; esac; done
+      case "${1:-} ${2:-}" in "worktree add") MK=worktree;; "commit "*) MK=commit;; "push "*) MK=push;; esac;;
+    gh) shift
+      while :; do case "${1:-}" in -R|--repo) shift 2;; -*) shift;; *) break;; esac; done
+      [ "${1:-} ${2:-}" != "pr merge" ] || MK=merge-human;;
+    bash|sh) shift; case "${1:-}" in uak|*/uak) [ "${2:-}" != merge ] || MK=uakmerge;; esac;;
+    uak|*/uak) [ "${2:-}" != merge ] || MK=uakmerge;;
+  esac
+}
+manual_move() {
+  local cmd kind= x last rest seg tr
+  case "${UAK_BLACKBOX:-}" in off|0|no|false) return 0;; esac
+  case "$IN_HEAD" in *"worktree add"*|*"pr merge"*|*"git commit"*|*"git push"*|*" merge"*) ;; *) return 0;; esac
+  [ -d .uak/bin ] || return 0
+  tool_name; case "$TOOL" in Bash|PowerShell|Shell|run_shell_command|shell) ;; *) return 0;; esac
+  jdecode_var tool_input command; cmd=${JD//$CR/}
+  [ "${#cmd}" -le 4000 ] || return 0
+  manual_skeleton "$cmd"
+  rest=$SKEL
+  while [ -n "$rest" ] && [ -z "$kind" ]; do
+    seg=${rest%%"$NL"*}
+    case "$rest" in *"$NL"*) rest=${rest#*"$NL"};; *) rest=;; esac
+    manual_kind_of "$seg"
+    case "$MK" in
+      worktree) kind=worktree;;
+      merge-human) [ -f "$gd/uak-merge-human" ] && fresh "$gd/uak-merge-human" 1440 && kind=merge-human;;
+      commit) [ ! -f "$gd/commondir" ] && [ -s "$gd/uak-direct-main.log" ] && {
+          last=$(tail -n 1 "$gd/uak-direct-main.log" 2>/dev/null); last=${last//$CR/}; set -- $last
+          case "${1:-x}" in ''|*[!0-9]*) ;; *) [ "${3:-}" != push ] && epoch_age "$1" && [ "$AGE" -lt 120 ] && kind=direct-main;; esac; };;
+      push) case "$input" in *"pre-push: "*"/claims refused"*) kind=claims-push;; esac;;
+      uakmerge) # one small file per git dir, overwritten, dropped when a gh pr merge uses it or after a day
+        if [ "${#input}" -lt 20000 ]; then tr=${input##*'"tool_response"'}; case "$tr" in *MERGE_HUMAN*) stamp "$gd/uak-merge-human";; esac; fi;;
+    esac
+  done
+  [ -n "$kind" ] || return 0
+  x=${sid:-nosid}; x=${x//[!$ID_CHARS]/}; x="$gd/uak-manual-$kind-${x:0:60}"   # kit-lint: ok (a session id)
+  [ ! -e "$x" ] || return 0
+  : > "$x" 2>/dev/null || return 0
+  # Markers of old sessions: at most a day (only here, where a move was recognized).
+  find "$gd" -maxdepth 1 -name 'uak-manual-*' -mtime +0 -exec rm -f {} + 2>/dev/null
+  [ "$kind" != merge-human ] || rm -f "$gd/uak-merge-human"
+  bash .uak/bin/bb manual "$kind" "$task" > /dev/null 2>&1 || true
+}
 # Reminder templates (.uak/reminders.md, "key: text"); {n} {m} {id} {files} {tasks} are filled by `remind`.
-tmpl() { sed -n "s/^$1: //p" .uak/reminders.md 2>/dev/null; }
+tmpl() { # by read, not sed: session-start prints the card every time (UAK-177)
+  local l=
+  [ -f .uak/reminders.md ] || return 0
+  while IFS= read -r l || [ -n "$l" ]; do case "$l" in "$1: "*) printf '%s\n' "${l#"$1: "}";; esac; done 2>/dev/null < .uak/reminders.md
+}
 # coach: event-driven reminders at the moment of decision, each capped per session (OpenDev-style). Prints one
 # reminder or nothing. State per session in <git dir>/uak-coach-<sid>/. Why: see .uak/reminders.md.
 # Called without a subshell: the reminder goes to NOTE (fill), and RD replaces each $(cat state).
@@ -240,11 +739,11 @@ coach() {
   coach_dir || return 0; d=$CDIR
   tool_name; tool=$TOOL
   cmd=; case "$tool" in Bash|PowerShell|Shell|run_shell_command|shell) jdecode_var tool_input command; cmd=$JD;; esac
-  fired() { rd "$d/fired.$1" || RD=0; [ "$RD" -ge "$2" ] 2>/dev/null; }
-  fire() { rd "$d/fired.$1" || RD=0; echo $(( RD + 1 )) > "$d/fired.$1"; }
+  fired() { rdn "$d/fired.$1"; [ "$RD" -ge "$2" ] 2>/dev/null; }
+  fire() { rdn "$d/fired.$1"; echo $(( RD + 1 )) > "$d/fired.$1"; }
   fill() { NOTE=$(tmpl "$1" | head -n 1 | sed "s|{n}|${2:-}|g; s|{m}|${3:-}|g; s|{id}|${4:-}|g; s|{files}|${5:-}|g; s|{tasks}|${6:-}|g"); }
   # Calls since the last checkpoint (any tool).
-  rd "$d/calls" || RD=0; n=$(( RD + 1 )); echo "$n" > "$d/calls"
+  rdn "$d/calls"; n=$(( RD + 1 )); echo "$n" > "$d/calls"
   case "$cmd" in *"uak checkpoint"*|*"uak handoff"*|*"/uak-handoff"*) echo 0 > "$d/calls";; esac
   case "$cmd" in *"uak map"*|*".uak/bin/map"*) : > "$d/mapused";; esac
   case "$cmd" in *"uak msg"*) case "$cmd" in *contract*|*impact:*|*related:*) : > "$d/contract";; esac;; esac
@@ -292,7 +791,7 @@ UAK_CMD
   fi
   case "$tool:$first" in
     Read:*|Grep:*|Glob:*|read_file:*|read_many_files:*|grep_search:*|glob:*|list_directory:*|*:cat|*:rg|*:grep|*:find|*:head|*:tail|*:ls|*:sed|*:wc)
-      rd "$d/explore" || RD=0; n=$(( RD + 1 )); echo "$n" > "$d/explore"
+      rdn "$d/explore"; n=$(( RD + 1 )); echo "$n" > "$d/explore"
       if [ "$n" -ge 5 ] && [ ! -f "$d/mapused" ] && ! fired explore 2; then fire explore; echo 0 > "$d/explore"; fill explore "$n"; return 0; fi;;
     *) echo 0 > "$d/explore";;
   esac
@@ -379,8 +878,8 @@ UAK_CMD
   if [ -f "$d/lens.seen" ]; then
     while IFS= read -r line || [ -n "$line" ]; do [ "$line" != "$key" ] || return 0; done < "$d/lens.seen"
   fi
-  if [ ! -s "$gd/uak-map/symbols.tsv" ]; then
-    [ -f "$d/lens.building" ] || { : > "$d/lens.building"; nohup bash .uak/bin/map build > /dev/null 2>&1 & }
+  if [ ! -s "$gd/uak-map/symbols.tsv" ] || [ ! -s "$gd/uak-map/stamp" ]; then
+    [ -f "$d/lens.building" ] || { : > "$d/lens.building"; start_detached 600 map_unbuild bash .uak/bin/map build > /dev/null 2>&1; }
     return 0
   fi
   printf '%s\n' "$key" >> "$d/lens.seen"
@@ -405,14 +904,27 @@ case "${1:-}" in
       exit 0
     fi
     # Remember the harness of this worktree for black box lines written by background jobs.
-    h=$(bash .uak/bin/bb harness 2>/dev/null)
+    # bb harness's detection, by builtins (a whole bb process for one word; UAK-177).
+    h=${UAK_HARNESS:-}
+    if [ -z "$h" ]; then
+      if [ -n "${CLAUDECODE:-}" ]; then h=claude-code
+      elif [ -n "${CODEX_SANDBOX:-}${CODEX_THREAD_ID:-}${CODEX_HOME:-}" ]; then h=codex
+      elif [ -n "${CURSOR_TRACE_ID:-}${CURSOR_AGENT:-}${CURSOR_VERSION:-}" ]; then h=cursor
+      elif [ -n "${GEMINI_CLI:-}" ]; then h=gemini-cli
+      elif [ -s "$gd/uak-harness" ]; then { IFS= read -r h < "$gd/uak-harness"; } 2>/dev/null; h=${h:0:256}; h=${h//[!a-z-]/}  # kit-lint: ok (at most 256 characters, one line of a state file)
+      else h=other; fi
+    fi
     if [ "$h" = other ] || [ -z "$h" ]; then
       case "$input" in *'"model":"gpt'*|*'"model": "gpt'*) h=codex;; *'"model":"claude'*|*'"model": "claude'*) h=claude-code;; *) h=;; esac
     fi
     [ -z "$h" ] || printf '%s\n' "$h" > "$gd/uak-harness" 2>/dev/null
+    # The model this session runs (UAK-118), cut from the payload with builtins only; uak records it on every event.
+    case "$input" in *'"model"'*) m=${input#*'"model"'}; m=${m#*:}; m=${m#*\"}; m=${m%%\"*}; m=${m%%\[*}
+      case "$m" in ''|*[!A-Za-z0-9._:/-]*) ;; *) printf '%s\n' "$m" > "$gd/uak-model" 2>/dev/null;; esac;; esac
     # Lines left pending by a crashed or offline session are published now, in background.
-    common=$(git rev-parse --git-common-dir 2>/dev/null)
-    [ -z "$common" ] || [ ! -s "$common/uak-blackbox.pending" ] || nohup bash .uak/bin/bb flush --quiet > /dev/null 2>&1 &
+    common_dir; common=$COMMON
+    tokens_publish
+    common_dir; ! bb_work || start_detached 300 bb_unclone bb_flush_job > /dev/null 2>&1
     # Two live sessions in one worktree overwrite each other (Reap buildathon: two Codex terminals on HACK-006).
     case "$input" in *'"source":"clear"'*|*'"source":"compact"'*|*'"source":"resume"'*|*'"source": "clear"'*|*'"source": "compact"'*|*'"source": "resume"'*) same_agent=yes;; *) same_agent=no;; esac
     if [ "$same_agent" = no ] && [ -n "$sid" ] && [ -s "$gd/uak-live" ] && fresh "$gd/uak-live" 3; then
@@ -424,32 +936,48 @@ case "${1:-}" in
     if [ -z "$agent" ]; then
       printf '%s\n' "UAK: checkout without .uak-env (planning/human). To implement: bash .uak/bin/uak next, then bash .uak/bin/wt new ID."
       # The human sees their queue (merges, decisions, messages) unasked.
-      git config --get "remote.${UAK_REMOTE:-origin}.url" >/dev/null 2>&1 && bash .uak/bin/uak digest 2>/dev/null | head -n 25
+      if git config --get "remote.${UAK_REMOTE:-origin}.url" >/dev/null 2>&1; then
+        start_bg digest start_capture digest bash .uak/bin/uak digest
+        start_wait digest || true
+        start_show digest 25 digest
+      fi
       tmpl card
       exit 0
     fi
     # A new (or compacted) session has seen nothing: forget what earlier sessions were shown.
-    rm -f "$gd"/uak-seen.* 2>/dev/null
+    for seen in "$gd"/uak-seen.*; do [ ! -e "$seen" ] || { rm -f "$gd"/uak-seen.* 2>/dev/null; break; }; done
     printf 'UAK: agent=%s task=%s worktree=%s\n' "$agent" "${task:--}" "$top"
     # Right after a compaction the summary on claims is older than what the agent just lost: write it now.
     # Why (MLB hackathon): 5 handoffs and 74 checkpoints for 130 claims; compactions went by with no summary.
     case "$input" in *'"source":"compact"'*|*'"source": "compact"'*)
       [ -z "$task" ] || printf 'UAK: the context was just compacted. Save where %s stands before going on (the next session reads it): bash .uak/bin/uak checkpoint %s --done … --decision … --why … --fails … --commands … --next …\n' "$task" "$task";;
     esac
-    p=$(bash .uak/bin/pace 2>/dev/null); case "$p" in "PACE surge"*|"PACE conserve"*|"PACE critical"*) printf '%s\n' "$p";; esac
-    git config --get "remote.${UAK_REMOTE:-origin}.url" >/dev/null 2>&1 || exit 0
-    bash .uak/bin/uak next --full 2>&1 | head -n 18
+    pace_load
+    pace_show
+    # When nothing fresh was printed, a surge/conserve/critical reading is left for the first tick (uak-pace.note): a
+    # level that stays the same is never a "change" for tick (review of cdbb934). One reading at a time, and not
+    # again within a minute (UAK-157); a first start with no reading waits for it, bounded, like `next` does.
+    start_once pace 60 start_pace
+    git config --get "remote.${UAK_REMOTE:-origin}.url" >/dev/null 2>&1 || { start_wait pace || true; pace_late; exit 0; }
+    # One background job, in the old order: `uak next` may commit a tick to claims (the tip moves) before the inbox
+    # read keeps the tip it saw, so the next session start does not read the inbox again (test_hook_claims).
+    start_bg next start_next_inbox
+    start_wait next pace || true
+    pace_late
+    start_show next 18 next age
     # The code map is rebuilt in background (0.2 s for ~120 files) so `uak map` queries answer at once.
-    nohup bash .uak/bin/map build > /dev/null 2>&1 &
+    job_limit=600 job_onkill=map_unbuild start_once map 60 bash .uak/bin/map build
     # The quick card (Superpowers-style bootstrap): WHEN to use which part of the harness, at session start.
     tmpl card
-    inbox_kept
     if [ -s "$gd/uak-inbox.txt" ]; then
       # What was printed is what was shown: a cut list leaves the rest for the next tick (audit, Oct 2026: 15 messages,
       # 10 printed, all 15 marked seen and never injected).
-      head -n 21 "$gd/uak-inbox.txt"
-      shown=$(head -n 21 "$gd/uak-inbox.txt" | sed -n 's/^#\([0-9][0-9]*\) .*/\1/p' | sort -n | tail -n 1)
-      more=$(sed -n '22,$p' "$gd/uak-inbox.txt" | grep -c '^#[0-9]')
+      # The background refresh can replace the file after printing. Keep one snapshot so an unseen new request is
+      # never marked delivered (UAK-174 review: #1 printed, refresh added #2, shown-n became 2 and tick suppressed it).
+      start_inbox=$(cat "$gd/uak-inbox.txt")
+      head -n 21 <<< "$start_inbox"
+      shown=$(head -n 21 <<< "$start_inbox" | sed -n 's/^#\([0-9][0-9]*\) .*/\1/p' | sort -n | tail -n 1)
+      more=$(sed -n '22,$p' <<< "$start_inbox" | grep -c '^#[0-9]')
       [ "$more" -eq 0 ] || printf '(+%s more: uak inbox)\n' "$more"
       [ -z "$shown" ] || printf '%s\n' "$shown" > "$gd/uak-inbox.shown-n"
     fi
@@ -465,7 +993,14 @@ case "${1:-}" in
     fi
     # Gemini's AfterTool takes the same additionalContext under its own event name.
     evname=PostToolUse; [ "${2:-}" != gemini ] || evname=AfterTool
+    # Codex: no Stop hook that always runs, so its tick also publishes the tokens (the 30 min stamp makes it one stat).
+    if [ -f "$gd/uak-harness" ]; then
+      { IFS= read -r h < "$gd/uak-harness"; } 2>/dev/null
+      h=${h%$'\r'}   # a file written on Windows ends in CRLF (UAK-043: the Codex tick did not publish there)
+      [ "$h" != codex ] || tokens_publish
+    fi
     # Called, not run in $(…): a subshell is a fork. Their stderr is silenced as it was.
+    manual_move 2>/dev/null
     coach 2>/dev/null; coach_note=$NOTE
     lens 2>/dev/null; lens_note=$NOTE
     uilint 2>/dev/null; ui_note=$NOTE
@@ -476,9 +1011,9 @@ case "${1:-}" in
     # write time; at MLB they surfaced only in the merge gate.
     if [ -n "$task" ] && [ -n "$agent" ] && ! fresh "$gd/uak-drift.checked" 5; then
       stamp "$gd/uak-drift.checked"
-      ( git fetch -q "${UAK_REMOTE:-origin}" "${UAK_BASE:-main}" 2>/dev/null &&
-          { bash .uak/bin/map drift --ref "${UAK_REMOTE:-origin}/${UAK_BASE:-main}" > "$gd/uak-drift.tmp" 2>/dev/null || : > "$gd/uak-drift.tmp"; } &&
-          mv "$gd/uak-drift.tmp" "$gd/uak-drift.txt" ) > /dev/null 2>&1 &
+      start_detached 120 : bash -c 'git fetch -q "$1" "$2" 2>/dev/null &&
+          { bash .uak/bin/map drift --ref "$1/$2" > "$3/uak-drift.tmp" 2>/dev/null || : > "$3/uak-drift.tmp"; } &&
+          mv "$3/uak-drift.tmp" "$3/uak-drift.txt"' _ "${UAK_REMOTE:-origin}" "${UAK_BASE:-main}" "$gd" > /dev/null 2>&1
     fi
     # GitHub feedback on this task's PR (failed checks, human comments) becomes a message to the task: the inbox
     # injection below delivers it. Every 5 min, in the background, only when gh is there.
@@ -486,9 +1021,9 @@ case "${1:-}" in
       stamp "$gd/uak-prsync.checked"
       # Every REVIEW task of this identity, not only the worktree's: an agent that moved on after done never synced
       # the PR it left in review (Hacktoberfest second autopsy: one pr-sync in 16 h, a merged PR 14 min in REVIEW).
-      nohup bash -c 'bash .uak/bin/uak pr-sync "$1"
+      start_detached 180 : bash -c 'bash .uak/bin/uak pr-sync "$1"
         bash .uak/bin/uak status --full 2>/dev/null | awk -F" [|] " -v a="$2" -v t="$1" "\$2==\"REVIEW\" && \$3==a && \$1!=t {print \$1}" |
-        while read -r id; do bash .uak/bin/uak pr-sync "$id"; done' _ "$task" "$agent" > /dev/null 2>&1 &
+        while read -r id; do bash .uak/bin/uak pr-sync "$id"; done' _ "$task" "$agent" > /dev/null 2>&1
     fi
     # The checksum only when the drift file changed after it was last shown: a shown file newer than it holds its sum.
     if [ -s "$gd/uak-drift.txt" ] && ! [ "$gd/uak-drift.shown" -nt "$gd/uak-drift.txt" ] &&
@@ -508,7 +1043,8 @@ case "${1:-}" in
     # Why (Reap buildathon): 11 agents heartbeating every 8 min plus a status per beat kept the claims branch
     # busy; approvals then needed up to 14 attempts. A 45-min sprint lease is safe with a 15-min beat.
     proj_value Lease-Seconds; hb=$PV; case "$hb" in ''|*[!0-9]*) hb=2700;; esac
-    hb=$(( hb / 180 )); [ "$hb" -ge 8 ] || hb=8; [ "$hb" -le 20 ] || hb=20
+    [ "${#hb}" -le 9 ] || hb=2700
+    hb=$(( 10#$hb / 180 )); [ "$hb" -ge 8 ] || hb=8; [ "$hb" -le 20 ] || hb=20
     # A task handed over (or released) from another machine is no longer this worktree's: one heartbeat says so, then
     # the beats stop and the agent hears it once. Why (Chilangatón): after a Windows → macOS handover the old
     # session kept beating PB-027 ("belongs to", "has no active claim") into the black box.
@@ -522,11 +1058,11 @@ case "${1:-}" in
       stamp "$gd/uak-heartbeat"
       reviews=no; fresh "$gd/uak-heartbeat.reviews" 30 || { reviews=yes; stamp "$gd/uak-heartbeat.reviews"; }
       # REVIEW tasks in other worktrees need a live lease for uak merge.
-      nohup bash -c 'out=$(bash .uak/bin/uak heartbeat "$1" 2>&1); printf "%s\n" "$out"
+      start_detached 180 : bash -c 'out=$(bash .uak/bin/uak heartbeat "$1" 2>&1); printf "%s\n" "$out"
         case "$out" in *"belongs to "*|*"has no active claim"*) printf "%s" "$1" > "$4/uak-task-gone";; esac
         [ "$3" = yes ] || exit 0
         bash .uak/bin/uak status --full 2>/dev/null | awk -F" [|] " -v a="$2" -v t="$1" "\$2==\"REVIEW\" && \$3==a && \$1!=t {print \$1}" |
-          while read -r id; do bash .uak/bin/uak heartbeat "$id"; done' _ "$task" "$agent" "$reviews" "$gd" > "$gd/uak-heartbeat.log" 2>&1 &
+          while read -r id; do bash .uak/bin/uak heartbeat "$id"; done' _ "$task" "$agent" "$reviews" "$gd" > "$gd/uak-heartbeat.log" 2>&1
     fi
     # Poll in background, never blocking the agent: a cheap `ls-remote` of claims every 20 s, and the inbox is read
     # only when the claims tip moved (or every 5 min). Why: the old 2-min full read was the message latency; an
@@ -534,15 +1070,12 @@ case "${1:-}" in
     # The network settings (net.sh) only matter to the git calls started below, so they are set right before them.
     net_ready=
     net_once() { [ -n "$net_ready" ] || { net_ready=1; . .uak/bin/lib/net.sh 2>/dev/null && ssh_mux; }; }
-    now_s=$NOW; rd "$gd/uak-inbox.poll"; last_s=$RD; case "$last_s" in ''|*[!0-9]*) last_s=0;; esac
-    if [ $((now_s - last_s)) -ge "${UAK_POLL_SECONDS:-20}" ]; then
+    now_s=$NOW; rd "$gd/uak-inbox.poll"
+    if epoch_age "$RD"; then last_s=$AGE; else last_s=999999; fi   # a bad or future time is a poll that is due
+    if [ "$last_s" -ge "${UAK_POLL_SECONDS:-20}" ]; then
       net_once
       printf '%s' "$now_s" > "$gd/uak-inbox.poll" 2>/dev/null
-      ( tip=$(git ls-remote "${UAK_REMOTE:-origin}" refs/heads/claims 2>/dev/null | awk '{print $1; exit}')
-        if [ -n "$tip" ] && { [ "$tip" != "$(cat "$gd/uak-claims.tip" 2>/dev/null)" ] || ! fresh "$gd/uak-inbox.txt" 5; }; then
-          bash .uak/bin/uak inbox --peek > "$gd/uak-inbox.tmp" 2>/dev/null && mv "$gd/uak-inbox.tmp" "$gd/uak-inbox.txt" &&
-            printf '%s' "$tip" > "$gd/uak-claims.tip"
-        fi ) > /dev/null 2>&1 &
+      ( inbox_kept ) > /dev/null 2>&1 &
     fi
     # Pace check every ~5 min; speak only when the level changes. Why: the agent can't see /usage.
     # In the background like the poll (UAK-007: about 40 processes the agent waited for); a level change leaves its
@@ -612,16 +1145,13 @@ $act"
     ;;
   stop)
     # Black box: publish pending lines at most every 10 min, in background (never slows the turn).
-    common=$(git rev-parse --git-common-dir 2>/dev/null)
-    if [ -n "$common" ] && [ -s "$common/uak-blackbox.pending" ] && ! fresh "$common/uak-blackbox.flushed" 10; then
+    common_dir; common=$COMMON
+    if bb_work && ! fresh "$common/uak-blackbox.flushed" 10; then
       touch "$common/uak-blackbox.flushed" 2>/dev/null
-      nohup bash .uak/bin/bb flush --quiet > /dev/null 2>&1 &
+      start_detached 300 bb_unclone bb_flush_job > /dev/null 2>&1
     fi
     # Token spend of this machine (Claude Code and Codex transcripts) to claims:tokens/, at most every 30 min.
-    if [ -n "$common" ] && ! fresh "$common/uak-tokens.published" 30; then
-      stamp "$common/uak-tokens.published"
-      nohup bash .uak/bin/tokens --publish --quiet > /dev/null 2>&1 &
-    fi
+    tokens_publish
     [ -n "$agent" ] || exit 0
     case "$input" in *'"stop_hook_active":true'*|*'"stop_hook_active": true'*) exit 0;; esac
     inbox_kept
@@ -644,6 +1174,7 @@ $act"
     #                  (the command already ran; no permission or sandbox decision is involved).
     # Cursor cannot replace a shell result after it runs: see `wrap` (preToolUse).
     harness=${2:-claude}
+    manual_move 2>/dev/null
     cap_chars; cap=$CAP; [ "$cap" -gt 0 ] || exit 0
     [ "${#input}" -gt "$cap" ] || exit 0
     case "$input" in *'"tool_name":"Bash"'*|*'"tool_name": "Bash"'*|*'"tool_name":"PowerShell"'*|*'"tool_name": "PowerShell"'*) ;; *) exit 0;; esac

@@ -15,7 +15,7 @@ Goal: software that survives real users. It is secure, scalable and maintainable
 ## Integration
 1. `main` is protected: it changes only through a PR with green CI and human CODEOWNERS approval.
    **One human on the repo:** GitHub never lets a PR's author approve it, so `Review-Mode: gh` would wait forever. Use `Review-Mode: claims` (`install.sh --solo`): another agent identity reviews with `uak review`, the human merges, and branch protection requires green CI, not approvals.
-2. Agents pre-review (`uak review --verdict approve`) and never merge. `guard` blocks `gh pr merge` and pushes to main (in every mode since v5.7).
+2. Agents pre-review (`uak review --verdict approve`; a reject needs `--cause`, see CLI.md) and never merge. `guard` blocks `gh pr merge` and pushes to main (in every mode since v5.7).
 3. Conventional commits (`feat:`, `fix:`, `refactor:`…) and a `CHANGELOG.md` entry for every visible change. Humans cut semver releases.
 4. Backlog changes go through PRs (`Plan-Channel: main`), so every task traces back to a reviewed spec.
 
@@ -57,6 +57,7 @@ Goal: software that survives real users. It is secure, scalable and maintainable
 5. Bug → the test that reproduces it fails first (skills `systematic-debugging`, `test-first`), then the fix.
 6. `uak loop` may fix tests and types, but never on deploy or migration commands, and never by weakening a test.
 7. Before any "done": skill `verification-before-completion`.
+8. Before `done` and in a review run the task's Verify plus `bash .uak/bin/smoke --affected` (lint, secret scan, Verify and only the test files the diff touches or names; it prints what it chose and how many it left, `--list` only prints), and the approval note says which was run; the merge gate still runs the whole suite on the merged result, because `--affected` is a flag for a person or an agent and the gate never passes it.
 
 ## Pace
 - 1 or 2 agents per human. Lease is 4 h; review wait is 24 h.
