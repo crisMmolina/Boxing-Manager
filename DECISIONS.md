@@ -126,3 +126,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1795391338 | AND-036 | feedback al ACK, no al tocar | Why: AND-036 pide confirmar recepción real
 - 1795393325 | AND-038 | ticker SystemClock en vez de ValueAnimator | Why: el animador adelantaba el envío
 - 1795413855 | allow | zoe | freeze exception: AND-037 | Why: reanudar
+- 1796064499 | DSK-056 | Cerrar round = Ctrl+Mayús+Enter; Ctrl+Enter abre round, lleva al tablero o pulsa Cerrar pelea; ventana de 1 s compartida que cada pulsación reinicia; atajo en el tooltip | Why: RoundsScreenTest fija el texto del botón, por eso tooltip; reiniciar la ventana evita que la tecla mantenida actúe de nuevo
