@@ -139,9 +139,21 @@ public class ScoreActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        // AND-040: el tardío pedido mientras otra pantalla de tardío estaba encima se abre al volver aquí.
+        openLateIfAsked(vm.ui().getValue());
+    }
+
+    @Override
     protected void onStart() {
         super.onStart();
-        connection.addListener(listener);
+        if (!listening) {
+            // AND-040: se escucha también en segundo plano. Con la pantalla de tardío encima, un ROUND_CLOSED del
+            // siguiente round llegaba sin nadie que lo oyera y su tardío no se pedía nunca.
+            listening = true;
+            connection.addListener(listener);
+        }
         stillThere.start();
         io.execute(() -> {
             SessionEntity session = database.sessionDao().load();
@@ -166,13 +178,16 @@ public class ScoreActivity extends AppCompatActivity {
 
     @Override
     protected void onStop() {
-        connection.removeListener(listener);
         stillThere.stop();
         super.onStop();
     }
 
     @Override
     protected void onDestroy() {
+        if (listening) {
+            connection.removeListener(listener);
+            listening = false;
+        }
         io.shutdown();
         super.onDestroy();
     }
@@ -258,10 +273,24 @@ public class ScoreActivity extends AppCompatActivity {
         }
         renderMessage(ui, online, sentShown);
 
-        if (ui.lateRound != null) {
+        openLateIfAsked(ui);
+    }
+
+    private void openLateIfAsked(ScoreUi ui) {
+        if (opensLate(getLifecycle().getCurrentState(), ui)) {
             vm.lateHandled();
             startActivity(new Intent().setClassName(this, LATE_ACTIVITY).putExtra(EXTRA_ROUND, (int) ui.lateRound));
         }
+    }
+
+    /** AND-040: el listener sigue puesto de {@code onStart} a {@code onDestroy}. */
+    private boolean listening;
+
+    /** AND-040: abre la pantalla de tardío pedida. */
+    static boolean opensLate(androidx.lifecycle.Lifecycle.State state, ScoreUi ui) {
+        // Con una pantalla de tardío encima, esta solo queda pausada y sigue recibiendo el estado: abrir ahí la del
+        // siguiente round caía en la de arriba (singleTop) y el pedido se perdía. Se abre al volver al frente.
+        return ui != null && ui.lateRound != null && state.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED);
     }
 
     /** Píldora neutra: estado del round y de la tarjeta, sin colores (DESIGN.md v2 §5.5). */

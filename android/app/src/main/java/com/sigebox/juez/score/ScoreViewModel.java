@@ -73,7 +73,8 @@ public class ScoreViewModel extends ViewModel {
     private Ack.Error lastError;
     private boolean fightEnded;
     /** Round cerrado que la central pide calificar ya ({@code mustSubmit}); lo atiende AND-006. */
-    private Integer lateRequest;
+    /** AND-040: rounds cerrados sin tarjeta que falta pedir tarde, en orden; ninguno se pisa con el siguiente. */
+    private final java.util.TreeSet<Integer> lateRequests = new java.util.TreeSet<>();
     /** Esta instancia captura un round tardío: el round no cambia y se califica aunque esté cerrado. */
     private boolean lateMode;
     /** AND-035: borrador leído de Room que espera a saber pelea, lugar y round para restaurarse. */
@@ -209,7 +210,7 @@ public class ScoreViewModel extends ViewModel {
                 editing = false;
             }
             if (closed.mustSubmit()) {
-                lateRequest = closed.round();
+                lateRequests.add(closed.round());
             }
         } else if (message instanceof FightEnded) {
             fightEnded = true;
@@ -219,7 +220,7 @@ public class ScoreViewModel extends ViewModel {
 
     /** La pantalla ya abrió la captura tardía pedida. */
     public void lateHandled() {
-        lateRequest = null;
+        lateRequests.pollFirst();
         publish();
     }
 
@@ -358,7 +359,7 @@ public class ScoreViewModel extends ViewModel {
         boolean send = fightId != null && inputOpen && ScoreValidator.validarValores(red, blue).isEmpty();
         boolean canCorrect = open && card != null && !editing && !lateMode;
         return new ScoreUi(judgeName, seat, connection, round, rounds, open, selected, red, blue, editing, send,
-                canCorrect, card, lastError, fightEnded, lateRequest, lateMode);
+                canCorrect, card, lastError, fightEnded, lateRequests.isEmpty() ? null : lateRequests.first(), lateMode);
     }
 
     private void publish() {
