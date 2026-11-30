@@ -1949,3 +1949,21 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
   - DESIGN.md: movimiento estándar en controles de calificación, números críticos ≥ 7:1, hápticos según el ACK, texto hasta 200 %, anuncios de TalkBack, con enlace a spec 009
 - **Verify:** `bash tools/smoke.sh`
 - **Next step:** sección nueva en DESIGN.md §3
+
+## AND-040 · Cada round cerrado sin tarjeta se puede enviar tarde, también el último
+
+- **Type:** bug
+- **Priority:** P0
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** spec 002 (envío tardío), principio 1 de PROJECT.md
+- **Depends on:** None
+- **Paths:** android/app/src/main/java/com/sigebox/juez/score/, android/app/src/main/java/com/sigebox/juez/late/, android/app/src/main/java/com/sigebox/juez/finalcard/, android/app/src/test/java/com/sigebox/juez/score/, android/app/src/test/java/com/sigebox/juez/late/, android/app/src/test/java/com/sigebox/juez/finalcard/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Reproducción (prueba manual de cris, 2026-11-30): la central cierra el round 1 sin tarjeta del juez, abre y cierra el round 2 (el último). La central pide las dos tardías antes de «Cerrar pelea», pero el teléfono solo deja enviar el round 1; al intentar el 2 dice «round no abierto» (ROUND_NOT_OPEN o el bloqueo local de la pantalla)
+  - Con dos rounds cerrados sin tarjeta, el juez califica los dos en tardío, uno tras otro, sin perder ninguno aunque el segundo cierre llegue con la pantalla de tardío del primero abierta (prueba)
+  - El cierre del último round (la pelea queda TERMINADA) no salta a la tarjeta final ni descarta el tardío pendiente: la tarjeta final se firma después de enviar los tardíos (prueba)
+  - Cada tardío llega a la central como TARDIA con ACK; nunca ROUND_NOT_OPEN para un round cerrado sin tarjeta del juez (prueba con la conexión falsa o judge-sim)
+  - Si la causa resulta estar en la central (JudgeHub.onSubmitRound), mensaje de contrato a zoe antes de tocar central/
+- **Verify:** `android/gradlew -p android :app:testDebugUnitTest`
+- **Next step:** prueba que reproduce: ScoreViewModel recibe RoundClosed(1, mustSubmit), RoundOpened(2), RoundClosed(2, mustSubmit) y FightEnded, con la tardía del 1 abierta; deben quedar pedidas las dos. Sospechas a revisar: el único `lateRequest` de ScoreViewModel se sobrescribe; LateScoreActivity es `singleTop` y un segundo intent caería en la instancia del round 1 (sin onNewIntent); AutoFinalCard marca `ended` al cerrar el último round y la pantalla puede irse a la tarjeta final antes del tardío del 2
