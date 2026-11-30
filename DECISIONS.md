@@ -129,3 +129,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1796064499 | DSK-056 | Cerrar round = Ctrl+Mayús+Enter; Ctrl+Enter abre round, lleva al tablero o pulsa Cerrar pelea; ventana de 1 s compartida que cada pulsación reinicia; atajo en el tooltip | Why: RoundsScreenTest fija el texto del botón, por eso tooltip; reiniciar la ventana evita que la tecla mantenida actúe de nuevo
 - 1796064915 | QA-007 | android usa 21, no 17 | Why: AGP 9.4.1 acepta 17 pero las pruebas Robolectric corren en la JVM del daemon y con 17 fallan 65 de 109
 - 1796065953 | DSK-057 | Costura Ask sin sobrecarga que confirme sola; prueba vieja editada con permiso del humano (opción B) | Why: No debe quedar camino de producción que cierre sin confirmar
+- 1796083096 | deadline lease/DSK-057/1796080353 | REQUIRES_RECOVERY | Claim kept; read the summary and use release --expired --read-summary. No work is deleted.
