@@ -4,20 +4,33 @@ import com.sigebox.central.export.ExportService;
 import com.sigebox.central.export.ResultSheet;
 import com.sigebox.central.service.FuncionService.Fila;
 import com.sigebox.central.service.ResultService;
+import com.sigebox.central.ui.Labels;
 import com.sigebox.central.ui.Screens;
 import com.sigebox.central.ui.funcion.FuncionView;
+import com.sigebox.central.ui.theme.Theme;
 import com.sigebox.central.ui.theme.Ui;
+import com.sigebox.core.model.Descuento;
+import com.sigebox.core.model.Pelea;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BiConsumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
+import javafx.stage.Modality;
+import javafx.stage.Stage;
+import javafx.stage.Window;
 import javafx.util.Duration;
 
 /**
@@ -46,18 +59,88 @@ public final class ResultStepScreen {
      */
     public static void register(Screens<Node> screens, ResultService service, ExportService export,
             Supplier<String> fightId, Supplier<Optional<Fila>> next, Runnable startNext) {
-        screens.register(ID, "Resultado", () -> build(service, export, fightId, next, startNext));
+        register(screens, service, export, fightId, next, startNext, f -> null);
     }
 
-    static Node build(ResultService service, ExportService export, Supplier<String> fightId,
-            Supplier<Optional<Fila>> next, Runnable startNext) {
-        return build(service, fightId, next, startNext,
-                (node, sheet) -> ResultScreen.show(node.getScene().getWindow(), sheet, export));
+    /** {@code numero} da el número de la pelea en su evento (null si no tiene): "Cerrar pelea 3" al confirmar. */
+    public static void register(Screens<Node> screens, ResultService service, ExportService export,
+            Supplier<String> fightId, Supplier<Optional<Fila>> next, Runnable startNext,
+            Function<String, Integer> numero) {
+        screens.register(ID, "Resultado", () -> build(service, fightId, next, startNext,
+                (node, sheet) -> ResultScreen.show(node.getScene().getWindow(), sheet, export), numero, DIALOGS));
+    }
+
+    /** Lo que se sella al cerrar; {@code numero} es null si la pelea no va en un evento. */
+    record Sellado(Integer numero, Pelea pelea, List<Integer> firmadas, List<Descuento> descuentos) {}
+
+    /** Confirma el cierre; las pruebas pasan una respuesta fija. */
+    @FunctionalInterface
+    interface Ask {
+        boolean confirma(Window owner, Sellado sellado);
+    }
+
+    /** El diálogo de la app: una ventana modal con {@link #confirmacion}; cerrarla es "Seguir revisando". */
+    static final Ask DIALOGS = (owner, sellado) -> {
+        var stage = new Stage();
+        stage.initOwner(owner);
+        stage.initModality(Modality.WINDOW_MODAL);
+        stage.setTitle("Cerrar pelea");
+        boolean[] cerrar = new boolean[1];
+        var content = confirmacion(sellado, () -> {
+            cerrar[0] = true;
+            stage.close();
+        }, stage::close);
+        content.setPadding(new Insets(24));
+        var scene = new Scene(content);
+        Theme.apply(scene);
+        stage.setScene(scene);
+        stage.showAndWait();
+        return cerrar[0];
+    };
+
+    /**
+     * Lo que muestra la confirmación: pelea, esquinas, tarjetas finales firmadas y descuentos vigentes, sin ganador,
+     * decisión ni totales. Ningún botón es el predeterminado y el foco empieza en "Seguir revisando".
+     */
+    static VBox confirmacion(Sellado sellado, Runnable cerrar, Runnable seguir) {
+        var numero = sellado.numero() == null ? "" : " " + sellado.numero();
+        var red = new HBox(8, Ui.cornerDot(true), Ui.body(sellado.pelea().esquinaRoja()));
+        red.setAlignment(Pos.CENTER_LEFT);
+        var blue = new HBox(8, Ui.cornerDot(false), Ui.body(sellado.pelea().esquinaAzul()));
+        blue.setAlignment(Pos.CENTER_LEFT);
+        var descuentos = sellado.descuentos().stream()
+                .map(d -> "R" + d.round() + " " + Labels.of(d.esquina()) + " −" + d.puntos())
+                .collect(Collectors.joining(", "));
+        var stay = Ui.secondary("Seguir revisando");
+        stay.setId("seguir-revisando");
+        stay.setCancelButton(true);
+        stay.setOnAction(e -> seguir.run());
+        stay.sceneProperty().addListener((obs, old, scene) -> {
+            if (scene != null) {
+                stay.requestFocus();
+            }
+        });
+        var close = Ui.primary("Cerrar pelea" + numero);
+        close.setId("confirmar-cierre");
+        close.setOnAction(e -> cerrar.run());
+        var actions = new HBox(12, stay, close);
+        actions.setAlignment(Pos.CENTER_RIGHT);
+        return new VBox(12, Ui.cardTitle("¿Cerrar la pelea" + numero + "?"), red, blue,
+                Ui.body("Tarjetas finales firmadas: "
+                        + (sellado.firmadas().isEmpty() ? "ninguna" : seats(sellado.firmadas())) + "."),
+                Ui.body("Descuentos vigentes: " + (descuentos.isEmpty() ? "ninguno" : descuentos) + "."),
+                Ui.body("Se sella tal como está. Después no se puede cambiar."), actions);
     }
 
     /** {@code show} recibe la hoja de la pelea recién cerrada. */
     static Node build(ResultService service, Supplier<String> fightId, Supplier<Optional<Fila>> next,
             Runnable startNext, BiConsumer<Node, ResultSheet> show) {
+        return build(service, fightId, next, startNext, show, f -> null, DIALOGS);
+    }
+
+    /** {@code numero} da el número de la pelea en su evento (null si no tiene) y {@code ask} confirma el cierre. */
+    static Node build(ResultService service, Supplier<String> fightId, Supplier<Optional<Fila>> next,
+            Runnable startNext, BiConsumer<Node, ResultSheet> show, Function<String, Integer> numero, Ask ask) {
         var status = Ui.support("");
         var card = Ui.card();
         card.setMaxWidth(860);
@@ -127,6 +210,14 @@ public final class ResultStepScreen {
             close.setDisable(!canClose);
             close.setOnAction(e -> {
                 try {
+                    var hoja = service.sheet(f);
+                    var faltan = service.missingFinalCards(f);
+                    var firmadas = IntStream.rangeClosed(1, hoja.pelea().jueces()).boxed()
+                            .filter(seat -> !faltan.contains(seat)).toList();
+                    var owner = root.getScene() == null ? null : root.getScene().getWindow();
+                    if (!ask.confirma(owner, new Sellado(numero.apply(f), hoja.pelea(), firmadas, hoja.descuentos()))) {
+                        return;
+                    }
                     service.close(f);
                     show.accept(root, service.sheet(f));
                     status.setText("Pelea cerrada.");
