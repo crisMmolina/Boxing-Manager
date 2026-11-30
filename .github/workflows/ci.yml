@@ -1,4 +1,5 @@
-# Build y pruebas de core/ (ADR 0001). Debe ser check requerido en la protección de main.
+# Build y pruebas de core/ (ADR 0001), central/ y android/ (QA-005). Deben ser checks requeridos en la protección de main.
+# central y android corren solo si cambia su build o core/, del que dependen (composite build).
 name: ci
 on:
   pull_request:
@@ -10,6 +11,28 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      central: ${{ steps.filter.outputs.central }}
+      android: ${{ steps.filter.outputs.android }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            central:
+              - 'central/**'
+              - 'core/**'
+              - '.github/workflows/ci.yml'
+            android:
+              - 'android/**'
+              - 'core/**'
+              - '.github/workflows/ci.yml'
   core:
     strategy:
       fail-fast: false
@@ -35,4 +58,60 @@ jobs:
         with:
           name: core-reports-${{ matrix.os }}
           path: core/build/reports/
+          if-no-files-found: ignore
+  central:
+    needs: changes
+    if: needs.changes.outputs.central == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Line endings
+        run: git config --global core.autocrlf input
+      - uses: actions/checkout@v4
+      # Gradle corre con 21; la central compila con JDK 25, que el toolchain (foojay) descarga solo.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      # Las pruebas de pantalla abren JavaFX (FxTest.start): en Linux necesitan una pantalla virtual.
+      - name: Build central (Linux, Xvfb)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a central/gradlew -p central build
+      - name: Build central (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: central/gradlew -p central build
+      - name: Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: central-reports-${{ matrix.os }}
+          path: |
+            central/build/reports/
+            central/judge-sim/build/reports/
+          if-no-files-found: ignore
+  android:
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      # El runner trae el Android SDK en ANDROID_HOME; Robolectric corre en la JVM, sin emulador.
+      - name: Build y pruebas android
+        run: android/gradlew -p android :app:assembleDebug :app:testDebugUnitTest
+      - name: Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-reports
+          path: android/app/build/reports/
           if-no-files-found: ignore
