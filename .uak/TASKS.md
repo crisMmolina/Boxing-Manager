@@ -1967,3 +1967,139 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
   - Si la causa resulta estar en la central (JudgeHub.onSubmitRound), mensaje de contrato a zoe antes de tocar central/
 - **Verify:** `android/gradlew -p android :app:testDebugUnitTest`
 - **Next step:** prueba que reproduce: ScoreViewModel recibe RoundClosed(1, mustSubmit), RoundOpened(2), RoundClosed(2, mustSubmit) y FightEnded, con la tardía del 1 abierta; deben quedar pedidas las dos. Sospechas a revisar: el único `lateRequest` de ScoreViewModel se sobrescribe; LateScoreActivity es `singleTop` y un segundo intent caería en la instancia del round 1 (sin onNewIntent); AutoFinalCard marca `ended` al cerrar el último round y la pantalla puede irse a la tarjeta final antes del tardío del 2
+
+## DSK-056 · Ctrl+Enter solo abre el round; cerrar pide otro gesto
+
+- **Type:** bug
+- **Priority:** P0
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** reports/Diseño escritorio Box Central.md E-01
+- **Depends on:** None
+- **Paths:** central/src/main/java/com/sigebox/central/App.java, central/src/main/java/com/sigebox/central/ui/rounds/, central/src/test/java/com/sigebox/central/ui/rounds/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Ctrl+Enter abre el round siguiente (o lleva al tablero) y nunca cierra un round (prueba)
+  - Cerrar el round usa un atajo distinto o mantener pulsado; con todas las tarjetas sigue sin diálogo (prueba)
+  - Tras una acción por atajo, el mismo atajo se ignora ~1 s: dos Ctrl+Enter seguidos o la tecla mantenida (repetición del sistema) no encadenan dos acciones (prueba)
+  - El botón o su tooltip muestra el atajo: «Abrir round 4 · Ctrl+Enter» (prueba)
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.rounds.*'`
+- **Next step:** prueba: Ctrl+Enter dos veces con el round 2 abierto y todas las tarjetas → el round 2 sigue abierto
+
+## DSK-057 · «Cerrar pelea» confirma qué se sella, sin mostrar el ganador
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** reports/Diseño escritorio Box Central.md E-02
+- **Depends on:** None
+- **Paths:** central/src/main/java/com/sigebox/central/ui/result/, central/src/test/java/com/sigebox/central/ui/result/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Pulsar «Cerrar pelea» abre un diálogo con pelea, esquinas, tarjetas finales firmadas y descuentos vigentes, y la frase «Después no se puede cambiar»; no muestra ganador ni decisión (prueba)
+  - Botones «Cerrar pelea N» y «Seguir revisando»; ninguno es predeterminado y el foco inicial está en «Seguir revisando» (prueba)
+  - «Seguir revisando» no cierra nada; «Cerrar pelea N» cierra y abre el resultado como hoy (prueba)
+  - Captura del diálogo revisada por design-critic
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.result.*'`
+- **Next step:** prueba: pulsar #cerrar-pelea → aparece el diálogo y la pelea sigue sin cerrar
+
+## DSK-058 · Diálogos con verbos concretos en vez de Aceptar/Cancelar
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** reports/Diseño escritorio Box Central.md E-03
+- **Depends on:** DSK-056
+- **Paths:** central/src/main/java/com/sigebox/central/ui/rounds/, central/src/main/java/com/sigebox/central/ui/termination/, central/src/test/java/com/sigebox/central/ui/rounds/, central/src/test/java/com/sigebox/central/ui/termination/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Ningún diálogo de En vivo, Terminación ni Descuentos usa ButtonType.OK/CANCEL: dicen lo que pasa («Cerrar round 3 sin el juez 2» / «Esperar»; «Terminar pelea» / «Volver»; «Aplicar −1 a Roja en el round 2» / «No aplicar») (prueba)
+  - El foco inicial de cada uno está en la opción segura (prueba)
+  - La palabra escrita (AVANZAR, TERMINAR) sigue solo donde ya estaba
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.rounds.*' --tests 'com.sigebox.central.ui.termination.*'`
+- **Next step:** buscar ButtonType.OK y ButtonType.CANCEL en ui/rounds y ui/termination y escribir la prueba del primero
+
+## DSK-059 · El estado de cada teléfono dice desde cuándo es cierto
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 1 d
+- **Rubric / Spec:** reports/Diseño escritorio Box Central.md E-04
+- **Depends on:** DSK-058
+- **Paths:** central/src/main/java/com/sigebox/central/server/JudgeHub.java, central/src/main/java/com/sigebox/central/ui/rounds/, central/src/main/java/com/sigebox/central/ui/setup/, central/src/main/java/com/sigebox/central/ui/theme/SideNav.java, central/src/test/java/com/sigebox/central/server/, central/src/test/java/com/sigebox/central/ui/rounds/, central/src/test/java/com/sigebox/central/ui/setup/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - JudgeHub guarda la hora del último mensaje de cada sesión (los PING de 5 s cuentan); sin cambio de protocolo (prueba con reloj falso)
+  - Tres estados con forma y texto: Conectado (punto lleno), Reconectando… (anillo discontinuo, ~10 s sin tráfico), Sin conexión (anillo); con histéresis, sin parpadeo (prueba)
+  - Con el round abierto y un juez caído, aviso fijo bajo el encabezado «Juez 2 sin conexión desde hace 25 s» que no se cierra a mano y se va solo al reconectar (prueba)
+  - Junto al estado, «visto hace N s» en En vivo y Jueces (prueba; si hay que recortar, esto pasa a P1 y el aviso fijo se queda)
+  - Capturas revisadas por design-critic
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.server.*' --tests 'com.sigebox.central.ui.rounds.*' --tests 'com.sigebox.central.ui.setup.*'`
+- **Next step:** prueba en JudgeHub: sesión aprobada sin mensajes 11 s con reloj falso → estado RECONECTANDO
+
+## DSK-060 · En vivo cabe en 1280 × 720 sin desplazar las acciones
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 1 d
+- **Rubric / Spec:** reports/Diseño escritorio Box Central.md E-05, docs/DESIGN.md §7
+- **Depends on:** DSK-059
+- **Paths:** central/src/main/java/com/sigebox/central/ui/rounds/, central/src/main/java/com/sigebox/central/ui/theme/, docs/DESIGN.md, central/src/test/java/com/sigebox/central/ui/rounds/, central/src/test/java/com/sigebox/central/ui/theme/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Con la ventana a 1280 × 720 (y a 1280 × 680 por la barra de tareas), la barra de acciones de En vivo (abrir/cerrar, −1 roja, −1 azul, Terminar) se ve entera sin desplazar (prueba)
+  - Las tarjetas de juez pasan a filas compactas antes de que aparezca una barra de desplazamiento (prueba)
+  - El elemento con foco nunca queda tapado por la barra fija (WCAG 2.2 2.4.11)
+  - DESIGN.md §7 actualiza el mínimo; capturas a 1280 × 720 revisadas por design-critic
+  - Medición en la laptop del evento a 100, 125 y 150 % (la hace un humano; la cifra del informe es un cálculo sin verificar)
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.rounds.*' --tests 'com.sigebox.central.ui.theme.*'`
+- **Next step:** prueba: escena de En vivo a 1280 × 720 → los botones de acción quedan dentro del viewport
+
+## QA-005 · CI corre central y android antes de cada merge
+
+- **Type:** ops
+- **Priority:** P0
+- **Estimate:** 1 d
+- **Rubric / Spec:** reports/Mejoras flujo de desarrollo.md R1, principio 5 de PROJECT.md
+- **Depends on:** None
+- **Paths:** .github/workflows/ci.yml
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Job central en ubuntu-latest con `xvfb-run central/gradlew -p central build` (las pruebas abren JavaFX) y otro en windows-latest; se prueba en el PR si Windows abre JavaFX sin ajustes extra (sin verificar)
+  - Job android en ubuntu-latest con `android/gradlew -p android :app:assembleDebug :app:testDebugUnitTest` (Robolectric, sin emulador)
+  - Filtro por rutas: cada job corre cuando cambia su build o core/
+  - Los reportes de prueba se suben como artifacts, como hoy con core
+  - Un humano revisa el workflow y marca los checks como requeridos en la protección de main (principio 5)
+- **Verify:** el PR muestra los jobs central y android en verde
+- **Next step:** copiar el job core de ci.yml como base del job android
+
+## QA-006 · Escenario judge-sim: tardío de dos rounds, el último incluido
+
+- **Type:** test
+- **Priority:** P0
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** reports/Mejoras flujo de desarrollo.md R2, AND-040
+- **Depends on:** None
+- **Paths:** central/src/test/java/com/sigebox/central/it/, demo_data/, docs/specs/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Script de judge-sim y prueba en central/.../it/ contra la central real: un juez no califica el round 1 ni el último; la central los cierra; el juez envía los dos tardíos; los dos llegan como TARDIA con ACK, la tarjeta final se acepta después y «Cerrar pelea» queda habilitada (prueba)
+  - Tabla «escenario → script → prueba» en docs/specs/ con este primer renglón, para que cada bug de flujo encontrado a mano traiga su escenario
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.it.*'`
+- **Next step:** copiar demo_data/pelea_referencia.json y quitar las tarjetas del juez 1 en los rounds 1 y 3
+
+## QA-007 · La JVM de cada build se fija desde el repo
+
+- **Type:** ops
+- **Priority:** P0
+- **Estimate:** 3 h
+- **Rubric / Spec:** reports/Mejoras flujo de desarrollo.md R3
+- **Depends on:** None
+- **Paths:** core/gradle/, android/gradle/, central/gradle/, core/settings.gradle.kts, android/settings.gradle.kts
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Cada build tiene `gradle/gradle-daemon-jvm.properties` generado con `gradlew updateDaemonJvm` (17 para core, la de AGP para android, 25 para central), con prioridad sobre JAVA_HOME
+  - Los builds que descargan el JDK tienen el plugin foojay en settings.gradle.kts, como central
+  - `bash tools/smoke.sh` pasa en una terminal sin JAVA_HOME; queda documentado que el wrapper aún necesita algún java en el PATH
+  - Mensaje de contrato a impact:core antes de empujar el cambio de core (ADR 0001/0003)
+- **Verify:** `bash tools/smoke.sh`
+- **Next step:** `core/gradlew -p core updateDaemonJvm --jvm-version=17` y revisar el archivo generado
