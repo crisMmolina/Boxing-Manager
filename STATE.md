@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1796064499
+Updated: 1796064915
 AVAILABLE: DSK-058 DSK-059 DSK-060 QA-005 QA-006 
 CLAIMED: AND-040 DSK-056 DSK-057 QA-007 
 BLOCKED: -
@@ -13,15 +13,15 @@ Claims (first 24; status --task ID shows detail):
 AND-040 | CLAIMED | cris-box | until 1796078249
 DSK-056 | CLAIMED | cris-devin-1 | until 1796078899
 DSK-057 | CLAIMED | cris-devin-2 | until 1796078457
-QA-007 | CLAIMED | cris-devin-3 | until 1796078472
+QA-007 | CLAIMED | cris-devin-3 | until 1796079315
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
-- 1795389951 | AND-033 | solo textos visibles; paquete y esquema sigebox intactos | Why: AND-033 pide marca Box Juez sin romper protocolo
 - 1795391338 | AND-036 | feedback al ACK, no al tocar | Why: AND-036 pide confirmar recepción real
 - 1795393325 | AND-038 | ticker SystemClock en vez de ValueAnimator | Why: el animador adelantaba el envío
 - 1795413855 | allow | zoe | freeze exception: AND-037 | Why: reanudar
 - 1796064499 | DSK-056 | Cerrar round = Ctrl+Mayús+Enter; Ctrl+Enter abre round, lleva al tablero o pulsa Cerrar pelea; ventana de 1 s compartida que cada pulsación reinicia; ata
+- 1796064915 | QA-007 | android usa 21, no 17 | Why: AGP 9.4.1 acepta 17 pero las pruebas Robolectric corren en la JVM del daemon y con 17 fallan 65 de 109
 
 Global next step: available P0; else review PRs, tests, demo, rehearsal.
 Why: bounded snapshot to resume without rereading history.
