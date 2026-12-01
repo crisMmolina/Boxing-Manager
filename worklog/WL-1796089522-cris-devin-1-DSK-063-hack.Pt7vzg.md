@@ -1,13 +1,14 @@
 # worklog/WL-1796089522-cris-devin-1-DSK-063-hack.Pt7vzg.md · DSK-063
 
 ## Live summary
-- Done: CSS corregido y FocusRingTest en verde; central 458 pruebas 0 fallos; commit local
+- Done: central/gradlew -p central test --tests 'com.sigebox.central.ui.theme.*' exit 0 (FocusRingTest 2 pruebas); central test completo 458 pruebas 0 fallos 7 saltadas; smoke exit 0; rojo registrado en FocusRingTest.java:45 (esperado #7A5A2A, era #8C877D); captura en .uak-shots/DSK-063 · red at 0fb0551:     org.opentest4j.AssertionFailedError at FocusRingTest.java:45
 - Decision: Selectores .button.primary:focused y .button.secondary:focused junto a .button:focused
 - Why: Dos clases le ganan a clase + pseudo-clase en JavaFX
 - Failing: ninguno
 - Commands: central/gradlew -p central test --tests 'com.sigebox.central.ui.theme.*'
-- Next: captura con CierreScreenshots, design-critic, push, PR, done
+- Next: Another agent reviews https://github.com/crisMmolina/Boxing-Manager/pull/191; run .uak/bin/smoke
 
 ## History
 - 1796089522 | CLAIMED | cris-devin-1 | claim; next: prueba: botón secundario enfocado en una escena con el tema → el borde es `accent`; lessons shown #13,#11 | Harness: unknown | Model: unknown
 - 1796089757 | CLAIMED | cris-devin-1 | checkpoint; next: captura con CierreScreenshots, design-critic, push, PR, done | Harness: unknown | Model: unknown
+- 1796090043 | REVIEW | cris-devin-1 | done; PR https://github.com/crisMmolina/Boxing-Manager/pull/191; evidence: central/gradlew -p central test --tests 'com.sigebox.central.ui.theme.*' exit 0 (FocusRingTest 2 pruebas); central test completo 458 pruebas 0 fallos 7 saltadas; smoke exit 0; rojo registrado en FocusRingTest.java:45 (esperado #7A5A2A, era #8C877D); captura en .uak-shots/DSK-063 · red at 0fb0551:     org.opentest4j.AssertionFailedError at FocusRingTest.java:45; reviewer: - | Harness: unknown | Model: unknown
