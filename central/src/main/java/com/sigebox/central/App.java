@@ -35,6 +35,7 @@ import com.sigebox.central.ui.terms.TermsScreen;
 import com.sigebox.central.ui.theme.SideNav;
 import com.sigebox.central.ui.theme.Theme;
 import com.sigebox.central.ui.theme.Ui;
+import java.util.List;
 import java.util.function.Supplier;
 import javafx.application.Application;
 import javafx.application.Platform;
@@ -170,7 +171,7 @@ public final class App {
                     flow::peek, () -> {
                         flow.start();
                         show(screens, root, content, JUECES);
-                    });
+                    }, ResultStepScreen.numero(() -> flow.funcionId().map(service::cartelera).orElse(List.of())));
             LogScreen.register(screens, new LogQuery(db));
             var current = new String[1];
             screens.onChange(s -> {

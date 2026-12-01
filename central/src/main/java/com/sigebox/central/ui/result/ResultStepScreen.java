@@ -70,6 +70,12 @@ public final class ResultStepScreen {
                 (node, sheet) -> ResultScreen.show(node.getScene().getWindow(), sheet, export), numero, DIALOGS));
     }
 
+    /** El número de una pelea es su orden en la cartelera del evento; null si no está en ella. */
+    public static Function<String, Integer> numero(Supplier<List<Fila>> cartelera) {
+        return f -> cartelera.get().stream().filter(r -> f.equals(r.peleaId())).map(Fila::orden).findFirst()
+                .orElse(null);
+    }
+
     /** Lo que se sella al cerrar; {@code numero} es null si la pelea no va en un evento. */
     record Sellado(Integer numero, Pelea pelea, List<Integer> firmadas, List<Descuento> descuentos) {}
 

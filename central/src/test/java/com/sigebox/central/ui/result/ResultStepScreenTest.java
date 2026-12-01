@@ -9,6 +9,8 @@ import com.sigebox.central.db.DescuentoRepository;
 import com.sigebox.central.db.PeleaRepository;
 import com.sigebox.central.db.TarjetaFinalRepository;
 import com.sigebox.central.export.ResultSheet;
+import com.sigebox.central.service.FuncionService;
+import com.sigebox.central.service.FuncionService.Fila;
 import com.sigebox.central.service.ResultService;
 import com.sigebox.central.service.ResultServiceTest;
 import com.sigebox.central.ui.theme.FxTest;
@@ -283,6 +285,19 @@ class ResultStepScreenTest {
         assertFalse(texts.contains("38"), texts.toString());
         assertFalse(texts.contains("36"), texts.toString());
         assertNoWinner(texts);
+    }
+
+    /** DSK-057: el N de «Cerrar pelea N» es el orden de la pelea en la cartelera del evento. */
+    @Test
+    void elNumeroDeLaPeleaEsSuOrdenEnLaCartelera() {
+        var cartelera = List.of(
+                new Fila(1, "A", "B", 4, 3, false, FuncionService.Estado.CERRADA, "otra"),
+                new Fila(2, "C", "D", 4, 3, false, FuncionService.Estado.EN_CURSO, fight));
+        var numero = ResultStepScreen.numero(() -> cartelera);
+
+        assertEquals(2, numero.apply(fight));
+        assertEquals(null, numero.apply("sin-evento"));
+        assertEquals(null, ResultStepScreen.numero(List::of).apply(fight));
     }
 
     /** DSK-057: sin descuentos y sin número de pelea, lo dice sin inventar nada. */
