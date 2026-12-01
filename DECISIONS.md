@@ -133,3 +133,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1796083273 | allow | crisMmolina | test change: DSK-057 | Why: el cierre ahora pide confirmación: la prueba vieja pulsa el botón y luego confirma (ejecutado por cris-devin a petición expresa de cris en la sesión)
 - 1796085941 | DSK-059 | pausar: esta sesión llegó al límite de 30 subagentes del kit | Why: la revisión de DSK-059 necesitaría otro subagente
 - 1796087402 | DSK-059 | estado de 3 valores calculado al leer en JudgeHub; histéresis ESTABLE_MS 10 s; UI via JudgeHub.Presencias | Why: pull determinista con reloj falso
+- 1796087653 | QA-008 | No entregar todavía | Why: El primer smoke falló: 431 tests, 1 failed en central (con -q no dice cuál; casi seguro ScreensTourTest.noUppercaseCodeIsVisible, lección 15). Con este cambio cada merge en Mac correría esa prueba inestable
