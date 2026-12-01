@@ -1,4 +1,5 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1796085957	graph	-	0	-	3000	cris-box	claude-code
 1796085957	bb	-	0	-	0	cris-box	claude-code
 1796063619	status	-	0	-	10000	cris-box	claude-code
@@ -145,3 +146,20 @@
 1796085895	inbox	-	0	-	2000	cris-box	claude-code
 1796085941	checkpoint	DSK-059	0	-	5000	cris-box	claude-code
 1796085951	wait	DSK-057	4	-	540000	cris-devin-2	other
+1796086369	hook-digest	-	0	-	1000	-	claude-code
+1796086372	review	DSK-057	0	-	10000	cris-2	claude-code
+1796086406	status	DSK-058	0	-	2000	-	other
+1796086412	status	-	0	-	2000	-	other
+1796086414	inbox	-	0	-	2000	cris-devin-1	other
+1796086416	inbox	-	0	-	1000	cris-devin-2	other
+1796086411	review	DSK-057	0	-	10000	cris-2	claude-code
+1796086423	status	QA-006	0	-	0	-	other
+1796086423	inbox	-	0	-	5000	cris-devin-1	other
+1796086428	wait	DSK-057	0	-	2000	cris-devin-2	other
+1796086435	inbox	-	0	-	1000	cris-devin-2	other
+1796086437	inbox	-	0	-	4000	cris-devin-2	other
+1796086442	heartbeat	DSK-057	0	-	3000	cris-devin-2	other
+1796086505	merge	DSK-057	0	-	64000	cris-devin-2	other
+1796086510	status	-	0	-	3000	-	other
+1796086932	followup	DSK-056	3	conflict	2000	cris-devin-1	other
+1796086934	followup	DSK-057	3	conflict	1000	cris-devin-2	other
