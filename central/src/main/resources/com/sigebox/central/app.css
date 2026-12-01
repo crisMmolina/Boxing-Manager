@@ -554,8 +554,6 @@
     -fx-border-color: transparent transparent transparent -sg-line;
     -fx-border-width: 0px 0px 0px 1px;
     -fx-padding: 24px;
-    /* Cajón sobre el contenido: la sombra cae hacia la izquierda */
-    -fx-effect: dropshadow(gaussian, -sg-shadow, 24, 0, -6, 0);
 }
 
 /* Con la ayuda abierta el contenido cede ancho y no muestra su barra junto al panel */
