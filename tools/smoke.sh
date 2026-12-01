@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Smoke del producto (lo usa .uak/bin/smoke-project en cada merge).
-# core siempre; Android si hay SDK en esta máquina; la central si hay JDK 25 o es Windows.
+# core y la central siempre (cada build fija su JVM en gradle/gradle-daemon-jvm.properties y Gradle la descarga
+# si falta); Android si hay SDK en esta máquina.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -16,11 +17,7 @@ else
 fi
 
 if [ -f central/gradlew ]; then
-  if [ "${OS:-}" = Windows_NT ] || /usr/libexec/java_home -v 25 >/dev/null 2>&1; then
-    echo "== central"
-    central/gradlew -p central build -q
-  else
-    echo "SKIP central: no hay JDK 25 en esta máquina"
-  fi
+  echo "== central"
+  central/gradlew -p central build -q
 fi
 echo "SMOKE_PRODUCT_OK"
