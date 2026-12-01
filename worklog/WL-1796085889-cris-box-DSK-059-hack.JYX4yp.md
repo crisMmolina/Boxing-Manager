@@ -11,3 +11,4 @@
 ## History
 - 1796085889 | CLAIMED | cris-box | claim; next: prueba en JudgeHub: sesión aprobada sin mensajes 11 s con reloj falso → estado RECONECTANDO; lessons shown #17,#16,#15,#13,#11 | Harness: unknown | Model: unknown
 - 1796085941 | CLAIMED | cris-box | checkpoint; next: nueva sesión: bash .uak/bin/wt session en Boxing-Manager-wt/dsk-059; JudgeHub guarda la hora del último mensaje por sesión (los PING cuentan), prueba con reloj falso de 11 s sin tráfico → RECONECTANDO | Harness: unknown | Model: unknown
+- 1796086970 | CLAIMED | cris-box | heartbeat; lease until 1796101370 | Harness: claude-code | Model: unknown
