@@ -11,3 +11,4 @@
 ## History
 - 1796083117 | CLAIMED | cris-box | claim; next: copiar el job core de ci.yml como base del job android; lessons shown #13,#11,#2 | Harness: unknown | Model: unknown
 - 1796083552 | REVIEW | cris-box | done; PR https://github.com/crisMmolina/Boxing-Manager/pull/177; evidence: PR 177: jobs android (2m51s, :app:testDebugUnitTest ejecutado), central ubuntu con xvfb (3m28s) y central windows (4m30s) con :test y :judge-sim:test ejecutados, todos pass; core y gates pass · no red: solo workflow de CI, sin código de producto; reviewer: - | Harness: unknown | Model: unknown
+- 1796083632 | REVIEW | cris-2 | review; approve; SHA 6dfe306c245d15933c977ab4583389b82e44254b; reviewer cris-2 | Harness: claude-code | Model: unknown
