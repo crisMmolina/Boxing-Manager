@@ -11,3 +11,4 @@
 ## History
 - 1796087233 | CLAIMED | cris-devin-2 | claim; next: prueba: el contenido de `confirmacion(...)` tiene el fondo `surface_2` y 24 px sobre los botones; lessons shown #13,#11 | Harness: unknown | Model: unknown
 - 1796088109 | REVIEW | cris-devin-2 | done; PR https://github.com/crisMmolina/Boxing-Manager/pull/185; evidence: central/gradlew -p central test --tests 'com.sigebox.central.ui.result.*' exit 0; central test completo 432 pruebas 0 fallos 6 saltadas; smoke exit 0; 4 capturas en .uak-shots/DSK-062; design-critic VERDICT: SHIP 8575d75 (e38f314 solo suma el merge de main) · red at de23c67:     org.opentest4j.AssertionFailedError at ResultStepScreenTest.java:357; reviewer: - | Harness: unknown | Model: unknown
+- 1796088810 | REVIEW | cris-2 | review; approve; SHA e38f31442f4c1484b1b474b537fd4115c1127fe9; reviewer cris-2 | Harness: claude-code | Model: unknown
