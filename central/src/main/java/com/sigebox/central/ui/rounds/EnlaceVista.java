@@ -36,7 +36,8 @@ public final class EnlaceVista {
             c.getStyleClass().add("connected");
         }
         if (e == Enlace.RECONECTANDO) {
-            c.getStrokeDashArray().setAll(3.0, 2.0);
+            c.getStrokeDashArray().setAll(3.0, 3.5); // cuatro trazos con huecos que se ven a 10 px
+            c.setStrokeLineCap(javafx.scene.shape.StrokeLineCap.BUTT);
         }
         c.setAccessibleText(who + ", " + texto(e).replace("…", "").toLowerCase(java.util.Locale.ROOT));
         return c;

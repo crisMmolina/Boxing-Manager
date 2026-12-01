@@ -90,6 +90,12 @@ public final class RoundsScreen {
         screens.register(ID, "En vivo", () -> build(service, null, null, fightId, onFinish, terminar));
     }
 
+    /** DSK-059: además, cada juez dice su enlace y desde cuándo, y un juez caído con el round abierto se avisa fijo. */
+    public static void register(Screens<Node> screens, RoundService service, Supplier<String> fightId,
+            Runnable onFinish, TerminarEnVivo terminar, JudgeHub.Presencias presencias) {
+        screens.register(ID, "En vivo", () -> build(service, null, null, fightId, onFinish, terminar, presencias));
+    }
+
     /** {@code Ctrl+Enter}: pulsa el botón principal del tablero dentro de {@code scope}, si está. */
     public static boolean firePrimary(Node scope) {
         if (scope.lookup("#" + PRIMARY_ID) instanceof Button b && !b.isDisabled()) {
@@ -313,15 +319,18 @@ public final class RoundsScreen {
     private static Label aviso() {
         var aviso = new Label();
         aviso.setId(AVISO_ID);
-        aviso.getStyleClass().addAll("next-step", "callout");
+        aviso.getStyleClass().add("judge-down"); // no es «Qué sigue»: dice un estado, sin punto final
         var icon = Icons.icon("wifi-off", 18);
         icon.getStyleClass().add("accent");
         aviso.setGraphic(icon);
         aviso.setGraphicTextGap(10);
         aviso.setWrapText(true);
         aviso.setMaxWidth(Double.MAX_VALUE);
-        // Borde a la izquierda: se distingue de «Qué sigue» sin depender solo del color.
-        aviso.setStyle("-fx-border-color: -sg-pending-ink; -fx-border-width: 0 0 0 4; -fx-font-weight: bold;");
+        // La caja del aviso del tema (§5.13) con un borde a la izquierda: se distingue de «Qué sigue» sin depender
+        // solo del color. Va en el nodo porque el tema no tiene una regla para este aviso.
+        aviso.setStyle("-fx-background-color: -sg-callout-bg; -fx-background-radius: 12px; -fx-border-radius: 12px;"
+                + " -fx-border-color: -sg-pending-ink; -fx-border-width: 0 0 0 4; -fx-padding: 12px 16px;"
+                + " -fx-text-fill: -sg-callout-ink; -fx-font-size: 14px; -fx-font-weight: bold;");
         aviso.managedProperty().bind(aviso.textProperty().isNotEmpty());
         aviso.visibleProperty().bind(aviso.textProperty().isNotEmpty());
         return aviso;
@@ -405,11 +414,12 @@ public final class RoundsScreen {
             var estado = Ui.support(EnlaceVista.texto(enlace));
             estado.getStyleClass().add("judge-link");
             estados.put(j.seat(), estado);
-            var seatRow = new HBox(6, Ui.support(who), EnlaceVista.indicador(enlace, who), estado);
+            // El enlace va bajo la cabecera, a todo lo ancho de la tarjeta: junto al chip no cabe sin partirse.
+            var seatRow = new HBox(6, EnlaceVista.indicador(enlace, who), estado);
             seatRow.setAlignment(Pos.CENTER_LEFT);
-            var head = new HBox(10, Ui.avatar(name.getText()), new VBox(2, name, seatRow), Ui.grow(), chip);
+            var head = new HBox(10, Ui.avatar(name.getText()), new VBox(2, name, Ui.support(who)), Ui.grow(), chip);
             head.setAlignment(Pos.CENTER_LEFT);
-            var card = new VBox(8, head);
+            var card = new VBox(8, head, seatRow);
             card.getStyleClass().add("judge-card");
             card.setMaxWidth(Double.MAX_VALUE);
             card.setMaxHeight(Region.USE_PREF_SIZE);

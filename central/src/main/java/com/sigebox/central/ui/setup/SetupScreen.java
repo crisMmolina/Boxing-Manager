@@ -197,6 +197,8 @@ public final class SetupScreen {
     private static Node estado(int seat, String who, Enlace enlace, Map<Integer, Label> estados) {
         var label = Ui.support(EnlaceVista.texto(enlace));
         label.getStyleClass().add("judge-link");
+        label.setWrapText(false); // «visto hace 12 s» no deja la unidad sola en otra línea
+        label.setMinWidth(Region.USE_PREF_SIZE);
         estados.put(seat, label);
         var row = new HBox(6, EnlaceVista.indicador(enlace, who), label);
         row.setAlignment(Pos.CENTER_LEFT);
