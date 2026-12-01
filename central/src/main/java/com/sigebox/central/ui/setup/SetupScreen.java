@@ -43,6 +43,9 @@ public final class SetupScreen {
 
     public static final String ID = "pelea";
 
+    /** Marca la etiqueta de enlace que solo dice «visto hace N s» (la tarjeta sin conexión, DSK-064). */
+    private static final String SOLO_VISTO = "solo-visto";
+
     private final FightService fights;
     private final JudgeHub hub;
     private final int port;
@@ -188,7 +191,9 @@ public final class SetupScreen {
         for (var p : hub.presencia(fightId)) {
             var label = estados.get(p.seat());
             if (label != null) {
-                label.setText(EnlaceVista.estado(p.enlace(), p.vistoMs(), ahora));
+                // DSK-064: en la tarjeta sin conexión el chip ya lo dice; la fila solo lleva hace cuánto se le vio.
+                label.setText(label.getStyleClass().contains(SOLO_VISTO) ? EnlaceVista.visto(p.vistoMs(), ahora)
+                        : EnlaceVista.estado(p.enlace(), p.vistoMs(), ahora));
             }
         }
     }
@@ -273,10 +278,18 @@ public final class SetupScreen {
             case CONECTADO -> card.getChildren().addAll(Ui.body(s.judgeName()),
                     estado(s.seat(), who, enlace == null ? Enlace.CONECTADO : enlace, estados));
             case SIN_CONEXION -> {
-                card.getChildren().addAll(Ui.body(s.judgeName()), HelpButton.connection(false, who));
+                card.getChildren().add(Ui.body(s.judgeName()));
                 if (enlace != null) {
-                    card.getChildren().add(estado(s.seat(), who, Enlace.SIN_CONEXION, estados));
+                    // El chip ya dice «Sin conexión»: la fila solo lleva el anillo y «visto hace».
+                    var row = estado(s.seat(), who, Enlace.SIN_CONEXION, estados);
+                    var label = estados.get(s.seat());
+                    label.setText("");
+                    label.getStyleClass().add(SOLO_VISTO);
+                    row.visibleProperty().bind(label.textProperty().isNotEmpty());
+                    row.managedProperty().bind(row.visibleProperty());
+                    card.getChildren().add(row);
                 }
+                card.getChildren().add(HelpButton.reconnect(who));
                 var replacement = hub.replacementFingerprint(fightId, s.seat());
                 if (replacement.isPresent()) {
                     // DSK-055: otro teléfono pide este lugar con el código de vuelta; el operador compara huellas.
@@ -346,6 +359,11 @@ public final class SetupScreen {
         StackPane.setAlignment(why, Pos.BOTTOM_CENTER);
         HBox.setHgrow(row, Priority.ALWAYS); // el botón va al borde derecho
         return row;
+    }
+
+    /** La dirección que se da a los jueces, con su puerto: "192.168.43.1:8765" (ayuda de conexión, DSK-064). */
+    public String direccion() {
+        return host() + ":" + port;
     }
 
     private String host() {

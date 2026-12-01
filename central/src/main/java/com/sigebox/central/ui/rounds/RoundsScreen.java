@@ -238,7 +238,10 @@ public final class RoundsScreen {
             for (var e : estados.entrySet()) {
                 long visto = presencias == null ? -1 : pres.stream().filter(p -> p.seat() == e.getKey())
                         .mapToLong(JudgeHub.Presencia::vistoMs).findFirst().orElse(-1);
-                e.getValue().setText(EnlaceVista.estado(enlaces.get(e.getKey()), visto, ahora));
+                // DSK-064: sin conexión, el chip ya lo dice; aquí solo va hace cuánto se le vio.
+                var enlace = enlaces.get(e.getKey());
+                e.getValue().setText(enlace == Enlace.SIN_CONEXION ? EnlaceVista.visto(visto, ahora)
+                        : EnlaceVista.estado(enlace, visto, ahora));
             }
             var abierto = live.current() > 0 && live.row(live.current()).estado() == EstadoRound.ABIERTO;
             var texto = abierto ? EnlaceVista.aviso(live.judges(), pres, ahora) : null;
@@ -411,12 +414,15 @@ public final class RoundsScreen {
             if (chip instanceof Region r) {
                 r.setMinWidth(Region.USE_PREF_SIZE); // el estado nunca se corta
             }
-            var estado = Ui.support(EnlaceVista.texto(enlace));
+            var estado = Ui.support(enlace == Enlace.SIN_CONEXION ? "" : EnlaceVista.texto(enlace));
             estado.getStyleClass().add("judge-link");
             estados.put(j.seat(), estado);
             // El enlace va bajo la cabecera, a todo lo ancho de la tarjeta: junto al chip no cabe sin partirse.
             var seatRow = new HBox(6, EnlaceVista.indicador(enlace, who), estado);
             seatRow.setAlignment(Pos.CENTER_LEFT);
+            // Sin texto (sin conexión y nunca visto) la fila no ocupa lugar.
+            seatRow.visibleProperty().bind(estado.textProperty().isNotEmpty());
+            seatRow.managedProperty().bind(seatRow.visibleProperty());
             var head = new HBox(10, Ui.avatar(name.getText()), new VBox(2, name, Ui.support(who)), Ui.grow(), chip);
             head.setAlignment(Pos.CENTER_LEFT);
             var card = new VBox(8, head, seatRow);
@@ -425,7 +431,7 @@ public final class RoundsScreen {
             card.setMaxHeight(Region.USE_PREF_SIZE);
             HBox.setHgrow(card, Priority.ALWAYS);
             if (enlace == Enlace.SIN_CONEXION) {
-                card.getChildren().add(HelpButton.connection(false, who));
+                card.getChildren().add(HelpButton.reconnect(who)); // el chip ya dice «Sin conexión»
             }
             judges.getChildren().add(card);
         }
