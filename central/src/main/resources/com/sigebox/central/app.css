@@ -301,8 +301,11 @@
     -fx-opacity: 0.38;
 }
 
-/* Foco: anillo de 2 px en dorado, separado 2 px */
-.button:focused {
+/* Foco: anillo de 2 px en dorado, separado 2 px. Las variantes van aparte: sin ellas, el borde de
+   .button.primary y .button.secondary (dos clases) le gana a .button:focused. */
+.button:focused,
+.button.primary:focused,
+.button.secondary:focused {
     -fx-border-color: -sg-accent;
     -fx-border-width: 2px;
     -fx-border-insets: -4px;

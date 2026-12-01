@@ -2186,3 +2186,42 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
   - Sin foco, el borde del secundario no cambia
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.theme.*'`
 - **Next step:** prueba: botón secundario enfocado en una escena con el tema → el borde es `accent`
+
+## DSK-064 · «? Cómo reconectar» rediseñado en la central: botón y guía por pasos
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/DESIGN.md §5.8; pedido de cris (2026-11-30): el botón y su contenido se ven mal (el botón, muro de texto, estilo descuidado)
+- **Depends on:** DSK-063
+- **Paths:** docs/DESIGN.md, docs/design/guia-conexion.md, central/src/main/java/com/sigebox/central/ui/help/, central/src/main/resources/com/sigebox/central/ui/help/, central/src/main/resources/com/sigebox/central/app.css, central/src/main/java/com/sigebox/central/ui/rounds/RoundsScreen.java, central/src/main/java/com/sigebox/central/ui/setup/SetupScreen.java, central/src/main/java/com/sigebox/central/App.java, central/src/test/java/com/sigebox/central/ui/help/, central/src/test/java/com/sigebox/central/ui/rounds/, central/src/test/java/com/sigebox/central/ui/setup/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Antes de tocar código, una propuesta de diseño (botón + guía) con sus capturas «antes» en claro y oscuro; `docs/DESIGN.md` §5.8 y `docs/design/guia-conexion.md` quedan actualizados con el diseño elegido, con los tokens y la tipografía existentes (sin colores ni fuentes nuevas)
+  - El botón «? Cómo reconectar» se lee como una acción de ayuda junto a «Sin conexión» en Jueces y En vivo: ícono y texto alineados, 36 px de alto, foco visible, y no compite con el botón principal de la pantalla (prueba)
+  - La guía deja de ser un muro de texto: un título, el estado actual arriba (IP de la central y estado de conexión), y pasos numerados con un título corto de una línea y una explicación de dos líneas como máximo cada uno; primero lo que hace el operador de la central (prueba: cada paso tiene título y cuerpo, y ningún cuerpo pasa de 160 caracteres)
+  - La guía no pierde información: todos los pasos de la guía actual siguen presentes (prueba contra `docs/design/guia-conexion.md`)
+  - Se opera con teclado y se cierra con Esc; cabe en 1100 × 700 sin desplazamiento horizontal (prueba)
+  - La tarjeta de un juez desconectado dice «Sin conexión» una sola vez en En vivo y en Jueces (prueba)
+  - El panel muestra arriba la dirección para los jueces y cuántos jueces están conectados (prueba)
+  - Capturas «después» del botón y del panel, en claro y oscuro, revisadas por design-critic
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.help.*'`
+- **Next step:** capturar el botón y el panel actuales en los dos temas y escribir la propuesta en §5.8
+
+## AND-041 · «? Cómo reconectar» rediseñado en el teléfono del juez: botón y guía por pasos
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/DESIGN.md §5.8 (tras DSK-064); pedido de cris (2026-11-30)
+- **Depends on:** DSK-064
+- **Paths:** android/app/src/main/java/com/sigebox/juez/help/, android/app/src/main/java/com/sigebox/juez/ui/TopBar.java, android/app/src/main/java/com/sigebox/juez/ui/ConnectionChip.java, android/app/src/main/java/com/sigebox/juez/score/ScoreActivity.java, android/app/src/main/res/layout/dialog_help.xml, android/app/src/main/res/layout/activity_score.xml, android/app/src/main/res/values/strings_help.xml, android/app/src/main/res/values/styles_help.xml, android/app/src/main/res/drawable/, android/app/src/test/java/com/sigebox/juez/help/, android/app/src/test/java/com/sigebox/juez/ui/, android/app/src/test/java/com/sigebox/juez/score/, android/app/src/test/java/com/sigebox/juez/shots/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - El botón de ayuda de la barra y el «? Cómo reconectar» junto a «Sin conexión» siguen §5.8 actualizado por DSK-064: ícono y texto alineados, área táctil ≥ 48 dp, descripción para TalkBack (prueba)
+  - El aviso sin conexión de Puntuar lleva el botón «Cómo reconectar» de 48 dp, que abre la hoja (prueba)
+  - La hoja de ayuda muestra arriba la IP de la central y el estado, y debajo pasos numerados con título corto y explicación breve; primero lo que hace el juez en su teléfono; el texto es la copia de `docs/design/guia-conexion.md` (prueba)
+  - Ningún paso se corta con el texto del sistema al 200 % y la hoja se desplaza en pantallas pequeñas (prueba)
+  - Capturas de la hoja en claro y oscuro (Robolectric, `shots/`) revisadas por design-critic
+- **Verify:** `android/gradlew -p android :app:testDebugUnitTest`
+- **Next step:** captura «antes» de la hoja con `shots/` y prueba de la estructura por pasos
