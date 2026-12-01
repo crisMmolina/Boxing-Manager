@@ -11,6 +11,7 @@ import com.google.zxing.qrcode.QRCodeReader;
 import com.sigebox.central.db.LugarJuezRepository;
 import com.sigebox.central.db.PeleaRepository;
 import com.sigebox.central.export.ExportService;
+import com.sigebox.central.service.FightService;
 import com.sigebox.central.service.FuncionService.Esquinas;
 import com.sigebox.central.service.TerminationService;
 import com.sigebox.central.ui.funcion.FuncionFlow;
@@ -95,6 +96,8 @@ class ScreensTourTest {
     private static final Set<String> helpOn = new TreeSet<>();
     private static final Map<String, String> nextLines = new TreeMap<>();
 
+    private static String huella;
+
     private static Path dir;
     private static JudgeSimRig rig;
     private static Screens<Node> screens;
@@ -119,6 +122,9 @@ class ScreensTourTest {
 
         rig.join(first, 1, 2);
         JudgeSimRig.await(() -> rig.hub.connectedSeats(first).contains(1), 10_000, "juez conectado");
+        huella = FightService.shortFingerprint(
+                new LugarJuezRepository(rig.db).find(first, 1).orElseThrow().huellaCredencial());
+        allowed.addAll(List.of(huella.split(" ")));
         visit("juez conectado");
 
         rig.rounds.openRound(first, 1);
@@ -406,6 +412,29 @@ class ScreensTourTest {
     @Test
     void noUppercaseCodeIsVisible() {
         assertEquals(Set.of(), codes);
+    }
+
+    /** QA-009: la huella corta del juez es aleatoria ("BBCE 2BB8") y se admite como los ids de la pelea y el evento. */
+    @Test
+    void laHuellaCortaDelJuezDelRecorridoEstaAdmitida() {
+        assertTrue(allowed.containsAll(List.of(huella.split(" "))), huella + " no está en " + allowed);
+    }
+
+    /** QA-009: sin azar, un grupo de cuatro letras cuenta como código solo si no está admitido. */
+    @Test
+    void unGrupoDeCuatroLetrasCuentaComoCodigoSoloSiNoEstaAdmitido() {
+        var texto = "lugares copiados: 1=QQQQ 2BB8";
+        try {
+            check("prueba", texto);
+            assertTrue(codes.contains("prueba: " + texto), codes.toString());
+            codes.remove("prueba: " + texto);
+            allowed.add("QQQQ");
+            check("prueba", texto);
+            assertFalse(codes.contains("prueba: " + texto), codes.toString());
+        } finally {
+            codes.remove("prueba: " + texto);
+            allowed.remove("QQQQ");
+        }
     }
 
     @Test
