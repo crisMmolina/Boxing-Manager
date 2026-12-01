@@ -1,5 +1,6 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1796085957	graph	-	0	-	3000	cris-box	claude-code
 1796085957	bb	-	0	-	0	cris-box	claude-code
 1796063619	status	-	0	-	10000	cris-box	claude-code
@@ -163,3 +164,32 @@
 1796086510	status	-	0	-	3000	-	other
 1796086932	followup	DSK-056	3	conflict	2000	cris-devin-1	other
 1796086934	followup	DSK-057	3	conflict	1000	cris-devin-2	other
+1796086941	hook-digest	-	0	-	2000	-	claude-code
+1796086965	hook-next	-	0	-	4000	cris-box	claude-code
+1796087921	graph	-	0	-	3000	-	other
+1796086969	hook-inbox	-	0	-	2000	cris-box	claude-code
+1796086970	hook-inbox	-	0	-	2000	cris-box	claude-code
+1796086970	hook-pr-sync	DSK-059	0	-	2000	cris-box	claude-code
+1796086972	status	DSK-059	0	-	0	cris-box	claude-code
+1796086970	hook-heartbeat	DSK-059	0	-	3000	cris-box	claude-code
+1796086972	hook-status	-	0	-	1000	cris-box	claude-code
+1796086973	hook-status	-	0	-	1000	cris-box	claude-code
+1796086992	hook-inbox	-	0	-	1000	cris-box	claude-code
+1796087004	status	-	0	-	2000	cris-box	claude-code
+1796087208	status	-	0	-	2000	-	other
+1796087221	claim	QA-008	0	-	5000	cris-devin-3	other
+1796087226	inbox	-	0	-	1000	cris-devin-3	other
+1796087233	claim	DSK-062	0	-	4000	cris-devin-2	other
+1796087238	inbox	-	0	-	1000	cris-devin-2	other
+1796087244	hook-inbox	-	0	-	1000	cris-box	claude-code
+1796087245	claim	DSK-061	3	overlap	2000	cris-devin-1	other
+1796087314	hook-pr-sync	DSK-059	0	-	2000	cris-box	claude-code
+1796087317	hook-status	-	0	-	2000	cris-box	claude-code
+1796087921	red	DSK-059	0	-	12000	cris-box	claude-code
+1796087402	checkpoint	DSK-059	0	-	3000	cris-box	claude-code
+1796087418	hook-inbox	-	0	-	1000	cris-box	claude-code
+1796087614	hook-pr-sync	DSK-059	0	-	3000	cris-box	claude-code
+1796087618	hook-status	-	0	-	3000	cris-box	claude-code
+1796087653	checkpoint	QA-008	0	-	3000	cris-devin-3	other
+1796087673	hook-inbox	-	0	-	1000	cris-box	claude-code
+1796087921	red	DSK-062	0	-	7000	cris-devin-2	other
