@@ -28,7 +28,9 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.control.Labeled;
+import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -344,5 +346,26 @@ class ResultStepScreenTest {
             return null;
         });
         assertEquals(List.of("seguir", "cerrar"), avisos);
+    }
+
+    /** DSK-062: la confirmación va sobre surface_2, con aire sobre los botones y una sola frase de cuerpo (§5.10). */
+    @Test
+    void laConfirmacionUsaSurface2AireSobreLosBotonesYDestacaLaFraseIrreversible() throws Exception {
+        var sellado = new ResultStepScreen.Sellado(3, ref.pelea(), List.of(1, 2, 3), List.of());
+        var content = FxTest.onFx(() -> ResultStepScreen.confirmacion(sellado, () -> { }, () -> { }));
+
+        assertTrue(content.getStyle().contains("-fx-background-color: -sg-surface-2"), content.getStyle());
+        var actions = boton(content, "Seguir revisando").getParent();
+        var margin = VBox.getMargin(actions);
+        assertEquals(24.0, content.getSpacing() + (margin == null ? 0 : margin.getTop()));
+        var nodes = new ArrayList<Node>();
+        walk(content, nodes);
+        var cuerpo = nodes.stream().filter(Label.class::isInstance).map(Label.class::cast)
+                .filter(l -> l.getStyleClass().contains("body")).map(Label::getText).toList();
+        assertEquals(List.of(ref.pelea().esquinaRoja(), ref.pelea().esquinaAzul(),
+                "Se sella tal como está. Después no se puede cambiar."), cuerpo);
+        var apoyo = nodes.stream().filter(Label.class::isInstance).map(Label.class::cast)
+                .filter(l -> l.getStyleClass().contains("support")).map(Label::getText).toList();
+        assertEquals(List.of("Tarjetas finales firmadas: jueces 1, 2 y 3.", "Descuentos vigentes: ninguno."), apoyo);
     }
 }
