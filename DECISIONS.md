@@ -138,3 +138,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1796089757 | DSK-063 | Selectores .button.primary:focused y .button.secondary:focused junto a .button:focused | Why: Dos clases le ganan a clase + pseudo-clase en JavaFX
 - 1796092886 | allow | crisMmolina | test change: DSK-064 | Why: el título del paso 1 pasa a «Enciende el hotspot.»: dos aserciones de ConnectionHelpTest (ejecutado por cris-devin con permiso expreso de cris en la sesión)
 - 1796093702 | DSK-064 | sin conexión: la fila de enlace solo dice 'visto hace N s' (el chip ya dice el estado); aserciones de FX en HelpRedisenoTest con enFx propio porque FxTest.onFx se traga AssertionError | Why: FxTest.java:33 solo atrapa Exception; está fuera de Paths
+- 1796096529 | allow | crisMmolina | test change: QA-010 | Why: ComponentsTest busca la etiqueta «SIGEBOX» y la marca es «Box Central»; la aserción nunca se ejecutaba (ejecutado por cris-devin con permiso expreso de cris en la sesión)

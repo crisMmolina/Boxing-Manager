@@ -10,3 +10,4 @@ Append-only. Format: - ID | epoch | human | reason. Why: a test is a spec; chang
 - AND-033 | 1795389544 | zoe | renombrar marca a Box Juez en SmokeTest y TopBarV6Test
 - DSK-057 | 1796083273 | crisMmolina | el cierre ahora pide confirmación: la prueba vieja pulsa el botón y luego confirma (ejecutado por cris-devin a petición expresa de cris en la sesión)
 - DSK-064 | 1796092886 | crisMmolina | el título del paso 1 pasa a «Enciende el hotspot.»: dos aserciones de ConnectionHelpTest (ejecutado por cris-devin con permiso expreso de cris en la sesión)
+- QA-010 | 1796096529 | crisMmolina | ComponentsTest busca la etiqueta «SIGEBOX» y la marca es «Box Central»; la aserción nunca se ejecutaba (ejecutado por cris-devin con permiso expreso de cris en la sesión)
