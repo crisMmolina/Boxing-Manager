@@ -2103,3 +2103,53 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
   - Mensaje de contrato a impact:core antes de empujar el cambio de core (ADR 0001/0003)
 - **Verify:** `bash tools/smoke.sh`
 - **Next step:** `core/gradlew -p core updateDaemonJvm --jvm-version=17` y revisar el archivo generado
+
+## DSK-061 · El tooltip del atajo no se recrea en cada refresco del tablero
+
+- **Type:** bug
+- **Priority:** P1
+- **Estimate:** 2 h
+- **Rubric / Spec:** seguimiento de DSK-056 (nota del revisor en #175)
+- **Depends on:** DSK-056
+- **Paths:** central/src/main/java/com/sigebox/central/ui/rounds/, central/src/test/java/com/sigebox/central/ui/rounds/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Reproducción: `RoundsScreen.shortcut()` crea un `Tooltip` nuevo en cada refresco de 500 ms; con el cursor encima del botón el tooltip puede parpadear o no llegar a mostrarse
+  - Mientras el texto del botón y su atajo no cambian, el botón conserva la misma instancia de `Tooltip` entre refrescos (prueba)
+  - Cuando el botón cambia de «Abrir round N» a «Cerrar round N», el tooltip dice el atajo nuevo (prueba)
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.rounds.*'`
+- **Next step:** prueba: dos refrescos seguidos con el round abierto → `getTooltip()` devuelve la misma instancia
+
+## DSK-062 · La confirmación de «Cerrar pelea» sigue DESIGN §5.10: fondo, aire y frase irreversible
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 3 h
+- **Rubric / Spec:** seguimiento de DSK-057 (P2 de design-critic en #178), docs/DESIGN.md §5.10
+- **Depends on:** DSK-057
+- **Paths:** central/src/main/java/com/sigebox/central/ui/result/, central/src/test/java/com/sigebox/central/ui/result/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - El contenido de la confirmación usa el fondo `surface_2` en los dos temas (prueba)
+  - Los botones quedan a 24 px del texto, no a 12 (prueba)
+  - Firmadas y descuentos pasan a texto de apoyo; «Después no se puede cambiar» es el único renglón de cuerpo además de las esquinas (prueba)
+  - `CierreScreenshots` captura el diálogo en una ventana mostrada, con el anillo de foco visible en «Seguir revisando», y añade la captura sin número ni descuentos
+  - Capturas nuevas revisadas por design-critic
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.result.*'`
+- **Next step:** prueba: el contenido de `confirmacion(...)` tiene el fondo `surface_2` y 24 px sobre los botones
+
+## QA-008 · El smoke corre central en macOS sin JDK 25 registrado
+
+- **Type:** ops
+- **Priority:** P1
+- **Estimate:** 1 h
+- **Rubric / Spec:** seguimiento de QA-007 (deuda anotada en #176)
+- **Depends on:** QA-007
+- **Paths:** tools/smoke.sh
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - `tools/smoke.sh` corre central siempre que exista `central/gradlew`: ya no depende de `/usr/libexec/java_home -v 25`, porque `central/gradle/gradle-daemon-jvm.properties` y foojay resuelven el JDK
+  - En un Mac cuyo único JDK no está registrado en `java_home`, `bash tools/smoke.sh` imprime `== central` y termina en `SMOKE_PRODUCT_OK`
+  - El comentario de cabecera del script dice cuándo corre cada build
+- **Verify:** `bash tools/smoke.sh`
+- **Next step:** quitar la condición `java_home -v 25` y correr el smoke con JAVA_HOME en el JBR de Android Studio
