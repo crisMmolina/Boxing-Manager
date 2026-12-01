@@ -2,6 +2,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1796085957	graph	-	0	-	3000	cris-box	claude-code
 1796085957	bb	-	0	-	0	cris-box	claude-code
 1796063619	status	-	0	-	10000	cris-box	claude-code
@@ -230,3 +231,66 @@
 1796088721	status	-	0	-	1000	cris-2	claude-code
 1796088740
 1796088736	status	DSK-062	1	-	1000	cris-2	claude-code
+1796088740	hook-digest	-	0	-	2000	-	other
+1796088746	hook-inbox	-	0	-	2000	cris-box	claude-code
+1796088746	hook-pr-sync	DSK-059	0	-	6000	cris-box	claude-code
+1796088751	hook-digest	-	0	-	2000	-	other
+1796088752	hook-status	-	0	-	1000	cris-box	claude-code
+1796088757	done	QA-009	0	-	11000	cris-devin-1	other
+1796088762	status	-	0	-	3000	-	other
+1796088773	status	DSK-059	0	-	2000	-	other
+1796088768	review	DSK-062	0	-	10000	cris-2	claude-code
+1796088810	review	DSK-062	0	-	19000	cris-2	claude-code
+1796088911	merge	DSK-062	3	-	10000	cris-box	claude-code
+1796088921	merge	DSK-062	3	-	10000	cris-box	claude-code
+1796088940	status	QA-009	0	-	3000	cris-2	claude-code
+1796088965	review	QA-009	0	-	8000	cris-2	claude-code
+1796089034	hook-inbox	-	0	-	2000	cris-box	claude-code
+1796089035	review	QA-009	0	-	7000	cris-2	claude-code
+1796092480
+1796089050	status	DSK-062	1	-	0	cris-box	claude-code
+1796089051	merge	DSK-062	3	-	11000	cris-box	claude-code
+1796089067	wait	QA-009	0	-	2000	cris-devin-1	other
+1796089067	wait	DSK-062	0	-	3000	cris-devin-2	other
+1796089069	status	-	0	-	3000	-	other
+1796089078	inbox	-	0	-	1000	cris-devin-1	other
+1796089080	inbox	-	0	-	4000	cris-devin-1	other
+1796089084	heartbeat	QA-009	0	-	4000	cris-devin-1	other
+1796089106	merge	DSK-059	0	-	76000	cris-box	claude-code
+1796089115	hook-pr-sync	DSK-059	0	-	3000	cris-box	claude-code
+1796089116	hook-inbox	-	0	-	4000	cris-box	claude-code
+1796089118	hook-status	-	0	-	5000	cris-box	claude-code
+1796089118	inbox	-	0	-	9000	cris-box	claude-code
+1796089144	hook-inbox	-	0	-	1000	cris-box	claude-code
+1796089179	merge	QA-009	0	-	95000	cris-devin-1	other
+1796089184	inbox	-	0	-	1000	cris-devin-2	other
+1796089186	inbox	-	0	-	5000	cris-devin-2	other
+1796089190	heartbeat	DSK-062	0	-	3000	cris-devin-2	other
+1796089254	merge	DSK-062	0	-	65000	cris-devin-2	other
+1796089266	heartbeat	QA-008	0	-	14000	cris-devin-3	other
+1796089280	inbox	-	0	-	2000	cris-devin-3	other
+1796089492	done	QA-008	0	-	8000	cris-devin-3	other
+1796089522	claim	DSK-063	0	-	5000	cris-devin-1	other
+1796089527	inbox	-	0	-	2000	cris-devin-1	other
+1796092480	red	DSK-063	0	-	3000	cris-devin-1	other
+1796089757	checkpoint	DSK-063	0	-	3000	cris-devin-1	other
+1796089978	inbox	-	0	-	2000	cris-devin-1	other
+1796090043	done	DSK-063	0	-	8000	cris-devin-1	other
+1796090051	status	-	0	-	4000	-	other
+1796092480
+1796090070	status	DSK-062	1	-	1000	cris-box	claude-code
+1796090106	claim	DSK-061	0	-	6000	cris-devin-2	other
+1796090112	inbox	-	0	-	2000	cris-devin-2	other
+1796092480	red	DSK-061	1	-	8000	cris-devin-2	other
+1796092480	red	DSK-061	0	-	7000	cris-devin-2	other
+1796090364	inbox	-	0	-	22000	cris-devin-2	other
+1796090449	done	DSK-061	0	-	9000	cris-devin-2	other
+1796090459	status	-	0	-	4000	-	other
+1796090772	wait	DSK-063	4	-	521000	cris-devin-1	other
+1796090772	wait	DSK-061	4	-	521000	cris-devin-2	other
+1796090772	wait	QA-008	4	-	521000	cris-devin-3	other
+1796091584	status	DSK-063	0	-	7000	cris-2	claude-code
+1796091604	review	DSK-063	0	-	21000	cris-2	claude-code
+1796091798	review	DSK-063	0	-	8000	cris-2	claude-code
+1796091807	status	QA-008	0	-	1000	cris-2	claude-code
+1796091821	review	QA-008	0	-	9000	cris-2	claude-code
