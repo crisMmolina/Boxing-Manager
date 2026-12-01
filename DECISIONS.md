@@ -130,3 +130,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1796064915 | QA-007 | android usa 21, no 17 | Why: AGP 9.4.1 acepta 17 pero las pruebas Robolectric corren en la JVM del daemon y con 17 fallan 65 de 109
 - 1796065953 | DSK-057 | Costura Ask sin sobrecarga que confirme sola; prueba vieja editada con permiso del humano (opción B) | Why: No debe quedar camino de producción que cierre sin confirmar
 - 1796083096 | deadline lease/DSK-057/1796080353 | REQUIRES_RECOVERY | Claim kept; read the summary and use release --expired --read-summary. No work is deleted.
+- 1796083273 | allow | crisMmolina | test change: DSK-057 | Why: el cierre ahora pide confirmación: la prueba vieja pulsa el botón y luego confirma (ejecutado por cris-devin a petición expresa de cris en la sesión)

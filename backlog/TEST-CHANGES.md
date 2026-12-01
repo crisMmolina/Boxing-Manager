@@ -8,3 +8,4 @@ Append-only. Format: - ID | epoch | human | reason. Why: a test is a spec; chang
 - AND-025 | 1794373577 | zoe | solo se quita el ejemplo del nombre
 - DSK-054 | 1794986150 | zoe | renombrar marca a Box Central en SmokeTest, ExportServiceTest, XlsxExportTest
 - AND-033 | 1795389544 | zoe | renombrar marca a Box Juez en SmokeTest y TopBarV6Test
+- DSK-057 | 1796083273 | crisMmolina | el cierre ahora pide confirmación: la prueba vieja pulsa el botón y luego confirma (ejecutado por cris-devin a petición expresa de cris en la sesión)
