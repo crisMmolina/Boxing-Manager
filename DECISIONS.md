@@ -136,3 +136,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1796087653 | QA-008 | No entregar todavía | Why: El primer smoke falló: 431 tests, 1 failed en central (con -q no dice cuál; casi seguro ScreensTourTest.noUppercaseCodeIsVisible, lección 15). Con este cambio cada merge en Mac correría esa prueba inestable
 - 1796087965 | DSK-059 | aviso con estilo en línea (CSS fuera de Paths); RoundsScreen.register con Presencias | Why: ConsistencyTest exige punto en next-step
 - 1796089757 | DSK-063 | Selectores .button.primary:focused y .button.secondary:focused junto a .button:focused | Why: Dos clases le ganan a clase + pseudo-clase en JavaFX
+- 1796092886 | allow | crisMmolina | test change: DSK-064 | Why: el título del paso 1 pasa a «Enciende el hotspot.»: dos aserciones de ConnectionHelpTest (ejecutado por cris-devin con permiso expreso de cris en la sesión)
