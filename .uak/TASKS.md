@@ -2225,3 +2225,20 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
   - Capturas de la hoja en claro y oscuro (Robolectric, `shots/`) revisadas por design-critic
 - **Verify:** `android/gradlew -p android :app:testDebugUnitTest`
 - **Next step:** captura «antes» de la hoja con `shots/` y prueba de la estructura por pasos
+
+## QA-010 · Una aserción que falla dentro de FxTest.onFx hace fallar la prueba
+
+- **Type:** bug
+- **Priority:** P0
+- **Estimate:** 2 h
+- **Rubric / Spec:** hallazgo de DSK-064 (#194): `FxTest.onFx` solo atrapa `Exception`
+- **Depends on:** DSK-064
+- **Paths:** central/src/test/java/com/sigebox/central/ui/theme/FxTest.java, central/src/test/java/com/sigebox/central/ui/theme/FxTestTest.java, central/src/test/java/com/sigebox/central/ui/theme/ComponentsTest.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Reproducción: `FxTest.onFx(() -> { assertTrue(false); return null; })` termina sin error: el `AssertionError` (un `Error`, no una `Exception`) se pierde en el hilo de JavaFX y la prueba pasa
+  - Un `AssertionError` o cualquier otro `Error` lanzado dentro de `onFx` se relanza en el hilo de la prueba (prueba)
+  - Las excepciones siguen relanzándose como hoy y el valor devuelto no cambia (prueba)
+  - Con el arreglo, la suite completa de central pasa. Hoy lo único que destapa es `ComponentsTest.theBarCarriesTheLogoAndTheHelpButton`, que busca la etiqueta «SIGEBOX» en la barra aunque la marca es «Box Central» desde DOC-002: esa aserción se corrige al nombre actual (cambio de prueba autorizado por cris)
+- **Verify:** `central/gradlew -p central test`
+- **Next step:** prueba: `onFx` con una aserción falsa dentro debe lanzar `AssertionError`
