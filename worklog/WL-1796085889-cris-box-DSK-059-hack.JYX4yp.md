@@ -16,3 +16,4 @@
 - 1796087965 | CLAIMED | cris-box | checkpoint; next: build completo, commit, design-critic, cableado App.java según respuesta del lead | Harness: claude-code | Model: unknown
 - 1796088323 | CLAIMED | cris-box | heartbeat; lease until 1796102723 | Harness: claude-code | Model: unknown
 - 1796088429 | REVIEW | cris-box | done; PR https://github.com/crisMmolina/Boxing-Manager/pull/187; evidence: Verify (server.*, ui.rounds.*, ui.setup.*) exit 0 y central build exit 0 (446 pruebas) en 1124bd8; ce0aee3 solo cambia el estilo del aviso y pasa Verify+ConsistencyTest; design-critic SHIP ce0aee3; rojo registrado en 70bd06f · red at 70bd06f:     org.opentest4j.AssertionFailedError at JudgeHubPresenciaTest.java:83; reviewer: - | Harness: claude-code | Model: unknown
+- 1796088497 | REVIEW | cris-2 | review; approve; SHA ce0aee365c71eb0dfea7c81eb905b50b23c92be8; reviewer cris-2 | Harness: claude-code | Model: unknown
