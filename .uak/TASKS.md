@@ -2242,3 +2242,19 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
   - Con el arreglo, la suite completa de central pasa. Hoy lo único que destapa es `ComponentsTest.theBarCarriesTheLogoAndTheHelpButton`, que busca la etiqueta «SIGEBOX» en la barra aunque la marca es «Box Central» desde DOC-002: esa aserción se corrige al nombre actual (cambio de prueba autorizado por cris)
 - **Verify:** `central/gradlew -p central test`
 - **Next step:** prueba: `onFx` con una aserción falsa dentro debe lanzar `AssertionError`
+
+## DSN-008 · DESIGN.md describe el aviso sin conexión del teléfono tal como quedó
+
+- **Type:** docs
+- **Priority:** P2
+- **Estimate:** 1 h
+- **Rubric / Spec:** P2 de design-critic en AND-041 (#197); pedido de cris
+- **Depends on:** AND-041
+- **Paths:** docs/DESIGN.md
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - §5.8 dice la excepción del teléfono: a 390 dp «Cómo reconectar» va en la misma fila que el aviso, sin ícono, 48 dp; con letra ≥ 1,3 o ancho < 360 dp baja a su propia línea con ícono
+  - §5.10 describe la franja real del aviso sin conexión de Puntuar: `arena_2`, bajo las esquinas, anillo + texto + botón «Cómo reconectar» (ya no «? Cómo reconectar» ni `surface_2` arriba)
+  - Ninguna otra sección cambia
+- **Verify:** `bash tools/smoke.sh`
+- **Next step:** leer `activity_score.xml` y `ScoreActivity.renderMessage` en main y reescribir las dos viñetas
