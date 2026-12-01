@@ -2,9 +2,11 @@ package com.sigebox.juez.ui;
 
 import android.animation.ObjectAnimator;
 import android.content.Context;
+import android.graphics.Rect;
 import android.util.AttributeSet;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.TouchDelegate;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -113,7 +115,31 @@ public final class ConnectionChip extends LinearLayout {
         setClickable(button);
         ViewCompat.replaceAccessibilityAction(this, AccessibilityActionCompat.ACTION_CLICK,
                 button ? ctx.getString(R.string.chip_help_action) : null, null);
+        updateTouchArea();
         updatePulse();
+    }
+
+    @Override
+    protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+        super.onLayout(changed, left, top, right, bottom);
+        updateTouchArea();
+    }
+
+    /** La cápsula mide 28 dp, pero sin conexión es un botón: se toca en 48 dp de alto (DESIGN.md §5.8 y §9). */
+    private void updateTouchArea() {
+        if (!(getParent() instanceof View)) {
+            return;
+        }
+        View bar = (View) getParent();
+        if (!isClickable()) {
+            bar.setTouchDelegate(null);
+            return;
+        }
+        Rect area = new Rect();
+        getHitRect(area);
+        int extra = Math.max(0, (dp(48) - area.height() + 1) / 2);
+        area.inset(0, -extra);
+        bar.setTouchDelegate(new TouchDelegate(area, this));
     }
 
     private void updatePulse() {
