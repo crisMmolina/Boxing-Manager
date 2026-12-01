@@ -495,7 +495,10 @@ public final class RoundsScreen {
     /** Deja en el botón qué atajo lo pulsa y lo muestra en su tooltip: «Abrir round 4 · Ctrl+Enter». */
     private static void shortcut(Button action, boolean closesRound) {
         action.getProperties().put(CLOSES_ROUND, closesRound);
-        action.setTooltip(new Tooltip(action.getText() + " · " + (closesRound ? "Ctrl+Mayús+Enter" : "Ctrl+Enter")));
+        var text = action.getText() + " · " + (closesRound ? "Ctrl+Mayús+Enter" : "Ctrl+Enter");
+        if (action.getTooltip() == null || !text.equals(action.getTooltip().getText())) {
+            action.setTooltip(new Tooltip(text)); // el mismo tooltip mientras diga lo mismo: no parpadea bajo el cursor
+        }
     }
 
     static String texto(RoundService.Casilla c) {
