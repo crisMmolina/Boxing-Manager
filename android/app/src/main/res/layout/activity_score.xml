@@ -305,13 +305,15 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp" />
 
-            <!-- Aviso bajo las esquinas. Sin conexión (DESIGN.md §5.10) ScoreActivity lo vuelve franja: anillo,
-                 texto y el botón "Cómo reconectar" (§5.8). Los demás mensajes van centrados, sin franja ni botón. -->
+            <!-- Aviso bajo las esquinas. Sin conexión (DESIGN.md §5.10) ScoreActivity lo vuelve franja de una fila:
+                 anillo y texto a la izquierda, "Cómo reconectar" (§5.8) a la derecha; con letra grande el botón
+                 baja de línea. Los demás mensajes van centrados, sin franja ni botón. -->
             <LinearLayout
                 android:id="@id/score_notice"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="8dp"
+                android:gravity="center_vertical"
                 android:orientation="vertical"
                 android:visibility="gone">
 
@@ -325,7 +327,7 @@
                         android:layout_width="@dimen/dot"
                         android:layout_height="@dimen/dot"
                         android:layout_marginTop="4dp"
-                        android:layout_marginEnd="10dp"
+                        android:layout_marginEnd="8dp"
                         android:background="@drawable/dot_disconnected"
                         android:visibility="gone" />
 

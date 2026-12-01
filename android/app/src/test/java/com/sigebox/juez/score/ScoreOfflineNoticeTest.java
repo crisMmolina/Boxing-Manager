@@ -1,6 +1,8 @@
 package com.sigebox.juez.score;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
@@ -37,7 +39,9 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.shadows.ShadowDialog;
 import org.robolectric.util.ReflectionHelpers;
 import org.robolectric.util.ReflectionHelpers.ClassParameter;
@@ -47,9 +51,11 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * AND-041 (DESIGN.md §5.8 y §5.10): sin conexión, Puntuar muestra una franja con el anillo, el aviso y el botón
- * «Cómo reconectar» de 48 dp, que abre la hoja de ayuda. Los demás mensajes siguen centrados y sin botón.
+ * «Cómo reconectar» de 48 dp, que abre la hoja de ayuda. Los demás mensajes siguen centrados y sin botón. La franja
+ * es una sola fila para que «Enviar round» se vea entero sin desplazar; con letra grande el botón baja de línea.
  */
 @RunWith(RobolectricTestRunner.class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = 36, qualifiers = "w390dp-h844dp-port-xxhdpi")
 public class ScoreOfflineNoticeTest {
 
@@ -78,17 +84,78 @@ public class ScoreOfflineNoticeTest {
         session.judgeName = "María López";
         session.approved = true;
         db.sessionDao().save(session);
+    }
+
+    /** Round 3 abierto; la conexión de prueba nunca arranca, así que la pantalla está sin conexión. */
+    private void open() {
+        Context app = ApplicationProvider.getApplicationContext();
         activity = Robolectric.buildActivity(ScoreActivity.class,
                 new Intent(app, ScoreActivity.class)).setup().get();
         settle();
-        // Round 3 abierto; la conexión de prueba nunca arranca, así que la pantalla está sin conexión.
         ConnectionTestAccess.dispatch(connection, new State("F1", 2, "María López", "Roja", "Azul", 12,
                 EstadoPelea.EN_CURSO, 3, EstadoRound.ABIERTO, Collections.emptyList(), false));
         settle();
     }
 
+    private void connect(EstadoRound round) {
+        MutableLiveData<ConnectionState> live = ReflectionHelpers.getField(connection, "liveState");
+        live.setValue(new ConnectionState(ConnectionState.Status.CONNECTED, 3, round, 0, null));
+        ConnectionTestAccess.dispatch(connection, new State("F1", 2, "María López", "Roja", "Azul", 12,
+                EstadoPelea.EN_CURSO, 3, round, Collections.emptyList(), false));
+        settle();
+    }
+
+    /** «Enviar round» entero dentro de la pantalla y del área visible del desplazamiento, sin desplazar. */
+    private void assertSendFits(String when) {
+        View send = activity.findViewById(R.id.score_send);
+        View scroll = activity.findViewById(R.id.score_root);
+        View window = activity.getWindow().getDecorView();
+        assertEquals(when + ": sin desplazar", 0, scroll.getScrollY());
+        assertTrue(when + ": «Enviar round» está medido", send.getHeight() >= px(56));
+        int inWindow = top(send, window) + send.getHeight();
+        assertTrue(when + ": «Enviar round» acaba en " + inWindow + " px de " + window.getHeight(),
+                inWindow <= window.getHeight());
+        int inScroll = top(send, scroll) + send.getHeight();
+        assertTrue(when + ": «Enviar round» acaba en " + inScroll + " px del área visible de "
+                + (scroll.getHeight() - scroll.getPaddingBottom()),
+                inScroll <= scroll.getHeight() - scroll.getPaddingBottom());
+        assertFalse(when + ": nada que desplazar", scroll.canScrollVertically(1));
+    }
+
+    @Test
+    public void conElAvisoSinConexionEnviarRoundSeVeEnteroA390x844() {
+        open();
+        assertEquals(View.VISIBLE, activity.findViewById(R.id.score_reconnect).getVisibility());
+        assertSendFits("sin conexión");
+    }
+
+    @Test
+    public void sinAvisoEnviarRoundYaCabiaA390x844() {
+        open();
+        connect(EstadoRound.ABIERTO);
+        assertEquals(View.GONE, activity.findViewById(R.id.score_notice).getVisibility());
+        assertSendFits("conectado");
+    }
+
+    @Test
+    public void conLetraGrandeElBotonBajaASuPropiaLinea() {
+        RuntimeEnvironment.setFontScale(1.3f);
+        open();
+        TextView message = activity.findViewById(R.id.score_message);
+        MaterialButton reconnect = activity.findViewById(R.id.score_reconnect);
+        View notice = activity.findViewById(R.id.score_notice);
+        assertTrue("el botón va debajo del texto",
+                top(reconnect, notice) >= top(message, notice) + message.getHeight());
+        assertEquals("una sola línea, nunca partido", 1, reconnect.getLineCount());
+        assertTrue(reconnect.getHeight() >= px(48));
+        assertNotNull("en su propia línea lleva el ícono de ayuda a la izquierda", reconnect.getIcon());
+        assertEquals(MaterialButton.ICON_GRAVITY_TEXT_START, reconnect.getIconGravity());
+        assertEquals("ícono de 20 dp", px(20), reconnect.getIconSize());
+    }
+
     @After
     public void tearDown() {
+        RuntimeEnvironment.setFontScale(1f);
         ReflectionHelpers.setStaticField(JudgeRuntime.class, "instance", null);
         db.close();
     }
@@ -99,6 +166,7 @@ public class ScoreOfflineNoticeTest {
 
     @Test
     public void elAvisoSinConexionLlevaElBotonComoReconectarDe48dp() {
+        open();
         TextView message = activity.findViewById(R.id.score_message);
         assertEquals(View.VISIBLE, message.getVisibility());
         assertEquals(activity.getString(R.string.score_offline), message.getText().toString());
@@ -109,9 +177,8 @@ public class ScoreOfflineNoticeTest {
         MaterialButton reconnect = (MaterialButton) button;
         assertEquals(View.VISIBLE, reconnect.getVisibility());
         assertEquals("Cómo reconectar", reconnect.getText().toString());
-        assertNotNull("ícono de ayuda a la izquierda", reconnect.getIcon());
-        assertEquals(MaterialButton.ICON_GRAVITY_TEXT_START, reconnect.getIconGravity());
-        assertEquals("ícono de 20 dp", px(20), reconnect.getIconSize());
+        assertNull("en la fila va solo el texto: con ícono el aviso pasa de 3 líneas", reconnect.getIcon());
+        assertNull("el texto del botón no se trunca", reconnect.getLayout().getEllipsisCount(0) > 0 ? "…" : null);
         assertTrue("zona táctil de 48 dp o más: " + reconnect.getHeight(), reconnect.getHeight() >= px(48));
         assertTrue("no pasa del ancho del aviso", reconnect.getWidth() < message.getRootView().getWidth());
         assertEquals("una sola línea, nunca partido", 1, reconnect.getLineCount());
@@ -122,11 +189,18 @@ public class ScoreOfflineNoticeTest {
         assertEquals("anillo de sin conexión", View.VISIBLE,
                 activity.findViewById(R.id.score_offline_dot).getVisibility());
         assertEquals(ContextCompat.getColor(activity, R.color.on_arena), message.getCurrentTextColor());
-        assertTrue("el botón va debajo del texto", top(reconnect, notice) >= top(message, notice) + message.getHeight());
+        assertTrue("el aviso ocupa 3 líneas o menos: " + message.getLineCount(), message.getLineCount() <= 3);
+        assertTrue("el botón va a la derecha del texto, en la misma fila",
+                left(reconnect, notice) >= left(message, notice) + message.getWidth());
+        assertEquals("botón centrado en vertical", notice.getHeight() / 2f,
+                top(reconnect, notice) + reconnect.getHeight() / 2f, px(1));
+        assertEquals("texto centrado en vertical", notice.getHeight() / 2f,
+                top(message, notice) + message.getHeight() / 2f, px(1));
     }
 
     @Test
     public void elBotonComoReconectarAbreLaHoja() {
+        open();
         View reconnect = activity.findViewById(R.id.score_reconnect);
         assertNotNull("botón «Cómo reconectar» en el aviso", reconnect);
         reconnect.performClick();
@@ -143,11 +217,8 @@ public class ScoreOfflineNoticeTest {
 
     @Test
     public void conConexionLosDemasMensajesVanCentradosYSinBoton() {
-        MutableLiveData<ConnectionState> live = ReflectionHelpers.getField(connection, "liveState");
-        live.setValue(new ConnectionState(ConnectionState.Status.CONNECTED, 3, EstadoRound.CERRADO, 0, null));
-        ConnectionTestAccess.dispatch(connection, new State("F1", 2, "María López", "Roja", "Azul", 12,
-                EstadoPelea.EN_CURSO, 3, EstadoRound.CERRADO, Collections.emptyList(), false));
-        settle();
+        open();
+        connect(EstadoRound.CERRADO);
 
         TextView message = activity.findViewById(R.id.score_message);
         assertEquals(View.VISIBLE, message.getVisibility());
@@ -159,6 +230,16 @@ public class ScoreOfflineNoticeTest {
         assertEquals(View.GONE, reconnect.getVisibility());
         assertEquals(View.GONE, activity.findViewById(R.id.score_offline_dot).getVisibility());
         assertEquals("sin franja", null, activity.findViewById(R.id.score_notice).getBackground());
+    }
+
+    private static int left(View view, View ancestor) {
+        int x = 0;
+        View v = view;
+        while (v != ancestor && v != null) {
+            x += v.getLeft();
+            v = (View) v.getParent();
+        }
+        return x;
     }
 
     private static int top(View view, View ancestor) {
