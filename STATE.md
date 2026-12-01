@@ -1,17 +1,17 @@
 # STATE
 
 Phase: execution
-Updated: 1796084155
+Updated: 1796084160
 AVAILABLE: DSK-058 DSK-059 DSK-060 
-CLAIMED: QA-006 
+CLAIMED: -
 BLOCKED: -
-REVIEW: DSK-057 QA-007 
+REVIEW: DSK-057 QA-006 QA-007 
 INTEGRATED: (118; last 12) ... DSN-001 DSN-002 DSN-003 DSN-004 DSN-005 DSN-006 DSN-007 QA-001 QA-002 QA-003 QA-004 QA-005 
 CANCELLED: -
 
 Claims (first 24; status --task ID shows detail):
 DSK-057 | REVIEW | cris-devin-2 | until 1796169970
-QA-006 | CLAIMED | cris-box | until 1796098301
+QA-006 | REVIEW | cris-box | until 1796170560
 QA-007 | REVIEW | cris-devin-3 | until 1796170546
 
 Blockers: BLOCKED tasks; use status --task ID --summary.

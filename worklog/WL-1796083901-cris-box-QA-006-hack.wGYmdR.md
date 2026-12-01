@@ -1,12 +1,13 @@
 # worklog/WL-1796083901-cris-box-QA-006-hack.wGYmdR.md · QA-006
 
 ## Live summary
-- Done: Claim created; implementation pending
+- Done: central/gradlew -p central test --tests 'com.sigebox.central.it.*' OK exit=0 135s; TardioUltimoRoundTest tests=1 failures=0 · no red: prueba de regresión de un flujo que la central ya cumple (el bug AND-040 era del teléfono, ya integrado): no hay código de producto que pueda fallar primero · no red: prueba de regresión de un flujo que la central ya cumple (el bug AND-040 era del teléfono, ya integrado): no hay código de producto que pueda fallar primero · no red: prueba de regresión de un flujo que la central ya cumple (el bug AND-040 era del teléfono, ya integrado): no hay código de producto que pueda fallar primero
 - Decision: Own branch and worktree
 - Why: Parallel work without touching the main checkout
 - Failing: No validation run yet
 - Commands: `central/gradlew -p central test --tests 'com.sigebox.central.it.*'`
-- Next: copiar demo_data/pelea_referencia.json y quitar las tarjetas del juez 1 en los rounds 1 y 3
+- Next: Another agent reviews https://github.com/crisMmolina/Boxing-Manager/pull/180; run .uak/bin/smoke
 
 ## History
 - 1796083901 | CLAIMED | cris-box | claim; next: copiar demo_data/pelea_referencia.json y quitar las tarjetas del juez 1 en los rounds 1 y 3; lessons shown #13,#11 | Harness: unknown | Model: unknown
+- 1796084160 | REVIEW | cris-box | done; PR https://github.com/crisMmolina/Boxing-Manager/pull/180; evidence: central/gradlew -p central test --tests 'com.sigebox.central.it.*' OK exit=0 135s; TardioUltimoRoundTest tests=1 failures=0 · no red: prueba de regresión de un flujo que la central ya cumple (el bug AND-040 era del teléfono, ya integrado): no hay código de producto que pueda fallar primero · no red: prueba de regresión de un flujo que la central ya cumple (el bug AND-040 era del teléfono, ya integrado): no hay código de producto que pueda fallar primero · no red: prueba de regresión de un flujo que la central ya cumple (el bug AND-040 era del teléfono, ya integrado): no hay código de producto que pueda fallar primero; reviewer: - | Harness: unknown | Model: unknown
