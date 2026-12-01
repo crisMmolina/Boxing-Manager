@@ -164,7 +164,7 @@ public final class App {
                     });
             var rounds = RoundService.forHub(db, hub);
             RoundsScreen.register(screens, rounds, fightId,
-                    () -> show(screens, root, content, ResultStepScreen.ID), terminar);
+                    () -> show(screens, root, content, ResultStepScreen.ID), terminar, hub.presencias());
             FuncionScreen.register(screens, flow, () -> show(screens, root, content, JUECES));
             ResultStepScreen.register(screens, results, export, fightId,
                     flow::peek, () -> {
