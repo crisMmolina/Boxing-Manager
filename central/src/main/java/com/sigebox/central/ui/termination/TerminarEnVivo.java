@@ -82,7 +82,8 @@ public final class TerminarEnVivo {
         dialog.setHeaderText("Se termina en el round " + punto.round() + " (" + punto.tiempo()
                 + ") y se cierra con su resultado.");
         var terminar = new ButtonType("Terminar pelea", ButtonBar.ButtonData.OK_DONE);
-        dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, terminar);
+        dialog.getDialogPane().getButtonTypes().addAll(new ButtonType("Volver", ButtonBar.ButtonData.CANCEL_CLOSE),
+                terminar);
         dialog.getDialogPane().setContent(new VBox(12, Ui.field("Motivo", motivo),
                 Ui.field("Esquina ganadora", esquina), Ui.field("Razón (obligatoria con Otro)", "Ej. Corte de luz", otro)));
         var ok = dialog.getDialogPane().lookupButton(terminar);
@@ -97,17 +98,15 @@ public final class TerminarEnVivo {
         esquina.valueProperty().addListener((o, a, b) -> check.run());
         otro.textProperty().addListener((o, a, b) -> check.run());
         check.run();
-        if (dialog.showAndWait().orElse(ButtonType.CANCEL) != terminar) {
+        if (dialog.showAndWait().orElse(null) != terminar) {
             return Optional.empty();
         }
         var m = motivo.getValue();
         var g = esquina.isDisabled() ? null : esquina.getValue();
-        var confirm = new Alert(Alert.AlertType.CONFIRMATION, "¿Terminar la pelea por " + TerminationService.label(m)
-                + " en el round " + punto.round() + "? Se cierra con su resultado y no se puede deshacer.",
-                ButtonType.CANCEL, ButtonType.OK);
-        Theme.dialog(confirm);
+        var confirm = TerminationScreen.confirmacion("¿Terminar la pelea por " + TerminationService.label(m)
+                + " en el round " + punto.round() + "? Se cierra con su resultado y no se puede deshacer.");
         confirm.initOwner(owner);
-        if (confirm.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) {
+        if (!com.sigebox.central.ui.rounds.Confirmacion.acepta(confirm.showAndWait())) {
             return Optional.empty();
         }
         return Optional.of(new Eleccion(m, otro.isDisabled() ? null : otro.getText(), g));

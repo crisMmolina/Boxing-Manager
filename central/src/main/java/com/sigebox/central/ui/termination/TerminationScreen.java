@@ -85,11 +85,9 @@ public final class TerminationScreen {
             }
             var input = new TerminationService.Input(motivo.getValue(), otro.getText(), esquina.getValue(),
                     round.getValue(), tiempo.getText(), obs.getText());
-            var warn = new Alert(Alert.AlertType.CONFIRMATION, "¿Terminar la pelea por "
-                    + TerminationService.label(input.motivo()) + " en el round " + input.round() + "?",
-                    ButtonType.CANCEL, ButtonType.OK);
-            Theme.dialog(warn);
-            if (warn.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) {
+            var warn = confirmacion("¿Terminar la pelea por " + TerminationService.label(input.motivo())
+                    + " en el round " + input.round() + "?");
+            if (!com.sigebox.central.ui.rounds.Confirmacion.acepta(warn.showAndWait())) {
                 return;
             }
             var word = Theme.dialog(new TextInputDialog());
@@ -142,5 +140,10 @@ public final class TerminationScreen {
             super.updateItem(item, empty);
             setText(empty || item == null ? null : name.apply(item));
         }
+    }
+
+    /** DSK-058: confirmar terminar la pelea. */
+    static Alert confirmacion(String texto) {
+        return com.sigebox.central.ui.rounds.Confirmacion.of(texto, "Terminar pelea", "Volver");
     }
 }

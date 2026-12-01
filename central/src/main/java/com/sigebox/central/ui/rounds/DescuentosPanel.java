@@ -13,6 +13,8 @@ import java.util.stream.IntStream;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.ChoiceDialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextInputDialog;
@@ -34,6 +36,11 @@ final class DescuentosPanel {
         /** Round elegido con {@code actual} por defecto; vacío si no confirma. */
         Optional<Integer> round(String pregunta, List<Integer> rounds, int actual);
 
+        /** DSK-058: con la esquina, el botón dice a quién y en qué round se aplica. */
+        default Optional<Integer> round(Esquina esquina, String pregunta, List<Integer> rounds, int actual) {
+            return round(pregunta, rounds, actual);
+        }
+
         /** Motivo escrito; vacío si cancela. */
         Optional<String> motivo(String pregunta);
     }
@@ -42,20 +49,17 @@ final class DescuentosPanel {
     static final Ask DIALOGS = new Ask() {
         @Override
         public Optional<Integer> round(String pregunta, List<Integer> rounds, int actual) {
-            var dialog = Theme.dialog(new ChoiceDialog<>(actual, rounds));
-            dialog.setTitle("Descuento");
-            dialog.setHeaderText(pregunta);
-            dialog.setContentText("Round");
-            return dialog.showAndWait();
+            return round(null, pregunta, rounds, actual);
+        }
+
+        @Override
+        public Optional<Integer> round(Esquina esquina, String pregunta, List<Integer> rounds, int actual) {
+            return rondaDialog(esquina, pregunta, rounds, actual).showAndWait();
         }
 
         @Override
         public Optional<String> motivo(String pregunta) {
-            var dialog = Theme.dialog(new TextInputDialog());
-            dialog.setTitle("Anular descuento");
-            dialog.setHeaderText(pregunta);
-            dialog.setContentText("Motivo");
-            return dialog.showAndWait();
+            return motivoDialog(pregunta).showAndWait();
         }
     };
 
@@ -137,7 +141,7 @@ final class DescuentosPanel {
         }
         var pregunta = "Quitar 1 punto a la esquina " + Labels.of(esquina).toLowerCase() + ". ¿En qué round?";
         var opciones = IntStream.rangeClosed(1, rounds).boxed().toList();
-        ask.round(pregunta, opciones, current == 0 ? rounds : current)
+        ask.round(esquina, pregunta, opciones, current == 0 ? rounds : current)
                 .ifPresent(round -> run(() -> service.poner(f, round, esquina)));
     }
 
@@ -182,5 +186,40 @@ final class DescuentosPanel {
 
     private static String texto(Descuento d) {
         return "Round " + d.round() + " · −" + d.puntos() + " " + Labels.of(d.esquina()).toLowerCase();
+    }
+
+    /** DSK-058: elegir el round del descuento. */
+    static ChoiceDialog<Integer> rondaDialog(Esquina esquina, String pregunta, List<Integer> rounds, int actual) {
+        var dialog = Theme.dialog(new ChoiceDialog<>(actual, rounds));
+        dialog.setTitle("Descuento");
+        dialog.setHeaderText(pregunta);
+        dialog.setContentText("Round");
+        var aplicar = new ButtonType(aplicarTexto(esquina, actual), ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().setAll(new ButtonType("No aplicar", ButtonBar.ButtonData.CANCEL_CLOSE),
+                aplicar);
+        var boton = (Button) dialog.getDialogPane().lookupButton(aplicar);
+        dialog.selectedItemProperty().addListener((o, a, round) -> {
+            if (round != null) {
+                boton.setText(aplicarTexto(esquina, round));
+            }
+        });
+        Confirmacion.seguro(dialog);
+        return dialog;
+    }
+
+    private static String aplicarTexto(Esquina esquina, int round) {
+        return "Aplicar −1" + (esquina == null ? "" : " a " + Labels.of(esquina)) + " en el round " + round;
+    }
+
+    /** DSK-058: motivo de anular un descuento. */
+    static TextInputDialog motivoDialog(String pregunta) {
+        var dialog = Theme.dialog(new TextInputDialog());
+        dialog.setTitle("Anular descuento");
+        dialog.setHeaderText(pregunta);
+        dialog.setContentText("Motivo");
+        dialog.getDialogPane().getButtonTypes().setAll(new ButtonType("No anular", ButtonBar.ButtonData.CANCEL_CLOSE),
+                new ButtonType("Anular descuento", ButtonBar.ButtonData.OK_DONE));
+        Confirmacion.seguro(dialog);
+        return dialog;
     }
 }
