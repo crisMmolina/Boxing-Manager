@@ -403,11 +403,12 @@ Código                         ← etiqueta: Inter 600, ink, siempre visible
 
 ### 5.8 Botón "?" y ayuda de conexión
 
-- **Siempre** en la barra superior de las dos apps: ícono de signo de interrogación en un círculo, 48 dp / 36 px, color `on_bar`, descripción accesible "Ayuda de conexión".
-- **Además**, junto a cada "Sin conexión" (aviso del teléfono, bloque de juez desconectado en la central) aparece un botón secundario pequeño "? Cómo reconectar": 36 dp / px de alto, relleno `surface_2`, borde 1 px `field_border`, radio 14, Inter 600 14. Si no cabe en la misma línea, va en una segunda línea debajo del estado, nunca partido.
-- Abre una hoja inferior (teléfono) o un panel lateral de 420 px (central) con el título "Recuperar la conexión" y los pasos de `docs/design/guia-conexion.md` (la parte que toca a esa app primero), numerados en Barlow Condensed 800 `accent`, texto Inter 16 / 15 `ink`.
-- El texto viaja dentro de la app (recurso de cadenas / archivo de recursos). Sin enlaces a internet.
-- Botón principal al final: "Listo" (cierra).
+- **Siempre** en la barra de las dos apps: ícono `circle-question-mark` (48 dp / 36 px de zona), color de la barra, descripción «Ayuda de conexión». Abre y cierra la ayuda.
+- **Además**, junto a cada «Sin conexión» hay un botón «Cómo reconectar» con el mismo ícono a la izquierda (16 px / 20 dp). Central: 36 px, sin relleno, borde 1 px `field_border`, radio 12, Inter 700 13; al pasar el cursor, relleno `surface_2`. Teléfono: 48 dp, píldora de contorno, Inter 600 15. Va en su propia línea bajo el estado, nunca partido, y la tarjeta no repite «Sin conexión» más de una vez.
+- Abre una hoja inferior (teléfono) o un panel lateral de 420 px (central) que nunca se recorta: título «Recuperar la conexión» (Barlow 800 24 / 26), bloque de estado (IP de la central y conexión) y los pasos de `docs/design/guia-conexion.md`, primero los de esa app.
+- Cada paso: número en Barlow Condensed 800 `accent`, título imperativo de 6 palabras o menos en Inter 700 (600 en el teléfono) `ink`, y cuerpo de 160 caracteres o menos en Inter 15 / 16 `ink_2`. Una línea separa las dos secciones.
+- El texto viaja dentro de la app. Sin enlaces a internet ni rutas de archivos.
+- «Listo» (principal) queda fijo al pie; en la central también cierran la «X» y Esc.
 
 ### 5.9 Botones − y +
 
