@@ -11,3 +11,4 @@
 ## History
 - 1796084768 | CLAIMED | cris-box | claim; next: buscar ButtonType.OK y ButtonType.CANCEL en ui/rounds y ui/termination y escribir la prueba del primero; lessons shown #16,#15,#13 | Harness: unknown | Model: unknown
 - 1796085125 | REVIEW | cris-box | done; PR https://github.com/crisMmolina/Boxing-Manager/pull/182; evidence: central/gradlew -p central build OK exit=0 158s; ConfirmacionTest 7/7 y TerminarConfirmacionTest 1/1 (rojo previo 7/7 en adb29bc) · red at adb29bc:     org.opentest4j.AssertionFailedError at ConfirmacionTest.java:93; reviewer: - | Harness: unknown | Model: unknown
+- 1796085190 | REVIEW | cris-2 | review; reject; SHA a12b700663241ff23a9a19db3e9114eb52efaad7; reviewer cris-2; cause test-does-not-test | Harness: claude-code | Model: unknown
