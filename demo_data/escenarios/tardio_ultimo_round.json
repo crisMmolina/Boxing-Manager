@@ -1,0 +1,122 @@
+{
+  "demo_data": true,
+  "descripcion": "QA-006 (bug AND-040, reproducido a mano el 2026-11-30): el juez 1 no califica el round 1 ni el último (3); la central los cierra sin su tarjeta y él los envía tardíos. Deben llegar los dos como TARDIA, la tarjeta final después, y «Cerrar pelea» queda habilitada.",
+  "pelea": {
+    "id": "esc-tardio-ultimo",
+    "esquinaRoja": "Roja",
+    "esquinaAzul": "Azul",
+    "rounds": 3,
+    "jueces": 3,
+    "estado": "CREADA",
+    "fecha": "2026-11-30"
+  },
+  "lugares": [
+    {
+      "peleaId": "esc-tardio-ultimo",
+      "numero": 1,
+      "nombre": "Ana Torres"
+    },
+    {
+      "peleaId": "esc-tardio-ultimo",
+      "numero": 2,
+      "nombre": "María López"
+    },
+    {
+      "peleaId": "esc-tardio-ultimo",
+      "numero": 3,
+      "nombre": "Luis Ramírez"
+    }
+  ],
+  "tarjetas": [
+    {
+      "peleaId": "esc-tardio-ultimo",
+      "juez": 1,
+      "round": 1,
+      "rojo": 10,
+      "azul": 9,
+      "estado": "TARDIA",
+      "origen": "JUEZ",
+      "horaMs": 0
+    },
+    {
+      "peleaId": "esc-tardio-ultimo",
+      "juez": 1,
+      "round": 2,
+      "rojo": 10,
+      "azul": 9,
+      "estado": "ENVIADA",
+      "origen": "JUEZ",
+      "horaMs": 0
+    },
+    {
+      "peleaId": "esc-tardio-ultimo",
+      "juez": 1,
+      "round": 3,
+      "rojo": 9,
+      "azul": 10,
+      "estado": "TARDIA",
+      "origen": "JUEZ",
+      "horaMs": 0
+    },
+    {
+      "peleaId": "esc-tardio-ultimo",
+      "juez": 2,
+      "round": 1,
+      "rojo": 10,
+      "azul": 9,
+      "estado": "ENVIADA",
+      "origen": "JUEZ",
+      "horaMs": 0
+    },
+    {
+      "peleaId": "esc-tardio-ultimo",
+      "juez": 2,
+      "round": 2,
+      "rojo": 9,
+      "azul": 10,
+      "estado": "ENVIADA",
+      "origen": "JUEZ",
+      "horaMs": 0
+    },
+    {
+      "peleaId": "esc-tardio-ultimo",
+      "juez": 2,
+      "round": 3,
+      "rojo": 9,
+      "azul": 10,
+      "estado": "ENVIADA",
+      "origen": "JUEZ",
+      "horaMs": 0
+    },
+    {
+      "peleaId": "esc-tardio-ultimo",
+      "juez": 3,
+      "round": 1,
+      "rojo": 10,
+      "azul": 8,
+      "estado": "ENVIADA",
+      "origen": "JUEZ",
+      "horaMs": 0
+    },
+    {
+      "peleaId": "esc-tardio-ultimo",
+      "juez": 3,
+      "round": 2,
+      "rojo": 10,
+      "azul": 9,
+      "estado": "ENVIADA",
+      "origen": "JUEZ",
+      "horaMs": 0
+    },
+    {
+      "peleaId": "esc-tardio-ultimo",
+      "juez": 3,
+      "round": 3,
+      "rojo": 10,
+      "azul": 9,
+      "estado": "ENVIADA",
+      "origen": "JUEZ",
+      "horaMs": 0
+    }
+  ]
+}
