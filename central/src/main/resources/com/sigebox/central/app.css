@@ -554,6 +554,15 @@
     -fx-border-color: transparent transparent transparent -sg-line;
     -fx-border-width: 0px 0px 0px 1px;
     -fx-padding: 24px;
+    /* Cajón sobre el contenido: la sombra cae hacia la izquierda */
+    -fx-effect: dropshadow(gaussian, -sg-shadow, 24, 0, -6, 0);
+}
+
+/* Con la ayuda abierta el contenido cede ancho y no muestra su barra junto al panel */
+.help-open .scroll-pane > .scroll-bar:vertical {
+    -fx-opacity: 0;
+    -fx-pref-width: 0px;
+    -fx-padding: 0px;
 }
 
 .help-number {
@@ -590,6 +599,35 @@
 
 .help-panel > .help-scroll {
     -fx-padding: 16px 0px 16px 0px;
+}
+
+/* Barra de desplazamiento del panel: solo el pulgar, sin carril ni flechas */
+.help-scroll > .scroll-bar:vertical {
+    -fx-background-color: transparent;
+    -fx-pref-width: 8px;
+    -fx-padding: 0px;
+}
+
+.help-scroll > .scroll-bar:vertical > .track,
+.help-scroll > .scroll-bar:vertical > .track-background {
+    -fx-background-color: transparent;
+}
+
+.help-scroll > .scroll-bar:vertical > .thumb {
+    -fx-background-color: -sg-field-border;
+    -fx-background-insets: 0px;
+    -fx-background-radius: 4px;
+}
+
+.help-scroll > .scroll-bar:vertical > .increment-button,
+.help-scroll > .scroll-bar:vertical > .decrement-button {
+    -fx-padding: 0px;
+}
+
+.help-scroll > .scroll-bar:vertical > .increment-button > .increment-arrow,
+.help-scroll > .scroll-bar:vertical > .decrement-button > .decrement-arrow {
+    -fx-padding: 0px;
+    -fx-shape: null;
 }
 
 /* Aire entre el texto y la barra de desplazamiento */

@@ -170,6 +170,7 @@ public final class HelpPanel extends VBox {
         from.removeEventHandler(KeyEvent.KEY_PRESSED, escape);
         if (center != null) {
             center.setMinWidth(centerMinWidth);
+            center.getStyleClass().remove("help-open");
             center = null;
         }
         if (opener != null && opener.getScene() != null) {
@@ -194,6 +195,7 @@ public final class HelpPanel extends VBox {
             panel.center = c;
             panel.centerMinWidth = c.getMinWidth();
             c.setMinWidth(0);
+            c.getStyleClass().add("help-open"); // sin su barra de desplazamiento: el panel queda encima, como cajón
         }
         host.setRight(panel);
         host.addEventHandler(KeyEvent.KEY_PRESSED, panel.escape);
