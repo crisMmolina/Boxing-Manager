@@ -90,9 +90,7 @@ public final class TerminationScreen {
             if (!com.sigebox.central.ui.rounds.Confirmacion.acepta(warn.showAndWait())) {
                 return;
             }
-            var word = Theme.dialog(new TextInputDialog());
-            word.setHeaderText("Escribe " + TerminationService.CONFIRM_WORD + " para confirmar");
-            word.showAndWait().ifPresent(text -> {
+            palabraTerminar().showAndWait().ifPresent(text -> {
                 try {
                     service.terminate(f, input, text);
                     status.setText("Pelea terminada");
@@ -145,5 +143,11 @@ public final class TerminationScreen {
     /** DSK-058: confirmar terminar la pelea. */
     static Alert confirmacion(String texto) {
         return com.sigebox.central.ui.rounds.Confirmacion.of(texto, "Terminar pelea", "Volver");
+    }
+
+    /** DSK-058: escribir la palabra para terminar la pelea. */
+    static TextInputDialog palabraTerminar() {
+        return com.sigebox.central.ui.rounds.Confirmacion.palabra(
+                "Escribe " + TerminationService.CONFIRM_WORD + " para confirmar", "Terminar pelea", "Volver");
     }
 }

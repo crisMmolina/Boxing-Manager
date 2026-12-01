@@ -232,9 +232,7 @@ public final class RoundsScreen {
             if (!Confirmacion.acepta(cierreSinJueces(n, missing).showAndWait())) {
                 return;
             }
-            var word = Theme.dialog(new TextInputDialog());
-            word.setHeaderText("Escribe " + RoundService.CONFIRM_WORD + " para cerrar el round " + n);
-            word.showAndWait().ifPresent(text -> run(status, () -> service.closeRound(f, n, text), refresh));
+            palabraCierre(n).showAndWait().ifPresent(text -> run(status, () -> service.closeRound(f, n, text), refresh));
         });
 
         end.setOnAction(e -> {
@@ -445,5 +443,11 @@ public final class RoundsScreen {
                 : "los jueces " + String.join(", ", names.subList(0, names.size() - 1)) + " y " + names.getLast();
         return Confirmacion.of("Falta la tarjeta de " + who + ". Si cierras, se le pedirá tardía.",
                 "Cerrar round " + n + " sin " + who, "Esperar");
+    }
+
+    /** DSK-058: escribir la palabra para cerrar el round {@code n} con jueces faltantes. */
+    static TextInputDialog palabraCierre(int n) {
+        return Confirmacion.palabra("Escribe " + RoundService.CONFIRM_WORD + " para cerrar el round " + n,
+                "Cerrar round " + n, "Esperar");
     }
 }

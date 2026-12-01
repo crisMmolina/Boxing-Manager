@@ -84,6 +84,15 @@ class ConfirmacionTest {
     }
 
     @Test
+    void laPalabraDeCierreTambienDiceLoQuePasa() throws Exception {
+        var dialog = FxTest.onFx(() -> RoundsScreen.palabraCierre(3));
+        assertEquals(List.of("Esperar", "Cerrar round 3"), FxTest.onFx(() -> textos(dialog)));
+        assertFalse(FxTest.onFx(() -> boton(dialog, "Cerrar round 3").isDefaultButton()));
+        assertTrue(FxTest.onFx(() -> boton(dialog, "Esperar").isCancelButton()));
+        assertTrue(FxTest.onFx(() -> dialog.getHeaderText().contains("AVANZAR")));
+    }
+
+    @Test
     void elDescuentoNombraEsquinaYRoundYCambiaConElRound() throws Exception {
         var dialog = FxTest.onFx(() -> DescuentosPanel.rondaDialog(Esquina.ROJA, "¿En qué round?", List.of(1, 2, 3), 2));
         assertEquals(List.of("No aplicar", "Aplicar −1 a Roja en el round 2"), FxTest.onFx(() -> textos(dialog)));

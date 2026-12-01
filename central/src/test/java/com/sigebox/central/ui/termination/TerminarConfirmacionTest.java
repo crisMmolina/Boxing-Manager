@@ -22,4 +22,11 @@ class TerminarConfirmacionTest {
         assertEquals(List.of("Volver", "Terminar pelea"),
                 FxTest.onFx(() -> alert.getButtonTypes().stream().map(ButtonType::getText).toList()));
     }
+
+    @Test
+    void laPalabraDeTerminarDiceTerminarPeleaYVolver() throws Exception {
+        var dialog = FxTest.onFx(TerminationScreen::palabraTerminar);
+        assertEquals(List.of("Volver", "Terminar pelea"),
+                FxTest.onFx(() -> dialog.getDialogPane().getButtonTypes().stream().map(ButtonType::getText).toList()));
+    }
 }

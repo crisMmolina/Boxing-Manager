@@ -8,6 +8,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Dialog;
+import javafx.scene.control.TextInputDialog;
 
 /**
  * DSK-058: confirmación con botones que dicen lo que pasa («Terminar pelea» / «Volver») en lugar de Aceptar y
@@ -26,6 +27,16 @@ public final class Confirmacion {
                 new ButtonType(hacer, ButtonBar.ButtonData.OK_DONE)));
         seguro(alert);
         return alert;
+    }
+
+    /** Pedir que escriba la palabra de confirmación: la acción {@code hacer} y la opción segura {@code quedarse}. */
+    public static TextInputDialog palabra(String encabezado, String hacer, String quedarse) {
+        var dialog = Theme.dialog(new TextInputDialog());
+        dialog.setHeaderText(encabezado);
+        dialog.getDialogPane().getButtonTypes().setAll(new ButtonType(quedarse, ButtonBar.ButtonData.CANCEL_CLOSE),
+                new ButtonType(hacer, ButtonBar.ButtonData.OK_DONE));
+        seguro(dialog);
+        return dialog;
     }
 
     /** Verdadero solo si se eligió la acción, no la opción segura ni cerrar la ventana. */
