@@ -21,6 +21,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextInputDialog;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
@@ -50,6 +51,9 @@ public final class RoundsScreen {
     private static final String NO_FIGHT = "Inicia una pelea desde Evento.";
 
     private static final Duration REFRESH = Duration.millis(500);
+
+    /** Propiedad del botón principal: {@code true} mientras su acción es cerrar el round. */
+    private static final String CLOSES_ROUND = "sigebox.closes-round";
 
 
     private RoundsScreen() {
@@ -83,6 +87,21 @@ public final class RoundsScreen {
             return true;
         }
         return false;
+    }
+
+    /** {@code Ctrl+Enter}: pulsa el botón principal solo si no cierra un round (DSK-056). */
+    public static boolean fireOpen(Node scope) {
+        return fire(scope, false);
+    }
+
+    /** {@code Ctrl+Mayús+Enter}: pulsa el botón principal solo si cierra el round (DSK-056). */
+    public static boolean fireClose(Node scope) {
+        return fire(scope, true);
+    }
+
+    private static boolean fire(Node scope, boolean closesRound) {
+        return scope.lookup("#" + PRIMARY_ID) instanceof Button b
+                && Boolean.valueOf(closesRound).equals(b.getProperties().get(CLOSES_ROUND)) && firePrimary(scope);
     }
 
     static Node build(RoundService service, Supplier<String> fightId) {
@@ -163,6 +182,8 @@ public final class RoundsScreen {
                 drawn[0] = null;
                 Ui.next(next, NO_FIGHT);
                 action.setText("Abrir round");
+                action.setTooltip(null);
+                action.getProperties().remove(CLOSES_ROUND);
                 judges.getChildren().clear();
                 segments.getChildren().clear();
                 ring.setVisible(false);
@@ -364,6 +385,7 @@ public final class RoundsScreen {
             pill.setText("Todos cerrados");
             sent.setText("");
             action.setText("Cerrar pelea");
+            shortcut(action, false);
             Ui.next(next, "Cierra la pelea para ver el resultado.");
             action.setDisable(false);
             return;
@@ -374,11 +396,13 @@ public final class RoundsScreen {
             pill.setText("Round abierto");
             sent.setText("Enviaron " + live.sent(n) + " de " + live.judges().size() + " jueces");
             action.setText("Cerrar round " + n);
+            shortcut(action, true);
             Ui.next(next, "Espera las tarjetas y cierra el round " + n + ".");
         } else {
             pill.setText("Por abrir");
             sent.setText("");
             action.setText("Abrir round " + n);
+            shortcut(action, false);
             var missing = missingJudge(live);
             if (missing != null) {
                 why.setText(missing);
@@ -389,6 +413,12 @@ public final class RoundsScreen {
             Ui.next(next, "Abre el round " + n + ".");
         }
         action.setDisable(false);
+    }
+
+    /** Deja en el botón qué atajo lo pulsa y lo muestra en su tooltip: «Abrir round 4 · Ctrl+Enter». */
+    private static void shortcut(Button action, boolean closesRound) {
+        action.getProperties().put(CLOSES_ROUND, closesRound);
+        action.setTooltip(new Tooltip(action.getText() + " · " + (closesRound ? "Ctrl+Mayús+Enter" : "Ctrl+Enter")));
     }
 
     static String texto(RoundService.Casilla c) {
