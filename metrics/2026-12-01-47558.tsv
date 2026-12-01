@@ -5,6 +5,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1796085957	graph	-	0	-	3000	cris-box	claude-code
 1796085957	bb	-	0	-	0	cris-box	claude-code
 1796063619	status	-	0	-	10000	cris-box	claude-code
@@ -341,3 +342,31 @@
 1796096234	review	DSK-064	0	-	8000	cris-2	claude-code
 1796096242	status	QA-008	0	-	1000	cris-2	claude-code
 1796096257	wait	DSK-064	0	-	264000	cris-devin-1	other
+1796096259	status	-	0	-	3000	-	other
+1796096268	inbox	-	0	-	1000	cris-devin-1	other
+1796096269	inbox	-	0	-	5000	cris-devin-1	other
+1796096274	heartbeat	DSK-064	0	-	4000	cris-devin-1	other
+1796096334	merge	DSK-064	0	-	89000	cris-devin-1	other
+1796096347	status	QA-010	0	-	45000	cris-2	claude-code
+1796096368	inbox	-	0	-	47000	cris-devin-3	other
+1796096415	inbox	-	0	-	7000	cris-devin-3	other
+1796096422	heartbeat	QA-008	0	-	4000	cris-devin-3	other
+1796096488	merge	QA-008	0	-	67000	cris-devin-3	other
+1796096510	claim	AND-041	0	-	5000	cris-devin-2	other
+1796096515	inbox	-	0	-	2000	cris-devin-2	other
+1796096522	claim	QA-010	0	-	5000	cris-devin-3	other
+1796096528	inbox	-	0	-	1000	cris-devin-3	other
+1796096529	allow	-	0	-	4000	crisMmolina	other
+1796096730	status	QA-008	0	-	13000	cris-box	claude-code
+1796107098	red	QA-010	0	-	168000	cris-devin-3	other
+1796096743	merge	QA-008	0	-	19000	cris-box	claude-code
+1796107098	red	AND-041	0	-	33000	cris-devin-2	other
+1796096953	inbox	-	0	-	18000	cris-devin-3	other
+1796097031	done	QA-010	0	-	21000	cris-devin-3	other
+1796097201	checkpoint	AND-041	0	-	6000	cris-devin-2	other
+1796097562	checkpoint	AND-041	0	-	20000	cris-devin-2	other
+1796097839	inbox	-	0	-	23000	cris-devin-2	other
+1796097899	done	AND-041	0	-	6000	cris-devin-2	other
+1796097905	status	-	0	-	4000	-	other
+1796098043	wait	QA-010	4	-	520000	cris-devin-3	other
+1796098043	wait	AND-041	4	-	520000	cris-devin-2	other
