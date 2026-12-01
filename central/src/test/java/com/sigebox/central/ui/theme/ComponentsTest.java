@@ -78,7 +78,7 @@ class ComponentsTest {
             var bar = new StepsBar(STEPS, LINKS, id -> { });
             var nodes = all(bar);
             assertTrue(nodes.stream().anyMatch(n -> n.getStyleClass().contains("logo")), "falta el logo");
-            assertTrue(nodes.stream().anyMatch(n -> n instanceof Label l && "SIGEBOX".equals(l.getText())));
+            assertTrue(nodes.stream().anyMatch(n -> n instanceof Label l && "Box Central".equals(l.getText())));
             var help = nodes.stream().filter(n -> n.getStyleClass().contains("help-button")).toList();
             assertEquals(1, help.size(), "un solo ? en la barra");
             assertEquals("?", ((Button) help.get(0)).getText());

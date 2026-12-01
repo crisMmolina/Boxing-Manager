@@ -26,12 +26,12 @@ public final class FxTest {
     public static <T> T onFx(Callable<T> work) throws Exception {
         start();
         var result = new AtomicReference<T>();
-        var error = new AtomicReference<Exception>();
+        var error = new AtomicReference<Throwable>();
         var done = new CountDownLatch(1);
         Platform.runLater(() -> {
             try {
                 result.set(work.call());
-            } catch (Exception e) {
+            } catch (Throwable e) { // también AssertionError: una aserción que falla aquí no se pierde
                 error.set(e);
             } finally {
                 done.countDown();
@@ -40,8 +40,11 @@ public final class FxTest {
         if (!done.await(20, TimeUnit.SECONDS)) {
             throw new IllegalStateException("JavaFX no respondió");
         }
+        if (error.get() instanceof Error e) {
+            throw e;
+        }
         if (error.get() != null) {
-            throw error.get();
+            throw (Exception) error.get();
         }
         return result.get();
     }
