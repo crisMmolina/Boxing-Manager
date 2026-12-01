@@ -13,3 +13,4 @@
 - 1796064499 | CLAIMED | cris-devin-1 | checkpoint; next: push + PR + done (lo hace el líder) | Harness: unknown | Model: unknown
 - 1796065915 | REVIEW | cris-devin-1 | done; PR https://github.com/crisMmolina/Boxing-Manager/pull/175; evidence: central/gradlew -p central test --tests 'com.sigebox.central.ui.rounds.*' exit 0 (RoundShortcutsTest 10, RoundsScreenTest 7, RoundsGateTest 4, DescuentosPanelTest 10); central test completo 412 pruebas 0 fallos; smoke exit 0; 4 criterios cumplidos · red at 5858d8a:     org.opentest4j.AssertionFailedError at RoundShortcutsTest.java:223; reviewer: - | Harness: unknown | Model: unknown
 - 1796083907 | REVIEW | cris-2 | review; approve; SHA 61f1fba9aafd55ba90b61d344015cedb8fb31e3d; reviewer cris-2 | Harness: claude-code | Model: unknown
+- 1796084076 | REVIEW | cris-devin-1 | heartbeat; lease until 1796170476 | Harness: unknown | Model: unknown
