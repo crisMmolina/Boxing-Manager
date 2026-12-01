@@ -9,6 +9,8 @@ import com.sigebox.central.db.DescuentoRepository;
 import com.sigebox.central.db.PeleaRepository;
 import com.sigebox.central.db.TarjetaFinalRepository;
 import com.sigebox.central.export.ResultSheet;
+import com.sigebox.central.service.FuncionService;
+import com.sigebox.central.service.FuncionService.Fila;
 import com.sigebox.central.service.ResultService;
 import com.sigebox.central.service.ResultServiceTest;
 import com.sigebox.central.ui.theme.FxTest;
@@ -45,6 +47,7 @@ class ResultStepScreenTest {
     private String fight;
     private ResultService service;
     private final List<ResultSheet> shown = new ArrayList<>();
+    private final List<ResultStepScreen.Sellado> pedidos = new ArrayList<>();
 
     @BeforeEach
     void setUp() throws Exception {
@@ -70,6 +73,28 @@ class ResultStepScreenTest {
     private Node screen() {
         return ResultStepScreen.build(service, () -> fight, Optional::empty, () -> { },
                 (node, sheet) -> shown.add(sheet));
+    }
+
+    private Node screen(ResultStepScreen.Ask ask) {
+        return ResultStepScreen.build(service, () -> fight, Optional::empty, () -> { },
+                (node, sheet) -> shown.add(sheet), f -> 3, ask);
+    }
+
+    /** Responde a la confirmación pulsando el botón {@code texto} del diálogo; anota lo que se pidió sellar. */
+    private ResultStepScreen.Ask pulsa(String texto) {
+        return (owner, sellado) -> {
+            pedidos.add(sellado);
+            boolean[] cerrar = new boolean[1];
+            boton(ResultStepScreen.confirmacion(sellado, () -> cerrar[0] = true, () -> { }), texto).fire();
+            return cerrar[0];
+        };
+    }
+
+    private static Button boton(Node root, String texto) {
+        var nodes = new ArrayList<Node>();
+        walk(root, nodes);
+        return nodes.stream().filter(Button.class::isInstance).map(Button.class::cast)
+                .filter(b -> texto.equals(b.getText())).findFirst().orElseThrow();
     }
 
     private void finalCards() {
@@ -131,13 +156,14 @@ class ResultStepScreenTest {
         assertTrue(FxTest.onFx(() -> closeButton(root).orElseThrow().isDisable()));
 
         finalCards();
-        var ready = FxTest.onFx(this::screen);
+        var ready = FxTest.onFx(() -> screen(pulsa("Cerrar pelea 3")));
         assertFalse(FxTest.onFx(() -> closeButton(ready).orElseThrow().isDisable()));
         FxTest.onFx(() -> {
             closeButton(ready).orElseThrow().fire();
             return null;
         });
 
+        assertEquals(1, pedidos.size());
         assertTrue(service.stored(fight).isPresent());
         assertEquals(1, shown.size());
         var texts = FxTest.onFx(() -> texts(ready));
@@ -211,5 +237,112 @@ class ResultStepScreenTest {
         assertEquals(1, shown.size());
         assertEquals(fight, shown.get(0).pelea().id());
         assertNoWinner(texts);
+    }
+
+    /** DSK-057: "Cerrar pelea" pide confirmación; mientras no se confirme, la pelea sigue sin cerrar. */
+    @Test
+    void cerrarPeleaAbreLaConfirmacionYSeguirRevisandoNoCierraNada() throws Exception {
+        ref.into(db, EstadoPelea.TERMINADA);
+        finalCards();
+        var root = FxTest.onFx(() -> screen(pulsa("Seguir revisando")));
+
+        FxTest.onFx(() -> {
+            closeButton(root).orElseThrow().fire();
+            return null;
+        });
+
+        assertEquals(1, pedidos.size());
+        assertTrue(service.stored(fight).isEmpty());
+        assertTrue(shown.isEmpty());
+        var texts = FxTest.onFx(() -> texts(root));
+        assertTrue(texts.contains("Listo para cerrar"), texts.toString());
+        assertFalse(FxTest.onFx(() -> closeButton(root).orElseThrow().isDisable()));
+    }
+
+    /** DSK-057: la confirmación dice qué se sella y nunca el ganador, la decisión ni los totales. */
+    @Test
+    void laConfirmacionMuestraLoQueSeSellaSinGanadorNiTotales() throws Exception {
+        ref.into(db, EstadoPelea.TERMINADA);
+        new DescuentoRepository(db).save(fight, 2, Esquina.ROJA, 1L);
+        finalCards();
+        var root = FxTest.onFx(() -> screen(pulsa("Seguir revisando")));
+        FxTest.onFx(() -> {
+            closeButton(root).orElseThrow().fire();
+            return null;
+        });
+
+        var texts = FxTest.onFx(() -> texts(ResultStepScreen.confirmacion(pedidos.get(0), () -> { }, () -> { })));
+
+        var todas = new ArrayList<Integer>();
+        for (int seat = 1; seat <= ref.pelea().jueces(); seat++) {
+            todas.add(seat);
+        }
+        assertTrue(texts.containsAll(List.of("Cerrar pelea 3", ref.pelea().esquinaRoja(), ref.pelea().esquinaAzul(),
+                "Tarjetas finales firmadas: " + ResultStepScreen.seats(todas) + ".",
+                "Descuentos vigentes: R2 Roja −1.")), texts.toString());
+        assertTrue(texts.stream().anyMatch(t -> t.contains("Después no se puede cambiar")), texts.toString());
+        assertFalse(texts.contains("Suma"), texts.toString());
+        assertFalse(texts.contains("38"), texts.toString());
+        assertFalse(texts.contains("36"), texts.toString());
+        assertNoWinner(texts);
+    }
+
+    /** DSK-057: el N de «Cerrar pelea N» es el orden de la pelea en la cartelera del evento. */
+    @Test
+    void elNumeroDeLaPeleaEsSuOrdenEnLaCartelera() {
+        var cartelera = List.of(
+                new Fila(1, "A", "B", 4, 3, false, FuncionService.Estado.CERRADA, "otra"),
+                new Fila(2, "C", "D", 4, 3, false, FuncionService.Estado.EN_CURSO, fight));
+        var numero = ResultStepScreen.numero(() -> cartelera);
+
+        assertEquals(2, numero.apply(fight));
+        assertEquals(null, numero.apply("sin-evento"));
+        assertEquals(null, ResultStepScreen.numero(List::of).apply(fight));
+    }
+
+    /** DSK-057: sin descuentos y sin número de pelea, lo dice sin inventar nada. */
+    @Test
+    void laConfirmacionSinDescuentosNiNumeroLoDice() throws Exception {
+        ref.into(db, EstadoPelea.TERMINADA);
+        finalCards();
+        var sellado = new ResultStepScreen.Sellado(null, ref.pelea(), List.of(), List.of());
+
+        var texts = FxTest.onFx(() -> texts(ResultStepScreen.confirmacion(sellado, () -> { }, () -> { })));
+
+        assertTrue(texts.containsAll(List.of("Cerrar pelea", "Tarjetas finales firmadas: ninguna.",
+                "Descuentos vigentes: ninguno.")), texts.toString());
+    }
+
+    /** DSK-057: ningún botón es el predeterminado y el foco empieza en "Seguir revisando". */
+    @Test
+    void laConfirmacionNoTieneBotonPredeterminadoYEnfocaSeguirRevisando() throws Exception {
+        var sellado = new ResultStepScreen.Sellado(3, ref.pelea(), List.of(1, 2, 3), List.of());
+        var content = FxTest.onFx(() -> ResultStepScreen.confirmacion(sellado, () -> { }, () -> { }));
+        var cerrar = boton(content, "Cerrar pelea 3");
+        var seguir = boton(content, "Seguir revisando");
+
+        assertFalse(cerrar.isDefaultButton());
+        assertFalse(seguir.isDefaultButton());
+        assertEquals(seguir, FxTest.onFx(() -> new Scene(content).getFocusOwner()));
+    }
+
+    /** DSK-057: cada botón de la confirmación hace solo lo suyo. */
+    @Test
+    void losBotonesDeLaConfirmacionAvisanCerrarOSeguir() throws Exception {
+        var sellado = new ResultStepScreen.Sellado(3, ref.pelea(), List.of(1, 2, 3), List.of());
+        var avisos = new ArrayList<String>();
+        var content = FxTest.onFx(() -> ResultStepScreen.confirmacion(sellado, () -> avisos.add("cerrar"),
+                () -> avisos.add("seguir")));
+
+        FxTest.onFx(() -> {
+            boton(content, "Seguir revisando").fire();
+            return null;
+        });
+        assertEquals(List.of("seguir"), avisos);
+        FxTest.onFx(() -> {
+            boton(content, "Cerrar pelea 3").fire();
+            return null;
+        });
+        assertEquals(List.of("seguir", "cerrar"), avisos);
     }
 }
