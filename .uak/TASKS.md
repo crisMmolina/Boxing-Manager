@@ -1992,7 +1992,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 0.5 d
 - **Rubric / Spec:** reports/Diseño escritorio Box Central.md E-02
 - **Depends on:** None
-- **Paths:** central/src/main/java/com/sigebox/central/ui/result/, central/src/test/java/com/sigebox/central/ui/result/
+- **Paths:** central/src/main/java/com/sigebox/central/ui/result/, central/src/main/java/com/sigebox/central/App.java, central/src/test/java/com/sigebox/central/ui/result/
 - **Freeze-Allowed:** no
 - **Acceptance:**
   - Pulsar «Cerrar pelea» abre un diálogo con pelea, esquinas, tarjetas finales firmadas y descuentos vigentes, y la frase «Después no se puede cambiar»; no muestra ganador ni decisión (prueba)
