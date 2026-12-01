@@ -11,3 +11,4 @@
 ## History
 - 1796064057 | CLAIMED | cris-devin-2 | claim; next: prueba: pulsar #cerrar-pelea → aparece el diálogo y la pelea sigue sin cerrar; lessons shown #13,#11 | Harness: unknown | Model: unknown
 - 1796065953 | CLAIMED | cris-devin-2 | checkpoint; next: Humano: uak allow DSK-057 --tests; decidir App.java; luego captura, push, PR, done | Harness: unknown | Model: unknown
+- 1796083476 | CLAIMED | cris-devin-2 | heartbeat; lease until 1796097876 | Harness: unknown | Model: unknown
