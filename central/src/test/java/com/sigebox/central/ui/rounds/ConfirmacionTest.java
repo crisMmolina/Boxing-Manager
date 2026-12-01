@@ -93,6 +93,24 @@ class ConfirmacionTest {
     }
 
     @Test
+    void enLaPalabraElFocoEmpiezaEnElCampoParaEscribirla() throws Exception {
+        var dialog = FxTest.onFx(() -> RoundsScreen.palabraCierre(2));
+        FxTest.onFx(() -> {
+            dialog.show();
+            return null;
+        });
+        FxTest.onFx(() -> null);
+        try {
+            assertEquals(FxTest.onFx(dialog::getEditor), FxTest.onFx(() -> dialog.getDialogPane().getScene().getFocusOwner()));
+        } finally {
+            FxTest.onFx(() -> {
+                dialog.close();
+                return null;
+            });
+        }
+    }
+
+    @Test
     void elDescuentoNombraEsquinaYRoundYCambiaConElRound() throws Exception {
         var dialog = FxTest.onFx(() -> DescuentosPanel.rondaDialog(Esquina.ROJA, "¿En qué round?", List.of(1, 2, 3), 2));
         assertEquals(List.of("No aplicar", "Aplicar −1 a Roja en el round 2"), FxTest.onFx(() -> textos(dialog)));

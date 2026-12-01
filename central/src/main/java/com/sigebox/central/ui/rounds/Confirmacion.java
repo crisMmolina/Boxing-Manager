@@ -36,6 +36,12 @@ public final class Confirmacion {
         dialog.getDialogPane().getButtonTypes().setAll(new ButtonType(quedarse, ButtonBar.ButtonData.CANCEL_CLOSE),
                 new ButtonType(hacer, ButtonBar.ButtonData.OK_DONE));
         seguro(dialog);
+        // Aquí escribir la palabra ya es la protección: el foco va al campo (Enter no confirma: sin predeterminado).
+        var campo = dialog.getEditor();
+        dialog.setOnShown(e -> {
+            campo.requestFocus();
+            Platform.runLater(campo::requestFocus);
+        });
         return dialog;
     }
 
