@@ -11,3 +11,4 @@
 ## History
 - 1796096522 | CLAIMED | cris-devin-3 | claim; next: prueba: `onFx` con una aserción falsa dentro debe lanzar `AssertionError`; lessons shown #13,#11 | Harness: unknown | Model: unknown
 - 1796097031 | REVIEW | cris-devin-3 | done; PR https://github.com/crisMmolina/Boxing-Manager/pull/196; evidence: central/gradlew -p central test exit 0: 475 pruebas 0 fallos 8 saltadas; smoke exit 0; rojo registrado en FxTestTest.java:15; antes del arreglo, aplicado sobre main, la única prueba destapada era ComponentsTest.theBarCarriesTheLogoAndTheHelpButton · existing tests changed with a human's approval (crisMmolina) · red at b3a3ef2:     org.opentest4j.AssertionFailedError at FxTestTest.java:15; reviewer: - | Harness: unknown | Model: unknown
+- 1796143294 | REVIEW | cris-2 | review; approve; SHA 23445c23e777169143dd6c4e538e78b424a4e2f2; reviewer cris-2 | Harness: claude-code | Model: unknown
