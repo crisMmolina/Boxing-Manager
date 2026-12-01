@@ -351,5 +351,19 @@ public class ScoreActivity extends AppCompatActivity {
         }
         message.setVisibility(text == null ? View.GONE : View.VISIBLE);
         message.setText(text);
+        // AND-041 (DESIGN.md §5.8 y §5.10): sin conexión el aviso es una franja con anillo y "Cómo reconectar".
+        boolean offline = ui.lastError == null && !online && ui.seat > 0;
+        View notice = findViewById(R.id.score_notice);
+        notice.setVisibility(message.getVisibility());
+        notice.setBackgroundResource(offline ? R.drawable.score_offline_strip : 0);
+        int side = offline ? getResources().getDimensionPixelSize(R.dimen.gap) : 0;
+        int edge = offline ? Math.round(12 * getResources().getDisplayMetrics().density) : 0;
+        notice.setPadding(side, edge, side, edge);
+        message.setGravity(offline ? android.view.Gravity.START : android.view.Gravity.CENTER);
+        message.setTextColor(getColor(offline ? R.color.on_arena : R.color.on_arena_2));
+        findViewById(R.id.score_offline_dot).setVisibility(offline ? View.VISIBLE : View.GONE);
+        View reconnect = findViewById(R.id.score_reconnect);
+        reconnect.setVisibility(offline ? View.VISIBLE : View.GONE);
+        reconnect.setOnClickListener(v -> com.sigebox.juez.help.ConnectionHelp.show(this, false));
     }
 }

@@ -305,15 +305,50 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp" />
 
-            <TextView
-                android:id="@+id/score_message"
-                style="@style/Text.Sigebox.Support"
-                android:textColor="@color/on_arena_2"
+            <!-- Aviso bajo las esquinas. Sin conexión (DESIGN.md §5.10) ScoreActivity lo vuelve franja: anillo,
+                 texto y el botón "Cómo reconectar" (§5.8). Los demás mensajes van centrados, sin franja ni botón. -->
+            <LinearLayout
+                android:id="@id/score_notice"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:gravity="center"
-                android:visibility="gone" />
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <View
+                        android:id="@id/score_offline_dot"
+                        android:layout_width="@dimen/dot"
+                        android:layout_height="@dimen/dot"
+                        android:layout_marginTop="4dp"
+                        android:layout_marginEnd="10dp"
+                        android:background="@drawable/dot_disconnected"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/score_message"
+                        style="@style/Text.Sigebox.Support"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:textColor="@color/on_arena_2"
+                        android:visibility="gone" />
+                </LinearLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@id/score_reconnect"
+                    style="@style/Widget.Sigebox.Button.Help"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="@string/help_reconnect"
+                    android:visibility="gone" />
+            </LinearLayout>
 
             <Space
                 android:layout_width="match_parent"

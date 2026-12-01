@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Franja del aviso sin conexión en Puntuar (DESIGN.md §5.10): arena_2 con radio r_lg. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/arena_2" />
+    <corners android:radius="@dimen/r_lg" />
+</shape>
