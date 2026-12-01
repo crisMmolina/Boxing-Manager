@@ -1,15 +1,16 @@
 # STATE
 
 Phase: execution
-Updated: 1796168757
-AVAILABLE: DSK-060 DSK-065 
-CLAIMED: -
+Updated: 1796168838
+AVAILABLE: DSK-060 
+CLAIMED: DSK-065 
 BLOCKED: -
 REVIEW: DSN-008 
 INTEGRATED: (131; last 12) ... DSN-006 DSN-007 QA-001 QA-002 QA-003 QA-004 QA-005 QA-006 QA-007 QA-008 QA-009 QA-010 
 CANCELLED: -
 
 Claims (first 24; status --task ID shows detail):
+DSK-065 | CLAIMED | zoe-devin-1 | until 1796183238
 DSN-008 | REVIEW | cris-devin-1 | until 1796230277
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
