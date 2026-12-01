@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AND-041 (DESIGN.md §5.8): botón «Cómo reconectar» junto a un aviso sin conexión, sobre arena. Píldora de
+     contorno de 48 dp con el ícono de ayuda de 20 dp a la izquierda del texto. -->
+<resources>
+    <style name="Widget.Sigebox.Button.Help" parent="Widget.Sigebox.Pill.Outline.Arena">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:fontFamily">@font/inter_semibold</item>
+        <item name="android:maxLines">1</item>
+        <item name="icon">@drawable/ic_circle_question_mark</item>
+        <item name="iconSize">20dp</item>
+        <item name="iconPadding">6dp</item>
+        <item name="iconGravity">textStart</item>
+    </style>
+</resources>

@@ -351,5 +351,35 @@ public class ScoreActivity extends AppCompatActivity {
         }
         message.setVisibility(text == null ? View.GONE : View.VISIBLE);
         message.setText(text);
+        // AND-041 (DESIGN.md §5.8 y §5.10): sin conexión el aviso es una franja con anillo y "Cómo reconectar".
+        boolean offline = ui.lastError == null && !online && ui.seat > 0;
+        // Una sola fila para que "Enviar round" se vea sin desplazar; con letra grande o pantalla estrecha el
+        // botón baja a su propia línea.
+        var config = getResources().getConfiguration();
+        boolean row = config.fontScale < 1.3f && config.screenWidthDp >= 360;
+        float density = getResources().getDisplayMetrics().density;
+        LinearLayout notice = findViewById(R.id.score_notice);
+        notice.setVisibility(message.getVisibility());
+        notice.setBackgroundResource(offline ? R.drawable.score_offline_strip : 0);
+        notice.setOrientation(row ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        int side = offline ? Math.round(12 * density) : 0;
+        int edge = offline ? Math.round((row ? 8 : 12) * density) : 0;
+        // En la fila el botón queda a 8 dp del borde por los tres lados: el texto gana ancho y cabe en 3 líneas.
+        notice.setPaddingRelative(side, edge, row ? edge : side, edge);
+        View textRow = (View) message.getParent();
+        textRow.setLayoutParams(new LinearLayout.LayoutParams(
+                row ? 0 : LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, row ? 1 : 0));
+        message.setGravity(offline ? android.view.Gravity.START : android.view.Gravity.CENTER);
+        message.setTextColor(getColor(offline ? R.color.on_arena : R.color.on_arena_2));
+        findViewById(R.id.score_offline_dot).setVisibility(offline ? View.VISIBLE : View.GONE);
+        com.google.android.material.button.MaterialButton reconnect = findViewById(R.id.score_reconnect);
+        reconnect.setVisibility(offline ? View.VISIBLE : View.GONE);
+        // En la fila no cabe el ícono sin que el aviso pase de 3 líneas a 390 dp: va solo el texto.
+        reconnect.setIconResource(row ? 0 : R.drawable.ic_circle_question_mark);
+        LinearLayout.LayoutParams gap = (LinearLayout.LayoutParams) reconnect.getLayoutParams();
+        gap.setMarginStart(row ? Math.round(8 * density) : 0);
+        gap.topMargin = row ? 0 : Math.round(12 * density);
+        reconnect.setLayoutParams(gap);
+        reconnect.setOnClickListener(v -> com.sigebox.juez.help.ConnectionHelp.show(this, false));
     }
 }
