@@ -131,11 +131,14 @@ public final class ResultStepScreen {
         close.setOnAction(e -> cerrar.run());
         var actions = new HBox(12, stay, close);
         actions.setAlignment(Pos.CENTER_RIGHT);
-        return new VBox(12, Ui.cardTitle("¿Cerrar la pelea" + numero + "?"), red, blue,
-                Ui.body("Tarjetas finales firmadas: "
+        VBox.setMargin(actions, new Insets(12, 0, 0, 0));
+        var content = new VBox(12, Ui.cardTitle("¿Cerrar la pelea" + numero + "?"), red, blue,
+                Ui.support("Tarjetas finales firmadas: "
                         + (sellado.firmadas().isEmpty() ? "ninguna" : seats(sellado.firmadas())) + "."),
-                Ui.body("Descuentos vigentes: " + (descuentos.isEmpty() ? "ninguno" : descuentos) + "."),
+                Ui.support("Descuentos vigentes: " + (descuentos.isEmpty() ? "ninguno" : descuentos) + "."),
                 Ui.body("Se sella tal como está. Después no se puede cambiar."), actions);
+        content.setStyle("-fx-background-color: -sg-surface-2;"); // confirmaciones sobre surface_2 (DESIGN §5.10)
+        return content;
     }
 
     /** {@code show} recibe la hoja de la pelea recién cerrada. */
