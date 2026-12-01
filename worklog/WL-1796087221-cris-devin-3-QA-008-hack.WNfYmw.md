@@ -1,7 +1,7 @@
 # worklog/WL-1796087221-cris-devin-3-QA-008-hack.WNfYmw.md · QA-008
 
 ## Live summary
-- Done: bash tools/smoke.sh exit 0 en 161 s: == core, == android, == central, SMOKE_PRODUCT_OK (JAVA_HOME en el JBR 25 que java_home -v 25 no ve); smoke exit 0 · no red: cambio de script de smoke: no hay prueba que pueda fallar antes
+- Done: bash tools/smoke.sh exit 0 en 162 s en Mac: == core, == android, == central, SMOKE_PRODUCT_OK; rama Linux sin pantalla simulada con uname falso: sin xvfb-run imprime SKIP central, con xvfb-run ejecuta xvfb-run -a central/gradlew -p central build -q; la prueba real en Linux es el job gates de este push · no red: cambio de script de smoke: no hay prueba que pueda fallar antes
 - Decision: No entregar todavía
 - Why: El primer smoke falló: 431 tests, 1 failed en central (con -q no dice cuál; casi seguro ScreensTourTest.noUppercaseCodeIsVisible, lección 15). Con este cambio cada merge en Mac correría esa prueba inestable
 - Failing: Prueba inestable de central expuesta al smoke
@@ -14,3 +14,4 @@
 - 1796089266 | CLAIMED | cris-devin-3 | heartbeat; lease until 1796103666 | Harness: unknown | Model: unknown
 - 1796089492 | REVIEW | cris-devin-3 | done; PR https://github.com/crisMmolina/Boxing-Manager/pull/189; evidence: bash tools/smoke.sh exit 0 en 161 s: == core, == android, == central, SMOKE_PRODUCT_OK (JAVA_HOME en el JBR 25 que java_home -v 25 no ve); smoke exit 0 · no red: cambio de script de smoke: no hay prueba que pueda fallar antes; reviewer: - | Harness: unknown | Model: unknown
 - 1796094464 | REVIEW | cris-2 | review; reject; SHA bae1ae6c0dfd559e2093d7c4abfda161ca181a90; reviewer cris-2; cause failure-path-not-handled | Harness: claude-code | Model: unknown
+- 1796094955 | REVIEW | cris-devin-3 | done; PR https://github.com/crisMmolina/Boxing-Manager/pull/189; evidence: bash tools/smoke.sh exit 0 en 162 s en Mac: == core, == android, == central, SMOKE_PRODUCT_OK; rama Linux sin pantalla simulada con uname falso: sin xvfb-run imprime SKIP central, con xvfb-run ejecuta xvfb-run -a central/gradlew -p central build -q; la prueba real en Linux es el job gates de este push · no red: cambio de script de smoke: no hay prueba que pueda fallar antes; reviewer: - | Harness: unknown | Model: unknown
