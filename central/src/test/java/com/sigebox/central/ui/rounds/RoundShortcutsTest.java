@@ -2,6 +2,7 @@ package com.sigebox.central.ui.rounds;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 import com.sigebox.central.db.Database;
 import com.sigebox.central.db.LugarJuezRepository;
@@ -23,6 +24,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.Tooltip;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.AfterEach;
@@ -228,5 +230,37 @@ class RoundShortcutsTest {
         escena(true);
 
         assertEquals("Cerrar round 2 · Ctrl+Mayús+Enter", tooltip());
+    }
+
+    private Tooltip tip() throws Exception {
+        return FxTest.onFx(() -> ((Button) scene.lookup("#" + RoundsScreen.PRIMARY_ID)).getTooltip());
+    }
+
+    /**
+     * DSK-061: el tablero se vuelve a dibujar (aquí, un juez se desconecta) y el botón dice lo mismo: el tooltip es
+     * la misma instancia, así no parpadea bajo el cursor.
+     */
+    @Test
+    void elTooltipEsElMismoEntreRefrescosSiElBotonNoCambia() throws Exception {
+        escena(true);
+        var antes = tip();
+
+        new LugarJuezRepository(db).save(new LugarJuez(F, 2, "María López", "B", "fp", EstadoConexion.DESCONECTADO,
+                "central", 1L));
+        Thread.sleep(1_300); // al menos dos refrescos del tablero
+
+        assertSame(antes, tip());
+        assertEquals("Cerrar round 2 · Ctrl+Mayús+Enter", tooltip());
+    }
+
+    /** DSK-061: cuando el botón pasa de cerrar a abrir, el tooltip dice el atajo nuevo. */
+    @Test
+    void elTooltipCambiaCuandoElBotonCambiaDeCerrarAAbrir() throws Exception {
+        escena(true);
+        assertEquals("Cerrar round 2 · Ctrl+Mayús+Enter", tooltip());
+
+        pulsa(RoundShortcuts.CLOSE, 5_000);
+
+        assertEquals("Abrir round 3 · Ctrl+Enter", tooltip());
     }
 }
