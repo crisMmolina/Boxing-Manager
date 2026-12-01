@@ -1,10 +1,12 @@
 package com.sigebox.central.ui.setup;
 
 import com.sigebox.central.server.JudgeHub;
+import com.sigebox.central.server.JudgeHub.Enlace;
 import com.sigebox.central.service.FightService;
 import com.sigebox.central.ui.LiveRefresh;
 import com.sigebox.central.ui.Screens;
 import com.sigebox.central.ui.help.HelpButton;
+import com.sigebox.central.ui.rounds.EnlaceVista;
 import com.sigebox.central.ui.theme.Skeleton;
 import com.sigebox.central.ui.theme.Ui;
 import com.sigebox.core.model.Pelea;
@@ -12,6 +14,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
+import javafx.animation.Animation;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
 import javafx.collections.FXCollections;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -24,6 +29,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 
 /**
  * Emparejar a los jueces de la pelea que sigue (DESIGN v3 §7.1, spec 005): la pelea a la
@@ -53,8 +59,9 @@ public final class SetupScreen {
     /** Lo que la pantalla dibuja; con otro valor se redibuja, con el mismo no se pierde el foco. */
     private record Snapshot(Pelea pelea, List<Integer> connected, List<FightService.Seat> seats,
             List<FightService.Invitation> invitations, String host, List<FightService.Invitation> rejoins,
-            Map<Integer, String> replacements) {
-        static final Snapshot NO_FIGHT = new Snapshot(null, List.of(), List.of(), List.of(), null, List.of(), Map.of());
+            Map<Integer, String> replacements, Map<Integer, Enlace> enlaces) {
+        static final Snapshot NO_FIGHT = new Snapshot(null, List.of(), List.of(), List.of(), null, List.of(), Map.of(),
+                Map.of());
     }
 
     public SetupScreen(FightService fights, JudgeHub hub, int port, Runnable onStart) {
@@ -94,6 +101,19 @@ public final class SetupScreen {
         footer.setAlignment(Pos.CENTER_LEFT);
         var next = Ui.next("Espera a que se lea la pelea.");
         var root = new VBox(16, Ui.screenTitle("Jueces"), next, new HBox(24, left, seats), footer, status);
+        // DSK-059: «visto hace N s» corre cada segundo en su etiqueta; la tarjeta no se redibuja (no pierde el foco).
+        var estados = new ConcurrentHashMap<Integer, Label>();
+        var fight = new String[1];
+        var tick = new Timeline(new KeyFrame(Duration.seconds(1), e -> vistos(fight[0], estados)));
+        tick.setCycleCount(Animation.INDEFINITE);
+        tick.play();
+        root.sceneProperty().addListener((obs, old, scene) -> {
+            if (scene == null) {
+                tick.stop();
+            } else {
+                tick.play();
+            }
+        });
 
         LiveRefresh.watch(root, reads, this::read, s -> {
             if (s.pelea() == null) {
@@ -110,12 +130,18 @@ public final class SetupScreen {
                 LiveRefresh.swap(left, List.of(card));
                 LiveRefresh.swap(seats, List.of(Ui.support("Crea la pelea en Evento para ver el código de cada lugar.")));
                 footer.getChildren().clear();
+                estados.clear();
+                fight[0] = null;
                 return;
             }
             var id = s.pelea().id();
             Ui.next(next, nextStep(s));
             LiveRefresh.swap(left, List.of(summary(s.pelea())));
-            LiveRefresh.swap(seats, s.seats().stream().map(seat -> seatCard(id, seat, status)).toList());
+            estados.clear();
+            fight[0] = id;
+            LiveRefresh.swap(seats, s.seats().stream()
+                    .map(seat -> seatCard(id, seat, status, s.enlaces().get(seat.seat()), estados)).toList());
+            vistos(id, estados);
             footer.getChildren().setAll(footer(id, s.connected()));
         });
         return root;
@@ -145,8 +171,36 @@ public final class SetupScreen {
             }
             hub.replacementFingerprint(id, seat.seat()).ifPresent(fp -> replacements.put(seat.seat(), fp));
         }
+        var enlaces = new java.util.TreeMap<Integer, Enlace>();
+        for (var p : hub.presencia(id)) {
+            enlaces.put(p.seat(), p.enlace());
+        }
         return new Snapshot(active.get(), connected, seats, List.copyOf(invitations.values()), host,
-                List.copyOf(rejoins.values()), Map.copyOf(replacements));
+                List.copyOf(rejoins.values()), Map.copyOf(replacements), Map.copyOf(enlaces));
+    }
+
+    /** Escribe en cada etiqueta de estado su enlace y hace cuánto se vio al juez. */
+    private void vistos(String fightId, Map<Integer, Label> estados) {
+        if (fightId == null || estados.isEmpty()) {
+            return;
+        }
+        long ahora = hub.ahora();
+        for (var p : hub.presencia(fightId)) {
+            var label = estados.get(p.seat());
+            if (label != null) {
+                label.setText(EnlaceVista.estado(p.enlace(), p.vistoMs(), ahora));
+            }
+        }
+    }
+
+    /** DSK-059: el punto con su forma y la etiqueta «Conectado · visto hace 2 s», que corre cada segundo. */
+    private static Node estado(int seat, String who, Enlace enlace, Map<Integer, Label> estados) {
+        var label = Ui.support(EnlaceVista.texto(enlace));
+        label.getStyleClass().add("judge-link");
+        estados.put(seat, label);
+        var row = new HBox(6, EnlaceVista.indicador(enlace, who), label);
+        row.setAlignment(Pos.CENTER_LEFT);
+        return row;
     }
 
     /** La pelea que se empareja; los jueces solo usan el código de 6 números de su lugar (spec 005). */
@@ -159,13 +213,15 @@ public final class SetupScreen {
                 Ui.support(p.rounds() + " rounds · " + p.jueces() + (p.jueces() == 1 ? " juez" : " jueces")));
     }
 
-    private Node seatCard(String fightId, FightService.Seat s, Label status) {
+    private Node seatCard(String fightId, FightService.Seat s, Label status, Enlace enlace,
+            Map<Integer, Label> estados) {
         var who = "Juez " + s.seat();
         var chip = switch (s.state()) {
             case SIN_CONECTAR -> Ui.chip("Sin conectar", "neutral", "wifi-off");
             case RECHAZADO -> Ui.chip("Rechazado", "neutral", null);
             case ESPERANDO_APROBACION -> Ui.chip("Esperando aprobación", "pending", "clock");
-            case CONECTADO -> Ui.chip("Conectado", "success", "check");
+            case CONECTADO -> enlace == Enlace.RECONECTANDO ? Ui.chip("Reconectando…", "pending", "clock")
+                    : Ui.chip("Conectado", "success", "check");
             case SIN_CONEXION -> Ui.chip("Sin conexión", "neutral", "wifi-off");
         };
         // El chip va debajo del título: en 240 px no caben juntos sin cortarse.
@@ -212,9 +268,13 @@ public final class SetupScreen {
                         Ui.field("Huella del teléfono", print),
                         Ui.support("Compárala con la que muestra el teléfono del juez."), new VBox(8, approve, reject));
             }
-            case CONECTADO -> card.getChildren().add(Ui.body(s.judgeName()));
+            case CONECTADO -> card.getChildren().addAll(Ui.body(s.judgeName()),
+                    estado(s.seat(), who, enlace == null ? Enlace.CONECTADO : enlace, estados));
             case SIN_CONEXION -> {
                 card.getChildren().addAll(Ui.body(s.judgeName()), HelpButton.connection(false, who));
+                if (enlace != null) {
+                    card.getChildren().add(estado(s.seat(), who, Enlace.SIN_CONEXION, estados));
+                }
                 var replacement = hub.replacementFingerprint(fightId, s.seat());
                 if (replacement.isPresent()) {
                     // DSK-055: otro teléfono pide este lugar con el código de vuelta; el operador compara huellas.

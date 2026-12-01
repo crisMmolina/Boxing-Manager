@@ -1,13 +1,20 @@
 package com.sigebox.central.ui.rounds;
 
+import com.sigebox.central.server.JudgeHub;
+import com.sigebox.central.server.JudgeHub.Enlace;
 import com.sigebox.central.service.DescuentoService;
 import com.sigebox.central.service.RoundService;
 import com.sigebox.central.ui.Screens;
 import com.sigebox.central.ui.help.HelpButton;
 import com.sigebox.central.ui.termination.TerminarEnVivo;
+import com.sigebox.central.ui.theme.Icons;
 import com.sigebox.central.ui.theme.Theme;
 import com.sigebox.central.ui.theme.Ui;
 import com.sigebox.core.model.EstadoRound;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.function.Supplier;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
@@ -48,6 +55,9 @@ public final class RoundsScreen {
 
     /** Id de "Terminar pelea" (spec 005: la terminación se hace en En vivo). */
     public static final String END_ID = "fight-end";
+
+    /** Id del aviso fijo de juez sin conexión bajo el encabezado (DSK-059). */
+    public static final String AVISO_ID = "judge-down";
     private static final String NO_FIGHT = "Inicia una pelea desde Evento.";
 
     private static final Duration REFRESH = Duration.millis(500);
@@ -119,6 +129,12 @@ public final class RoundsScreen {
 
     static Node build(RoundService service, DescuentoService descuentos, DescuentosPanel.Ask ask,
             Supplier<String> fightId, Runnable onFinish, TerminarEnVivo terminar) {
+        return build(service, descuentos, ask, fightId, onFinish, terminar, null);
+    }
+
+    /** DSK-059: con {@code presencias}, cada juez dice su enlace y desde cuándo; sin ellas, lo que guarda la base. */
+    static Node build(RoundService service, DescuentoService descuentos, DescuentosPanel.Ask ask,
+            Supplier<String> fightId, Runnable onFinish, TerminarEnVivo terminar, JudgeHub.Presencias presencias) {
         var title = Ui.screenTitle("En vivo");
         // Fila que reparte el ancho: las tarjetas crecen y no cortan nombre ni estado.
         var judges = new HBox(12);
@@ -172,8 +188,11 @@ public final class RoundsScreen {
             actions.getChildren().add(2, end); // bajo el aviso del botón principal
         }
         var panel = descuentos == null ? null : new DescuentosPanel(descuentos, fightId, ask);
+        var aviso = aviso();
+        // La antigüedad de cada juez cambia cada segundo: se escribe en su etiqueta, sin redibujar la tarjeta.
+        var estados = new HashMap<Integer, Label>();
         // Solo se redibuja con otro dato: el refresco no debe quitar el botón de ayuda bajo el cursor.
-        var drawn = new RoundService.Live[1];
+        var drawn = new Dibujo[1];
 
         Runnable refresh = () -> {
             var f = fightId.get();
@@ -185,6 +204,8 @@ public final class RoundsScreen {
                 action.setTooltip(null);
                 action.getProperties().remove(CLOSES_ROUND);
                 judges.getChildren().clear();
+                estados.clear();
+                aviso.setText("");
                 segments.getChildren().clear();
                 ring.setVisible(false);
                 action.setDisable(true);
@@ -196,11 +217,26 @@ public final class RoundsScreen {
                 return;
             }
             var live = service.live(f);
-            if (!live.equals(drawn[0])) {
-                drawn[0] = live;
-                fillLive(live, judges, ring, ringArc, ringCount, segments);
+            var pres = presencias == null ? List.<JudgeHub.Presencia>of() : presencias.presencia(f);
+            long ahora = presencias == null ? 0 : presencias.ahora();
+            var enlaces = new TreeMap<Integer, Enlace>();
+            for (var j : live.judges()) {
+                enlaces.put(j.seat(), enlace(j, pres));
+            }
+            var dibujo = new Dibujo(live, enlaces);
+            if (!dibujo.equals(drawn[0])) {
+                drawn[0] = dibujo;
+                fillLive(live, enlaces, estados, judges, ring, ringArc, ringCount, segments);
                 fillControl(live, roundTitle, pill, sent, action, next, why);
             }
+            for (var e : estados.entrySet()) {
+                long visto = presencias == null ? -1 : pres.stream().filter(p -> p.seat() == e.getKey())
+                        .mapToLong(JudgeHub.Presencia::vistoMs).findFirst().orElse(-1);
+                e.getValue().setText(EnlaceVista.estado(enlaces.get(e.getKey()), visto, ahora));
+            }
+            var abierto = live.current() > 0 && live.row(live.current()).estado() == EstadoRound.ABIERTO;
+            var texto = abierto ? EnlaceVista.aviso(live.judges(), pres, ahora) : null;
+            aviso.setText(texto == null ? "" : texto);
             end.setDisable(terminar == null || !terminar.disponible(f));
             if (panel != null) {
                 panel.refresh(live.rounds(), live.current());
@@ -249,7 +285,7 @@ public final class RoundsScreen {
         refresh.run();
 
         var body = panel == null ? bento(hero, actions, cards) : bento(hero, actions, cards, panel.node());
-        var root = new VBox(20, title, next, body);
+        var root = new VBox(20, title, aviso, next, body);
         root.getStyleClass().add("screen");
         root.setPadding(new Insets(24));
         // Detener el refresco cuando la pantalla deja de estar en la escena.
@@ -259,6 +295,36 @@ public final class RoundsScreen {
             }
         });
         return root;
+    }
+
+    /** Lo que decide si se redibuja: el tablero y el enlace de cada juez (no su antigüedad, que corre sola). */
+    private record Dibujo(RoundService.Live live, Map<Integer, Enlace> enlaces) {}
+
+    /** El enlace de un juez: el del hub si lo conoce; si no, el que guarda la base. */
+    private static Enlace enlace(RoundService.Judge j, List<JudgeHub.Presencia> pres) {
+        return pres.stream().filter(p -> p.seat() == j.seat()).map(JudgeHub.Presencia::enlace).findFirst()
+                .orElse(j.connected() ? Enlace.CONECTADO : Enlace.SIN_CONEXION);
+    }
+
+    /**
+     * DSK-059: aviso fijo bajo el encabezado mientras un juez está caído con el round abierto. No tiene botón para
+     * cerrarlo: se va solo cuando el juez vuelve. Sin texto no ocupa lugar.
+     */
+    private static Label aviso() {
+        var aviso = new Label();
+        aviso.setId(AVISO_ID);
+        aviso.getStyleClass().addAll("next-step", "callout");
+        var icon = Icons.icon("wifi-off", 18);
+        icon.getStyleClass().add("accent");
+        aviso.setGraphic(icon);
+        aviso.setGraphicTextGap(10);
+        aviso.setWrapText(true);
+        aviso.setMaxWidth(Double.MAX_VALUE);
+        // Borde a la izquierda: se distingue de «Qué sigue» sin depender solo del color.
+        aviso.setStyle("-fx-border-color: -sg-pending-ink; -fx-border-width: 0 0 0 4; -fx-font-weight: bold;");
+        aviso.managedProperty().bind(aviso.textProperty().isNotEmpty());
+        aviso.visibleProperty().bind(aviso.textProperty().isNotEmpty());
+        return aviso;
     }
 
     /** Rejilla bento: arriba el round actual (ancho) y las acciones (280 px); abajo las tarjetas a todo lo ancho. */
@@ -289,8 +355,8 @@ public final class RoundsScreen {
         return bento;
     }
 
-    private static void fillLive(RoundService.Live live, HBox judges, StackPane ring, Arc ringArc, Label ringCount,
-            HBox segments) {
+    private static void fillLive(RoundService.Live live, Map<Integer, Enlace> enlaces, Map<Integer, Label> estados,
+            HBox judges, StackPane ring, Arc ringArc, Label ringCount, HBox segments) {
         ring.setVisible(true);
         int n = live.judges().size();
         var current = live.rows().stream().filter(r -> r.round() == live.current()).findFirst().orElse(null);
@@ -314,14 +380,16 @@ public final class RoundsScreen {
         }
 
         judges.getChildren().clear();
+        estados.clear();
         for (int i = 0; i < n; i++) {
             var j = live.judges().get(i);
+            var enlace = enlaces.get(j.seat());
             var who = "Juez " + j.seat();
             var name = new Label(j.name() == null ? who : j.name());
             name.getStyleClass().add("judge-name");
             boolean cellSent = current != null && i < current.cells().size() && isSent(current.cells().get(i));
             Node chip;
-            if (!j.connected()) {
+            if (enlace == Enlace.SIN_CONEXION) {
                 chip = Ui.chip("Sin conexión", "neutral", "wifi-off");
             } else if (cellSent) {
                 chip = Ui.chip("Enviada", "success", "check");
@@ -334,7 +402,10 @@ public final class RoundsScreen {
             if (chip instanceof Region r) {
                 r.setMinWidth(Region.USE_PREF_SIZE); // el estado nunca se corta
             }
-            var seatRow = new HBox(6, Ui.dot(j.connected(), who), Ui.support(who));
+            var estado = Ui.support(EnlaceVista.texto(enlace));
+            estado.getStyleClass().add("judge-link");
+            estados.put(j.seat(), estado);
+            var seatRow = new HBox(6, Ui.support(who), EnlaceVista.indicador(enlace, who), estado);
             seatRow.setAlignment(Pos.CENTER_LEFT);
             var head = new HBox(10, Ui.avatar(name.getText()), new VBox(2, name, seatRow), Ui.grow(), chip);
             head.setAlignment(Pos.CENTER_LEFT);
@@ -343,7 +414,7 @@ public final class RoundsScreen {
             card.setMaxWidth(Double.MAX_VALUE);
             card.setMaxHeight(Region.USE_PREF_SIZE);
             HBox.setHgrow(card, Priority.ALWAYS);
-            if (!j.connected()) {
+            if (enlace == Enlace.SIN_CONEXION) {
                 card.getChildren().add(HelpButton.connection(false, who));
             }
             judges.getChildren().add(card);

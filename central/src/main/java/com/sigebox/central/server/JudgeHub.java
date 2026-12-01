@@ -176,6 +176,10 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
     private long lastLimitLogMs;
     private boolean limitLogged;
     private final Map<SeatKey, Session> holders = new HashMap<>();
+    /** DSK-059: hora del último mensaje de cada lugar; se queda tras el cierre para decir "desde hace". */
+    private final Map<SeatKey, Long> vistos = new HashMap<>();
+    /** DSK-059: hora del primer mensaje tras un hueco o una reconexión de cada lugar. */
+    private final Map<SeatKey, Long> recuperados = new HashMap<>();
 
     public JudgeHub(Database db, SeatTokens tokens, ServerEvents events) {
         this(db, tokens, events, DEFAULT_AUTH_TIMEOUT, System::currentTimeMillis);
@@ -270,6 +274,27 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
                 }
             }
         }
+        visto(s);
+    }
+
+    /**
+     * DSK-059: anota la hora del mensaje que acaba de leer el lugar que {@code s} ocupa (los PING cuentan). Un
+     * mensaje tras {@link #RECONECTANDO_MS} o más de silencio abre la ventana de {@link #ESTABLE_MS}.
+     */
+    private void visto(Session s) {
+        if (s.fightId == null || !s.authenticated) {
+            return;
+        }
+        var key = new SeatKey(s.fightId, s.seat);
+        if (holders.get(key) != s) {
+            return; // un candidato o una sesión que se cerró no dice nada del lugar
+        }
+        long now = clock.getAsLong();
+        var antes = vistos.get(key);
+        if (antes != null && now - antes >= RECONECTANDO_MS) {
+            recuperados.put(key, now);
+        }
+        vistos.put(key, now);
     }
 
     public synchronized void onClose(String connId) {
@@ -483,6 +508,82 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
                 }
             }
         }
+    }
+
+    /** DSK-059: cómo se ve el enlace de un lugar, con forma y texto en la pantalla. */
+    public enum Enlace { CONECTADO, RECONECTANDO, SIN_CONEXION }
+
+    /** DSK-059: el enlace de un lugar y la hora de su último mensaje ({@code -1} si nunca llegó uno). */
+    public record Presencia(int seat, Enlace enlace, long vistoMs) {}
+
+    /** DSK-059: lo que las pantallas leen del hub para decir el estado de cada teléfono y desde cuándo. */
+    public interface Presencias {
+        List<Presencia> presencia(String fightId);
+
+        long ahora();
+    }
+
+    /** Este hub visto como {@link Presencias}, para las pantallas. */
+    public Presencias presencias() {
+        var hub = this;
+        return new Presencias() {
+            @Override
+            public List<Presencia> presencia(String fightId) {
+                return hub.presencia(fightId);
+            }
+
+            @Override
+            public long ahora() {
+                return hub.ahora();
+            }
+        };
+    }
+
+    /** Sin mensajes por este tiempo (dos PING de 5 s perdidos), el lugar pasa a Reconectando…. */
+    public static final long RECONECTANDO_MS = 10_000;
+    /**
+     * Histéresis: tras un silencio o una reconexión el lugar sigue en Reconectando… hasta que el tráfico dura este
+     * tiempo sin otro hueco. Así un teléfono que manda a saltos no parpadea entre los dos estados.
+     */
+    public static final long ESTABLE_MS = 10_000;
+
+    /** La hora del reloj del hub, para medir la antigüedad de {@link Presencia#vistoMs()}. */
+    public long ahora() {
+        return clock.getAsLong();
+    }
+
+    /** DSK-059: el enlace de cada lugar de la pelea que alguna vez mandó un mensaje o tiene conexión. */
+    public synchronized List<Presencia> presencia(String fightId) {
+        long now = clock.getAsLong();
+        var seats = new java.util.TreeSet<Integer>();
+        for (var k : vistos.keySet()) {
+            if (k.fightId().equals(fightId)) {
+                seats.add(k.seat());
+            }
+        }
+        for (var k : holders.keySet()) {
+            if (k.fightId().equals(fightId)) {
+                seats.add(k.seat());
+            }
+        }
+        var out = new ArrayList<Presencia>();
+        for (int seat : seats) {
+            var key = new SeatKey(fightId, seat);
+            var visto = vistos.get(key);
+            var recuperado = recuperados.get(key);
+            Enlace enlace;
+            if (!holders.containsKey(key)) {
+                enlace = Enlace.SIN_CONEXION;
+            } else if (visto != null && now - visto >= RECONECTANDO_MS) {
+                enlace = Enlace.RECONECTANDO;
+            } else if (recuperado != null && now - recuperado < ESTABLE_MS) {
+                enlace = Enlace.RECONECTANDO; // histéresis: volvió hace poco, aún no se da por estable
+            } else {
+                enlace = Enlace.CONECTADO;
+            }
+            out.add(new Presencia(seat, enlace, visto == null ? -1 : visto));
+        }
+        return List.copyOf(out);
     }
 
     /** Lugares con conexión abierta en este momento. */
