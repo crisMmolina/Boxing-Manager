@@ -2042,7 +2042,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Priority:** P0
 - **Estimate:** 1 d
 - **Rubric / Spec:** reports/Diseño escritorio Box Central.md E-05, docs/DESIGN.md §7
-- **Depends on:** DSK-059
+- **Depends on:** DSK-059, DSK-065
 - **Paths:** central/src/main/java/com/sigebox/central/ui/rounds/, central/src/main/java/com/sigebox/central/ui/theme/, docs/DESIGN.md, central/src/test/java/com/sigebox/central/ui/rounds/, central/src/test/java/com/sigebox/central/ui/theme/
 - **Freeze-Allowed:** no
 - **Acceptance:**
@@ -2258,3 +2258,21 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
   - Ninguna otra sección cambia
 - **Verify:** `bash tools/smoke.sh`
 - **Next step:** leer `activity_score.xml` y `ScoreActivity.renderMessage` en main y reescribir las dos viñetas
+
+## DSK-065 · En vivo de la app trae la tarjeta Descuentos
+
+- **Type:** bug
+- **Priority:** P0
+- **Estimate:** 2 h
+- **Rubric / Spec:** ADR 0005 · docs/runbook.md §Descuentos · docs/DESIGN.md §7.3; pedido de zoe (2026-12-01): en la app no hay cómo quitar un punto a una esquina
+- **Depends on:** None
+- **Paths:** central/src/main/java/com/sigebox/central/App.java, central/src/main/java/com/sigebox/central/ui/rounds/RoundsScreen.java, central/src/test/java/com/sigebox/central/ui/rounds/, docs/runbook.md
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Reproducción: en la app, En vivo no tiene «−1 roja» ni «−1 azul». `App` registra `RoundsScreen` sin `DescuentoService` (ninguna versión de `App.java` lo ha creado), así que la tarjeta Descuentos de DSK-031 solo se arma en las pruebas
+  - La pantalla En vivo que registra `App` trae la tarjeta Descuentos junto con «Terminar pelea» y el estado de cada teléfono (prueba sobre el mismo método que usa la app)
+  - En esa pantalla, con la pelea en curso «−1 roja» y «−1 azul» están encendidos; sin pelea activa, apagados (prueba)
+  - Con «Terminar pelea» y el estado de los teléfonos presentes, «−1 roja» pide el round, guarda el descuento de esa esquina y lo lista (prueba)
+  - El runbook dice dónde está la tarjeta y los pasos en el orden real: pulsar «−1 roja» o «−1 azul», elegir el round y aplicar
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.rounds.*'`
+- **Next step:** prueba: la pantalla En vivo que registra `App` contiene `#descuento-roja` y `#descuento-azul`
