@@ -326,10 +326,10 @@ public final class RoundsScreen {
         aviso.setGraphicTextGap(10);
         aviso.setWrapText(true);
         aviso.setMaxWidth(Double.MAX_VALUE);
-        // La caja del aviso del tema (§5.13) con un borde a la izquierda: se distingue de «Qué sigue» sin depender
-        // solo del color. Va en el nodo porque el tema no tiene una regla para este aviso.
+        // La caja del aviso del tema (§5.13) con borde completo en color de aviso y texto en negrita: se distingue de
+        // «Qué sigue» sin franja lateral (Superficies). Va en el nodo porque el tema no tiene una regla para este aviso.
         aviso.setStyle("-fx-background-color: -sg-callout-bg; -fx-background-radius: 12px; -fx-border-radius: 12px;"
-                + " -fx-border-color: -sg-pending-ink; -fx-border-width: 0 0 0 4; -fx-padding: 12px 16px;"
+                + " -fx-border-color: -sg-pending-ink; -fx-border-width: 1px; -fx-padding: 12px 16px;"
                 + " -fx-text-fill: -sg-callout-ink; -fx-font-size: 14px; -fx-font-weight: bold;");
         aviso.managedProperty().bind(aviso.textProperty().isNotEmpty());
         aviso.visibleProperty().bind(aviso.textProperty().isNotEmpty());
