@@ -14,3 +14,4 @@
 - 1796086970 | CLAIMED | cris-box | heartbeat; lease until 1796101370 | Harness: claude-code | Model: unknown
 - 1796087402 | CLAIMED | cris-box | checkpoint; next: EnlaceVista, RoundsScreen aviso y SetupScreen visto; App.java en espera de respuesta del lead | Harness: claude-code | Model: unknown
 - 1796087965 | CLAIMED | cris-box | checkpoint; next: build completo, commit, design-critic, cableado App.java según respuesta del lead | Harness: claude-code | Model: unknown
+- 1796088323 | CLAIMED | cris-box | heartbeat; lease until 1796102723 | Harness: claude-code | Model: unknown
