@@ -196,4 +196,16 @@ class SetupVueltaTest {
         assertEquals(after, FightService.shortFingerprint(
                 new LugarJuezRepository(db).find(fight, 1).orElseThrow().huellaCredencial()));
     }
+
+    /** DSK-064: el chip ya lo dice; ni la fila de enlace ni la de ayuda lo repiten. */
+    @Test
+    void laTarjetaDelJuezDiceSinConexionUnaSolaVez() throws Exception {
+        var root = open();
+        assertTrue(waitFor(root, t -> t.contains("Nuevo código")), FxTest.onFx(() -> texts(root)).toString());
+        var card = FxTest.onFx(() -> texts(all(root).stream().filter(n -> n.getStyleClass().contains("seat-card"))
+                .findFirst().orElseThrow()));
+        assertEquals(1L, card.stream().filter(t -> t.toLowerCase().contains("sin conexión")).count(), card.toString());
+        var ayuda = FxTest.onFx(() -> all(root).stream().filter(n -> n.getStyleClass().contains("reconnect")).count());
+        assertEquals(1L, ayuda, "la tarjeta conserva «Cómo reconectar»");
+    }
 }

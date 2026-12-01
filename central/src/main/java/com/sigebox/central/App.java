@@ -18,6 +18,7 @@ import com.sigebox.central.ui.Screens;
 import com.sigebox.central.ui.funcion.FuncionFlow;
 import com.sigebox.central.ui.funcion.FuncionQuery;
 import com.sigebox.central.ui.funcion.FuncionScreen;
+import com.sigebox.central.ui.help.HelpPanel;
 import com.sigebox.central.ui.inicio.InicioQuery;
 import com.sigebox.central.ui.inicio.InicioScreen;
 import com.sigebox.central.ui.inicio.Nav;
@@ -155,6 +156,10 @@ public final class App {
             setup.alEvento(() -> show(screens, root, content, FuncionScreen.ID)); // spec 005: Jueces sin pelea
             setup.register(screens, SetupScreen.ID, "Pelea");
             setup.register(screens, JUECES, "Jueces");
+            // DSK-064: el panel de ayuda dice arriba la dirección para los jueces y cuántos están conectados.
+            HelpPanel.estado(() -> peleas.findActive()
+                    .map(p -> new HelpPanel.Estado(setup.direccion(), hub.connectedSeats(p.id()).size(), p.jueces()))
+                    .orElseGet(() -> new HelpPanel.Estado(setup.direccion(), 0, 0)));
             var results = ResultService.forHub(db, hub);
             var export = new ExportService();
             // Spec 005: terminar en En vivo cierra la pelea y lleva a Resultado con su hoja (ya no hay pelea activa).

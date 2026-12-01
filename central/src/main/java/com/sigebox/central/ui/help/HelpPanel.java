@@ -1,62 +1,158 @@
 package com.sigebox.central.ui.help;
 
+import com.sigebox.central.ui.theme.Icons;
 import com.sigebox.central.ui.theme.Ui;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
+import javafx.event.EventHandler;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 /**
- * Panel lateral de 420 px con "Recuperar la conexión" (DESIGN v4 §5.8): pasos numerados en Barlow Condensed
- * dorado, la parte de la central primero y un botón principal "Listo" que lo cierra. Se abre a la derecha de la
- * ventana, sea cual sea el bloque desde donde se pidió.
+ * Panel lateral de 420 px con «Recuperar la conexión» (DESIGN §5.8): título con «X», bloque de estado, los pasos
+ * numerados en Barlow Condensed dorado (la central primero) y «Listo» fijo al pie. Se abre a la derecha de la
+ * ventana, sea cual sea el bloque desde donde se pidió, y nunca se recorta: quien cede es el contenido. Lo cierran
+ * «Listo», la «X» y Esc, y el foco vuelve al botón que lo abrió.
  */
 public final class HelpPanel extends VBox {
 
     static final double WIDTH = 420;
 
+    /** Lo que el panel dice arriba: la dirección que usan los jueces y cuántos de la pelea están conectados. */
+    public record Estado(String direccion, int conectados, int jueces) {}
+
+    private static volatile Supplier<Estado> estado;
+
+    /** Fija de dónde sale el bloque de estado; sin fuente ({@code null}) el panel no lo pinta. */
+    public static void estado(Supplier<Estado> fuente) {
+        estado = fuente;
+    }
+
     private final Button close;
+    private final EventHandler<KeyEvent> escape = e -> {
+        if (e.getCode() == KeyCode.ESCAPE) {
+            close();
+            e.consume();
+        }
+    };
+    private BorderPane host;
+    private Node opener;
+    private Region center;
+    private double centerMinWidth;
 
     HelpPanel(ConnectionGuide guide) {
-        super(16);
         getStyleClass().add("help-panel");
         setPrefWidth(WIDTH);
         setMinWidth(WIDTH);
         setMaxWidth(WIDTH);
-        var steps = new VBox(20);
-        for (var section : guide.sections()) {
-            var list = new VBox(12);
-            list.getChildren().add(Ui.cardTitle(section.name()));
-            int n = 1;
-            for (var step : section.steps()) {
-                var number = new Label(String.valueOf(n++));
-                number.getStyleClass().add("help-number");
-                number.setMinWidth(24);
-                var text = new VBox(2);
-                if (!step.lead().isEmpty()) {
-                    var lead = Ui.body(step.lead());
-                    lead.getStyleClass().add("help-lead");
-                    text.getChildren().add(lead);
-                }
-                text.getChildren().add(Ui.body(step.text()));
-                list.getChildren().add(new HBox(12, number, text));
-            }
-            steps.getChildren().add(list);
+
+        var x = new Button();
+        x.getStyleClass().setAll("button", "help-close");
+        x.setGraphic(Icons.icon("x", 16));
+        x.setAccessibleText("Cerrar ayuda");
+        x.setOnAction(e -> close());
+        var header = new HBox(12, Ui.cardTitle(guide.title()), Ui.grow(), x);
+        header.setAlignment(Pos.CENTER_LEFT);
+
+        var content = new VBox(24);
+        content.getStyleClass().add("help-content");
+        var datos = datos();
+        if (datos != null) {
+            content.getChildren().add(status(datos));
         }
-        var scroll = new ScrollPane(steps);
+        boolean first = true;
+        for (var section : guide.sections()) {
+            if (!first) {
+                var line = new Region();
+                line.getStyleClass().add("help-separator");
+                content.getChildren().add(line);
+            }
+            first = false;
+            content.getChildren().add(section(section));
+        }
+        var scroll = new ScrollPane(content);
+        scroll.getStyleClass().add("help-scroll");
         scroll.setFitToWidth(true);
-        VBox.setVgrow(scroll, javafx.scene.layout.Priority.ALWAYS);
+        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scroll.setFocusTraversable(true); // con teclado: X → pasos (flechas) → Listo
+        VBox.setVgrow(scroll, Priority.ALWAYS);
+
         close = Ui.primary("Listo");
         close.setMaxWidth(Double.MAX_VALUE);
         close.setOnAction(e -> close());
-        getChildren().addAll(Ui.screenTitle(guide.title()), scroll, close);
+        var footer = new VBox(close);
+        footer.getStyleClass().add("help-footer");
+
+        getChildren().addAll(header, scroll, footer);
         setAccessibleText(guide.title());
+    }
+
+    /** Los datos del bloque de estado; {@code null} sin fuente o si la lectura falla (la ayuda se abre igual). */
+    private static Estado datos() {
+        var fuente = estado;
+        try {
+            return fuente == null ? null : fuente.get();
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    private static Node status(Estado datos) {
+        var value = new Label(datos.direccion());
+        value.getStyleClass().add("help-status-value");
+        value.setMinWidth(Region.USE_PREF_SIZE);
+        var address = new HBox(8, Ui.support("Dirección para los jueces"), Ui.grow(), value);
+        address.setAlignment(Pos.BASELINE_LEFT);
+        var block = new VBox(8, address);
+        block.getStyleClass().add("help-status");
+        if (datos.jueces() > 0) {
+            var dot = Ui.dot(datos.conectados() >= datos.jueces(), "Jueces");
+            dot.setAccessibleText(null); // el texto de al lado ya lo dice
+            var judges = new HBox(8, dot, Ui.body(datos.conectados() + " de " + datos.jueces()
+                    + (datos.jueces() == 1 ? " juez conectado" : " jueces conectados")));
+            judges.setAlignment(Pos.CENTER_LEFT);
+            block.getChildren().add(judges);
+        }
+        return block;
+    }
+
+    private static Node section(ConnectionGuide.Section section) {
+        var name = new Label(section.name());
+        name.getStyleClass().add("help-section");
+        var steps = new VBox(16);
+        int n = 1;
+        for (var step : section.steps()) {
+            var number = new Label(String.valueOf(n));
+            number.getStyleClass().add("help-number");
+            number.setMinWidth(28);
+            number.setAccessibleText("Paso " + n++);
+            var text = new VBox(4);
+            if (!step.lead().isEmpty()) {
+                var lead = Ui.body(step.lead());
+                lead.getStyleClass().add("help-step-title");
+                text.getChildren().add(lead);
+            }
+            var body = Ui.body(step.text());
+            body.getStyleClass().add("help-step-body");
+            text.getChildren().add(body);
+            HBox.setHgrow(text, Priority.ALWAYS);
+            var row = new HBox(12, number, text);
+            row.setAlignment(Pos.BASELINE_LEFT);
+            steps.getChildren().add(row);
+        }
+        return new VBox(12, name, steps);
     }
 
     /** Botón principal que cierra el panel. */
@@ -64,10 +160,21 @@ public final class HelpPanel extends VBox {
         return close;
     }
 
-    /** Quita el panel de la ventana. */
+    /** Quita el panel de la ventana y devuelve el foco al botón que lo abrió, si sigue en pantalla. */
     public void close() {
-        if (getParent() instanceof BorderPane host && host.getRight() == this) {
-            host.setRight(null);
+        var from = host != null ? host : getParent() instanceof BorderPane b ? b : null;
+        if (from == null || from.getRight() != this) {
+            return;
+        }
+        from.setRight(null);
+        from.removeEventHandler(KeyEvent.KEY_PRESSED, escape);
+        if (center != null) {
+            center.setMinWidth(centerMinWidth);
+            center.getStyleClass().remove("help-open");
+            center = null;
+        }
+        if (opener != null && opener.getScene() != null) {
+            opener.requestFocus();
         }
     }
 
@@ -81,12 +188,22 @@ public final class HelpPanel extends VBox {
             return open;
         }
         var panel = new HelpPanel(ConnectionGuide.load());
+        panel.host = host;
+        panel.opener = from;
+        // En 1100 px no caben la barra, el contenido y el panel: cede el contenido, el panel no se recorta.
+        if (host.getCenter() instanceof Region c) {
+            panel.center = c;
+            panel.centerMinWidth = c.getMinWidth();
+            c.setMinWidth(0);
+            c.getStyleClass().add("help-open"); // sin su barra de desplazamiento: el panel queda encima, como cajón
+        }
         host.setRight(panel);
+        host.addEventHandler(KeyEvent.KEY_PRESSED, panel.escape);
         panel.close.requestFocus();
         return panel;
     }
 
-    /** Abre el panel o, si ya está abierto, lo cierra (el "?" de la barra). */
+    /** Abre el panel o, si ya está abierto, lo cierra (el ícono de la barra). */
     public static void toggleIn(Node from) {
         var host = host(from);
         if (host != null && host.getRight() instanceof HelpPanel open) {

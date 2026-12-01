@@ -39,7 +39,7 @@ class ConnectionHelpTest {
         assertEquals(6, guide.sections().get(0).steps().size());
         assertEquals(6, guide.sections().get(1).steps().size());
         var first = guide.sections().get(0).steps().get(0);
-        assertEquals("El hotspot está encendido.", first.lead());
+        assertEquals("Enciende el hotspot.", first.lead());
         assertTrue(first.text().startsWith("Revisa que el teléfono"), first.text());
         for (var section : guide.sections()) {
             for (var step : section.steps()) {
@@ -92,7 +92,7 @@ class ConnectionHelpTest {
             assertEquals(420, ((HelpPanel) panel).getPrefWidth());
             var texts = HelpPanel.texts(panel);
             assertTrue(texts.contains("Recuperar la conexión"));
-            assertTrue(texts.contains("El hotspot está encendido."));
+            assertTrue(texts.contains("Enciende el hotspot."));
             assertTrue(texts.indexOf("En la central (laptop)") < texts.indexOf("En el teléfono del juez"));
             var listo = ((HelpPanel) panel).closeButton();
             assertEquals("Listo", listo.getText());

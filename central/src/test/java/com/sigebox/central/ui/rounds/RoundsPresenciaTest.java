@@ -187,6 +187,18 @@ class RoundsPresenciaTest {
     }
 
     @Test
+    void laTarjetaDelJuezDiceSinConexionUnaSolaVez() throws Exception {
+        service.openRound(F, 1);
+        estado.put(2, new Presencia(2, Enlace.SIN_CONEXION, 80_000));
+        var root = build();
+        var card = FxTest.onFx(() -> all(root).stream().filter(n -> n.getStyleClass().contains("judge-card"))
+                .map(RoundsPresenciaTest::texts).toList().get(1));
+        assertEquals(1L, card.stream().filter(t -> t.toLowerCase().contains("sin conexión")).count(), card.toString());
+        assertTrue(card.contains("visto hace 25 s"), "se conserva hace cuánto se le vio: " + card);
+        assertTrue(card.contains("Cómo reconectar"), "la ayuda va en la tarjeta: " + card);
+    }
+
+    @Test
     void sinPresenciasSeVeComoAntes() throws Exception {
         var texts = FxTest.onFx(() -> texts(RoundsScreen.build(service, () -> F)));
         assertFalse(texts.stream().anyMatch(t -> t.contains("visto hace")), texts.toString());
