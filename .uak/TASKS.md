@@ -2153,3 +2153,36 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
   - El comentario de cabecera del script dice cuándo corre cada build
 - **Verify:** `bash tools/smoke.sh`
 - **Next step:** quitar la condición `java_home -v 25` y correr el smoke con JAVA_HOME en el JBR de Android Studio
+
+## QA-009 · El recorrido de pantallas no falla por la huella aleatoria del juez
+
+- **Type:** bug
+- **Priority:** P0
+- **Estimate:** 2 h
+- **Rubric / Spec:** lección 15 (zoe-1, DSK-044); bloquea QA-008
+- **Depends on:** None
+- **Paths:** central/src/test/java/com/sigebox/central/ui/ScreensTourTest.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Reproducción: `ScreensTourTest.noUppercaseCodeIsVisible` falla al azar cuando la huella corta del juez del recorrido trae un grupo de cuatro letras (p. ej. «lugares copiados: 1=BBCE 2BB8» en la Bitácora): el patrón de códigos lo toma por un código en mayúsculas
+  - La huella corta del juez del recorrido se admite igual que ya se admiten los ids de la pelea y del evento; el patrón y la aserción de la prueba no cambian
+  - Una prueba fija el caso sin azar: un texto con una huella de cuatro letras admitida no cuenta como código, y el mismo texto sin admitirla sí (prueba)
+  - `central/gradlew -p central test --tests com.sigebox.central.ui.ScreensTourTest` pasa 10 veces seguidas
+- **Verify:** `central/gradlew -p central test --tests com.sigebox.central.ui.ScreensTourTest`
+- **Next step:** prueba: `check` con «1=BBCE 2BB8» y la huella admitida no agrega nada a `codes`
+
+## DSK-063 · El anillo de foco de los botones secundarios es dorado
+
+- **Type:** bug
+- **Priority:** P1
+- **Estimate:** 2 h
+- **Rubric / Spec:** docs/DESIGN.md (foco: anillo de 2 px en `accent`); P2 de design-critic en #185
+- **Depends on:** None
+- **Paths:** central/src/main/resources/com/sigebox/central/app.css, central/src/test/java/com/sigebox/central/ui/theme/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Reproducción: un botón secundario enfocado muestra el anillo con `field_border` (gris) porque `.button.secondary` le gana a `.button:focused` en `app.css`
+  - Con foco, los botones primario y secundario muestran el anillo de 2 px en `accent`, separado 2 px, en los dos temas (prueba que aplica el CSS y lee el color del borde)
+  - Sin foco, el borde del secundario no cambia
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.theme.*'`
+- **Next step:** prueba: botón secundario enfocado en una escena con el tema → el borde es `accent`
