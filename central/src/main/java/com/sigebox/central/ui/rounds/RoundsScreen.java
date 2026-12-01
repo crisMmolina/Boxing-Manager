@@ -229,14 +229,10 @@ public final class RoundsScreen {
                 return;
             }
             // Doble confirmación: aviso + escribir la palabra.
-            var warn = Theme.dialog(new Alert(Alert.AlertType.CONFIRMATION,
-                    "Faltan los jueces " + missing + ". ¿Cerrar el round igual?", ButtonType.CANCEL, ButtonType.OK));
-            if (warn.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) {
+            if (!Confirmacion.acepta(cierreSinJueces(n, missing).showAndWait())) {
                 return;
             }
-            var word = Theme.dialog(new TextInputDialog());
-            word.setHeaderText("Escribe " + RoundService.CONFIRM_WORD + " para cerrar el round " + n);
-            word.showAndWait().ifPresent(text -> run(status, () -> service.closeRound(f, n, text), refresh));
+            palabraCierre(n).showAndWait().ifPresent(text -> run(status, () -> service.closeRound(f, n, text), refresh));
         });
 
         end.setOnAction(e -> {
@@ -438,5 +434,20 @@ public final class RoundsScreen {
             status.setText(ex.getMessage());
         }
         refresh.run();
+    }
+
+    /** DSK-058: aviso de cerrar el round {@code n} sin los jueces {@code missing}. */
+    static Alert cierreSinJueces(int n, java.util.List<Integer> missing) {
+        var names = missing.stream().map(String::valueOf).toList();
+        var who = names.size() == 1 ? "el juez " + names.get(0)
+                : "los jueces " + String.join(", ", names.subList(0, names.size() - 1)) + " y " + names.getLast();
+        return Confirmacion.of("Falta la tarjeta de " + who + ". Si cierras, se le pedirá tardía.",
+                "Cerrar round " + n + " sin " + who, "Esperar");
+    }
+
+    /** DSK-058: escribir la palabra para cerrar el round {@code n} con jueces faltantes. */
+    static TextInputDialog palabraCierre(int n) {
+        return Confirmacion.palabra("Escribe " + RoundService.CONFIRM_WORD + " para cerrar el round " + n,
+                "Cerrar round " + n, "Esperar");
     }
 }
