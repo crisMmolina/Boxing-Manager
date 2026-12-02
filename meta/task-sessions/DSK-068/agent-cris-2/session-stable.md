@@ -1,0 +1,5 @@
+Agent: cris-2
+Session: stable
+Started: 1796225091
+Harness: claude-code
+Model: unknown
