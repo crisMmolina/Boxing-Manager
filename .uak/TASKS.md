@@ -2276,3 +2276,90 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
   - El runbook dice dónde está la tarjeta y los pasos en el orden real: pulsar «−1 roja» o «−1 azul», elegir el round y aplicar
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.rounds.*'`
 - **Next step:** prueba: la pantalla En vivo que registra `App` contiene `#descuento-roja` y `#descuento-azul`
+
+## DSK-066 · Un intruso en la red no puede bloquear el lugar de un juez
+
+- **Type:** bug
+- **Priority:** P0
+- **Estimate:** 1 d
+- **Rubric / Spec:** prueba de estrés del 2026-12-01 (cris); PROJECT.md principio 1; revisión de seguridad de DSK-033
+- **Depends on:** None
+- **Paths:** central/src/main/java/com/sigebox/central/server/SeatTokens.java, central/src/main/java/com/sigebox/central/server/JudgeHub.java, central/src/test/java/com/sigebox/central/server/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Reproducción: con la invitación del lugar 1 emitida, 5 `JOIN` firmados con tokens inventados (cada uno en su conexión, con su propia llave) borran la invitación (`SeatTokens.java:146`); el juez legítimo recibe `TOKEN_INVALID` con su token y `CODE_UNKNOWN` con su código. Con 10 intrusos pasa en ~25 ms (lo mismo con el código de vuelta, `SeatTokens.java:113`)
+  - Con 10 intrusos atacando el lugar 1 durante 30 s, el juez legítimo entra con su token y con su código en menos de 2 s desde su primer intento (prueba)
+  - La fuerza bruta sigue sin servir: en 30 s de ataque desde 10 conexiones ningún token ni código inventado se acepta, y el número de intentos que la central llega a comprobar está acotado (prueba que lo cuenta)
+  - Los fallos se anotan en la bitácora a lo más una vez por minuto por lugar, como hoy los bloqueos por código
+  - STRIDE breve (suplantación, denegación de servicio) en la descripción del PR, y revisión del `security-reviewer`
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.server.*'`
+- **Next step:** prueba: 5 JOIN con tokens inventados al lugar 1 y luego el JOIN legítimo → JOIN_APPROVED o JOIN_PENDING
+
+## DSK-067 · Las búsquedas de código inventadas no hacen rechazar códigos válidos
+
+- **Type:** bug
+- **Priority:** P0
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** prueba de estrés del 2026-12-01 (cris)
+- **Depends on:** DSK-066
+- **Paths:** central/src/main/java/com/sigebox/central/server/JudgeHub.java, central/src/test/java/com/sigebox/central/server/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Reproducción: el cupo global de 5 búsquedas por segundo (`JudgeHub.java:106`, `onCodeLookup`) se gasta con `CODE_LOOKUP` de códigos inventados y la central responde `CODE_UNKNOWN` a un código válido (19 de 20 búsquedas legítimas en ~1 s con 10 intrusos)
+  - Con 10 conexiones mandando códigos inventados sin parar, un `CODE_LOOKUP` con un código válido recibe `CODE_INFO` en el primer intento (prueba)
+  - Adivinar un código de 6 dígitos sigue siendo inviable: las búsquedas que se comprueban de verdad por segundo en toda la central siguen acotadas, y una conexión que falla `MAX_UNKNOWN_CODES` veces se sigue cerrando (prueba)
+  - Revisión del `security-reviewer`
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.server.*'`
+- **Next step:** prueba: 10 conexiones con códigos inventados y un CODE_LOOKUP válido → CODE_INFO
+
+## DSK-068 · Los PDF llevan hoja membretada: el logo de fondo, desvanecido
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** pedido de cris (2026-12-01): «como las hojas membretadas»; logo `docs/design/logo/guantes-colgando.svg`
+- **Depends on:** None
+- **Paths:** central/src/main/java/com/sigebox/central/export/, central/src/test/java/com/sigebox/central/export/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Cada página de todo PDF que exporta la central lleva el logo de Box Central centrado detrás del contenido, grande (≈ 60 % del ancho útil) y desvanecido (opacidad ≤ 10 %), sin tapar ni bajar el contraste del texto (prueba que lee el PDF: la marca de agua está en todas las páginas y por debajo del texto)
+  - Encabezado de membrete en cada página: logo pequeño y «Box Central» arriba, y una línea fina; pie con número de página y fecha de emisión
+  - El texto del PDF sigue siendo seleccionable y las cifras no cambian (las pruebas existentes de exportación pasan)
+  - Capturas de una página del PDF (convertida a imagen) revisadas por design-critic
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.export.*'`
+- **Next step:** prueba: el PDF de la pelea de referencia tiene la imagen del logo con transparencia en cada página
+
+## DSK-069 · Reporte del evento: todas las peleas en un PDF, CSV y Excel
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 1 d
+- **Rubric / Spec:** pedido de cris (2026-12-01): al final de todas las peleas, un archivo para ver e imprimir el registro de todos los resultados; mismos formatos que la pelea individual
+- **Depends on:** DSK-068
+- **Paths:** central/src/main/java/com/sigebox/central/export/, central/src/test/java/com/sigebox/central/export/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - `ExportService` arma el reporte de un evento en PDF, CSV y Excel a partir de las hojas (`ResultSheet`) de sus peleas cerradas, en el orden de la cartelera; ningún número se calcula fuera de `core` (prueba)
+  - PDF membretado (DSK-068): primero un resumen con todas las peleas (orden, esquinas, ganador, decisión o terminación, descuentos), y después el detalle de cada pelea igual que su PDF individual (prueba)
+  - Las peleas saltadas aparecen como «Saltada» sin resultado; una pelea sin cerrar no entra y el reporte lo dice (prueba)
+  - CSV y Excel con los mismos datos que el PDF: una hoja de resumen y una por pelea en Excel; en CSV, el resumen y luego cada pelea (prueba)
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.export.*'`
+- **Next step:** prueba: un evento de 3 peleas (2 cerradas y 1 saltada) da un PDF con resumen de 3 filas y 2 detalles
+
+## DSK-070 · El reporte del evento es la exportación principal; la de cada pelea queda discreta
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 1 d
+- **Rubric / Spec:** pedido de cris (2026-12-01): «mantener ambos»; DESIGN §7.4
+- **Depends on:** DSK-069
+- **Paths:** central/src/main/java/com/sigebox/central/ui/result/, central/src/main/java/com/sigebox/central/ui/funcion/, central/src/main/java/com/sigebox/central/App.java, central/src/test/java/com/sigebox/central/ui/result/, central/src/test/java/com/sigebox/central/ui/funcion/, docs/DESIGN.md
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - La ventana de resultado de una pelea ya no tiene «Exportar PDF» como botón principal: las exportaciones de la pelea quedan en un solo botón secundario «Exportar esta pelea» (PDF, CSV, Excel) (prueba)
+  - Cuando todas las peleas del evento están cerradas o saltadas, Resultado y Evento muestran «Reporte del evento» como acción principal, con PDF, CSV y Excel (prueba)
+  - Antes de eso, «Reporte del evento» se ve deshabilitado con su motivo («Faltan 2 peleas por cerrar») (prueba)
+  - El reporte se puede volver a generar después, desde Evento (prueba)
+  - `docs/DESIGN.md` §7.4 describe el cambio; capturas revisadas por design-critic
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.result.*' --tests 'com.sigebox.central.ui.funcion.*'`
+- **Next step:** prueba: con la última pelea cerrada, Resultado muestra «Reporte del evento» como botón principal
