@@ -96,6 +96,16 @@ public final class RoundsScreen {
         screens.register(ID, "En vivo", () -> build(service, null, null, fightId, onFinish, terminar, presencias));
     }
 
+    /**
+     * DSK-065: la pantalla de la app, con todo lo anterior a la vez: la tarjeta de descuentos, «Terminar pelea» y el
+     * enlace de cada juez. Los otros registros dejan fuera alguna de las tres cosas.
+     */
+    public static void register(Screens<Node> screens, RoundService service, DescuentoService descuentos,
+            Supplier<String> fightId, Runnable onFinish, TerminarEnVivo terminar, JudgeHub.Presencias presencias) {
+        screens.register(ID, "En vivo", () -> build(service, descuentos, DescuentosPanel.DIALOGS, fightId, onFinish,
+                terminar, presencias));
+    }
+
     /** {@code Ctrl+Enter}: pulsa el botón principal del tablero dentro de {@code scope}, si está. */
     public static boolean firePrimary(Node scope) {
         if (scope.lookup("#" + PRIMARY_ID) instanceof Button b && !b.isDisabled()) {

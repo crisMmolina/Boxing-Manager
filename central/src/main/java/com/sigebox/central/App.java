@@ -8,6 +8,7 @@ import com.sigebox.central.export.ExportService;
 import com.sigebox.central.server.JudgeHub;
 import com.sigebox.central.server.JudgeServer;
 import com.sigebox.central.server.SeatTokens;
+import com.sigebox.central.service.DescuentoService;
 import com.sigebox.central.service.FightService;
 import com.sigebox.central.service.FuncionService;
 import com.sigebox.central.service.ResultService;
@@ -77,6 +78,17 @@ public final class App {
         var funciones = new FuncionService(db, fights);
         funciones.alSiguiente(hub::nextFight);
         return funciones;
+    }
+
+    /**
+     * En vivo tal como lo usa el operador: rounds, «Terminar pelea», el estado de cada teléfono y la tarjeta
+     * Descuentos (ADR 0005). La ventana registra la pantalla solo por aquí: de DSK-031 a DSK-065 la tarjeta existió
+     * con sus pruebas, pero la app nunca la mostró porque este registro no pasaba el servicio de descuentos.
+     */
+    public static void enVivo(Screens<Node> screens, Database db, JudgeHub hub, RoundService rounds,
+            Supplier<String> fightId, Runnable onFinish, TerminarEnVivo terminar) {
+        var descuentos = new DescuentoService(db, LiveRefresh.EVENTS, System::currentTimeMillis);
+        RoundsScreen.register(screens, rounds, descuentos, fightId, onFinish, terminar, hub.presencias());
     }
 
     /** Pantalla después de la carga: los términos si no están aceptados; si no, Inicio. */
@@ -169,8 +181,8 @@ public final class App {
                         ResultScreen.show(scene.getWindow(), results.sheet(closed), export);
                     });
             var rounds = RoundService.forHub(db, hub);
-            RoundsScreen.register(screens, rounds, fightId,
-                    () -> show(screens, root, content, ResultStepScreen.ID), terminar, hub.presencias());
+            enVivo(screens, db, hub, rounds, fightId, () -> show(screens, root, content, ResultStepScreen.ID),
+                    terminar);
             FuncionScreen.register(screens, flow, () -> show(screens, root, content, JUECES));
             ResultStepScreen.register(screens, results, export, fightId,
                     flow::peek, () -> {
