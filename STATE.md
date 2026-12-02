@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1796225012
+Updated: 1796225025
 AVAILABLE: DSK-067 DSK-069 DSK-070 
 CLAIMED: -
 BLOCKED: DSK-066 
@@ -11,7 +11,7 @@ CANCELLED: -
 
 Claims (first 24; status --task ID shows detail):
 DSK-060 | REVIEW | zoe-devin-1 | until 1796276106
-DSK-066 | BLOCKED | cris-devin-1 | until 1796208914 (EXPIRED: release --expired --read-summary TOKEN)
+DSK-066 | BLOCKED | cris-devin-1 | until 1796239425
 DSK-068 | REVIEW | cris-devin-2 | until 1796280982
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
