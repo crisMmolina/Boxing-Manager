@@ -147,3 +147,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1796194423 | DSK-068 | Logo de fondo acotado al alto del cuerpo (≈36 % del ancho útil en A4 apaisado) en vez de 60 % | Why: El logo es vertical: al 60 % del ancho se salía de la hoja por arriba y abajo
 - 1796194514 | DSK-066 | el token se compara siempre; el código solo con cupo o si la conexión ya lo encontró con CODE_LOOKUP | Why: el token de 128 bits no se adivina; el riesgo es el código de 6 dígitos; el teléfono siempre busca antes del JOIN con código
 - 1796225012 | deadline lease/DSK-066/1796208914 | REQUIRES_RECOVERY | Claim kept; read the summary and use release --expired --read-summary. No work is deleted.
+- 1796225653 | allow | cris | test change: DSK-066 | Why: Cambiar SeatTokensTest:42, JudgeHubTest:483 y JudgeHubVueltaTest:239: dejan de exigir que el 5.º fallo borre la invitación (DSK-066)
