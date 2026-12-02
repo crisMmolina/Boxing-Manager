@@ -12,9 +12,11 @@ import java.util.function.BooleanSupplier;
 /**
  * Credenciales de un solo uso por lugar: el token del QR (22 caracteres) y el código manual de 6
  * dígitos que el juez escribe si no puede escanear (contrato AND-004). Cualquiera de los dos une al
- * lugar y los dos quedan usados. Los intentos fallidos se cuentan por lugar, no por conexión; al
- * agotarlos se descartan y hace falta emitir otros. Cada conexión tiene un solo intento de
- * {@code JOIN} (un nonce), así que el límite por conexión es uno.
+ * lugar y los dos quedan usados. Cada conexión tiene un solo intento de {@code JOIN} (un nonce).
+ *
+ * <p>DSK-066: los intentos fallidos no descartan la invitación (un tercero con su propia llave la inutilizaría). El
+ * token (128 bits) no se adivina y se compara siempre; el código (6 dígitos) solo se compara si quien llama da cupo
+ * ({@code codeBudget}), y ese cupo por lugar y global lo lleva {@link JudgeHub}.
  *
  * <p>El código es también el código de lugar de {@code CODE_LOOKUP} (ADR 0004): es único entre los
  * lugares de las peleas abiertas y {@link #forget} libera los de una pelea al cerrarse.
@@ -29,7 +31,10 @@ public final class SeatTokens {
     /** El lugar al que pertenece un código. */
     public record Seat(String fightId, int seat) {}
 
-    /** Intentos fallidos permitidos por lugar antes de descartar su token. */
+    /**
+     * Comprobaciones de código seguidas por lugar antes de que {@link JudgeHub} haga esperar al siguiente (cubo de
+     * fichas). Ya no descarta la invitación (DSK-066).
+     */
     public static final int MAX_FAILURES = 5;
 
     public static final int CODE_LENGTH = 6;
@@ -42,7 +47,6 @@ public final class SeatTokens {
         /** Código de vuelta (DSK-055): el único que abre un lugar ya registrado. */
         final boolean rejoin;
         boolean used;
-        int failures;
 
         Entry(String token, String code, boolean rejoin) {
             this.token = token;
@@ -53,6 +57,7 @@ public final class SeatTokens {
 
     private final SecureRandom random;
     private final Map<Key, Entry> tokens = new HashMap<>();
+    /** Comparaciones de código hechas con cupo (DSK-066). */
     private long codeChecks;
 
     public SeatTokens() {
@@ -98,27 +103,23 @@ public final class SeatTokens {
         return entry != null && entry.rejoin && !entry.used;
     }
 
-    /**
-     * Usa el código de vuelta si {@code token} es su token o su código. Solo lo usa otro teléfono (el mismo vuelve
-     * sin consultarlo), así que cada intento equivocado cuenta: tras {@link #MAX_FAILURES} el código se descarta y
-     * no se puede adivinar probando JOIN tras JOIN.
-     */
+    /** Usa el código de vuelta si {@code token} es su token o su código; el código siempre se compara. */
     public synchronized boolean consumeRejoin(String fightId, int seat, String token) {
         return consumeRejoin(fightId, seat, token, () -> true);
     }
 
+    /**
+     * Usa el código de vuelta si {@code token} es su token o, con cupo de {@code codeBudget}, su código. Un intento
+     * equivocado no lo descarta: lo usa otro teléfono y un intruso no debe poder quitárselo al juez (DSK-066).
+     */
     public synchronized boolean consumeRejoin(String fightId, int seat, String token, BooleanSupplier codeBudget) {
-        codeChecks++;
-        var key = new Key(fightId, seat);
-        var entry = tokens.get(key);
+        var entry = tokens.get(new Key(fightId, seat));
         if (entry == null || !entry.rejoin || entry.used) {
             return false;
         }
-        boolean matches = equal(entry.token, token) | equal(entry.code, token);
+        boolean matches = matches(entry, token, codeBudget);
         if (matches) {
             entry.used = true;
-        } else if (++entry.failures >= MAX_FAILURES) {
-            tokens.remove(key);
         }
         return matches;
     }
@@ -132,33 +133,52 @@ public final class SeatTokens {
         }
     }
 
-    /** Consume el token si coincide. */
+    /** Consume el token si coincide; el código siempre se compara. */
     public synchronized Check consume(String fightId, int seat, String token) {
         return consume(fightId, seat, token, () -> true);
     }
 
+    /**
+     * Consume el token si coincide con el token del lugar o, con cupo de {@code codeBudget}, con su código. Un fallo
+     * no descarta la invitación (DSK-066).
+     */
     public synchronized Check consume(String fightId, int seat, String token, BooleanSupplier codeBudget) {
-        codeChecks++;
-        var key = new Key(fightId, seat);
-        var entry = tokens.get(key);
-        if (entry == null) {
+        var entry = tokens.get(new Key(fightId, seat));
+        if (entry == null || !matches(entry, token, codeBudget)) {
             return Check.INVALID;
         }
-        // Se comparan los dos siempre, en tiempo constante.
-        boolean byToken = equal(entry.token, token);
-        boolean byCode = equal(entry.code, token);
-        boolean matches = byToken | byCode;
-        if (matches) {
-            if (entry.used) {
-                return Check.USED;
+        if (entry.used) {
+            return Check.USED;
+        }
+        entry.used = true;
+        return Check.OK;
+    }
+
+    /**
+     * El token se compara siempre (no se adivina). El código solo si {@code given} tiene forma de código y hay cupo:
+     * sin cupo no se compara ni cuenta, así la fuerza bruta queda en lo que el cupo deja.
+     */
+    private boolean matches(Entry entry, String given, BooleanSupplier codeBudget) {
+        if (equal(entry.token, given)) {
+            return true;
+        }
+        if (!looksLikeCode(given) || !codeBudget.getAsBoolean()) {
+            return false;
+        }
+        codeChecks++;
+        return equal(entry.code, given);
+    }
+
+    private static boolean looksLikeCode(String given) {
+        if (given == null || given.length() != CODE_LENGTH) {
+            return false;
+        }
+        for (int i = 0; i < given.length(); i++) {
+            if (given.charAt(i) < '0' || given.charAt(i) > '9') {
+                return false;
             }
-            entry.used = true;
-            return Check.OK;
         }
-        if (++entry.failures >= MAX_FAILURES) {
-            tokens.remove(key);
-        }
-        return Check.INVALID;
+        return true;
     }
 
     /** El lugar libre de {@code code}; vacío si no existe o ya se usó. */
@@ -186,6 +206,7 @@ public final class SeatTokens {
         tokens.remove(new Key(fightId, seat));
     }
 
+    /** Códigos comparados (no tokens) desde que se creó; para probar que la fuerza bruta está acotada. */
     long codeChecks() {
         return codeChecks;
     }

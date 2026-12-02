@@ -79,6 +79,9 @@ import java.util.function.Supplier;
  *   <li>Antes del {@code JOIN}, {@code CODE_LOOKUP} dice a qué lugar libre pertenece un código (ADR 0004): a
  *       lo más una búsqueda por segundo y la conexión se cierra al {@value #MAX_UNKNOWN_CODES}.º
  *       {@code CODE_UNKNOWN}.
+ *   <li>DSK-066: un {@code JOIN} equivocado no inutiliza la invitación del lugar. El token se compara siempre; el
+ *       código, solo si esa conexión ya lo encontró con {@code CODE_LOOKUP} o hay cupo de comprobaciones por lugar y
+ *       global. Los fallos se anotan a lo más una vez por minuto por lugar.
  *   <li>El {@code ACK} sale después de persistir; un repetido (lugar, {@code id}) recibe el mismo.
  *   <li>Solo difunde: quien cambia el estado de rounds o pelea lo persiste antes de llamar a
  *       {@link #roundOpened}, {@link #roundClosed}, {@link #fightEnded} o {@link #fightClosed}.
@@ -111,8 +114,14 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
     static final int MAX_UNAUTHENTICATED = 16;
     /** El bloqueo por códigos se anota a lo más una vez por minuto, para no inundar la bitácora. */
     static final long LIMIT_LOG_INTERVAL_MS = 60_000;
-    /** DSK-066: cada cuánto se repone una comprobación de código por {@code JOIN} en un lugar. */
+    /**
+     * DSK-066: cada cuánto se repone una comprobación de código por {@code JOIN} en un lugar; caben a lo más
+     * {@link SeatTokens#MAX_FAILURES} seguidas. Además, en toda la central caben {@link #GLOBAL_LOOKUPS_PER_SECOND}
+     * por segundo. Sin cupo el código no se compara: es un {@code TOKEN_INVALID} más.
+     */
     static final long JOIN_CODE_REFILL_MS = 1_000;
+    /** DSK-066: el detalle con el que se anotan los fallos de un lugar en la bitácora. */
+    static final String JOIN_FAILURES_LOG = "intentos con token o código equivocado";
 
     private static final String APPROVED_BY = "central";
 
@@ -127,6 +136,10 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
         int lookups;
         long lastLookupMs;
         int unknownCodes;
+        /** Código que esta conexión ya encontró con {@code CODE_INFO}: su {@code JOIN} no gasta cupo (DSK-066). */
+        String foundCode;
+        String foundFightId;
+        int foundSeat;
         String fightId;
         int seat;
 
@@ -177,6 +190,22 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
     private final ArrayDeque<Long> recentLookups = new ArrayDeque<>();
     private long lastLimitLogMs;
     private boolean limitLogged;
+
+    /** Cubo de fichas de comprobaciones de código por {@code JOIN} de un lugar (DSK-066). */
+    private static final class CodeBudget {
+        int left = SeatTokens.MAX_FAILURES;
+        long refilledMs;
+
+        CodeBudget(long now) {
+            refilledMs = now;
+        }
+    }
+
+    private final Map<SeatKey, CodeBudget> joinCodeBudgets = new HashMap<>();
+    /** Momentos de las comprobaciones de código por {@code JOIN} del último segundo (toda la central). */
+    private final ArrayDeque<Long> recentJoinCodeChecks = new ArrayDeque<>();
+    /** Última vez que se anotaron los fallos de cada lugar. */
+    private final Map<SeatKey, Long> failuresLoggedMs = new HashMap<>();
     private final Map<SeatKey, Session> holders = new HashMap<>();
     /** DSK-059: hora del último mensaje de cada lugar; se queda tras el cierre para decir "desde hace". */
     private final Map<SeatKey, Long> vistos = new HashMap<>();
@@ -618,6 +647,9 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
         boolean overBudget = !tooSoon && !takeGlobalLookup(now);
         var info = tooSoon || overBudget ? null : codeInfo(m.code());
         if (info != null) {
+            s.foundCode = info.code();
+            s.foundFightId = info.fightId();
+            s.foundSeat = info.seat();
             send(s, info);
             return;
         }
@@ -637,14 +669,56 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
     }
 
     private boolean takeGlobalLookup(long now) {
-        while (!recentLookups.isEmpty() && now - recentLookups.peekFirst() >= LOOKUP_INTERVAL_MS) {
-            recentLookups.pollFirst();
+        return takeFromWindow(recentLookups, now);
+    }
+
+    /** Toma un lugar de la ventana de un segundo con {@link #GLOBAL_LOOKUPS_PER_SECOND}; {@code false} si está llena. */
+    private static boolean takeFromWindow(ArrayDeque<Long> window, long now) {
+        while (!window.isEmpty() && now - window.peekFirst() >= LOOKUP_INTERVAL_MS) {
+            window.pollFirst();
         }
-        if (recentLookups.size() >= GLOBAL_LOOKUPS_PER_SECOND) {
+        if (window.size() >= GLOBAL_LOOKUPS_PER_SECOND) {
             return false;
         }
-        recentLookups.addLast(now);
+        window.addLast(now);
         return true;
+    }
+
+    /**
+     * Cupo para comparar el código del {@code JOIN} de {@code s} (DSK-066). Si la conexión ya encontró ese código con
+     * {@code CODE_LOOKUP}, la comprobación ya se pagó con el cupo de búsquedas; si no, gasta una ficha del lugar y
+     * una del segundo global. El cupo es del lugar y no de la conexión: abrir conexiones o llaves no lo multiplica.
+     */
+    private boolean codeBudget(Session s, String fightId, int seat, String given) {
+        if (given != null && given.equals(s.foundCode) && fightId.equals(s.foundFightId) && seat == s.foundSeat) {
+            return true;
+        }
+        long now = clock.getAsLong();
+        var budget = joinCodeBudgets.computeIfAbsent(new SeatKey(fightId, seat), k -> new CodeBudget(now));
+        long refills = (now - budget.refilledMs) / JOIN_CODE_REFILL_MS;
+        if (refills > 0) {
+            budget.left = (int) Math.min(SeatTokens.MAX_FAILURES, budget.left + refills);
+            budget.refilledMs += refills * JOIN_CODE_REFILL_MS;
+        }
+        if (budget.left == SeatTokens.MAX_FAILURES) {
+            budget.refilledMs = now; // lleno: no se acumulan fichas
+        }
+        if (budget.left == 0 || !takeFromWindow(recentJoinCodeChecks, now)) {
+            return false;
+        }
+        budget.left--;
+        return true;
+    }
+
+    /** Anota los fallos de un lugar a lo más una vez por {@link #LIMIT_LOG_INTERVAL_MS}, sin el token ni el código. */
+    private void logJoinFailure(String fightId, int seat) {
+        long now = clock.getAsLong();
+        var key = new SeatKey(fightId, seat);
+        var last = failuresLoggedMs.get(key);
+        if (last == null || now - last >= LIMIT_LOG_INTERVAL_MS) {
+            failuresLoggedMs.put(key, now);
+            log.append(fightId, "JOIN_REJECTED", "lugar " + seat + " · " + JOIN_FAILURES_LOG);
+        }
     }
 
     /** {@code CODE_INFO} si el código es de un lugar libre y sin registrar de una pelea abierta. */
@@ -728,7 +802,8 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
                 var key = new SeatKey(fightId, seat);
                 boolean replaceable = lugar.aprobadoEnMs() != null && lugar.conexion() != EstadoConexion.RECHAZADO
                         && !holders.containsKey(key) && !candidates.containsKey(key);
-                if (replaceable && tokens.consumeRejoin(fightId, seat, m.token())) {
+                if (replaceable && tokens.consumeRejoin(fightId, seat, m.token(),
+                        () -> codeBudget(s, fightId, seat, m.token()))) {
                     // Otro teléfono con el código de vuelta: espera a que el operador lo cambie; la llave no cambia.
                     s.authenticated = true;
                     unauthenticated.remove(s.conn.id());
@@ -739,6 +814,9 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
                     log.append(fightId, "JOIN_REQUESTED", "lugar " + seat + " · cambio de teléfono");
                     send(s, new JoinPending(fightId, seat));
                 } else {
+                    if (replaceable) {
+                        logJoinFailure(fightId, seat);
+                    }
                     rejectAndDrop(s, fightId, seat, JoinRejected.Reason.SEAT_TAKEN);
                 }
             } else if (lugar.conexion() == EstadoConexion.RECHAZADO) {
@@ -754,8 +832,11 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
             }
             return;
         }
-        switch (tokens.consume(fightId, seat, m.token())) {
-            case INVALID -> rejectAndDrop(s, fightId, seat, JoinRejected.Reason.TOKEN_INVALID);
+        switch (tokens.consume(fightId, seat, m.token(), () -> codeBudget(s, fightId, seat, m.token()))) {
+            case INVALID -> {
+                logJoinFailure(fightId, seat);
+                rejectAndDrop(s, fightId, seat, JoinRejected.Reason.TOKEN_INVALID);
+            }
             case USED -> rejectAndDrop(s, fightId, seat, JoinRejected.Reason.TOKEN_USED);
             case OK -> {
                 var fingerprint = DeviceProof.fingerprint(m.publicKey());
