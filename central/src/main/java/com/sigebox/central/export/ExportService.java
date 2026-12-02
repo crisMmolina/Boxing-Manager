@@ -8,9 +8,13 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
 import org.dhatim.fastexcel.Workbook;
 import org.dhatim.fastexcel.Worksheet;
 import org.openpdf.text.Chunk;
+import org.openpdf.text.Document;
 import org.openpdf.text.Element;
 import org.openpdf.text.Font;
 import org.openpdf.text.FontFactory;
@@ -97,7 +101,7 @@ public final class ExportService {
         try {
             var wb = new Workbook(out, "Box Central", "1.0");
             summarySheet(wb.newWorksheet("Resumen"), sheet);
-            cardsSheet(wb.newWorksheet("Tarjetas"), sheet);
+            cardsSheet(wb.newWorksheet("Tarjetas"), sheet, 0);
             wb.finish();
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);
@@ -110,7 +114,8 @@ public final class ExportService {
     private static final String XLSX_BLUE = "FF266CB4";
     private static final String XLSX_HEAD = "FFE8E6E1";
 
-    private static void summarySheet(Worksheet ws, ResultSheet sheet) {
+    /** Escribe los datos de la pelea desde la fila 0 y devuelve cuántas filas ocupó. */
+    private static int summarySheet(Worksheet ws, ResultSheet sheet) {
         var p = sheet.pelea();
         var r = sheet.resultado();
         var rows = new java.util.ArrayList<String[]>();
@@ -139,24 +144,28 @@ public final class ExportService {
         }
         ws.width(0, 16);
         ws.width(1, 48);
+        return rows.size();
     }
 
-    private static void cardsSheet(Worksheet ws, ResultSheet sheet) {
+    /** La tabla de tarjetas con sus títulos en la fila {@code top}; en la fila 0 quedan congelados. */
+    private static void cardsSheet(Worksheet ws, ResultSheet sheet, int top) {
         int rounds = sheet.pelea().rounds();
         int col = 0;
-        head(ws, col++, "Juez", XLSX_HEAD, 8);
-        head(ws, col++, "Nombre", XLSX_HEAD, 24);
+        head(ws, top, col++, "Juez", XLSX_HEAD, 8);
+        head(ws, top, col++, "Nombre", XLSX_HEAD, 24);
         for (int n = 1; n <= rounds; n++) {
-            head(ws, col++, "R" + n + " Roja", XLSX_RED, 9);
-            head(ws, col++, "R" + n + " Azul", XLSX_BLUE, 9);
+            head(ws, top, col++, "R" + n + " Roja", XLSX_RED, 9);
+            head(ws, top, col++, "R" + n + " Azul", XLSX_BLUE, 9);
         }
         int totalRed = col;
-        head(ws, col++, "Total Roja", XLSX_RED, 11);
-        head(ws, col++, "Total Azul", XLSX_BLUE, 11);
-        head(ws, col, "Ganador", XLSX_HEAD, 11);
-        ws.freezePane(0, 1);
+        head(ws, top, col++, "Total Roja", XLSX_RED, 11);
+        head(ws, top, col++, "Total Azul", XLSX_BLUE, 11);
+        head(ws, top, col, "Ganador", XLSX_HEAD, 11);
+        if (top == 0) {
+            ws.freezePane(0, 1);
+        }
 
-        int r = 1;
+        int r = top + 1;
         for (var row : sheet.rows()) {
             ws.value(r, 0, row.seat());
             ws.value(r, 1, row.name() == null ? "" : row.name());
@@ -175,14 +184,14 @@ public final class ExportService {
             ws.range(r, totalRed, r, totalRed + 2).style().bold().set();
             r++;
         }
-        if (r > 1) {
-            ws.range(1, 0, r - 1, totalRed + 1).style().horizontalAlignment("center").set();
+        if (r > top + 1) {
+            ws.range(top + 1, 0, r - 1, totalRed + 1).style().horizontalAlignment("center").set();
         }
     }
 
-    private static void head(Worksheet ws, int col, String text, String fill, double width) {
-        ws.value(0, col, text);
-        var style = ws.style(0, col).bold().fillColor(fill).horizontalAlignment("center");
+    private static void head(Worksheet ws, int row, int col, String text, String fill, double width) {
+        ws.value(row, col, text);
+        var style = ws.style(row, col).bold().fillColor(fill).horizontalAlignment("center");
         if (!XLSX_HEAD.equals(fill)) {
             style.fontColor(org.dhatim.fastexcel.Color.WHITE);
         }
@@ -215,6 +224,17 @@ public final class ExportService {
         var bytes = new ByteArrayOutputStream();
         var doc = new Membrete(sheet, LocalDateTime.now(clock).format(GENERADO))
                 .abrir(bytes, PIE_FIRMAS, "Resultado " + p.esquinaRoja() + " vs " + p.esquinaAzul());
+        detalle(doc, sheet);
+        doc.close();
+        return bytes.toByteArray();
+    }
+
+    /**
+     * El cuerpo de la hoja de resultado de una pelea en un documento ya abierto: esquinas, resultado,
+     * tarjetas, descuentos y conteo. Lo usan el PDF de la pelea y el detalle del reporte del evento.
+     */
+    private static void detalle(Document doc, ResultSheet sheet) {
+        var p = sheet.pelea();
         var big = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 22);
         var normal = FontFactory.getFont(FontFactory.HELVETICA, 11);
         var bold = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 11);
@@ -272,8 +292,6 @@ public final class ExportService {
             doc.add(para("Tarjetas: " + c.enviadas() + " enviadas, " + c.tardias() + " tardías, "
                     + c.capturadas() + " capturadas desde papel, " + c.corregidas() + " corregidas", normal));
         }
-        doc.close();
-        return bytes.toByteArray();
     }
 
     /** Roja a la izquierda, azul a la derecha: color de esquina y la palabra, para leerse también en B/N. */
@@ -320,28 +338,38 @@ public final class ExportService {
 
         @Override
         protected void pie(PdfContentByte cb, float left, float right, float base) {
-            var firmas = new java.util.ArrayList<String>();
-            for (var row : sheet.rows()) {
-                firmas.add("Juez " + row.seat());
-            }
-            firmas.add("Supervisor");
-            float gap = 18;
-            float w = (right - left - gap * (firmas.size() - 1)) / firmas.size();
-            float lineY = base + 24;
-            cb.saveState();
-            cb.setLineWidth(0.6f);
-            for (int i = 0; i < firmas.size(); i++) {
-                float x = left + i * (w + gap);
-                cb.moveTo(x, lineY);
-                cb.lineTo(x + w, lineY);
-            }
-            cb.stroke();
-            cb.restoreState();
-            for (int i = 0; i < firmas.size(); i++) {
-                float x = left + i * (w + gap);
-                HojaMembretada.text(cb, firmas.get(i), FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9), x + w / 2, lineY - 12,
-                        Element.ALIGN_CENTER);
-            }
+            firmas(cb, left, right, base, firmantes(sheet));
+        }
+    }
+
+    /** Quienes firman la hoja de una pelea: cada juez y el supervisor. */
+    private static java.util.List<String> firmantes(ResultSheet sheet) {
+        var firmas = new java.util.ArrayList<String>();
+        for (var row : sheet.rows()) {
+            firmas.add("Juez " + row.seat());
+        }
+        firmas.add("Supervisor");
+        return firmas;
+    }
+
+    /** Una línea de firma por nombre, repartidas a lo ancho entre {@code left} y {@code right}. */
+    private static void firmas(PdfContentByte cb, float left, float right, float base, java.util.List<String> firmas) {
+        float gap = 18;
+        float w = (right - left - gap * (firmas.size() - 1)) / firmas.size();
+        float lineY = base + 24;
+        cb.saveState();
+        cb.setLineWidth(0.6f);
+        for (int i = 0; i < firmas.size(); i++) {
+            float x = left + i * (w + gap);
+            cb.moveTo(x, lineY);
+            cb.lineTo(x + w, lineY);
+        }
+        cb.stroke();
+        cb.restoreState();
+        for (int i = 0; i < firmas.size(); i++) {
+            float x = left + i * (w + gap);
+            HojaMembretada.text(cb, firmas.get(i), FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9), x + w / 2, lineY - 12,
+                    Element.ALIGN_CENTER);
         }
     }
 
@@ -430,5 +458,315 @@ public final class ExportService {
             s = "\"" + s.replace("\"", "\"\"") + "\"";
         }
         return s;
+    }
+
+    // ---- DSK-069: reporte del evento ----
+
+    /** Cada pelea del evento, como se lee en el resumen: estado y, si cerró, lo que trae su hoja. */
+    private record FilaResumen(String orden, String roja, String azul, String estado, String ganador,
+            String resultado, String decision, String descuentos) {
+
+        static FilaResumen of(ReporteEvento.Entrada e) {
+            var h = e.hoja();
+            if (h == null) {
+                return new FilaResumen(String.valueOf(e.orden()), e.roja(), e.azul(), ExportService.estado(e.estado()), "", "",
+                        "", "");
+            }
+            var r = h.resultado();
+            return new FilaResumen(String.valueOf(e.orden()), e.roja(), e.azul(), ExportService.estado(e.estado()),
+                    r.ganador() == null ? "" : Labels.of(r.ganador()), h.headline(), ExportService.decision(h), ExportService.descuentos(h));
+        }
+
+        List<String> valores() {
+            return List.of(orden, roja, azul, estado, ganador, resultado, decision, descuentos);
+        }
+    }
+
+    private static final List<String> RESUMEN_CSV = List.of("orden", "esquina roja", "esquina azul", "estado",
+            "ganador", "resultado", "decision o terminacion", "descuentos");
+    private static final List<String> RESUMEN_XLSX = List.of("Orden", "Esquina roja", "Esquina azul", "Estado",
+            "Ganador", "Resultado", "Decisión o terminación", "Descuentos");
+
+    static String estado(ReporteEvento.Estado e) {
+        return switch (e) {
+            case CERRADA -> "Cerrada";
+            case SALTADA -> "Saltada";
+            case SIN_CERRAR -> "Sin cerrar";
+        };
+    }
+
+    /** La terminación si la hubo (motivo, round y tiempo); si no, el tipo de decisión. */
+    private static String decision(ResultSheet h) {
+        var t = h.terminacion();
+        if (t != null) {
+            return Labels.of(t.motivo()) + " · R" + t.round() + (t.tiempo() == null ? "" : " " + t.tiempo());
+        }
+        var r = h.resultado();
+        if (r.tipo() != null) {
+            return Labels.of(r.tipo());
+        }
+        return r.motivo() == null ? "" : Labels.of(r.motivo());
+    }
+
+    private static String descuentos(ResultSheet h) {
+        return h.descuentos().stream().map(d -> "R" + d.round() + " " + Labels.of(d.esquina()) + " -" + d.puntos())
+                .collect(Collectors.joining(", "));
+    }
+
+    /** «3 peleas · 2 cerradas · 1 saltada»: solo lo que hay. */
+    private static String conteo(ReporteEvento ev) {
+        var parts = new ArrayList<String>();
+        int n = ev.peleas().size();
+        parts.add(n + (n == 1 ? " pelea" : " peleas"));
+        long c = ev.cuantas(ReporteEvento.Estado.CERRADA);
+        long s = ev.cuantas(ReporteEvento.Estado.SALTADA);
+        parts.add(c + (c == 1 ? " cerrada" : " cerradas"));
+        if (s > 0) {
+            parts.add(s + (s == 1 ? " saltada" : " saltadas"));
+        }
+        return String.join(" · ", parts);
+    }
+
+    /** Lo que falta, o que ya no falta nada. */
+    private static String faltan(ReporteEvento ev) {
+        long f = ev.faltan();
+        if (f == 0) {
+            return "Todas las peleas están cerradas o saltadas.";
+        }
+        return (f == 1 ? "Falta 1 pelea por cerrar" : "Faltan " + f + " peleas por cerrar")
+                + ": su resultado no está en este reporte.";
+    }
+
+    /**
+     * PDF del evento en hoja membretada: primero el resumen con todas las peleas de la cartelera (orden,
+     * esquinas, ganador, decisión o terminación, descuentos) y lo que falta por cerrar; después, en
+     * página aparte, la hoja de cada pelea cerrada tal cual su PDF individual.
+     */
+    public byte[] pdf(ReporteEvento evento) {
+        var bytes = new ByteArrayOutputStream();
+        var hoja = new MembreteEvento(evento, LocalDateTime.now(clock).format(GENERADO));
+        var doc = hoja.abrir(bytes, PIE_FIRMAS, "Reporte " + evento.titulo());
+        resumen(doc, evento);
+        for (var sheet : evento.cerradas()) {
+            doc.newPage();
+            hoja.pelea(sheet);
+            detalle(doc, sheet);
+        }
+        doc.close();
+        return bytes.toByteArray();
+    }
+
+    private static void resumen(Document doc, ReporteEvento ev) {
+        var title = para("Resumen del evento", FontFactory.getFont(FontFactory.HELVETICA_BOLD, 18));
+        title.setSpacingAfter(2);
+        doc.add(title);
+        var meta = para(conteo(ev), FontFactory.getFont(FontFactory.HELVETICA, 11, MUTED));
+        doc.add(meta);
+        var falta = para(faltan(ev), ev.faltan() == 0
+                ? FontFactory.getFont(FontFactory.HELVETICA, 11, MUTED)
+                : FontFactory.getFont(FontFactory.HELVETICA_BOLD, 11, RED));
+        falta.setSpacingAfter(10);
+        doc.add(falta);
+
+        var table = new PdfPTable(new float[] {0.5f, 3, 3, 1.2f, 3.8f, 2.6f, 2.2f});
+        table.setWidthPercentage(100);
+        table.setHeaderRows(1);
+        var white = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 10, Color.WHITE);
+        var bold = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 10);
+        var normal = FontFactory.getFont(FontFactory.HELVETICA, 10);
+        var name = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 11);
+        var muted = FontFactory.getFont(FontFactory.HELVETICA_OBLIQUE, 10, MUTED);
+        add(table, "#", bold, HEAD, 1);
+        add(table, "Roja", white, RED, 1);
+        add(table, "Azul", white, BLUE, 1);
+        for (var h : List.of("Ganador", "Resultado", "Decisión o terminación", "Descuentos")) {
+            add(table, h, bold, HEAD, 1);
+        }
+        for (var e : ev.peleas()) {
+            var f = FilaResumen.of(e);
+            add(table, f.orden(), bold, null, 1);
+            add(table, f.roja(), name, RED_TINT, 1);
+            add(table, f.azul(), name, BLUE_TINT, 1);
+            if (e.hoja() == null) {
+                add(table, f.estado() + (e.estado() == ReporteEvento.Estado.SALTADA
+                        ? " · sin resultado" : " · falta su resultado"), muted, null, 4);
+                continue;
+            }
+            add(table, f.ganador(), bold, tint(f.ganador()), 1);
+            add(table, f.resultado(), normal, null, 1);
+            add(table, f.decision(), normal, null, 1);
+            add(table, f.descuentos(), normal, null, 1);
+        }
+        doc.add(table);
+    }
+
+    private static final Color HEAD = new Color(0xE8, 0xE6, 0xE1);
+
+    /** Una celda del resumen ya armada (fondo y columnas que abarca) antes de entrar a la tabla. */
+    private static void add(PdfPTable table, String text, Font font, Color fondo, int colspan) {
+        var cell = new PdfPCell(new Phrase(pdfText(text), font));
+        cell.setHorizontalAlignment(Element.ALIGN_CENTER);
+        cell.setVerticalAlignment(Element.ALIGN_MIDDLE);
+        cell.setPadding(6);
+        cell.setColspan(colspan);
+        if (fondo != null) {
+            cell.setBackgroundColor(fondo);
+        }
+        table.addCell(cell);
+    }
+
+    /**
+     * La hoja del evento: en el resumen, el evento arriba y la firma del supervisor; en cada pelea, el
+     * mismo encabezado y las mismas firmas que su PDF individual.
+     */
+    private static final class MembreteEvento extends HojaMembretada {
+        private ResultSheet actual;
+
+        MembreteEvento(ReporteEvento ev, String generado) {
+            super("Reporte del evento", ev.titulo(), ev.fecha(), generado);
+        }
+
+        /** A partir de esta página, la hoja de esta pelea. */
+        void pelea(ResultSheet sheet) {
+            actual = sheet;
+            encabezado("Hoja de resultado", "Pelea " + sheet.pelea().id(), sheet.pelea().fecha());
+        }
+
+        @Override
+        protected void pie(PdfContentByte cb, float left, float right, float base) {
+            if (actual == null) {
+                firmas(cb, right - 220, right, base, List.of("Supervisor"));
+            } else {
+                firmas(cb, left, right, base, firmantes(actual));
+            }
+        }
+    }
+
+    /**
+     * CSV del evento: el evento y su conteo, una fila por pelea de la cartelera y, después, el CSV de
+     * cada pelea cerrada tal cual el individual (sin repetir el BOM).
+     */
+    public String csv(ReporteEvento evento) {
+        var out = new StringBuilder(BOM);
+        line(out, "evento", evento.titulo());
+        line(out, "fecha", evento.fecha());
+        line(out, "peleas", String.valueOf(evento.peleas().size()));
+        line(out, "cerradas", String.valueOf(evento.cuantas(ReporteEvento.Estado.CERRADA)));
+        line(out, "saltadas", String.valueOf(evento.cuantas(ReporteEvento.Estado.SALTADA)));
+        line(out, "sin cerrar", String.valueOf(evento.faltan()));
+        out.append("\r\n");
+        line(out, RESUMEN_CSV.toArray(String[]::new));
+        for (var e : evento.peleas()) {
+            line(out, FilaResumen.of(e).valores().toArray(String[]::new));
+        }
+        for (var sheet : evento.cerradas()) {
+            out.append("\r\n");
+            out.append(csv(sheet).substring(BOM.length()));
+        }
+        return out.toString();
+    }
+
+    public byte[] csvBytes(ReporteEvento evento) {
+        return csv(evento).getBytes(StandardCharsets.UTF_8);
+    }
+
+    /**
+     * Excel del evento: hoja «Resumen» (evento, conteo y una fila por pelea) y una hoja por pelea
+     * cerrada con sus datos y sus tarjetas, los mismos que el .xlsx individual.
+     */
+    public byte[] xlsx(ReporteEvento evento) {
+        var out = new ByteArrayOutputStream();
+        try {
+            var wb = new Workbook(out, "Box Central", "1.0");
+            eventSheet(wb.newWorksheet("Resumen"), evento);
+            for (var e : evento.peleas()) {
+                if (e.hoja() != null) {
+                    var ws = wb.newWorksheet(nombreHoja(e.orden(), e.roja(), e.azul()));
+                    int used = summarySheet(ws, e.hoja());
+                    cardsSheet(ws, e.hoja(), used + 1);
+                    ws.width(0, 16);
+                    ws.width(1, 48);
+                }
+            }
+            wb.finish();
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        return out.toByteArray();
+    }
+
+    private static void eventSheet(Worksheet ws, ReporteEvento ev) {
+        var top = new Object[][] {
+            {"Evento", ev.titulo()},
+            {"Fecha", ev.fecha()},
+            {"Peleas", ev.peleas().size()},
+            {"Cerradas", ev.cuantas(ReporteEvento.Estado.CERRADA)},
+            {"Saltadas", ev.cuantas(ReporteEvento.Estado.SALTADA)},
+            {"Sin cerrar", ev.faltan()},
+        };
+        for (int i = 0; i < top.length; i++) {
+            ws.value(i, 0, (String) top[i][0]);
+            if (top[i][1] instanceof Number n) {
+                ws.value(i, 1, n);
+            } else {
+                ws.value(i, 1, top[i][1] == null ? "" : top[i][1].toString());
+            }
+            ws.style(i, 0).bold().set();
+        }
+        int head = top.length + 1;
+        double[] widths = {8, 26, 26, 12, 40, 22, 22};
+        for (int c = 0; c < RESUMEN_XLSX.size(); c++) {
+            var fill = c == 1 ? XLSX_RED : c == 2 ? XLSX_BLUE : XLSX_HEAD;
+            head(ws, head, c, RESUMEN_XLSX.get(c), fill, c < widths.length ? widths[c] : 22);
+        }
+        ws.width(0, 16);
+        int r = head + 1;
+        for (var e : ev.peleas()) {
+            var v = FilaResumen.of(e).valores();
+            ws.value(r, 0, e.orden());
+            for (int c = 1; c < v.size(); c++) {
+                if (!v.get(c).isEmpty()) {
+                    ws.value(r, c, v.get(c));
+                }
+            }
+            ws.style(r, 0).horizontalAlignment("center").set();
+            r++;
+        }
+    }
+
+    /** Caracteres que Excel no admite en el nombre de una hoja. */
+    private static final String PROHIBIDOS = "[]:*?/\\";
+
+    /**
+     * Nombre de la hoja de una pelea: «orden roja vs azul», sin los caracteres que Excel prohíbe y de
+     * 31 caracteres o menos (si no cabe, con el primer nombre de cada esquina; si aún no, recortado).
+     * El orden al inicio lo hace único.
+     */
+    static String nombreHoja(int orden, String roja, String azul) {
+        var r = limpia(roja);
+        var a = limpia(azul);
+        var name = orden + " " + r + " vs " + a;
+        if (name.length() > 31) {
+            name = orden + " " + primera(r) + " vs " + primera(a);
+        }
+        if (name.length() > 31) {
+            name = name.substring(0, 31);
+        }
+        return name.replaceAll("[ ']+$", "");
+    }
+
+    private static String limpia(String s) {
+        var out = new StringBuilder();
+        for (char c : (s == null ? "" : s).toCharArray()) {
+            if (PROHIBIDOS.indexOf(c) < 0 && c != '\'' && !Character.isISOControl(c)) {
+                out.append(c);
+            }
+        }
+        return out.toString().trim().replaceAll("\\s+", " ");
+    }
+
+    private static String primera(String s) {
+        int sp = s.indexOf(' ');
+        return sp < 0 ? s : s.substring(0, sp);
     }
 }

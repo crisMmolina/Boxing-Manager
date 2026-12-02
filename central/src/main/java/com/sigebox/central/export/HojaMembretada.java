@@ -36,9 +36,9 @@ class HojaMembretada extends PdfPageEventHelper {
 
     static final Color MUTED = new Color(0x5C, 0x5A, 0x55);
 
-    private final String subtitulo;
-    private final String derechaArriba;
-    private final String derechaAbajo;
+    private String subtitulo;
+    private String derechaArriba;
+    private String derechaAbajo;
     private final String emitido;
     private final SvgLogo logo = SvgLogo.load();
     /** El logo de fondo, dibujado una vez y reutilizado en cada página. */
@@ -55,6 +55,16 @@ class HojaMembretada extends PdfPageEventHelper {
         this.derechaArriba = derechaArriba;
         this.derechaAbajo = derechaAbajo;
         this.emitido = emitido;
+    }
+
+    /**
+     * Cambia el encabezado a partir de la página que sigue (llamar justo después de {@code newPage()}):
+     * el reporte del evento pasa del resumen a la hoja de cada pelea en un mismo documento.
+     */
+    void encabezado(String subtitulo, String derechaArriba, String derechaAbajo) {
+        this.subtitulo = subtitulo;
+        this.derechaArriba = derechaArriba;
+        this.derechaAbajo = derechaAbajo;
     }
 
     /**
