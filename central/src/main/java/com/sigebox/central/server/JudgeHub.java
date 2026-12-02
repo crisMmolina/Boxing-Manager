@@ -111,6 +111,8 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
     static final int MAX_UNAUTHENTICATED = 16;
     /** El bloqueo por códigos se anota a lo más una vez por minuto, para no inundar la bitácora. */
     static final long LIMIT_LOG_INTERVAL_MS = 60_000;
+    /** DSK-066: cada cuánto se repone una comprobación de código por {@code JOIN} en un lugar. */
+    static final long JOIN_CODE_REFILL_MS = 1_000;
 
     private static final String APPROVED_BY = "central";
 

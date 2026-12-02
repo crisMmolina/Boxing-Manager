@@ -7,6 +7,7 @@ import java.util.Base64;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.BooleanSupplier;
 
 /**
  * Credenciales de un solo uso por lugar: el token del QR (22 caracteres) y el código manual de 6
@@ -52,6 +53,7 @@ public final class SeatTokens {
 
     private final SecureRandom random;
     private final Map<Key, Entry> tokens = new HashMap<>();
+    private long codeChecks;
 
     public SeatTokens() {
         this(new SecureRandom());
@@ -102,6 +104,11 @@ public final class SeatTokens {
      * no se puede adivinar probando JOIN tras JOIN.
      */
     public synchronized boolean consumeRejoin(String fightId, int seat, String token) {
+        return consumeRejoin(fightId, seat, token, () -> true);
+    }
+
+    public synchronized boolean consumeRejoin(String fightId, int seat, String token, BooleanSupplier codeBudget) {
+        codeChecks++;
         var key = new Key(fightId, seat);
         var entry = tokens.get(key);
         if (entry == null || !entry.rejoin || entry.used) {
@@ -127,6 +134,11 @@ public final class SeatTokens {
 
     /** Consume el token si coincide. */
     public synchronized Check consume(String fightId, int seat, String token) {
+        return consume(fightId, seat, token, () -> true);
+    }
+
+    public synchronized Check consume(String fightId, int seat, String token, BooleanSupplier codeBudget) {
+        codeChecks++;
         var key = new Key(fightId, seat);
         var entry = tokens.get(key);
         if (entry == null) {
@@ -172,6 +184,10 @@ public final class SeatTokens {
     /** Descarta el token y el código de un solo lugar (al bajar los jueces); los demás lugares siguen igual. */
     public synchronized void forget(String fightId, int seat) {
         tokens.remove(new Key(fightId, seat));
+    }
+
+    long codeChecks() {
+        return codeChecks;
     }
 
     private boolean codeTaken(String code) {
