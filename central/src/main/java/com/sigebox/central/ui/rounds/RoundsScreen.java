@@ -9,7 +9,9 @@ import com.sigebox.central.ui.help.HelpButton;
 import com.sigebox.central.ui.termination.TerminarEnVivo;
 import com.sigebox.central.ui.theme.Icons;
 import com.sigebox.central.ui.theme.Theme;
+import com.sigebox.central.ui.theme.Tiles;
 import com.sigebox.central.ui.theme.Ui;
+import com.sigebox.central.ui.theme.Viewport;
 import com.sigebox.core.model.EstadoRound;
 import java.util.HashMap;
 import java.util.List;
@@ -21,6 +23,7 @@ import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.geometry.VPos;
 import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.control.Alert;
@@ -30,6 +33,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TextInputDialog;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -55,6 +59,12 @@ public final class RoundsScreen {
 
     /** Id de "Terminar pelea" (spec 005: la terminación se hace en En vivo). */
     public static final String END_ID = "fight-end";
+
+    /** Clase que lleva, además de {@code judge-card}, el juez dibujado como fila compacta (DSK-060). */
+    static final String JUDGE_ROW = "judge-row";
+
+    /** Ancho mínimo de la ficha de un juez: el de {@code .judge-card} en el tema. */
+    private static final double JUDGE_WIDTH = 240;
 
     /** Id del aviso fijo de juez sin conexión bajo el encabezado (DSK-059). */
     public static final String AVISO_ID = "judge-down";
@@ -152,9 +162,10 @@ public final class RoundsScreen {
     static Node build(RoundService service, DescuentoService descuentos, DescuentosPanel.Ask ask,
             Supplier<String> fightId, Runnable onFinish, TerminarEnVivo terminar, JudgeHub.Presencias presencias) {
         var title = Ui.screenTitle("En vivo");
-        // Fila que reparte el ancho: las tarjetas crecen y no cortan nombre ni estado.
-        var judges = new HBox(12);
-        judges.setFillHeight(false); // cada tarjeta mide lo que trae, sin hueco abajo
+        // Fichas iguales que llenan el ancho y bajan de línea: ninguna se corta ni empuja a las demás (DSK-060).
+        var judges = new Tiles(JUDGE_WIDTH, 12);
+        // La pantalla existe antes que su contenido: acomodar a los jueces mide cuánto ocupa entera.
+        var root = new VBox(20);
         // Sección, no tarjeta: las tarjetas de juez no van dentro de otra tarjeta (v5).
         var cards = new VBox(12, Ui.cardTitle("Jueces"), judges);
         var track = new Arc(88, 88, 82, 82, 90, 360);
@@ -188,6 +199,7 @@ public final class RoundsScreen {
         // Sin texto no ocupa lugar: no deja un hueco bajo los botones de Acciones.
         status.managedProperty().bind(status.textProperty().isNotEmpty());
         status.visibleProperty().bind(status.textProperty().isNotEmpty());
+        roundTitle.setWrapText(true); // en una ventana angosta baja a dos líneas; nunca «Round …» (DSK-060)
         var heroText = new VBox(8, roundTitle, pill, sent, segments);
         var heroRow = new HBox(24, ring, heroText);
         heroRow.setAlignment(Pos.CENTER_LEFT);
@@ -209,6 +221,36 @@ public final class RoundsScreen {
         var estados = new HashMap<Integer, Label>();
         // Solo se redibuja con otro dato: el refresco no debe quitar el botón de ayuda bajo el cursor.
         var drawn = new Dibujo[1];
+        // Renglones de descuentos que ya se contaron al acomodar: cada uno le quita alto a la pantalla.
+        var contados = new int[1];
+        // Lo último que dijo el enlace de cada juez: una ficha recién dibujada lo trae desde el primer momento.
+        var ultimos = new HashMap<Integer, String>();
+        // El tablero que muestran las fichas de los jueces y si van como filas compactas.
+        var pintado = new Dibujo[1];
+        var compacto = new boolean[1];
+        // DSK-060: los jueces van en tarjetas; si con ellas la pantalla no cabe en el alto que se ve, pasan a filas
+        // compactas antes de que haya que desplazar. Sin vista que la contenga (pruebas sueltas), van en tarjetas.
+        Runnable acomodar = () -> {
+            var d = drawn[0];
+            if (d == null) {
+                pintado[0] = null;
+                return;
+            }
+            // Con tarjetas a la vista del mismo tablero basta medir: no se redibuja lo que hay bajo el cursor.
+            if (compacto[0] || pintado[0] != d) {
+                fillJudges(d.live(), d.enlaces(), estados, ultimos, judges, false);
+                compacto[0] = false;
+                pintado[0] = d;
+            }
+            double alto = Viewport.alto(root);
+            if (alto > 0) {
+                root.applyCss();
+                if (Math.ceil(root.prefHeight(Viewport.ancho(root))) > alto) {
+                    fillJudges(d.live(), d.enlaces(), estados, ultimos, judges, true);
+                    compacto[0] = true;
+                }
+            }
+        };
 
         Runnable refresh = () -> {
             var f = fightId.get();
@@ -221,6 +263,8 @@ public final class RoundsScreen {
                 action.getProperties().remove(CLOSES_ROUND);
                 judges.getChildren().clear();
                 estados.clear();
+                ultimos.clear();
+                pintado[0] = null;
                 aviso.setText("");
                 segments.getChildren().clear();
                 ring.setVisible(false);
@@ -240,25 +284,34 @@ public final class RoundsScreen {
                 enlaces.put(j.seat(), enlace(j, pres));
             }
             var dibujo = new Dibujo(live, enlaces);
-            if (!dibujo.equals(drawn[0])) {
+            boolean cambio = !dibujo.equals(drawn[0]);
+            if (cambio) {
                 drawn[0] = dibujo;
-                fillLive(live, enlaces, estados, judges, ring, ringArc, ringCount, segments);
+                fillLive(live, ring, ringArc, ringCount, segments);
                 fillControl(live, roundTitle, pill, sent, action, next, why);
+            }
+            var abierto = live.current() > 0 && live.row(live.current()).estado() == EstadoRound.ABIERTO;
+            var texto = abierto ? EnlaceVista.aviso(live.judges(), pres, ahora) : null;
+            cambio |= aviso.getText().isEmpty() != (texto == null);
+            aviso.setText(texto == null ? "" : texto);
+            end.setDisable(terminar == null || !terminar.disponible(f));
+            if (panel != null) {
+                panel.refresh(live.rounds(), live.current());
+                cambio |= panel.filas() != contados[0];
+                contados[0] = panel.filas();
+            }
+            if (cambio) {
+                acomodar.run();
             }
             for (var e : estados.entrySet()) {
                 long visto = presencias == null ? -1 : pres.stream().filter(p -> p.seat() == e.getKey())
                         .mapToLong(JudgeHub.Presencia::vistoMs).findFirst().orElse(-1);
                 // DSK-064: sin conexión, el chip ya lo dice; aquí solo va hace cuánto se le vio.
                 var enlace = enlaces.get(e.getKey());
-                e.getValue().setText(enlace == Enlace.SIN_CONEXION ? EnlaceVista.visto(visto, ahora)
-                        : EnlaceVista.estado(enlace, visto, ahora));
-            }
-            var abierto = live.current() > 0 && live.row(live.current()).estado() == EstadoRound.ABIERTO;
-            var texto = abierto ? EnlaceVista.aviso(live.judges(), pres, ahora) : null;
-            aviso.setText(texto == null ? "" : texto);
-            end.setDisable(terminar == null || !terminar.disponible(f));
-            if (panel != null) {
-                panel.refresh(live.rounds(), live.current());
+                var dice = enlace == Enlace.SIN_CONEXION ? EnlaceVista.visto(visto, ahora)
+                        : EnlaceVista.estado(enlace, visto, ahora);
+                ultimos.put(e.getKey(), dice);
+                e.getValue().setText(dice);
             }
             title.setText("En vivo");
         };
@@ -304,7 +357,7 @@ public final class RoundsScreen {
         refresh.run();
 
         var body = panel == null ? bento(hero, actions, cards) : bento(hero, actions, cards, panel.node());
-        var root = new VBox(20, title, aviso, next, body);
+        root.getChildren().addAll(title, aviso, next, body);
         root.getStyleClass().add("screen");
         root.setPadding(new Insets(24));
         // Detener el refresco cuando la pantalla deja de estar en la escena.
@@ -313,6 +366,8 @@ public final class RoundsScreen {
                 timer.stop();
             }
         });
+        // Al entrar a la ventana y cada vez que cambia su tamaño se decide otra vez entre tarjetas y filas.
+        Viewport.observar(root, acomodar);
         return root;
     }
 
@@ -368,17 +423,26 @@ public final class RoundsScreen {
         return bento;
     }
 
-    /** La misma rejilla con los descuentos debajo de las tarjetas, a todo lo ancho. */
+    /**
+     * La misma rejilla con los descuentos (DSK-060): a la izquierda lo que se mira (el round y los jueces) y a la
+     * derecha lo que se pulsa (Acciones y, debajo, Descuentos). Así abrir o cerrar, «Terminar pelea», «−1 roja» y
+     * «−1 azul» quedan arriba, a la vista sin desplazar, y la lista de descuentos crece hacia abajo.
+     */
     static GridPane bento(Node hero, Node actions, Node cards, Node descuentos) {
         var bento = bento(hero, actions, cards);
-        bento.add(descuentos, 0, 2, 2, 1);
+        // 300 px: «Round 12 · −1 azul» y su botón «Anular» caben en un renglón sin partirse.
+        bento.getColumnConstraints().set(1, new ColumnConstraints(280, 300, 320));
+        GridPane.setColumnSpan(cards, 1);
+        GridPane.setValignment(cards, VPos.TOP);
+        bento.add(descuentos, 1, 1);
         GridPane.setFillWidth(descuentos, true);
-        GridPane.setFillHeight(descuentos, true);
+        GridPane.setFillHeight(descuentos, false); // mide lo que trae: sin hueco bajo su lista
+        GridPane.setValignment(descuentos, VPos.TOP);
         return bento;
     }
 
-    private static void fillLive(RoundService.Live live, Map<Integer, Enlace> enlaces, Map<Integer, Label> estados,
-            HBox judges, StackPane ring, Arc ringArc, Label ringCount, HBox segments) {
+    private static void fillLive(RoundService.Live live, StackPane ring, Arc ringArc, Label ringCount,
+            HBox segments) {
         ring.setVisible(true);
         int n = live.judges().size();
         var current = live.rows().stream().filter(r -> r.round() == live.current()).findFirst().orElse(null);
@@ -400,7 +464,18 @@ public final class RoundsScreen {
                     : row.estado() == EstadoRound.PENDIENTE ? "future" : "done");
             segments.getChildren().add(seg);
         }
+    }
 
+    /**
+     * Una ficha por juez, en {@link Tiles}: tarjetas iguales que llenan el ancho y bajan de línea, o (DSK-060) una
+     * fila compacta por renglón, que dice lo mismo en menos alto. {@code ultimos} trae lo último que dijo el enlace
+     * de cada juez, para que una ficha recién dibujada no pierda «visto hace N s» hasta el siguiente refresco.
+     */
+    private static void fillJudges(RoundService.Live live, Map<Integer, Enlace> enlaces, Map<Integer, Label> estados,
+            Map<Integer, String> ultimos, Tiles judges, boolean compact) {
+        int n = live.judges().size();
+        var current = live.rows().stream().filter(r -> r.round() == live.current()).findFirst().orElse(null);
+        judges.acomodar(JUDGE_WIDTH, compact ? 6 : 12, compact ? 1 : Integer.MAX_VALUE);
         judges.getChildren().clear();
         estados.clear();
         for (int i = 0; i < n; i++) {
@@ -424,27 +499,62 @@ public final class RoundsScreen {
             if (chip instanceof Region r) {
                 r.setMinWidth(Region.USE_PREF_SIZE); // el estado nunca se corta
             }
-            var estado = Ui.support(enlace == Enlace.SIN_CONEXION ? "" : EnlaceVista.texto(enlace));
+            var estado = Ui.support(ultimos.getOrDefault(j.seat(),
+                    enlace == Enlace.SIN_CONEXION ? "" : EnlaceVista.texto(enlace)));
             estado.getStyleClass().add("judge-link");
             estados.put(j.seat(), estado);
-            // El enlace va bajo la cabecera, a todo lo ancho de la tarjeta: junto al chip no cabe sin partirse.
-            var seatRow = new HBox(6, EnlaceVista.indicador(enlace, who), estado);
-            seatRow.setAlignment(Pos.CENTER_LEFT);
-            // Sin texto (sin conexión y nunca visto) la fila no ocupa lugar.
-            seatRow.visibleProperty().bind(estado.textProperty().isNotEmpty());
-            seatRow.managedProperty().bind(seatRow.visibleProperty());
-            var head = new HBox(10, Ui.avatar(name.getText()), new VBox(2, name, Ui.support(who)), Ui.grow(), chip);
-            head.setAlignment(Pos.CENTER_LEFT);
-            var card = new VBox(8, head, seatRow);
-            card.getStyleClass().add("judge-card");
-            card.setMaxWidth(Double.MAX_VALUE);
-            card.setMaxHeight(Region.USE_PREF_SIZE);
-            HBox.setHgrow(card, Priority.ALWAYS);
-            if (enlace == Enlace.SIN_CONEXION) {
-                card.getChildren().add(HelpButton.reconnect(who)); // el chip ya dice «Sin conexión»
-            }
-            judges.getChildren().add(card);
+            judges.getChildren().add(compact ? fila(name, who, enlace, estado, chip)
+                    : tarjeta(name, who, enlace, estado, chip));
         }
+    }
+
+    /** Tarjeta de juez (DESIGN §5.16): avatar, nombre y lugar, a la derecha el estado del round y debajo el enlace. */
+    private static Region tarjeta(Label name, String who, Enlace enlace, Label estado, Node chip) {
+        // El enlace va bajo la cabecera, a todo lo ancho de la tarjeta: junto al chip no cabe sin partirse.
+        var seatRow = new HBox(6, EnlaceVista.indicador(enlace, who), estado);
+        seatRow.setAlignment(Pos.CENTER_LEFT);
+        // Sin texto (sin conexión y nunca visto) la fila no ocupa lugar.
+        seatRow.visibleProperty().bind(estado.textProperty().isNotEmpty());
+        seatRow.managedProperty().bind(seatRow.visibleProperty());
+        var head = new HBox(10, Ui.avatar(name.getText()), new VBox(2, name, Ui.support(who)), Ui.grow(), chip);
+        head.setAlignment(Pos.CENTER_LEFT);
+        var card = new VBox(8, head, seatRow);
+        card.getStyleClass().add("judge-card");
+        card.setMaxWidth(Double.MAX_VALUE);
+        card.setMaxHeight(Region.USE_PREF_SIZE); // cada tarjeta mide lo que trae, sin hueco abajo
+        if (enlace == Enlace.SIN_CONEXION) {
+            card.getChildren().add(HelpButton.reconnect(who)); // el chip ya dice «Sin conexión»
+        }
+        return card;
+    }
+
+    /**
+     * El mismo juez en un renglón (DSK-060): punto del enlace, nombre, lugar y el enlace con su antigüedad; a la
+     * derecha, «Cómo reconectar» si no tiene conexión y el estado del round. En un renglón angosto el enlace baja a
+     * una segunda línea en vez de cortar el nombre.
+     */
+    private static Region fila(Label name, String who, Enlace enlace, Label estado, Node chip) {
+        var quien = new HBox(8, EnlaceVista.indicador(enlace, who), name, Ui.support(who));
+        quien.setAlignment(Pos.CENTER_LEFT);
+        // Sin texto (sin conexión y nunca visto) el enlace no ocupa lugar.
+        estado.visibleProperty().bind(estado.textProperty().isNotEmpty());
+        estado.managedProperty().bind(estado.visibleProperty());
+        var datos = new FlowPane(12, 2, quien, estado);
+        datos.setPrefWrapLength(4096); // su ancho preferido es el de un renglón: solo se parte si de verdad no cabe
+        datos.setAlignment(Pos.CENTER_LEFT);
+        datos.setRowValignment(VPos.CENTER);
+        HBox.setHgrow(datos, Priority.ALWAYS);
+        var row = new HBox(8, datos);
+        if (enlace == Enlace.SIN_CONEXION) {
+            row.getChildren().add(HelpButton.reconnect(who)); // el chip ya dice «Sin conexión»
+        }
+        row.getChildren().add(chip);
+        row.setAlignment(Pos.CENTER_LEFT);
+        row.getStyleClass().addAll("judge-card", JUDGE_ROW);
+        // El relleno va en el nodo: el tema solo conoce el de la tarjeta (16 px) y sus hojas no son de esta tarea.
+        row.setStyle("-fx-padding: 6px 12px 6px 12px;");
+        row.setMaxWidth(Double.MAX_VALUE);
+        return row;
     }
 
     private static boolean isSent(RoundService.Cell c) {

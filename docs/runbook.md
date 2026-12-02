@@ -81,7 +81,7 @@ La pantalla Jueces solo muestra el código de 6 números de cada lugar. Si no ha
 
 ### Descuentos
 
-Un descuento le quita 1 punto a una esquina en un round. Se aplica en **En vivo**, en la tarjeta **Descuentos** que está debajo de los jueces, con la pelea en curso:
+Un descuento le quita 1 punto a una esquina en un round. Se aplica en **En vivo**, en la tarjeta **Descuentos** de la derecha, debajo de **Acciones**, con la pelea en curso:
 
 1. Pulsa **−1 roja** o **−1 azul**. No hay límite de descuentos.
 2. En la ventana "Quitar 1 punto a la esquina …", elige el **Round** (propone el actual) y pulsa **Aplicar −1 a Roja en el round N**. **No aplicar** la cierra sin descontar.
