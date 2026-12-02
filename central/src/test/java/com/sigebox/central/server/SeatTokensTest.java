@@ -45,8 +45,9 @@ class SeatTokensTest {
         for (int i = 0; i < SeatTokens.MAX_FAILURES; i++) {
             assertEquals(SeatTokens.Check.INVALID, t.consume(F, 3, "00000" + i));
         }
-        assertEquals(SeatTokens.Check.INVALID, t.consume(F, 3, inv.code())); // descartada
-        assertEquals(SeatTokens.Check.INVALID, t.consume(F, 3, inv.token()));
+        // DSK-066: los fallos ya no descartan la invitación; el juez legítimo sigue entrando.
+        assertEquals(SeatTokens.Check.OK, t.consume(F, 3, inv.code()));
+        assertEquals(SeatTokens.Check.USED, t.consume(F, 3, inv.token()));
     }
 
     /** DSK-040: al bajar los jueces, el lugar que sobra pierde su código; los demás lugares siguen igual. */

@@ -486,7 +486,7 @@ class JudgeHubTest {
         for (int i = 0; i < SeatTokens.MAX_FAILURES; i++) {
             assertEquals(SeatTokens.Check.INVALID, t.consume(F, 1, "malo-" + i));
         }
-        assertEquals(SeatTokens.Check.INVALID, t.consume(F, 1, token)); // descartado tras agotar intentos
+        assertEquals(SeatTokens.Check.OK, t.consume(F, 1, token)); // DSK-066: los fallos ya no lo descartan
 
         var fresh = t.issue(F, 1);
         assertTrue(fresh.length() >= 22);
