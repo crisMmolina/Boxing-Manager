@@ -19,7 +19,9 @@ import javafx.scene.control.ChoiceDialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextInputDialog;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.Rectangle;
 
 /**
  * Tarjeta de descuentos de En vivo (ADR 0005): quitar un punto a una esquina y anular con motivo. Lista cada
@@ -84,16 +86,27 @@ final class DescuentosPanel {
         this.ask = ask;
         roja.setId(ROJA_ID);
         azul.setId(AZUL_ID);
+        roja.setGraphic(franja(true));
+        azul.setGraphic(franja(false));
         roja.setOnAction(e -> poner(Esquina.ROJA));
         azul.setOnAction(e -> poner(Esquina.AZUL));
         var buttons = new HBox(8, roja, azul);
         buttons.setAlignment(Pos.CENTER_LEFT);
         var why = Ui.why("Los descuentos se aplican con la pelea en curso.", roja, azul);
+        // Sin texto ni renglones no ocupan lugar: la tarjeta mide lo que trae (DSK-060).
+        status.managedProperty().bind(status.textProperty().isNotEmpty());
+        status.visibleProperty().bind(status.textProperty().isNotEmpty());
+        list.managedProperty().bind(javafx.beans.binding.Bindings.isNotEmpty(list.getChildren()));
         card = Ui.card(Ui.cardTitle("Descuentos"), buttons, why, status, list);
     }
 
     Node node() {
         return card;
+    }
+
+    /** Renglones de la lista: cada uno le suma alto a la tarjeta (DSK-060). */
+    int filas() {
+        return list.getChildren().size();
     }
 
     /** Sin pelea activa: botones apagados y lista vacía. */
@@ -178,10 +191,20 @@ final class DescuentosPanel {
         line.setAlignment(Pos.CENTER_LEFT);
         if (open) {
             var undo = Ui.secondary("Anular");
+            undo.setMinWidth(Region.USE_PREF_SIZE); // nunca «An…»: si no cabe, se parte el texto del renglón
             undo.setOnAction(e -> anular(d));
             line.getChildren().add(undo);
         }
         return line;
+    }
+
+    /** DESIGN §7.3: franja de 4 px del color de la esquina a la izquierda del texto; el texto dice cuál es. */
+    private static Node franja(boolean red) {
+        var bar = new Rectangle(4, 20);
+        bar.setArcWidth(4);
+        bar.setArcHeight(4);
+        bar.getStyleClass().add(red ? "corner-dot-red" : "corner-dot-blue");
+        return bar;
     }
 
     private static String texto(Descuento d) {

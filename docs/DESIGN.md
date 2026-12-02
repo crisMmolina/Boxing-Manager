@@ -517,7 +517,7 @@ Como en la v3 (tarjeta doble, hoja "¿Enviar este round?", "Round 4 enviado", "C
 
 ## 7. Pantallas de la central (JavaFX)
 
-- **Ventana:** 1280 × 800 de referencia, mínimo 1100 × 700.
+- **Ventana:** 1280 × 800 de referencia, mínimo 1100 × 700. Tiene que servir en una pantalla de 1280 × 720 (una laptop de 720p, o de 1080p con la escala al 150 %), donde la barra de tareas deja unos 680 px de alto: ahí, y en la ventana mínima, las acciones de En vivo se ven enteras sin desplazar (§7.3).
 - **v5:** barra lateral (§5.11) + contenido con encabezado (§5.12), aviso "Qué sigue" (§5.13) y bloques. Los esquemas de abajo describen el contenido; donde dicen "barra superior", en la v5 es la barra lateral. Todo se opera con teclado y con el foco visible.
 - **v5 por pantalla:** Evento = base con steppers + cartelera en lista (§5.15). En vivo = anillo + "Round N de M" con segmentos + tarjetas de juez + tabla de estados por round con chips (§5.16), sin puntos. Jueces = tarjetas de lugar con código grande, QR sobre blanco y chip de estado. Resultado = encabezado v5; los totales entran contando de 0 a su valor en 400 ms (solo con la pelea cerrada).
 
@@ -544,8 +544,10 @@ Como en la v3 (tarjeta doble, hoja "¿Enviar este round?", "Round 4 enviado", "C
 - Jueces: rejilla de bloques «Lugar N». **Sin conectar:** anillo, QR de 168 px **siempre sobre blanco** (también en oscuro), código de 6 dígitos en Barlow 800 28 px y el "? Cómo reconectar". **Esperando aprobación:** nombre y huella, "Aprobar" (principal) y "Rechazar" (secundario). **Conectado:** punto lleno y "Juez 2 · María López".
 
 ### 7.3 En vivo (bento, sin totales)
-- Bloque grande: round actual, estado y "Enviaron 2 de 3". Bloques por juez con punto/anillo y estados de rounds en `ink_2`; los desconectados llevan "? Cómo reconectar".
-- Acciones: "Cerrar round 3" / "Abrir round 4" (principal). Descuentos: "−1 roja" y "−1 azul" como **botones secundarios** con una franja izquierda de 4 px del color de su esquina y su etiqueta; piden confirmación. Lista de descuentos debajo.
+- **Dos columnas:** a la izquierda lo que se mira (el bloque grande con el round actual, su estado y "Enviaron 2 de 3", y debajo los jueces); a la derecha, en 300 px, lo que se pulsa: Acciones y, debajo, Descuentos. Así las acciones quedan arriba, a la vista sin desplazar a 1280 × 720 y a 1280 × 680, y la lista de descuentos crece hacia abajo.
+- **Jueces:** tarjetas iguales (§5.16) que llenan el ancho y bajan de línea si no caben. Si con tarjetas la pantalla no cabe en el alto de la ventana, pasan a **filas compactas** antes de que aparezca la barra de desplazamiento: una por renglón, con punto o anillo, nombre, "Juez N", el enlace con su antigüedad y, a la derecha, el estado del round. Dicen lo mismo que la tarjeta, sin avatar; un juez sin conexión lleva además "Cómo reconectar" (§5.8).
+- Acciones: "Cerrar round 3" / "Abrir round 4" (principal) y "Terminar pelea" (secundario). Descuentos: "−1 roja" y "−1 azul" como **botones secundarios** con una franja izquierda de 4 px del color de su esquina y su etiqueta; piden confirmación. Lista de descuentos debajo.
+- **Foco:** ninguna barra fija tapa el contenido, y el control que recibe el foco se desplaza a la vista (WCAG 2.2, 2.4.11).
 - **Sin "Ver resumen parcial", sin puntos, totales ni ganador.**
 
 ### 7.4 Resultado
