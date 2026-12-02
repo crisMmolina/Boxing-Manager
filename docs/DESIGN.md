@@ -405,6 +405,7 @@ Código                         ← etiqueta: Inter 600, ink, siempre visible
 
 - **Siempre** en la barra de las dos apps: ícono `circle-question-mark` (48 dp / 36 px de zona), color de la barra, descripción «Ayuda de conexión». Abre y cierra la ayuda.
 - **Además**, junto a cada «Sin conexión» hay un botón «Cómo reconectar» con el mismo ícono a la izquierda (16 px / 20 dp). Central: 36 px, sin relleno, borde 1 px `field_border`, radio 12, Inter 700 13; al pasar el cursor, relleno `surface_2`. Teléfono: 48 dp, píldora de contorno, Inter 600 15. Va en su propia línea bajo el estado, nunca partido, y la tarjeta no repite «Sin conexión» más de una vez.
+- **Excepción en Puntuar (teléfono):** con 360 dp de ancho o más y letra del sistema por debajo de 1,3, «Cómo reconectar» va en la misma fila que el aviso, a su derecha y sin ícono, para que «Enviar round» se vea sin desplazar. Con letra más grande o pantalla más estrecha baja a su propia línea, con el ícono.
 - Abre una hoja inferior (teléfono) o un panel lateral de 420 px (central) que nunca se recorta: título «Recuperar la conexión» (Barlow 800 24 / 26), bloque de estado (IP de la central y conexión) y los pasos de `docs/design/guia-conexion.md`, primero los de esa app.
 - Cada paso: número en Barlow Condensed 800 `accent`, título imperativo de 6 palabras o menos en Inter 700 (600 en el teléfono) `ink`, y cuerpo de 160 caracteres o menos en Inter 15 / 16 `ink_2`. Una línea separa las dos secciones.
 - El texto viaja dentro de la app. Sin enlaces a internet ni rutas de archivos.
@@ -421,7 +422,7 @@ Código                         ← etiqueta: Inter 600, ink, siempre visible
 
 ### 5.10 Avisos
 
-- **Sin conexión (teléfono):** franja `surface_2` arriba del contenido, anillo `disconnected`, "Sin conexión. Tus puntos se guardan y se envían al reconectar." y "? Cómo reconectar".
+- **Sin conexión (teléfono, Puntuar):** franja `arena_2` de radio `r_lg` bajo las tarjetas de las esquinas y sobre «Enviar round»: anillo `disconnected`, "Sin conexión. Tus puntos se guardan y se envían al reconectar." en 3 líneas como máximo y el botón «Cómo reconectar» de 48 dp (§5.8).
 - **Confirmaciones y hojas:** `surface_2`, radio 28 arriba; el botón que confirma es el principal.
 - Sin *toasts* para errores: los errores quedan a la vista hasta resolverse.
 
