@@ -15,3 +15,4 @@
 - 1796225025 | BLOCKED | cris-devin-1 | cris decide no cambiar las 3 pruebas que fijan el borrado al 5.º fallo (SeatTokensTest:42, JudgeHubTest:483, JudgeHubVueltaTest:239); el arreglo queda en feat/dsk-066 (99c6be1f) sin entregar | Harness: unknown | Model: unknown
 - 1796225662 | BLOCKED | cris | handover; cris-devin-1 → cris-box by cris | Harness: claude-code | Model: unknown
 - 1796225906 | REVIEW | cris-box | done; PR https://github.com/crisMmolina/Boxing-Manager/pull/206; evidence: central/gradlew -p central build OK exit=0 164s; server.* verde; rojo previo en d4e9d6e (pruebas nuevas) por cris-devin-1 · existing tests changed with a human's approval (cris) · red at 4743a02:     org.opentest4j.AssertionFailedError at JudgeHubIntrusosTest.java:155; reviewer: - | Harness: unknown | Model: unknown
+- 1796226256 | REVIEW | cris-2 | review; approve; SHA 32d6fca3b28978af259c34327b4818ac324fbe08; reviewer cris-2 | Harness: claude-code | Model: unknown
