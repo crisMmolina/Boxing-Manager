@@ -249,7 +249,7 @@ class JudgeHubVueltaTest {
 
         var c = open();
         lookup(c, code);
-        assertInstanceOf(CodeUnknown.class, c.last(), "tras los intentos el código ya no sirve");
+        assertInstanceOf(CodeInfo.class, c.last(), "DSK-066: los intentos de otro teléfono no le quitan el código al juez");
         assertTrue(hub.replacementFingerprint(F, 1).isEmpty());
     }
 
