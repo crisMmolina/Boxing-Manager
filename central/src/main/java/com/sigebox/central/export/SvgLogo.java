@@ -82,6 +82,11 @@ final class SvgLogo {
         return width * h / height;
     }
 
+    /** Alto que ocupa el logo dibujado con ese ancho. */
+    double heightFor(double w) {
+        return height * w / width;
+    }
+
     /**
      * Dibuja el logo con su esquina inferior izquierda en (x, y) y la altura dada. Sobre fondo oscuro
      * el contorno negro pasa al tono claro de la interfaz, como hace el modo oscuro.
