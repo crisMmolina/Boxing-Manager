@@ -5,26 +5,22 @@ import com.sigebox.core.model.Pelea;
 import java.awt.Color;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import org.dhatim.fastexcel.Workbook;
 import org.dhatim.fastexcel.Worksheet;
 import org.openpdf.text.Chunk;
-import org.openpdf.text.Document;
 import org.openpdf.text.Element;
 import org.openpdf.text.Font;
 import org.openpdf.text.FontFactory;
-import org.openpdf.text.PageSize;
 import org.openpdf.text.Rectangle;
 import org.openpdf.text.Paragraph;
 import org.openpdf.text.Phrase;
-import org.openpdf.text.pdf.ColumnText;
 import org.openpdf.text.pdf.PdfContentByte;
 import org.openpdf.text.pdf.PdfPCell;
 import org.openpdf.text.pdf.PdfPCellEvent;
 import org.openpdf.text.pdf.PdfPTable;
-import org.openpdf.text.pdf.PdfPageEventHelper;
-import org.openpdf.text.pdf.PdfWriter;
 
 /**
  * Exporta el resultado de una pelea a CSV (UTF-8 con BOM, para Excel) y a PDF (OpenPDF). Estados y
@@ -33,6 +29,17 @@ import org.openpdf.text.pdf.PdfWriter;
 public final class ExportService {
 
     private static final String BOM = "﻿";
+
+    private final Clock clock;
+
+    public ExportService() {
+        this(Clock.systemDefaultZone());
+    }
+
+    /** Con el reloj de la fecha de emisión del PDF (las pruebas lo fijan). */
+    public ExportService(Clock clock) {
+        this.clock = clock;
+    }
 
     /** CSV: datos de la pelea, una fila por juez con cada round y sus totales. */
     public String csv(ResultSheet sheet) {
@@ -190,13 +197,12 @@ public final class ExportService {
     /** Guinda y azul de las esquinas (DESIGN.md §3.2, tema claro); siempre con su etiqueta escrita. */
     private static final Color RED = new Color(0x9F, 0x22, 0x41);
     private static final Color BLUE = new Color(0x26, 0x6C, 0xB4);
-    private static final Color MUTED = new Color(0x5C, 0x5A, 0x55);
+    private static final Color MUTED = HojaMembretada.MUTED;
     /** Tintes claros de cada esquina (≈10 % sobre blanco) para sombrear sin tapar el texto negro. */
     private static final Color RED_TINT = new Color(0xF4, 0xE5, 0xE8);
     private static final Color BLUE_TINT = new Color(0xE5, 0xED, 0xF6);
-    private static final float MARGIN = 36;
-    private static final float HEADER_H = 64;
-    private static final float FOOTER_H = 92;
+    /** Lo que ocupan las firmas en el pie, encima de la fecha de emisión y la página. */
+    private static final float PIE_FIRMAS = 72;
     private static final DateTimeFormatter GENERADO = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     /**
@@ -207,12 +213,8 @@ public final class ExportService {
     public byte[] pdf(ResultSheet sheet) {
         var p = sheet.pelea();
         var bytes = new ByteArrayOutputStream();
-        var doc = new Document(PageSize.A4.rotate(), MARGIN, MARGIN, MARGIN + HEADER_H, MARGIN + FOOTER_H);
-        var writer = PdfWriter.getInstance(doc, bytes);
-        writer.setPageEvent(new Membrete(sheet, LocalDateTime.now().format(GENERADO)));
-        doc.addTitle("Resultado " + p.esquinaRoja() + " vs " + p.esquinaAzul());
-        doc.addCreator("Box Central");
-        doc.open();
+        var doc = new Membrete(sheet, LocalDateTime.now(clock).format(GENERADO))
+                .abrir(bytes, PIE_FIRMAS, "Resultado " + p.esquinaRoja() + " vs " + p.esquinaAzul());
         var big = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 22);
         var normal = FontFactory.getFont(FontFactory.HELVETICA, 11);
         var bold = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 11);
@@ -307,42 +309,17 @@ public final class ExportService {
         return cell;
     }
 
-    /** Membrete y pie en cada página: logo, Box Central, pelea y fecha; firmas, generación y página. */
-    private static final class Membrete extends PdfPageEventHelper {
+    /** La hoja membretada de la pelea: pelea y fecha arriba a la derecha; al pie, las firmas. */
+    private static final class Membrete extends HojaMembretada {
         private final ResultSheet sheet;
-        private final String generado;
-        private final SvgLogo logo = SvgLogo.load();
 
         Membrete(ResultSheet sheet, String generado) {
+            super("Hoja de resultado", "Pelea " + sheet.pelea().id(), sheet.pelea().fecha(), generado);
             this.sheet = sheet;
-            this.generado = generado;
         }
 
         @Override
-        public void onEndPage(PdfWriter writer, Document doc) {
-            var cb = writer.getDirectContent();
-            var page = doc.getPageSize();
-            float left = MARGIN;
-            float right = page.getWidth() - MARGIN;
-            float top = page.getHeight() - MARGIN;
-            var p = sheet.pelea();
-
-            float logoH = 46;
-            logo.draw(cb, left, top - logoH, logoH, false);
-            float textX = left + (float) logo.widthFor(logoH) + 10;
-            text(cb, "Box Central", FontFactory.getFont(FontFactory.HELVETICA_BOLD, 22), textX, top - 24, Element.ALIGN_LEFT);
-            text(cb, "Hoja de resultado", FontFactory.getFont(FontFactory.HELVETICA, 10, MUTED), textX, top - 40,
-                    Element.ALIGN_LEFT);
-            text(cb, "Pelea " + p.id(), FontFactory.getFont(FontFactory.HELVETICA_BOLD, 16), right, top - 22,
-                    Element.ALIGN_RIGHT);
-            text(cb, p.fecha(), FontFactory.getFont(FontFactory.HELVETICA, 11), right, top - 40, Element.ALIGN_RIGHT);
-            cb.saveState();
-            cb.setLineWidth(1.5f);
-            cb.moveTo(left, top - HEADER_H + 8);
-            cb.lineTo(right, top - HEADER_H + 8);
-            cb.stroke();
-            cb.restoreState();
-
+        protected void pie(PdfContentByte cb, float left, float right, float base) {
             var firmas = new java.util.ArrayList<String>();
             for (var row : sheet.rows()) {
                 firmas.add("Juez " + row.seat());
@@ -350,8 +327,7 @@ public final class ExportService {
             firmas.add("Supervisor");
             float gap = 18;
             float w = (right - left - gap * (firmas.size() - 1)) / firmas.size();
-            float lineY = MARGIN + 44;
-            var small = FontFactory.getFont(FontFactory.HELVETICA, 9, MUTED);
+            float lineY = base + 24;
             cb.saveState();
             cb.setLineWidth(0.6f);
             for (int i = 0; i < firmas.size(); i++) {
@@ -363,15 +339,9 @@ public final class ExportService {
             cb.restoreState();
             for (int i = 0; i < firmas.size(); i++) {
                 float x = left + i * (w + gap);
-                text(cb, firmas.get(i), FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9), x + w / 2, lineY - 12,
+                HojaMembretada.text(cb, firmas.get(i), FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9), x + w / 2, lineY - 12,
                         Element.ALIGN_CENTER);
             }
-            text(cb, "Generado " + generado + " · Box Central", small, left, MARGIN, Element.ALIGN_LEFT);
-            text(cb, "Página " + writer.getPageNumber(), small, right, MARGIN, Element.ALIGN_RIGHT);
-        }
-
-        private static void text(PdfContentByte cb, String s, Font font, float x, float y, int align) {
-            ColumnText.showTextAligned(cb, align, new Phrase(pdfText(s), font), x, y, 0);
         }
     }
 
