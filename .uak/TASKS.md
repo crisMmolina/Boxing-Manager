@@ -2043,7 +2043,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 1 d
 - **Rubric / Spec:** reports/Diseño escritorio Box Central.md E-05, docs/DESIGN.md §7
 - **Depends on:** DSK-059, DSK-065
-- **Paths:** central/src/main/java/com/sigebox/central/ui/rounds/, central/src/main/java/com/sigebox/central/ui/theme/, docs/DESIGN.md, central/src/test/java/com/sigebox/central/ui/rounds/, central/src/test/java/com/sigebox/central/ui/theme/
+- **Paths:** central/src/main/java/com/sigebox/central/ui/rounds/, central/src/main/java/com/sigebox/central/ui/theme/, docs/DESIGN.md, central/src/test/java/com/sigebox/central/ui/rounds/, central/src/test/java/com/sigebox/central/ui/theme/, docs/runbook.md
 - **Freeze-Allowed:** no
 - **Acceptance:**
   - Con la ventana a 1280 × 720 (y a 1280 × 680 por la barra de tareas), la barra de acciones de En vivo (abrir/cerrar, −1 roja, −1 azul, Terminar) se ve entera sin desplazar (prueba)
