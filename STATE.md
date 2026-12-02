@@ -1,17 +1,16 @@
 # STATE
 
 Phase: execution
-Updated: 1796225457
+Updated: 1796225518
 AVAILABLE: DSK-067 DSK-069 DSK-070 
 CLAIMED: -
 BLOCKED: DSK-066 
-REVIEW: DSK-068 
-INTEGRATED: (134; last 12) ... DSN-007 DSN-008 QA-001 QA-002 QA-003 QA-004 QA-005 QA-006 QA-007 QA-008 QA-009 QA-010 
+REVIEW: -
+INTEGRATED: (135; last 12) ... DSN-007 DSN-008 QA-001 QA-002 QA-003 QA-004 QA-005 QA-006 QA-007 QA-008 QA-009 QA-010 
 CANCELLED: -
 
 Claims (first 24; status --task ID shows detail):
 DSK-066 | BLOCKED | cris-devin-1 | until 1796239425
-DSK-068 | REVIEW | cris-devin-2 | until 1796311819
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
