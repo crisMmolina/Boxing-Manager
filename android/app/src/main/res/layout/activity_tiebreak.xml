@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Desempate (AND-042, spec 010): sobre arena como Round tardío. Primero el motivo; después «Gana Roja» y «Gana
+     Azul» sin puntos y «Mantén para enviar». No se puede salir sin elegir. -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/tiebreak_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/arena"
+    android:clipToPadding="false"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="@dimen/screen_margin">
+
+        <include layout="@layout/view_top_bar" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tiebreak_title"
+                style="@style/Text.Sigebox.CardTitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:accessibilityHeading="true"
+                android:text="@string/tiebreak_title"
+                android:textColor="@color/on_arena" />
+
+            <TextView
+                android:id="@+id/tiebreak_status"
+                style="@style/Text.Sigebox.Pill"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/pill_arena_chip"
+                android:text="@string/tiebreak_status"
+                android:textColor="@color/on_arena_2" />
+        </LinearLayout>
+
+        <!-- El motivo va primero: es lo primero que lee TalkBack después del título. -->
+        <TextView
+            android:id="@+id/tiebreak_reason"
+            style="@style/Text.Sigebox.Body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:focusable="true"
+            android:text="@string/tiebreak_reason"
+            android:textColor="@color/on_arena"
+            android:textSize="20sp" />
+
+        <include
+            android:id="@+id/tiebreak_red"
+            layout="@layout/view_tiebreak_option"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp" />
+
+        <include
+            android:id="@+id/tiebreak_blue"
+            layout="@layout/view_tiebreak_option"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" />
+
+        <TextView
+            android:id="@+id/tiebreak_message"
+            style="@style/Text.Sigebox.Support"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:accessibilityLiveRegion="polite"
+            android:gravity="center"
+            android:text="@string/tiebreak_hint"
+            android:textColor="@color/on_arena_2" />
+
+        <Space
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:minHeight="16dp" />
+
+        <com.sigebox.juez.ui.HoldToSendButton
+            android:id="@+id/tiebreak_send"
+            style="@style/Widget.Sigebox.Pill.Arena"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:enabled="false"
+            android:text="@string/tiebreak_send" />
+    </LinearLayout>
+</ScrollView>

@@ -13,6 +13,7 @@ import com.sigebox.core.protocol.RoundClosed;
 import com.sigebox.core.protocol.RoundOpened;
 import com.sigebox.core.protocol.State;
 import com.sigebox.core.protocol.SubmitRound;
+import com.sigebox.core.protocol.TiebreakRequest;
 import com.sigebox.core.validation.ScoreValidator;
 import com.sigebox.juez.net.ConnectionState;
 
@@ -77,6 +78,8 @@ public class ScoreViewModel extends ViewModel {
     private final java.util.TreeSet<Integer> lateRequests = new java.util.TreeSet<>();
     /** Esta instancia captura un round tardío: el round no cambia y se califica aunque esté cerrado. */
     private boolean lateMode;
+    /** AND-042: la central pidió desempate y falta la elección o su {@code ACK}. */
+    private boolean tiebreakAsked;
     /** AND-035: borrador leído de Room que espera a saber pelea, lugar y round para restaurarse. */
     private Integer[] draft;
     private String draftFight;
@@ -178,6 +181,9 @@ public class ScoreViewModel extends ViewModel {
     }
 
     public void onMessage(Message message) {
+        if (!lateMode) {
+            trackTiebreak(message);
+        }
         if (message instanceof Ack ack) {
             onAck(ack);
         } else if (lateMode) {
@@ -216,6 +222,39 @@ public class ScoreViewModel extends ViewModel {
             fightEnded = true;
         }
         publish();
+    }
+
+    /** AND-042: la central pidió desempate para la pelea de la sesión y aún no está resuelto. */
+    public boolean tiebreakRequested() {
+        return tiebreakAsked;
+    }
+
+    /**
+     * AND-042: lo que dice la bandeja de salida del desempate de la pelea de la sesión. Una elección sin {@code ACK}
+     * (cierre forzado) vuelve a pedir la pantalla; una confirmada o rechazada ya no.
+     */
+    public void onTiebreakStatus(com.sigebox.juez.tiebreak.TiebreakStatus status) {
+        if (status.state == com.sigebox.juez.tiebreak.TiebreakStatus.State.SENDING) {
+            tiebreakAsked = true;
+        } else if (!status.needsScreen()) {
+            tiebreakAsked = false;
+        }
+        publish();
+    }
+
+    /** {@code TIEBREAK_REQUEST} o un {@code STATE} con {@code tiebreakPending} de la pelea de la sesión. */
+    private void trackTiebreak(Message message) {
+        if (message instanceof TiebreakRequest request) {
+            if (fightId == null || fightId.equals(request.fightId())) {
+                tiebreakAsked = true;
+            }
+        } else if (message instanceof State state && (fightId == null || fightId.equals(state.fightId()))) {
+            if (Boolean.TRUE.equals(state.tiebreakPending())) {
+                tiebreakAsked = true;
+            } else if (Boolean.FALSE.equals(state.tiebreakPending())) {
+                tiebreakAsked = false; // la central ya no lo pide (el campo ausente no dice nada)
+            }
+        }
     }
 
     /** La pantalla ya abrió la captura tardía pedida. */

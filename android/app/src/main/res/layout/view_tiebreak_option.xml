@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Una opción del desempate (AND-042): franja de la esquina, «Gana Roja» grande y el nombre del boxeador. Sin
+     puntos. Se marca como elegida con el contorno del color de la esquina; TalkBack la lee como casilla. -->
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:checkable="true"
+    android:clickable="true"
+    android:focusable="true"
+    android:minHeight="@dimen/tiebreak_option_min_height"
+    app:cardBackgroundColor="@color/arena_2"
+    app:cardCornerRadius="20dp"
+    app:cardElevation="0dp"
+    app:checkedIconTint="@color/on_arena"
+    app:strokeColor="@color/arena_line"
+    app:strokeWidth="1dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:minHeight="@dimen/tiebreak_option_min_height"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingTop="16dp"
+        android:paddingEnd="48dp"
+        android:paddingBottom="16dp">
+
+        <View
+            android:id="@+id/tiebreak_option_stripe"
+            android:layout_width="6dp"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="16dp"
+            android:importantForAccessibility="no" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:importantForAccessibility="no"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tiebreak_option_label"
+                style="@style/Text.Sigebox.ScreenTitle"
+                android:layout_width="wrap_content"
+                android:textSize="36sp"
+                android:layout_height="wrap_content"
+                android:importantForAccessibility="no" />
+
+            <TextView
+                android:id="@+id/tiebreak_option_name"
+                style="@style/Text.Sigebox.Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:ellipsize="end"
+                android:fontFamily="@font/inter_semibold"
+                android:importantForAccessibility="no"
+                android:maxLines="2"
+                android:textColor="@color/on_arena_2" />
+        </LinearLayout>
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>
