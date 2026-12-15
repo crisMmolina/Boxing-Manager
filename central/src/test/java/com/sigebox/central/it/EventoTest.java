@@ -74,6 +74,12 @@ class EventoTest {
         {{9, 10}, {9, 10}, {10, 9}},
     };
 
+    /**
+     * Elección de desempate por juez (spec 010). judge-sim no contesta {@code TIEBREAK_REQUEST}, así que la central
+     * captura cada elección como desde papel. Solo se usa cuando la suma total empata (pelea 1).
+     */
+    private static final Esquina[] TIEBREAK = {Esquina.ROJA, Esquina.ROJA, Esquina.AZUL};
+
     @TempDir
     Path dir;
 
@@ -149,6 +155,13 @@ class EventoTest {
         assertEquals(2, puestos.size(), "el anulado no se borra");
         assertEquals(List.of(anulado), puestos.stream().filter(Descuento::anulado).map(Descuento::id).toList());
         assertEquals(List.of(vigente), puestos.stream().filter(d -> !d.anulado()).map(Descuento::id).toList());
+        // Spec 010: la suma empata 84-84, así que la pelea cerró con el desempate de los jueces (2 a 1 por Rojo).
+        var veredicto = results.desempate(f1);
+        assertTrue(veredicto.requerido() && veredicto.listo(), veredicto.toString());
+        assertEquals(Ganador.ROJA, veredicto.ganador());
+        assertEquals(2, veredicto.votosRoja());
+        assertEquals(1, veredicto.votosAzul());
+        assertEquals(JUECES, veredicto.capturadas());
 
         // ---- paso a la pelea 2 sin emparejar de nuevo ----
         var f2 = funciones.siguiente(funcion.id()).id();
@@ -264,6 +277,9 @@ class EventoTest {
         long closing = System.nanoTime();
         rounds.closeRound(fightId, last, null);
         while (!results.canClose(fightId)) {
+            if (results.requiereDesempate(fightId) && !results.desempatePedido(fightId)) {
+                resolveTiebreak(fightId);
+            }
             if (TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - closing) > 10_000) {
                 fail("tiempo agotado esperando tarjetas finales de " + fightId);
             }
@@ -275,6 +291,14 @@ class EventoTest {
         ackToReady.add(Math.max(0, TimeUnit.NANOSECONDS.toMillis(ready - lastFinalAck.get(fightId))));
         roundToReady.add(TimeUnit.NANOSECONDS.toMillis(ready - closing));
         return resultado;
+    }
+
+    /** La suma total empata (spec 010): la central pide el desempate y captura la elección de cada juez. */
+    private void resolveTiebreak(String fightId) {
+        results.pedirDesempate(fightId);
+        for (int juez = 1; juez <= JUECES; juez++) {
+            results.capturarDesempate(fightId, juez, TIEBREAK[juez - 1]);
+        }
     }
 
     private static void assertTotals(Resultado resultado, int[][] expected) {
