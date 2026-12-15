@@ -15,6 +15,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797299961	hook-digest	-	1	remote-unreachable	6000	-	other
 1797299315	hook-digest	-	1	remote-unreachable	8000	-	claude-code
 1796948834	hook-digest	-	0	-	7000	-	claude-code
@@ -324,3 +325,13 @@
 1797355105	next	-	1	-	2000	cris-box	claude-code
 1797355113	status	QA-012	0	-	3000	cris-box	claude-code
 1797355272	integrate	QA-012	0	-	11000	cris-box	claude-code
+1797355962	allow	-	0	-	15000	crisMmolina	other
+1797356348	checkpoint	DSK-071	0	-	6000	cris-devin-3	other
+1797356675	checkpoint	DSK-071	0	-	5000	cris-devin-3	other
+1797356954	log	DSK-071	0	-	5000	cris-devin-3	other
+1797356959	inbox	-	0	-	8000	cris-devin-3	other
+1797357054	msg	-	0	-	7000	cris-devin-3	other
+1797357061	done	DSK-071	0	-	20000	cris-devin-3	other
+1797357087	wait	DSK-071	4	-	541000	cris-devin-3	other
+1797357634	wait	DSK-071	4	-	540000	cris-devin-3	other
+1797358173	status	-	0	-	6000	-	other
