@@ -5,6 +5,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797299961	hook-digest	-	1	remote-unreachable	6000	-	other
 1797299315	hook-digest	-	1	remote-unreachable	8000	-	claude-code
 1796948834	hook-digest	-	0	-	7000	-	claude-code
@@ -185,3 +186,15 @@
 1797324991	heartbeat	DSK-070	0	-	5000	cris-devin-1	other
 1797324996	heartbeat	QA-012	0	-	5000	cris-devin-2	other
 1797325001	heartbeat	DSK-071	0	-	4000	cris-devin-3	other
+1797325606	heartbeat	DSK-070	0	-	5000	cris-devin-1	other
+1797325611	heartbeat	QA-012	0	-	5000	cris-devin-2	other
+1797325616	heartbeat	DSK-071	0	-	4000	cris-devin-3	other
+1797326221	heartbeat	DSK-070	0	-	4000	cris-devin-1	other
+1797326226	heartbeat	QA-012	0	-	5000	cris-devin-2	other
+1797326231	heartbeat	DSK-071	0	-	6000	cris-devin-3	other
+1797326837	heartbeat	DSK-070	0	-	5000	cris-devin-1	other
+1797326842	heartbeat	QA-012	0	-	6000	cris-devin-2	other
+1797326849	heartbeat	DSK-071	0	-	5000	cris-devin-3	other
+1797327454	heartbeat	DSK-070	0	-	5000	cris-devin-1	other
+1797327459	heartbeat	QA-012	0	-	5000	cris-devin-2	other
+1797327464	heartbeat	DSK-071	0	-	5000	cris-devin-3	other
