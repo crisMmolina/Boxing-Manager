@@ -2,6 +2,7 @@ package com.sigebox.central.server;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sigebox.central.db.Database;
@@ -16,6 +17,7 @@ import com.sigebox.core.protocol.CodeUnknown;
 import com.sigebox.core.protocol.JoinPending;
 import com.sigebox.core.protocol.Message;
 import com.sigebox.core.protocol.Messages;
+import com.sigebox.core.protocol.Ping;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -54,6 +56,11 @@ class JudgeHubBusquedasTest {
     private final List<FakeConn> intrusas = new ArrayList<>();
     private String valido;
     private int intento;
+    /**
+     * Intrusos pacientes: cada uno manda una sola búsqueda por conexión, espera su respuesta y abre otra conexión. Así
+     * la central no cierra ninguna por abuso y siempre hay 10 búsquedas inventadas delante de la del juez.
+     */
+    private boolean pacientes;
 
     @BeforeEach
     void setUp() {
@@ -80,16 +87,27 @@ class JudgeHubBusquedasTest {
         hub.onMessage(c.id(), Messages.encode(m));
     }
 
-    /** El intruso de turno manda un {@code CODE_LOOKUP} con un código inventado y el reloj avanza {@code pasoMs}. */
+    /**
+     * El intruso de turno manda un {@code CODE_LOOKUP} con un código inventado, el reloj avanza {@code pasoMs} y la
+     * central atiende su fila de búsquedas en espera.
+     */
     private void paso(long pasoMs) {
         int i = intento % INTRUSOS;
-        if (abiertas[i] == null || abiertas[i].closedWith != null) {
+        boolean contestada = pacientes && abiertas[i] != null && abiertas[i].sent.size() > 1;
+        boolean nueva = abiertas[i] == null || abiertas[i].closedWith != null || contestada;
+        if (nueva) {
+            if (contestada && abiertas[i].closedWith == null) {
+                hub.onClose(abiertas[i].id());
+            }
             abiertas[i] = open();
             intrusas.add(abiertas[i]);
         }
-        send(abiertas[i], new CodeLookup(SeatTokensIntentosTest.otroCodigo(valido, intento)));
+        if (nueva || !pacientes) {
+            send(abiertas[i], new CodeLookup(SeatTokensIntentosTest.otroCodigo(valido, intento)));
+        }
         intento++;
         now.addAndGet(pasoMs);
+        hub.drainWaitingLookups(); // lo que hace el temporizador de la central cuando vuelve a haber cupo
     }
 
     /** Las 10 conexiones mandan códigos inventados sin parar durante {@code ms}. */
@@ -152,11 +170,20 @@ class JudgeHubBusquedasTest {
     }
 
     @Test
+    void veinteBusquedasLegitimasRecibenCodeInfoAlPrimerIntentoConDiezInventadasSiempreDelante() throws Exception {
+        pacientes = true;
+        veinteBusquedasLegitimas(RAPIDA_MS);
+    }
+
+    @Test
     void laFuerzaBrutaSigueAcotadaYCadaCodeUnknownCuentaParaCerrar() {
-        for (long pasoMs : new long[] {RAPIDA_MS, PAUSADA_MS}) {
+        long[] pasos = {RAPIDA_MS, PAUSADA_MS, RAPIDA_MS};
+        boolean[] conPacientes = {false, false, true};
+        for (int modo = 0; modo < pasos.length; modo++) {
+            pacientes = conPacientes[modo];
             long antes = hub.lookupsChecked();
             int desde = intento;
-            inundar(30_000, pasoMs);
+            inundar(30_000, pasos[modo]);
 
             assertTrue(intento - desde >= 300, "la inundación fue de verdad: " + (intento - desde));
             long comprobadas = hub.lookupsChecked() - antes;
@@ -173,5 +200,160 @@ class JudgeHubBusquedasTest {
             }
         }
         assertTrue(intrusas.stream().anyMatch(c -> c.closedWith != null));
+    }
+
+    /** Gasta el cupo del segundo en curso con búsquedas de conexiones distintas. */
+    private void gastarElCupo() {
+        for (int i = 0; i < JudgeHub.GLOBAL_LOOKUPS_PER_SECOND; i++) {
+            var c = open();
+            send(c, new CodeLookup(SeatTokensIntentosTest.otroCodigo(valido, i)));
+            assertInstanceOf(CodeUnknown.class, c.last());
+        }
+    }
+
+    @Test
+    void sinCupoLaBusquedaEsperaSuTurnoYRecibeCodeInfoSinReenviar() {
+        gastarElCupo();
+        var juez = open();
+        send(juez, new CodeLookup(valido)); // mismo segundo: ya no hay cupo
+        assertEquals(1, juez.sent.size(), "ni CODE_INFO ni CODE_UNKNOWN: espera");
+        assertEquals(JudgeHub.GLOBAL_LOOKUPS_PER_SECOND, hub.lookupsChecked(), "el tope es de toda la central");
+
+        now.addAndGet(999);
+        hub.drainWaitingLookups();
+        assertEquals(1, juez.sent.size(), "el cupo vuelve al cumplirse el segundo, no antes");
+
+        now.addAndGet(1);
+        hub.drainWaitingLookups();
+        assertEquals(2, juez.sent.size());
+        assertInstanceOf(CodeInfo.class, juez.last());
+        assertNull(juez.closedWith);
+    }
+
+    @Test
+    void lasBusquedasEnEsperaSeAtiendenEnOrdenDeLlegada() {
+        gastarElCupo();
+        var fila = new ArrayList<FakeConn>();
+        for (int i = 0; i < JudgeHub.GLOBAL_LOOKUPS_PER_SECOND + 2; i++) {
+            now.addAndGet(10);
+            var c = open();
+            send(c, new CodeLookup(valido));
+            fila.add(c);
+        }
+        assertTrue(fila.stream().allMatch(c -> c.sent.size() == 1), "todas esperan");
+
+        now.addAndGet(1_000); // vuelve el cupo de un segundo: alcanza para las 5 primeras
+        hub.drainWaitingLookups();
+        for (int i = 0; i < fila.size(); i++) {
+            boolean atendida = i < JudgeHub.GLOBAL_LOOKUPS_PER_SECOND;
+            assertEquals(atendida ? 2 : 1, fila.get(i).sent.size(), "en la fila, la " + (i + 1) + ".ª");
+        }
+        now.addAndGet(1_000);
+        hub.drainWaitingLookups();
+        assertTrue(fila.stream().allMatch(c -> c.last() instanceof CodeInfo));
+    }
+
+    @Test
+    void otraBusquedaMientrasLaPrimeraEsperaNoSeConsultaYCuenta() {
+        gastarElCupo();
+        var c = open();
+        send(c, new CodeLookup(valido)); // espera
+        long antes = hub.lookupsChecked();
+        for (int i = 1; i < JudgeHub.MAX_UNKNOWN_CODES; i++) {
+            now.addAndGet(100);
+            send(c, new CodeLookup(valido)); // insiste sin esperar su turno: ni siendo el bueno se consulta
+            assertInstanceOf(CodeUnknown.class, c.last());
+            assertNull(c.closedWith, "aún no: " + i);
+        }
+        now.addAndGet(100);
+        send(c, new CodeLookup(valido));
+        assertEquals(Conn.POLICY, c.closedWith, "al 5.º CODE_UNKNOWN se cierra");
+
+        now.addAndGet(1_000);
+        hub.drainWaitingLookups();
+        assertEquals(0, cuantos(c, CodeInfo.class), "su búsqueda en espera se fue con la conexión");
+        assertEquals(antes, hub.lookupsChecked(), "ninguna de las suyas se consultó");
+    }
+
+    @Test
+    void laBusquedaEnEsperaDeUnaConexionQueSeCierraNoGastaCupo() {
+        gastarElCupo();
+        var seFue = open();
+        send(seFue, new CodeLookup(valido));
+        var fila = new ArrayList<FakeConn>();
+        for (int i = 0; i < JudgeHub.GLOBAL_LOOKUPS_PER_SECOND; i++) {
+            var c = open();
+            send(c, new CodeLookup(valido));
+            fila.add(c);
+        }
+        hub.onClose(seFue.id());
+        long antes = hub.lookupsChecked();
+
+        now.addAndGet(1_000);
+        hub.drainWaitingLookups();
+        assertEquals(1, seFue.sent.size(), "a la que se fue no se le contesta");
+        assertTrue(fila.stream().allMatch(c -> c.last() instanceof CodeInfo), "las 5 que siguen entran en ese segundo");
+        assertEquals(antes + JudgeHub.GLOBAL_LOOKUPS_PER_SECOND, hub.lookupsChecked());
+    }
+
+    @Test
+    void quienSeUneMientrasSuBusquedaEsperaNoRecibeRespuestaNiGastaCupo() throws Exception {
+        var inv = tokens.issueInvitation(F, 2);
+        gastarElCupo();
+        var juez = open();
+        send(juez, new CodeLookup(inv.code())); // espera
+        send(juez, new Phone("A-2").join(F, 2, inv.token(), juez.nonce())); // se une con el token del QR
+        assertInstanceOf(JoinPending.class, juez.last());
+        long antes = hub.lookupsChecked();
+
+        now.addAndGet(1_000);
+        hub.drainWaitingLookups();
+        assertInstanceOf(JoinPending.class, juez.last(), "no llega CODE_INFO ni CODE_UNKNOWN");
+        assertEquals(antes, hub.lookupsChecked());
+    }
+
+    @Test
+    void elLatidoDeUnTelefonoQueEsperaSuBusquedaNoCierraLaConexion() {
+        gastarElCupo();
+        var juez = open();
+        send(juez, new CodeLookup(valido));
+        send(juez, new Ping(1L)); // el teléfono manda PING cada 5 s aunque aún no se haya unido
+        assertNull(juez.closedWith);
+        assertEquals(1, juez.sent.size(), "sin PONG: aún no está autenticado");
+
+        now.addAndGet(1_000);
+        hub.drainWaitingLookups();
+        assertInstanceOf(CodeInfo.class, juez.last());
+
+        var otro = open();
+        send(otro, new Ping(1L));
+        assertEquals(Conn.POLICY, otro.closedWith, "sin búsqueda en espera, un PING antes de unirse sigue cerrando");
+    }
+
+    @Test
+    void elTemporizadorAtiendeLaFilaSinQueLlegueOtroMensaje() throws Exception {
+        try (var real = new JudgeHub(db, tokens, ServerEvents.NONE)) { // con el reloj de verdad
+            for (int i = 0; i < JudgeHub.GLOBAL_LOOKUPS_PER_SECOND; i++) {
+                var c = new FakeConn();
+                real.onOpen(c);
+                real.onMessage(c.id(), Messages.encode(new CodeLookup(SeatTokensIntentosTest.otroCodigo(valido, i))));
+            }
+            var juez = new FakeConn();
+            real.onOpen(juez);
+            real.onMessage(juez.id(), Messages.encode(new CodeLookup(valido)));
+            assertEquals(1, recibidos(real, juez), "sin cupo: espera");
+
+            long limite = System.nanoTime() + Duration.ofSeconds(5).toNanos();
+            while (recibidos(real, juez) < 2 && System.nanoTime() < limite) {
+                Thread.sleep(20);
+            }
+            assertEquals(2, recibidos(real, juez), "nadie mandó nada más: la atendió el temporizador");
+            assertInstanceOf(CodeInfo.class, juez.last());
+        }
+    }
+
+    /** Cuántos mensajes recibió {@code c}, leído con el candado del hub: el temporizador escribe desde otro hilo. */
+    private static int recibidos(JudgeHub hub, FakeConn c) {
+        return hub.exclusivo(c.sent::size);
     }
 }
