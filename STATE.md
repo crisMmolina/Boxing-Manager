@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1797303480
+Updated: 1797303642
 AVAILABLE: DSK-071 DSK-072 DSK-073 QA-011 QA-012 
 CLAIMED: AND-042 CORE-010 DSK-067 DSK-070 
 BLOCKED: -
@@ -13,16 +13,16 @@ Claims (first 24; status --task ID shows detail):
 AND-042 | CLAIMED | cris-v6 | until 1797317880
 CORE-009 | REVIEW | cris-box | until 1797389625
 CORE-010 | CLAIMED | cris-box | until 1797317839
-DSK-067 | CLAIMED | zoe-devin-1 | until 1797317375
+DSK-067 | CLAIMED | zoe-devin-1 | until 1797318042
 DSK-070 | CLAIMED | cris-devin-1 | until 1797317547
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
-- 1796194514 | DSK-066 | el token se compara siempre; el código solo con cupo o si la conexión ya lo encontró con CODE_LOOKUP | Why: el token de 128 bits no se adivina; el riesg
 - 1796225012 | deadline lease/DSK-066/1796208914 | REQUIRES_RECOVERY | Claim kept; read the summary and use release --expired --read-summary. No work is deleted.
 - 1796225653 | allow | cris | test change: DSK-066 | Why: Cambiar SeatTokensTest:42, JudgeHubTest:483 y JudgeHubVueltaTest:239: dejan de exigir que el 5.º fallo borre la invitaci�
 - 1796226296 | DSK-069 | ReporteEvento recibe las entradas ya armadas; DSK-070 las arma desde los servicios | Why: export/ no depende de service/
 - 1797303439 | CORE-010 | TipoDecision sin DESEMPATE: el veredicto va aparte (uak decision) | Why: central tiene switch exhaustivos sobre TipoDecision
+- 1797303642 | DSK-067 | Las búsquedas sin cupo esperan su turno en orden de llegada en vez de recibir CODE_UNKNOWN; el cupo sigue en 5 comprobadas por segundo en toda la central 
 
 Global next step: available P0; else review PRs, tests, demo, rehearsal.
 Why: bounded snapshot to resume without rereading history.

@@ -150,3 +150,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1796225653 | allow | cris | test change: DSK-066 | Why: Cambiar SeatTokensTest:42, JudgeHubTest:483 y JudgeHubVueltaTest:239: dejan de exigir que el 5.º fallo borre la invitación (DSK-066)
 - 1796226296 | DSK-069 | ReporteEvento recibe las entradas ya armadas; DSK-070 las arma desde los servicios | Why: export/ no depende de service/
 - 1797303439 | CORE-010 | TipoDecision sin DESEMPATE: el veredicto va aparte (uak decision) | Why: central tiene switch exhaustivos sobre TipoDecision
+- 1797303642 | DSK-067 | Las búsquedas sin cupo esperan su turno en orden de llegada en vez de recibir CODE_UNKNOWN; el cupo sigue en 5 comprobadas por segundo en toda la central | Why: Con respuesta inmediata y cupo global, una conexión nueva del intruso no se distingue de la del juez; solo la espera en fila garantiza el turno sin subir el tope de fuerza bruta. Conn no trae la dirección remota y no está en Paths
