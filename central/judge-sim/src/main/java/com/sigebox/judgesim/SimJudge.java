@@ -1,5 +1,6 @@
 package com.sigebox.judgesim;
 
+import com.sigebox.core.model.Esquina;
 import com.sigebox.core.model.EstadoTarjeta;
 import com.sigebox.core.protocol.Ack;
 import com.sigebox.core.protocol.Challenge;
@@ -26,6 +27,8 @@ import com.sigebox.core.protocol.RoundOpened;
 import com.sigebox.core.protocol.State;
 import com.sigebox.core.protocol.SubmitFinalCard;
 import com.sigebox.core.protocol.SubmitRound;
+import com.sigebox.core.protocol.SubmitTiebreak;
+import com.sigebox.core.protocol.TiebreakRequest;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.spec.ECGenParameterSpec;
@@ -43,7 +46,8 @@ import java.util.function.LongSupplier;
  * {@code CHALLENGE}, se une con {@code JOIN} firmado o vuelve con {@code HELLO}, reenvía cada
  * {@code SUBMIT_*} con el mismo {@code id} hasta su {@code ACK} y manda {@code PING} cada 5 s.
  * Con {@link #withCode} solo conoce el código de lugar: lo busca con {@code CODE_LOOKUP} y se une al
- * lugar que dice {@code CODE_INFO} (ADR 0004).
+ * lugar que dice {@code CODE_INFO} (ADR 0004). Con {@link #desempate} contesta {@code TIEBREAK_REQUEST} (o un
+ * {@code STATE} con {@code tiebreakPending} al volver) con esa elección firmada (spec 010).
  */
 public final class SimJudge {
 
@@ -59,7 +63,17 @@ public final class SimJudge {
     static final long RETRY_MS = 2_000;
     static final long PING_MS = 5_000;
 
-    private record Pending(String json, int round, boolean finalCard, int red, int blue) {}
+    /** {@code tiebreak} = elección de desempate (sin round ni puntos, como la tarjeta final). */
+    private record Pending(String json, int round, boolean finalCard, int red, int blue, boolean tiebreak) {
+
+        Pending(String json, int round, boolean finalCard, int red, int blue) {
+            this(json, round, finalCard, red, blue, false);
+        }
+
+        boolean roundCard() {
+            return !finalCard && !tiebreak;
+        }
+    }
 
     private String fightId;
     private int seat;
@@ -82,6 +96,9 @@ public final class SimJudge {
     private boolean finalWanted;
     private boolean finalSent;
     private long lastPing;
+    private Esquina tiebreakChoice;
+    /** La elección ya está en la outbox o confirmada: no se vuelve a armar. */
+    private boolean tiebreakSent;
     /** Nonce del {@code CHALLENGE} mientras se espera {@code CODE_INFO}. */
     private String lookupNonce;
     private int acks;
@@ -107,6 +124,12 @@ public final class SimJudge {
     public static SimJudge withCode(String code, int position, String name, Map<Integer, Script.Plan> plans,
             LatencyStats stats, LongSupplier clock, Consumer<String> log) {
         return new SimJudge(null, position, code, name, plans, stats, clock, log);
+    }
+
+    /** Elección del guion para el desempate (spec 010); {@code null} = no contesta. */
+    public synchronized SimJudge desempate(Esquina winner) {
+        tiebreakChoice = winner;
+        return this;
     }
 
     public synchronized int seat() {
@@ -216,10 +239,13 @@ public final class SimJudge {
                     own.put(card.round(), card);
                 }
                 // Lo que la central ya tiene no se reenvía.
-                outbox.values().removeIf(p -> !p.finalCard() && own.containsKey(p.round()));
+                outbox.values().removeIf(p -> p.roundCard() && own.containsKey(p.round()));
                 finalSent |= Boolean.TRUE.equals(s.finalCardSent());
                 approved();
                 catchUp(s);
+                if (Boolean.TRUE.equals(s.tiebreakPending())) {
+                    submitTiebreak(); // el pedido llegó mientras no había red
+                }
             }
             case JoinRejected r -> {
                 phase = Phase.DONE;
@@ -240,6 +266,11 @@ public final class SimJudge {
             }
             case Ack a -> onAck(a);
             case FightEnded e -> finalWanted = true;
+            case TiebreakRequest r -> {
+                if (fightId != null && fightId.equals(r.fightId())) {
+                    submitTiebreak();
+                }
+            }
             case FightClosed c -> {
                 phase = Phase.DONE;
                 log.accept("juez " + seat + ": pelea cerrada");
@@ -272,6 +303,7 @@ public final class SimJudge {
         own.clear();
         finalWanted = false;
         finalSent = false;
+        tiebreakSent = false;
         fightId = n.nextFightId();
         var t = transport;
         if (n.seat() == null) {
@@ -332,7 +364,7 @@ public final class SimJudge {
         for (var plan : plans.values()) {
             boolean closed = plan.round() < current || plan.round() == current && !open;
             boolean openNow = plan.round() == current && open && !plan.late();
-            boolean queued = outbox.values().stream().anyMatch(p -> !p.finalCard() && p.round() == plan.round());
+            boolean queued = outbox.values().stream().anyMatch(p -> p.roundCard() && p.round() == plan.round());
             if ((closed || openNow) && !own.containsKey(plan.round()) && !queued) {
                 submit(plan);
             }
@@ -347,7 +379,7 @@ public final class SimJudge {
 
     private void maybeSendFinal() {
         if (!finalWanted || finalSent || phase != Phase.APPROVED
-                || outbox.values().stream().anyMatch(p -> !p.finalCard())) {
+                || outbox.values().stream().anyMatch(Pending::roundCard)) {
             return;
         }
         var cards = List.copyOf(own.values());
@@ -359,6 +391,19 @@ public final class SimJudge {
         tick();
     }
 
+    /** Elección del guion para el desempate, firmada; se reenvía hasta su {@code ACK} (spec 010). */
+    private void submitTiebreak() {
+        if (tiebreakChoice == null || tiebreakSent) {
+            return;
+        }
+        var sig = DeviceProof.sign(keys.getPrivate(), DeviceProof.tiebreakText(fightId, seat, tiebreakChoice));
+        var msg = new SubmitTiebreak(fightId, seat, tiebreakChoice, sig);
+        outbox.put(msg.id(), new Pending(Messages.encode(msg), 0, false, 0, 0, true));
+        tiebreakSent = true;
+        log.accept("juez " + seat + ": elige " + tiebreakChoice + " en el desempate");
+        tick();
+    }
+
     private void onAck(Ack a) {
         var pending = outbox.remove(a.ackId());
         Long sentAt = lastSent.remove(a.ackId());
@@ -367,7 +412,11 @@ public final class SimJudge {
         }
         if (!a.ok()) {
             log.accept("juez " + seat + ": la central rechazó " + (pending.finalCard() ? "la tarjeta final" :
-                    "el round " + pending.round()) + " (" + a.error() + ")");
+                    pending.tiebreak() ? "la elección de desempate" : "el round " + pending.round())
+                    + " (" + a.error() + ")");
+            if (pending.tiebreak() && a.error() != Ack.Error.ALREADY_FINAL) {
+                tiebreakSent = false; // otro pedido o STATE la vuelve a mandar
+            }
             if (pending.finalCard()) {
                 finalSent = false;
                 finalWanted = false;
@@ -378,7 +427,9 @@ public final class SimJudge {
         if (sentAt != null) {
             stats.add(clock.getAsLong() - sentAt);
         }
-        if (!pending.finalCard()) {
+        if (pending.tiebreak()) {
+            log.accept("juez " + seat + ": elección de desempate confirmada");
+        } else if (!pending.finalCard()) {
             var status = a.status() == null ? EstadoTarjeta.ENVIADA : a.status();
             own.put(pending.round(), new State.OwnCard(pending.round(), pending.red(), pending.blue(), status));
         } else {
