@@ -66,8 +66,19 @@ public final class ResultStepScreen {
     public static void register(Screens<Node> screens, ResultService service, ExportService export,
             Supplier<String> fightId, Supplier<Optional<Fila>> next, Runnable startNext,
             Function<String, Integer> numero) {
+        register(screens, service, export, fightId, next, startNext, numero, null);
+    }
+
+    /**
+     * Con {@code reporte}: «Reporte del evento» como acción principal cuando todas las peleas del evento están
+     * cerradas o saltadas; antes, deshabilitado con su motivo (DSK-070). Null: sin reporte.
+     */
+    public static void register(Screens<Node> screens, ResultService service, ExportService export,
+            Supplier<String> fightId, Supplier<Optional<Fila>> next, Runnable startNext,
+            Function<String, Integer> numero, ReporteDelEvento reporte) {
         screens.register(ID, "Resultado", () -> build(service, fightId, next, startNext,
-                (node, sheet) -> ResultScreen.show(node.getScene().getWindow(), sheet, export), numero, DIALOGS));
+                (node, sheet) -> ResultScreen.show(node.getScene().getWindow(), sheet, export), numero, DIALOGS,
+                reporte));
     }
 
     /** El número de una pelea es su orden en la cartelera del evento; null si no está en ella. */
@@ -150,30 +161,57 @@ public final class ResultStepScreen {
     /** {@code numero} da el número de la pelea en su evento (null si no tiene) y {@code ask} confirma el cierre. */
     static Node build(ResultService service, Supplier<String> fightId, Supplier<Optional<Fila>> next,
             Runnable startNext, BiConsumer<Node, ResultSheet> show, Function<String, Integer> numero, Ask ask) {
+        return build(service, fightId, next, startNext, show, numero, ask, null);
+    }
+
+    /**
+     * Con {@code reporte} (null: sin reporte). El reporte aparece solo si hay evento y la pelea activa es de su
+     * cartelera (o no hay pelea activa): una pelea suelta no lo muestra.
+     */
+    static Node build(ResultService service, Supplier<String> fightId, Supplier<Optional<Fila>> next,
+            Runnable startNext, BiConsumer<Node, ResultSheet> show, Function<String, Integer> numero, Ask ask,
+            ReporteDelEvento reporte) {
         var status = Ui.support("");
         var card = Ui.card();
         card.setMaxWidth(860);
         var nextLine = Ui.next("Ve a Evento para ver cómo va.");
         var header = new com.sigebox.central.ui.theme.PageHeader("Resultado"); // DESIGN v5 §5.12
-        var root = new VBox(16, header, nextLine, card, status);
+        var reportSlot = new VBox(); // «Reporte del evento» deshabilitado con su motivo, debajo de la tarjeta
+        reportSlot.setMaxWidth(860); // alineado con la tarjeta
+        var root = new VBox(16, header, nextLine, card, reportSlot, status);
 
         // Solo se reconstruye si cambió lo que se ve: así el botón sigue pulsable entre lecturas.
         String[] shown = new String[1];
         Runnable[] refresh = new Runnable[1];
         refresh[0] = () -> {
             var f = fightId.get();
+            var evento = evento(reporte, f);
+            boolean listo = evento.isPresent() && evento.get().motivo().isEmpty();
+            Runnable drawReport = () -> {
+                header.action(null);
+                reportSlot.getChildren().clear();
+                evento.ifPresent(e -> {
+                    var accion = reporte.accion(e.funcionId(), status);
+                    if (accion.listo()) {
+                        header.action(accion.boton());
+                    } else {
+                        reportSlot.getChildren().setAll(accion.fila());
+                    }
+                });
+            };
             if (f == null) {
                 var following = next.get();
-                if (!changed(shown, "sin pelea " + following)) {
+                if (!changed(shown, "sin pelea " + following + " " + evento)) {
                     return;
                 }
+                drawReport.run();
                 card.getChildren().clear();
                 if (following.isPresent()) {
                     Ui.next(nextLine, "Inicia la siguiente pelea.");
                     card.getChildren().addAll(nextFight(following.get(), startNext, status));
                     return;
                 }
-                Ui.next(nextLine, "Ve a Evento para ver cómo va.");
+                Ui.next(nextLine, listo ? "Genera el reporte del evento." : "Ve a Evento para ver cómo va.");
                 card.getChildren().addAll(Ui.cardTitle("Sin pelea activa"),
                         Ui.support("El resultado de cada pelea se abre al cerrarla."));
                 return;
@@ -185,11 +223,14 @@ public final class ResultStepScreen {
             var sheet = service.scoreSheet(f);
             sheet.ifPresent(s -> header.fight(s.pelea().esquinaRoja(), s.pelea().esquinaAzul()));
             if (!changed(shown, String.join("|", f, String.valueOf(ended), String.valueOf(closed),
-                    String.valueOf(canClose), missing.toString(), sheet.map(ResultStepScreen::scores).orElse("")))) {
+                    String.valueOf(canClose), missing.toString(), sheet.map(ResultStepScreen::scores).orElse(""),
+                    evento.toString()))) {
                 return;
             }
+            drawReport.run();
             card.getChildren().clear();
-            Ui.next(nextLine, !ended ? "Termina la pelea en En vivo." : closed ? "Sigue con la siguiente pelea en Evento."
+            Ui.next(nextLine, !ended ? "Termina la pelea en En vivo."
+                    : closed ? (listo ? "Genera el reporte del evento." : "Sigue con la siguiente pelea en Evento.")
                     : canClose ? "Cierra la pelea." : "Espera las tarjetas finales de los jueces.");
             if (!ended) {
                 card.getChildren().addAll(Ui.cardTitle("Pelea en curso"),
@@ -202,7 +243,8 @@ public final class ResultStepScreen {
                     .orElseGet(() -> Ui.support("Falta la tarjeta de algún round: los puntos aparecen al llegar.")));
             if (closed) {
                 // DSK-053: el resultado cerrado se vuelve a abrir para exportarlo cuando haga falta.
-                var view = Ui.primary("Ver resultado");
+                // Con el evento completo, lo principal es el reporte del evento (DSK-070).
+                var view = listo ? Ui.secondary("Ver resultado") : Ui.primary("Ver resultado");
                 view.setId("ver-resultado");
                 view.setOnAction(e -> {
                     try {
@@ -255,6 +297,25 @@ public final class ResultStepScreen {
             }
         });
         return root;
+    }
+
+    /** El evento del reporte y su motivo (vacío si está listo). */
+    private record Evento(String funcionId, String motivo) {}
+
+    /** El evento cuyo reporte se ofrece: ninguno sin reporte, sin evento o si la pelea activa no es de su cartelera. */
+    private static Optional<Evento> evento(ReporteDelEvento reporte, String fightId) {
+        if (reporte == null) {
+            return Optional.empty();
+        }
+        var id = reporte.funcionId();
+        if (id.isEmpty()) {
+            return Optional.empty();
+        }
+        var rows = reporte.cartelera();
+        if (fightId != null && rows.stream().noneMatch(r -> fightId.equals(r.peleaId()))) {
+            return Optional.empty();
+        }
+        return Optional.of(new Evento(id.get(), ReporteDelEvento.motivo(rows)));
     }
 
     private static boolean changed(String[] shown, String key) {
