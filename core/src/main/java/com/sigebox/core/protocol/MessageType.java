@@ -24,7 +24,9 @@ public enum MessageType {
     CODE_LOOKUP(CodeLookup.class),
     CODE_INFO(CodeInfo.class),
     CODE_UNKNOWN(CodeUnknown.class),
-    EVENT_ENDED(EventEnded.class);
+    EVENT_ENDED(EventEnded.class),
+    TIEBREAK_REQUEST(TiebreakRequest.class),
+    SUBMIT_TIEBREAK(SubmitTiebreak.class);
 
     private final Class<? extends Message> dtoClass;
 
