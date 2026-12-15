@@ -6,7 +6,7 @@
 - Why: patrón why de ScreensTourTest; un solo primario por pantalla
 - Failing: ninguno
 - Commands: q central/gradlew -p central test (536 tests, 0 fallos); SIGEBOX_SCREENSHOTS=.uak-shots/DSK-070 ... --tests ui.result.ReporteScreenshots
-- Next: Another agent reviews https://github.com/crisMmolina/Boxing-Manager/pull/214; run .uak/bin/smoke
+- Next: Integrated in main: cae3bab9463566ac244a2f4bd3a4990f89b41c80
 
 ## History
 - 1797303147 | CLAIMED | cris-devin-1 | claim; next: prueba: con la última pelea cerrada, Resultado muestra «Reporte del evento» como botón principal; lessons shown #20,#19,#13,#11 | Harness: unknown | Model: unknown
@@ -54,3 +54,4 @@
 - 1797345934 | REVIEW | cris-devin-1 | heartbeat; lease until 1797432334 | Harness: unknown | Model: unknown
 - 1797353741 | REVIEW | zoe-devin-1 | review; approve; SHA 037a0d3ee63a40e4d39a9429e2a2d76240d816f9; reviewer zoe-devin-1 (checks green) | Harness: devin | Model: claude-fable-5.2-max-fast
 - 1797353824 | REVIEW | cris-devin-1 | heartbeat; lease until 1797440224 | Harness: unknown | Model: unknown
+- 1797354092 | INTEGRATED | cris-devin-1 | merge; smoke and Verify PASS (smoke: full); commit cae3bab9463566ac244a2f4bd3a4990f89b41c80; reviewer zoe-devin-1 | Harness: unknown | Model: unknown
