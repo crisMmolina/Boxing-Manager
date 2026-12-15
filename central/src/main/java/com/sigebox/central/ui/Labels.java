@@ -52,8 +52,13 @@ public final class Labels {
             Map.entry("SIGUIENTE_PELEA", "Siguiente pelea"),
             Map.entry("SUBMIT_FINAL_CARD", "Tarjeta final"),
             Map.entry("SUBMIT_ROUND", "Tarjeta de round"),
+            Map.entry("SUBMIT_TIEBREAK", "Elección de desempate"),
             Map.entry("TERMS_ACCEPTED", "Términos aceptados"),
-            Map.entry("TERMS_DECLINED", "Términos rechazados"));
+            Map.entry("TERMS_DECLINED", "Términos rechazados"),
+            Map.entry("TIEBREAK_CAPTURED", "Elección de desempate capturada"),
+            Map.entry("TIEBREAK_DECIDED", "Desempate decidido por la central"),
+            Map.entry("TIEBREAK_REJECTED", "Elección de desempate rechazada"),
+            Map.entry("TIEBREAK_REQUESTED", "Desempate pedido a los jueces"));
 
     private static final String SEP = " · ";
 
@@ -161,7 +166,8 @@ public final class Labels {
             case "SUBMIT_ROUND" -> t -> lower(enumLabel(EstadoTarjeta.class, t, Labels::of));
             case "FIGHT_TERMINATED" -> t -> enumLabel(MotivoTerminacion.class, t, Labels::of);
             case "DESCUENTO", "DESCUENTO_ANULADO" -> t -> lower(enumLabel(Esquina.class, t, Labels::of));
-            case "FIGHT_CLOSED", "SIGUIENTE_PELEA", "FUNCION_CREADA", "CARTELERA_CAMBIADA", "PELEA_SALTADA" -> null;
+            case "FIGHT_CLOSED", "SIGUIENTE_PELEA", "FUNCION_CREADA", "CARTELERA_CAMBIADA", "PELEA_SALTADA",
+                    "TIEBREAK_REQUESTED", "TIEBREAK_DECIDED" -> null;
             default -> t -> null;
         };
         if (code == null) {

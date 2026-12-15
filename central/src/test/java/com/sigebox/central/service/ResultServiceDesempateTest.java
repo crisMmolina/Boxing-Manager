@@ -210,4 +210,16 @@ class ResultServiceDesempateTest {
         assertThrows(IllegalStateException.class, () -> service.decidirDesempate(F, Esquina.AZUL));
         assertEquals(Ganador.ROJA, service.desempate(F).ganador());
     }
+
+    /** Lo que lee la pantalla Resultado: todas las finales y sin poder cerrar quiere decir que falta el desempate. */
+    @Test
+    void conTodasLasFinalesYSinPoderCerrarLoQueFaltaEsElDesempate() {
+        empateDeTres(EstadoPelea.TERMINADA);
+        finales(1, 2, 3);
+        assertTrue(service.missingFinalCards(F).isEmpty());
+        assertFalse(service.canClose(F));
+        assertTrue(service.requiereDesempate(F));
+        assertFalse(service.desempate(F).listo());
+        assertTrue(service.scoreSheet(F).isPresent());
+    }
 }

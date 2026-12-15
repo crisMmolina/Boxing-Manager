@@ -231,14 +231,17 @@ public final class ResultStepScreen {
             card.getChildren().clear();
             Ui.next(nextLine, !ended ? "Termina la pelea en En vivo."
                     : closed ? (listo ? "Genera el reporte del evento." : "Sigue con la siguiente pelea en Evento.")
-                    : canClose ? "Cierra la pelea." : "Espera las tarjetas finales de los jueces.");
+                    : canClose ? "Cierra la pelea."
+                    : missing.isEmpty() ? "Falta el desempate: los jueces deben elegir ganador."
+                    : "Espera las tarjetas finales de los jueces.");
             if (!ended) {
                 card.getChildren().addAll(Ui.cardTitle("Pelea en curso"),
                         Ui.support("Los puntos aparecen cuando termine la pelea."));
                 return;
             }
             card.getChildren().add(Ui.cardTitle(closed ? "Pelea cerrada"
-                    : canClose ? "Listo para cerrar" : "Esperando tarjetas finales"));
+                    : canClose ? "Listo para cerrar" : missing.isEmpty() ? "Falta el desempate"
+                    : "Esperando tarjetas finales"));
             card.getChildren().add(sheet.<Node>map(ResultTable::of)
                     .orElseGet(() -> Ui.support("Falta la tarjeta de algún round: los puntos aparecen al llegar.")));
             if (closed) {
@@ -277,7 +280,7 @@ public final class ResultStepScreen {
                 }
                 refresh[0].run();
             });
-            card.getChildren().addAll(close, Ui.why(canClose ? "" : "Aún sin tarjeta final: " + seats(missing) + ".", close));
+            card.getChildren().addAll(close, Ui.why(motivoSinCerrar(canClose, missing), close));
         };
         refresh[0].run();
 
@@ -347,6 +350,17 @@ public final class ResultStepScreen {
         return List.of(Ui.cardTitle("Pelea " + fila.orden() + " del evento"), red, blue,
                 Ui.support(FuncionView.detalle(fila.rounds(), fila.jueces())
                         + ". Los jueces conectados pasan solos; solo los lugares nuevos usan QR."), start);
+    }
+
+    /**
+     * Por qué «Cerrar pelea» está deshabilitado. Con todas las tarjetas finales y sin poder cerrar falta el ganador
+     * del desempate (spec 010; el flujo para pedirlo es de DSK-072).
+     */
+    static String motivoSinCerrar(boolean canClose, List<Integer> missing) {
+        if (canClose) {
+            return "";
+        }
+        return missing.isEmpty() ? "Falta el desempate." : "Aún sin tarjeta final: " + seats(missing) + ".";
     }
 
     /** "Juez 1, 2 y 3". */
