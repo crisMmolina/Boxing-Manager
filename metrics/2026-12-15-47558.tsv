@@ -10,6 +10,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797299961	hook-digest	-	1	remote-unreachable	6000	-	other
 1797299315	hook-digest	-	1	remote-unreachable	8000	-	claude-code
 1796948834	hook-digest	-	0	-	7000	-	claude-code
@@ -244,3 +245,42 @@
 1797336091	heartbeat	DSK-070	0	-	6000	cris-devin-1	other
 1797336097	heartbeat	QA-012	0	-	5000	cris-devin-2	other
 1797336102	heartbeat	DSK-071	0	-	5000	cris-devin-3	other
+1797336708	heartbeat	DSK-070	0	-	5000	cris-devin-1	other
+1797336713	heartbeat	QA-012	0	-	5000	cris-devin-2	other
+1797336718	heartbeat	DSK-071	0	-	5000	cris-devin-3	other
+1797337324	heartbeat	DSK-070	0	-	5000	cris-devin-1	other
+1797337330	heartbeat	QA-012	0	-	5000	cris-devin-2	other
+1797337335	heartbeat	DSK-071	0	-	5000	cris-devin-3	other
+1797337940	heartbeat	DSK-070	0	-	4000	cris-devin-1	other
+1797337945	heartbeat	QA-012	0	-	4000	cris-devin-2	other
+1797337949	heartbeat	DSK-071	0	-	6000	cris-devin-3	other
+1797338555	heartbeat	DSK-070	0	-	5000	cris-devin-1	other
+1797338560	heartbeat	QA-012	0	-	4000	cris-devin-2	other
+1797338565	heartbeat	DSK-071	0	-	4000	cris-devin-3	other
+1797339169	heartbeat	DSK-070	0	-	5000	cris-devin-1	other
+1797339174	heartbeat	QA-012	0	-	5000	cris-devin-2	other
+1797339179	heartbeat	DSK-071	0	-	5000	cris-devin-3	other
+1797339784	heartbeat	DSK-070	0	-	5000	cris-devin-1	other
+1797339789	heartbeat	QA-012	0	-	5000	cris-devin-2	other
+1797339794	heartbeat	DSK-071	0	-	5000	cris-devin-3	other
+1797340399	heartbeat	DSK-070	0	-	5000	cris-devin-1	other
+1797340404	heartbeat	QA-012	0	-	6000	cris-devin-2	other
+1797340410	heartbeat	DSK-071	0	-	6000	cris-devin-3	other
+1797341016	heartbeat	DSK-070	0	-	5000	cris-devin-1	other
+1797341021	heartbeat	QA-012	0	-	5000	cris-devin-2	other
+1797341026	heartbeat	DSK-071	0	-	5000	cris-devin-3	other
+1797341631	heartbeat	DSK-070	0	-	5000	cris-devin-1	other
+1797341636	heartbeat	QA-012	0	-	4000	cris-devin-2	other
+1797341641	heartbeat	DSK-071	0	-	4000	cris-devin-3	other
+1797342245	heartbeat	DSK-070	0	-	5000	cris-devin-1	other
+1797342250	heartbeat	QA-012	0	-	5000	cris-devin-2	other
+1797342255	heartbeat	DSK-071	0	-	5000	cris-devin-3	other
+1797342860	heartbeat	DSK-070	0	-	4000	cris-devin-1	other
+1797342865	heartbeat	QA-012	0	-	4000	cris-devin-2	other
+1797342869	heartbeat	DSK-071	0	-	5000	cris-devin-3	other
+1797343474	heartbeat	DSK-070	0	-	5000	cris-devin-1	other
+1797343480	heartbeat	QA-012	0	-	6000	cris-devin-2	other
+1797343485	heartbeat	DSK-071	0	-	5000	cris-devin-3	other
+1797344090	heartbeat	DSK-070	0	-	5000	cris-devin-1	other
+1797344095	heartbeat	QA-012	0	-	4000	cris-devin-2	other
+1797344100	heartbeat	DSK-071	0	-	4000	cris-devin-3	other
