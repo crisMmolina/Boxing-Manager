@@ -165,9 +165,11 @@ final class JudgeSimRig implements AutoCloseable {
 
     private static TreeMap<Integer, Script.Plan> plans(int seat, int rounds) {
         var plans = new TreeMap<Integer, Script.Plan>();
+        // DSK-071: la suma total nunca empata (si empatara, la pelea pediría desempate): Roja gana el último round y
+        // los impares; Azul, los pares que no son el último.
         for (int n = 1; n <= rounds; n++) {
-            boolean even = (seat + n) % 2 == 0;
-            plans.put(n, new Script.Plan(n, even ? 10 : 9, even ? 9 : 10, false));
+            boolean azul = n % 2 == 0 && n < rounds;
+            plans.put(n, new Script.Plan(n, azul ? 9 : 10, azul ? 10 : 9, false));
         }
         return plans;
     }
