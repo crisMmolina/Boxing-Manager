@@ -2,6 +2,7 @@ package com.sigebox.central.service;
 
 import com.sigebox.central.db.Database;
 import com.sigebox.central.db.DescuentoRepository;
+import com.sigebox.central.db.DesempateRepository;
 import com.sigebox.central.db.EventLog;
 import com.sigebox.central.db.LugarJuezRepository;
 import com.sigebox.central.db.PeleaRepository;
@@ -12,6 +13,7 @@ import com.sigebox.central.db.TarjetaRoundRepository;
 import com.sigebox.central.db.TerminacionRepository;
 import com.sigebox.central.export.ResultSheet;
 import com.sigebox.central.server.JudgeHub;
+import com.sigebox.core.model.Esquina;
 import com.sigebox.core.model.EstadoPelea;
 import com.sigebox.core.model.EstadoRound;
 import com.sigebox.core.model.Ganador;
@@ -23,6 +25,7 @@ import com.sigebox.core.model.Round;
 import com.sigebox.core.model.TarjetaRound;
 import com.sigebox.core.model.Terminacion;
 import com.sigebox.core.model.TipoDecision;
+import com.sigebox.core.scoring.Desempate;
 import com.sigebox.core.scoring.ResultCalculator;
 import java.util.ArrayList;
 import java.util.List;
@@ -42,6 +45,10 @@ public final class ResultService {
         void fightEnded(String fightId, MotivoTerminacion reason);
 
         void fightClosed(String fightId);
+
+        /** La central pidió el desempate: {@code TIEBREAK_REQUEST} a los jueces aprobados. */
+        default void tiebreakRequested(String fightId) {
+        }
     }
 
     private final Database db;
@@ -54,6 +61,7 @@ public final class ResultService {
     private final TerminacionRepository terminaciones;
     private final ResultadoRepository resultados;
     private final DescuentoRepository descuentos;
+    private final DesempateRepository desempates;
     private final EventLog log;
 
     public ResultService(Database db, Broadcaster broadcaster) {
@@ -67,6 +75,7 @@ public final class ResultService {
         this.terminaciones = new TerminacionRepository(db);
         this.resultados = new ResultadoRepository(db);
         this.descuentos = new DescuentoRepository(db);
+        this.desempates = new DesempateRepository(db);
         this.log = new EventLog(db);
     }
 
@@ -80,6 +89,11 @@ public final class ResultService {
             @Override
             public void fightClosed(String fightId) {
                 hub.fightClosed(fightId);
+            }
+
+            @Override
+            public void tiebreakRequested(String fightId) {
+                hub.tiebreakRequested(fightId);
             }
         });
     }
@@ -127,11 +141,28 @@ public final class ResultService {
         return out;
     }
 
-    /** Si ya se puede cerrar: pelea terminada y todas las tarjetas finales, o una terminación. */
+    /**
+     * Si ya se puede cerrar: pelea terminada y todas las tarjetas finales, o una terminación; y, si la suma total
+     * empata, con ganador del desempate (spec 010).
+     */
     public synchronized boolean canClose(String fightId) {
+        return cardsReady(fightId) && (!requiereDesempate(fightId) || desempate(fightId).listo());
+    }
+
+    /** Pelea terminada y todas las tarjetas finales, o una terminación. */
+    private boolean cardsReady(String fightId) {
         var pelea = pelea(fightId);
         return pelea.estado() == EstadoPelea.TERMINADA
                 && (terminaciones.find(fightId).isPresent() || missingFinalCards(fightId).isEmpty());
+    }
+
+    /** {@code core} dice que la suma total empata; falso si aún no se puede calcular. */
+    private boolean tieRequired(String fightId) {
+        try {
+            return Desempate.requerido(compute(fightId));
+        } catch (IllegalArgumentException | IllegalStateException incompleta) {
+            return false;
+        }
     }
 
     /** Si la pelea ya terminó (cerrada o no): antes de esto no se muestran puntos (principio 3). */
@@ -152,18 +183,139 @@ public final class ResultService {
         if (pelea(fightId).estado() == EstadoPelea.CERRADA) {
             return resultados.find(fightId).orElseThrow();
         }
-        if (!canClose(fightId)) {
+        if (!cardsReady(fightId)) {
             throw new IllegalStateException("faltan tarjetas finales de los jueces " + missingFinalCards(fightId));
         }
+        if (!canClose(fightId)) {
+            throw new IllegalStateException("falta el ganador del desempate");
+        }
         var resultado = compute(fightId);
+        var veredicto = terminaciones.find(fightId).isEmpty() ? desempate(fightId) : null;
         db.inTransaction(c -> {
             resultados.save(resultado);
             peleas.updateEstado(fightId, EstadoPelea.CERRADA);
-            log.append(fightId, "FIGHT_CLOSED", headline(pelea(fightId), resultado, terminaciones.find(fightId)));
+            log.append(fightId, "FIGHT_CLOSED",
+                    headline(pelea(fightId), resultado, terminaciones.find(fightId), veredicto));
             return null;
         });
         broadcaster.fightClosed(fightId);
         return resultado;
+    }
+
+    // ---- desempate (spec 010, ADR 0006) ----
+
+    /**
+     * Si hay que pedir o resolver el desempate (spec 010): pelea terminada sin terminación, todas las tarjetas finales
+     * y la suma de los totales de todos los jueces, con descuentos, empata según {@code core}. Una pelea con
+     * terminación (KO, decisión técnica…) no pide desempate: la spec solo lo pide con todas las tarjetas finales.
+     */
+    public synchronized boolean requiereDesempate(String fightId) {
+        return pelea(fightId).estado() == EstadoPelea.TERMINADA && terminaciones.find(fightId).isEmpty()
+                && missingFinalCards(fightId).isEmpty() && tieRequired(fightId);
+    }
+
+    /** Si la central ya pidió el desempate de la pelea. */
+    public synchronized boolean desempatePedido(String fightId) {
+        return desempates.pedido(fightId);
+    }
+
+    /**
+     * Pide el desempate: lo anota, lo deja en la bitácora y manda {@code TIEBREAK_REQUEST} a los jueces aprobados que
+     * aún no eligieron (los desconectados lo ven en el {@code STATE} al volver). Pedirlo otra vez lo reenvía.
+     *
+     * @throws IllegalStateException si la pelea no terminó, faltan tarjetas finales o la suma total no empata
+     */
+    public synchronized void pedirDesempate(String fightId) {
+        if (pelea(fightId).estado() != EstadoPelea.TERMINADA) {
+            throw new IllegalStateException("la pelea no está terminada");
+        }
+        if (terminaciones.find(fightId).isPresent()) {
+            throw new IllegalStateException("una pelea con terminación no pide desempate");
+        }
+        if (!missingFinalCards(fightId).isEmpty()) {
+            throw new IllegalStateException("faltan tarjetas finales de los jueces " + missingFinalCards(fightId));
+        }
+        if (!Desempate.requerido(compute(fightId))) {
+            throw new IllegalStateException("la suma total no empata: no hace falta desempate");
+        }
+        boolean otraVez = desempates.pedido(fightId);
+        db.inTransaction(c -> {
+            desempates.pedir(fightId, System.currentTimeMillis());
+            log.append(fightId, "TIEBREAK_REQUESTED", otraVez ? "reenviado a los jueces" : "a los jueces aprobados");
+            return null;
+        });
+        broadcaster.tiebreakRequested(fightId);
+    }
+
+    /**
+     * Veredicto del desempate calculado por {@code core} con las elecciones guardadas y, si quedaron divididas, la
+     * decisión de la central. Con {@code requerido() && listo()} el ganador de la pelea es {@code ganador()}.
+     */
+    public synchronized Desempate.Veredicto desempate(String fightId) {
+        return Desempate.resolver(compute(fightId), desempates.byPelea(fightId),
+                desempates.decisionCentral(fightId).orElse(null));
+    }
+
+    /**
+     * Captura la elección de un juez que no puede contestar (teléfono perdido o sin batería): queda como
+     * {@code CAPTURADA}, igual que una tarjeta desde papel, y en la bitácora.
+     *
+     * @throws IllegalArgumentException si el juez no es de la pelea
+     * @throws IllegalStateException si el desempate no se pidió, la pelea no está terminada o el juez ya eligió
+     */
+    public synchronized void capturarDesempate(String fightId, int juez, Esquina esquina) {
+        var pelea = pendingTiebreak(fightId);
+        if (juez < 1 || juez > pelea.jueces()) {
+            throw new IllegalArgumentException("el juez " + juez + " no es de la pelea");
+        }
+        if (esquina == null) {
+            throw new IllegalArgumentException("falta la esquina");
+        }
+        if (desempates.find(fightId, juez).isPresent()) {
+            throw new IllegalStateException("el juez " + juez + " ya eligió");
+        }
+        db.inTransaction(c -> {
+            desempates.guardar(fightId, juez, esquina, true, null, System.currentTimeMillis());
+            // Sin la esquina: nadie ve qué eligió cada juez mientras falten votos (principio 3).
+            log.append(fightId, "TIEBREAK_CAPTURED", "lugar " + juez);
+            return null;
+        });
+    }
+
+    /**
+     * La central decide el ganador cuando todos eligieron y quedaron divididos a la mitad (decisión 1 de cris); queda
+     * en la bitácora.
+     *
+     * @throws IllegalStateException si el desempate no se pidió, ya se decidió o las elecciones no están divididas
+     */
+    public synchronized void decidirDesempate(String fightId, Esquina esquina) {
+        var pelea = pendingTiebreak(fightId);
+        if (esquina == null) {
+            throw new IllegalArgumentException("falta la esquina");
+        }
+        if (desempates.decisionCentral(fightId).isPresent()) {
+            throw new IllegalStateException("la central ya decidió el desempate");
+        }
+        if (!desempate(fightId).divididas()) {
+            throw new IllegalStateException("la central solo decide con las elecciones divididas a la mitad");
+        }
+        db.inTransaction(c -> {
+            desempates.decidir(fightId, esquina, System.currentTimeMillis());
+            log.append(fightId, "TIEBREAK_DECIDED", "la central decide "
+                    + corner(pelea, esquina == Esquina.ROJA ? Ganador.ROJA : Ganador.AZUL));
+            return null;
+        });
+    }
+
+    private Pelea pendingTiebreak(String fightId) {
+        var pelea = pelea(fightId);
+        if (!desempates.pedido(fightId)) {
+            throw new IllegalStateException("no se ha pedido el desempate");
+        }
+        if (pelea.estado() != EstadoPelea.TERMINADA) {
+            throw new IllegalStateException("la pelea no está terminada");
+        }
+        return pelea;
     }
 
     /** Resultado guardado de una pelea cerrada. */
@@ -219,8 +371,35 @@ public final class ResultService {
             rows.add(new ResultSheet.JudgeRow(total.juez(), name, cells, total.rojo(), total.azul(),
                     winnerLabel(pelea, total.ganador())));
         }
-        return new ResultSheet(pelea, resultado, headline(pelea, resultado, terminacion), rows,
+        return new ResultSheet(pelea, resultado, headline(pelea, resultado, terminacion,
+                terminacion.isEmpty() ? veredicto(resultado, fightId) : null),
+                rows,
                 terminacion.orElse(null));
+    }
+
+    /** Veredicto del desempate para {@code resultado}; {@code null} si las elecciones no cuadran con él. */
+    private Desempate.Veredicto veredicto(Resultado resultado, String fightId) {
+        try {
+            return Desempate.resolver(resultado, desempates.byPelea(fightId),
+                    desempates.decisionCentral(fightId).orElse(null));
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    /**
+     * Como {@link #headline(Pelea, Resultado, Optional)}, pero con el desempate ya resuelto: "Gana Roja por desempate
+     * 2–1" o "Gana Azul por desempate 2–2 · decidido por la central".
+     */
+    public static String headline(Pelea pelea, Resultado r, Optional<Terminacion> terminacion,
+            Desempate.Veredicto desempate) {
+        if (desempate == null || !desempate.requerido() || !desempate.listo()) {
+            return headline(pelea, r, terminacion);
+        }
+        int favor = Math.max(desempate.votosRoja(), desempate.votosAzul());
+        int contra = Math.min(desempate.votosRoja(), desempate.votosAzul());
+        return "Gana " + corner(pelea, desempate.ganador()) + " por desempate " + favor + "–" + contra
+                + (desempate.porCentral() ? " · decidido por la central" : "");
     }
 
     /** "Gana Roja por decisión dividida 2–1", "Empate", "Gana Azul por KO (round 3, 1:42)". */
