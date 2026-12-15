@@ -1,16 +1,16 @@
 # STATE
 
 Phase: execution
-Updated: 1797360996
+Updated: 1797361019
 AVAILABLE: -
-CLAIMED: DSK-072 DSK-073 
+CLAIMED: DSK-073 
 BLOCKED: -
-REVIEW: QA-011 
+REVIEW: DSK-072 QA-011 
 INTEGRATED: (144; last 12) ... DSN-008 QA-001 QA-002 QA-003 QA-004 QA-005 QA-006 QA-007 QA-008 QA-009 QA-010 QA-012 
 CANCELLED: -
 
 Claims (first 24; status --task ID shows detail):
-DSK-072 | CLAIMED | zoe-devin-1 | until 1797374464
+DSK-072 | REVIEW | zoe-devin-1 | until 1797447419
 DSK-073 | CLAIMED | cris-devin-1 | until 1797374766
 QA-011 | REVIEW | cris-devin-2 | until 1797447396
 
