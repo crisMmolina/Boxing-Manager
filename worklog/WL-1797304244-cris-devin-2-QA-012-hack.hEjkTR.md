@@ -11,3 +11,4 @@
 ## History
 - 1797304244 | CLAIMED | cris-devin-2 | claim; next: copiar de ci.yml el paso `uses: gradle/actions/setup-gradle@v4` y ponerlo tras «Java 21» en el job gates de uak.yml; lessons shown #20,#13,#11 | Harness: unknown | Model: unknown
 - 1797304923 | REVIEW | cris-devin-2 | done; PR https://github.com/crisMmolina/Boxing-Manager/pull/215; evidence: gates corrida 1 pass (7m8s); corrida 2 relanzada: setup-gradle 'Cache hit' y 'Cache restored successfully', pero falló por 429 al bajar robolectric nativeruntime-dist-compat porque en PR la caché es read-only (solo se escribe desde main); smoke local exit 0 · no red: cambio de workflow de CI; reviewer: - | Harness: unknown | Model: unknown
+- 1797320531 | REVIEW | cris-devin-2 | heartbeat; lease until 1797406931 | Harness: unknown | Model: unknown
