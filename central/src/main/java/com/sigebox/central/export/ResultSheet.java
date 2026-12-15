@@ -4,6 +4,7 @@ import com.sigebox.core.model.Descuento;
 import com.sigebox.core.model.Pelea;
 import com.sigebox.core.model.Resultado;
 import com.sigebox.core.model.Terminacion;
+import com.sigebox.core.scoring.Desempate;
 import java.util.Comparator;
 import java.util.List;
 
@@ -12,9 +13,10 @@ import java.util.List;
  * tarjeta de cada juez por round y sus totales, ya con los descuentos (calculados por {@code core}).
  *
  * @param terminacion null si la pelea llegó al último round
+ * @param desempate veredicto del desempate calculado por {@code core} (spec 010); {@code null} si no se conoce
  */
 public record ResultSheet(Pelea pelea, Resultado resultado, String headline, List<JudgeRow> rows,
-        Terminacion terminacion) {
+        Terminacion terminacion, Desempate.Veredicto desempate) {
 
     /** Un round de la tarjeta de un juez; {@code null} en los valores si no cuenta o no llegó. */
     public record Cell(int round, Integer red, Integer blue, String status) {}
@@ -23,6 +25,17 @@ public record ResultSheet(Pelea pelea, Resultado resultado, String headline, Lis
 
     public ResultSheet {
         rows = List.copyOf(rows);
+    }
+
+    /** Sin veredicto del desempate: la hoja de siempre. */
+    public ResultSheet(Pelea pelea, Resultado resultado, String headline, List<JudgeRow> rows,
+            Terminacion terminacion) {
+        this(pelea, resultado, headline, rows, terminacion, null);
+    }
+
+    /** La pelea se decidió por desempate y ya tiene ganador (spec 010): el acta lo dice y lista las elecciones. */
+    public boolean porDesempate() {
+        return desempate != null && desempate.requerido() && desempate.listo();
     }
 
     /** Descuentos que sí restaron en la tarjeta de ese juez. */
