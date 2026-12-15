@@ -1,6 +1,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797299961	hook-digest	-	1	remote-unreachable	6000	-	other
 1797299315	hook-digest	-	1	remote-unreachable	8000	-	claude-code
 1796948834	hook-digest	-	0	-	7000	-	claude-code
@@ -85,3 +86,17 @@
 1797304244	claim	QA-012	0	-	8000	cris-devin-2	other
 1797304252	inbox	-	0	-	11000	cris-devin-2	other
 1797304671	red	AND-042	0	-	13000	cris-v6	claude-code
+1797304678	checkpoint	AND-042	0	-	14000	cris-v6	claude-code
+1797304695	done	AND-042	3	dependency-pending	6000	cris-v6	claude-code
+1797304797	merge	CORE-009	0	-	106000	cris-box	claude-code
+1797304814	wait	CORE-009	0	-	121000	cris-v6	claude-code
+1797304814	done	CORE-010	0	-	20000	cris-box	claude-code
+1797304848	review	CORE-010	0	-	9000	cris-2	claude-code
+1797304879	done	AND-042	0	-	14000	cris-v6	claude-code
+1797304895	review	CORE-010	0	-	18000	cris-2	claude-code
+1797304910	review	AND-042	0	-	9000	cris-2	claude-code
+1797304923	done	QA-012	0	-	13000	cris-devin-2	other
+1797304940	status	-	0	-	6000	-	other
+1797305319
+1797304946	next	-	1	-	1000	cris-devin-3	other
+1797304990	review	AND-042	0	-	27000	cris-2	claude-code
