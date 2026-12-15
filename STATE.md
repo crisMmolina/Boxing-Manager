@@ -1,9 +1,9 @@
 # STATE
 
 Phase: execution
-Updated: 1797303104
-AVAILABLE: DSK-070 CORE-010 DSK-071 DSK-072 DSK-073 AND-042 QA-011 QA-012 
-CLAIMED: CORE-009 DSK-067 
+Updated: 1797303147
+AVAILABLE: CORE-010 DSK-071 DSK-072 DSK-073 AND-042 QA-011 QA-012 
+CLAIMED: CORE-009 DSK-067 DSK-070 
 BLOCKED: -
 REVIEW: -
 INTEGRATED: (137; last 12) ... DSN-007 DSN-008 QA-001 QA-002 QA-003 QA-004 QA-005 QA-006 QA-007 QA-008 QA-009 QA-010 
@@ -12,6 +12,7 @@ CANCELLED: -
 Claims (first 24; status --task ID shows detail):
 CORE-009 | CLAIMED | cris-box | until 1797317221
 DSK-067 | CLAIMED | zoe-devin-1 | until 1797317375
+DSK-070 | CLAIMED | cris-devin-1 | until 1797317547
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
