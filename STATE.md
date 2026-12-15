@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1797304923
+Updated: 1797304940
 AVAILABLE: DSK-071 DSK-072 DSK-073 QA-011 
 CLAIMED: -
 BLOCKED: DSK-067 
@@ -18,11 +18,11 @@ QA-012 | REVIEW | cris-devin-2 | until 1797391323
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
-- 1797303439 | CORE-010 | TipoDecision sin DESEMPATE: el veredicto va aparte (uak decision) | Why: central tiene switch exhaustivos sobre TipoDecision
 - 1797303642 | DSK-067 | Las búsquedas sin cupo esperan su turno en orden de llegada en vez de recibir CODE_UNKNOWN; el cupo sigue en 5 comprobadas por segundo en toda la central 
 - 1797303969 | DSK-070 | Botón+ContextMenu (no MenuButton: Ui.why solo acepta Button); pelea suelta (fuera de la cartelera) no muestra el reporte; deshabilitado es secundario, lis
 - 1797304463 | DSK-067 | Fila de espera FIFO dentro de JudgeHub; el PING de una conexión con búsqueda en espera se ignora; todo CODE_UNKNOWN cuenta para el cierre al 5.º | Why: 
 - 1797304678 | AND-042 | abre con TIEBREAK_REQUEST/STATE y revisa Outbox antes; withRound pedido por msg 521 | Why: withRound fuera de Paths
+- 1797304940 | deadline decision/CORE-010-1797303401/1797304301 | REVERSIBLE_AND_LOG | Option: el desempate va en Desempate.Veredicto; TipoDecision no gana DESEMPATE; Why: Labels.o
 
 Global next step: available P0; else review PRs, tests, demo, rehearsal.
 Why: bounded snapshot to resume without rereading history.

@@ -12,7 +12,7 @@ Verify: `core/gradlew -p core build`
 Lease-Until: 1797391214
 Updated: 1797304814
 Task-Base: d8973ff390142d6835cde99b6d640b4b98d01c74
-Next: Another agent reviews https://github.com/crisMmolina/Boxing-Manager/pull/213; run .uak/bin/smoke
+Next: Apply option: el desempate va en Desempate.Veredicto; TipoDecision no gana DESEMPATE
 PR: https://github.com/crisMmolina/Boxing-Manager/pull/213
 Evidence: -
 Ahead-On: CORE-009

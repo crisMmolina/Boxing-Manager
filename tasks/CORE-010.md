@@ -12,7 +12,7 @@ Verify: `core/gradlew -p core build`
 Lease-Until: 1797391214
 Updated: 1797304814
 Task-Base: d8973ff390142d6835cde99b6d640b4b98d01c74
-Next: Another agent reviews https://github.com/crisMmolina/Boxing-Manager/pull/213; run .uak/bin/smoke
+Next: Apply option: el desempate va en Desempate.Veredicto; TipoDecision no gana DESEMPATE
 PR: https://github.com/crisMmolina/Boxing-Manager/pull/213
 Evidence: core/gradlew -p core build OK con main (CORE-009 integrado); DesempateTest 13/13; rojo previo 9/13 en 4518a82 · red at 4518a82:     org.opentest4j.AssertionFailedError at DesempateTest.java:86
 Ahead-On: CORE-009
@@ -20,7 +20,7 @@ Ahead-Commit: 4518a82662f5185651ff005c191fe46d14de22e3
 Ahead-Since: 1797303274
 Ahead-Redos: 0
 Participants: author cris-box (unknown); reviewer cris-2 (unknown) approve
-Events: 5
+Events: 6
 Checkpoints: 1
 Sessions: 2
 Last-Checkpoint: 1797303439
