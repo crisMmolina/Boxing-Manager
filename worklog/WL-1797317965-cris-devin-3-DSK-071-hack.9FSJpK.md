@@ -1,12 +1,12 @@
 # worklog/WL-1797317965-cris-devin-3-DSK-071-hack.9FSJpK.md · DSK-071
 
 ## Live summary
-- Done: 7 criterios con prueba; Verify verde 226/226; commits 571441ac e592a30f 3cf35bed
-- Decision: V4 tablas desempate_pedido+desempate; Veredicto de core aparte (sin TipoDecision.DESEMPATE); desempate solo sin terminación
-- Why: core no cambia Resultado; la spec pide desempate solo con todas las tarjetas finales; DECISION_TECNICA en round 1 da 0-0 y rompía JudgeHubCodeTest
-- Failing: Verify verde (226) pero la suite de central da 4 fallos fuera de Paths: EventoTest:268 y FuncionUiFlowTest/JudgeSimRig:94 usan peleas empatadas que ahora exigen desempate (spec 010; cambiar esas pruebas necesita decisión humana); LabelsTest:73 pide etiquetas en ui/Labels.EVENTOS; ScreensTourTest revienta en ResultStepScreen:238/:295 (archivo que retiene DSK-070 en REVIEW)
-- Commands: bash .uak/bin/q central/gradlew -p central test --tests 'com.sigebox.central.server.*' --tests 'com.sigebox.central.db.*' --tests 'com.sigebox.central.service.*'; central/gradlew -p central test
-- Next: líder: decidir los 4 fallos fuera de Paths (Labels y ResultStepScreen -> DSK-072/followup; EventoTest/JudgeSimRig empatan a propósito -> decisión humana), luego security-reviewer + push + PR + done
+- Done: merge origin/main; fallos 1 y 4 arreglados: Labels con TIEBREAK_* y ResultStepScreen.motivoSinCerrar
+- Decision: con todas las finales y sin poder cerrar, Resultado dice Falta el desempate; sin flujo de pedirlo (DSK-072)
+- Why: ResultStepScreen asumía que !canClose implica faltantes y llamaba seats([])
+- Failing: suite 551: quedan 3 por peleas empatadas a propósito que ya no cierran sin desempate: EventoTest:268, FuncionUiFlowTest (JudgeSimRig:94), ScreensTourTest:145 (JudgeSimRig 10-9/9-10, mismo caso; ya no revienta)
+- Commands: q central/gradlew -p central test (Verify y suite)
+- Next: decisión humana sobre EventoTest/JudgeSimRig/ScreensTourTest; luego security-reviewer + push + PR + done
 
 ## History
 - 1797317965 | CLAIMED | cris-devin-3 | claim; next: prueba en JudgeHub: SUBMIT_TIEBREAK firmado de un juez aprobado → ACK ok y fila en desempate; lessons shown #21,#20,#13,#11 | Harness: unknown | Model: unknown
@@ -52,3 +52,4 @@
 - 1797344714 | BLOCKED | cris-devin-3 | heartbeat; lease until 1797359114 | Harness: unknown | Model: unknown
 - 1797345329 | BLOCKED | cris-devin-3 | heartbeat; lease until 1797359729 | Harness: unknown | Model: unknown
 - 1797345943 | BLOCKED | cris-devin-3 | heartbeat; lease until 1797360343 | Harness: unknown | Model: unknown
+- 1797354908 | BLOCKED | cris-devin-3 | checkpoint; next: decisión humana sobre EventoTest/JudgeSimRig/ScreensTourTest; luego security-reviewer + push + PR + done | Harness: unknown | Model: unknown
