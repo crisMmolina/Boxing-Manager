@@ -6,7 +6,7 @@
 - Why: Parallel work without touching the main checkout
 - Failing: No validation run yet
 - Commands: dos corridas seguidas del job `gates` en el PR, la segunda con «Cache hit» en el paso de setup-gradle
-- Next: Another agent reviews https://github.com/crisMmolina/Boxing-Manager/pull/215; run .uak/bin/smoke
+- Next: Integrated in main: 38126d2d45b0cb9bf062d3c31ba2479ea612b045 (recorded by cris-box)
 
 ## History
 - 1797304244 | CLAIMED | cris-devin-2 | claim; next: copiar de ci.yml el paso `uses: gradle/actions/setup-gradle@v4` y ponerlo tras «Java 21» en el job gates de uak.yml; lessons shown #20,#13,#11 | Harness: unknown | Model: unknown
@@ -52,3 +52,4 @@
 - 1797345324 | REVIEW | cris-devin-2 | heartbeat; lease until 1797431724 | Harness: unknown | Model: unknown
 - 1797345939 | REVIEW | cris-devin-2 | heartbeat; lease until 1797432339 | Harness: unknown | Model: unknown
 - 1797353126 | REVIEW | zoe-devin-1 | review; approve; SHA ed8604de5a6a8d1a05b793e93db74befb343ec2f; reviewer zoe-devin-1 (checks green) | Harness: devin | Model: claude-fable-5.2-max-fast
+- 1797355272 | INTEGRATED | cris-box | integrate; recorded by cris-box; PR https://github.com/crisMmolina/Boxing-Manager/pull/215; merged 38126d2d45b0cb9bf062d3c31ba2479ea612b045; proof ancestry | Harness: claude-code | Model: unknown
