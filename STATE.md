@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1797306470
+Updated: 1797306587
 AVAILABLE: DSK-071 DSK-072 DSK-073 QA-011 
 CLAIMED: -
 BLOCKED: -
@@ -10,17 +10,17 @@ INTEGRATED: (140; last 12) ... DSN-007 DSN-008 QA-001 QA-002 QA-003 QA-004 QA-00
 CANCELLED: -
 
 Claims (first 24; status --task ID shows detail):
-DSK-067 | REVIEW | zoe-devin-1 | until 1797392870
+DSK-067 | REVIEW | zoe-devin-1 | until 1797392987
 DSK-070 | REVIEW | cris-devin-1 | until 1797390596
 QA-012 | REVIEW | cris-devin-2 | until 1797391323
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
-- 1797303969 | DSK-070 | Botón+ContextMenu (no MenuButton: Ui.why solo acepta Button); pelea suelta (fuera de la cartelera) no muestra el reporte; deshabilitado es secundario, lis
 - 1797304463 | DSK-067 | Fila de espera FIFO dentro de JudgeHub; el PING de una conexión con búsqueda en espera se ignora; todo CODE_UNKNOWN cuenta para el cierre al 5.º | Why: 
 - 1797304678 | AND-042 | abre con TIEBREAK_REQUEST/STATE y revisa Outbox antes; withRound pedido por msg 521 | Why: withRound fuera de Paths
 - 1797304940 | deadline decision/CORE-010-1797303401/1797304301 | REVERSIBLE_AND_LOG | Option: el desempate va en Desempate.Veredicto; TipoDecision no gana DESEMPATE; Why: Labels.o
 - 1797304972 | allow | zoe | test change: DSK-067 | Why: Cambiar JudgeHubCodeTest.java:202 (elLimiteEsDeTodaLaCentralNoSoloDeCadaConexion) y :255 (sinCupoGlobalNoSeCuentaComoIntent
+- 1797306587 | DSK-067 | Fila de espera FIFO para las búsquedas sin cupo dentro de JudgeHub; tope igual (5 consultadas por segundo); PING ignorado mientras la búsqueda espera | W
 
 Global next step: available P0; else review PRs, tests, demo, rehearsal.
 Why: bounded snapshot to resume without rereading history.

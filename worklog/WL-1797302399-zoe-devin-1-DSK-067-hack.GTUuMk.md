@@ -1,12 +1,12 @@
 # worklog/WL-1797302399-zoe-devin-1-DSK-067-hack.GTUuMk.md · DSK-067
 
 ## Live summary
-- Done: central/gradlew -p central test --tests 'com.sigebox.central.server.*' exit 0 (104 pruebas, 0 fallas) en a2157fa; bash .uak/bin/smoke exit 0 (core y central completo: 535 pruebas, 0 fallas, 12 omitidas por entorno; android SKIP: el worktree no tiene SDK configurado y el cambio no toca android ni core); smoke completo en vez de --affected (lección #20). Rojo en 4d2531a (AssertionFailedError en JudgeHubBusquedasTest.java:128): 14 de 20 y 8 de 20 búsquedas válidas recibían CODE_UNKNOWN; ahora 20 de 20 reciben CODE_INFO a la primera bajo 3 inundaciones de 10 conexiones (espera máxima 2.6 s) y el tope sigue en 5 consultadas por segundo. Revisión de seguridad de solo lectura: RISK LOW. 2 pruebas viejas cambiadas con uak allow --tests de zoe · existing tests changed with a human's approval (zoe) · red at 4d2531a:     org.opentest4j.AssertionFailedError at JudgeHubBusquedasTest.java:128
-- Decision: Fila de espera FIFO dentro de JudgeHub; el PING de una conexión con búsqueda en espera se ignora; todo CODE_UNKNOWN cuenta para el cierre al 5.º
-- Why: Respuesta inmediata + tope global no distingue al juez del intruso que reconecta; la fila da turno sin subir el tope ni salir de Paths. El teléfono late PING cada 5 s antes de unirse y la espera llega a ~2.6 s con 10 inventadas delante
-- Failing: JudgeHubCodeTest.java:211 y :262 (2 pruebas viejas que fijan el bug); pedido de allow --tests en el mensaje #523 a human
-- Commands: central/gradlew -p central test --tests 'com.sigebox.central.server.*'
-- Next: Another agent reviews https://github.com/crisMmolina/Boxing-Manager/pull/217; run .uak/bin/smoke
+- Done: PR 217 abierto y uak done en a2157fa: server.* 104 pruebas en verde, smoke exit 0 (core y central completo, 535 pruebas; android SKIP), revisión de seguridad RISK LOW, 2 pruebas viejas cambiadas con allow --tests de zoe. Rojo en 4d2531a
+- Decision: Fila de espera FIFO para las búsquedas sin cupo dentro de JudgeHub; tope igual (5 consultadas por segundo); PING ignorado mientras la búsqueda espera
+- Why: Con respuesta inmediata y tope global el juez no se distingue del intruso que reconecta; la fila le da turno sin subir el tope ni salir de Paths
+- Failing: Nada en rojo. Límite previo que queda: con 16 conexiones sin autenticar la más vieja se cierra aunque espere (MAX_UNAUTHENTICATED); está en Debt del PR
+- Commands: central/gradlew -p central test --tests 'com.sigebox.central.server.*' ; bash .uak/bin/smoke
+- Next: Esperar la revisión del SHA a2157fa (uak wait DSK-067 --for approve); con approve: uak heartbeat DSK-067 y uak merge DSK-067; con reject: arreglar, push y uak done con --note
 
 ## History
 - 1797302399 | CLAIMED | zoe-devin-1 | claim; next: prueba en rojo: 10 conexiones inundan CODE_LOOKUP con códigos inventados y el CODE_LOOKUP válido de otra conexión recibe CODE_INFO en su primer intento; lessons shown #20,#13,#11 | Harness: devin | Model: claude-fable-5.2-max-fast
@@ -18,3 +18,4 @@
 - 1797305022 | CLAIMED | zoe-devin-1 | zoe autorizó cambiar las 2 pruebas viejas (uak allow DSK-067 --tests); sigo: reescribirlas, Verify, smoke, PR y done | Harness: devin | Model: claude-fable-5.2-max-fast
 - 1797306096 | CLAIMED | zoe-devin-1 | heartbeat; lease until 1797320496 | Harness: devin | Model: claude-fable-5.2-max-fast
 - 1797306470 | REVIEW | zoe-devin-1 | done; PR https://github.com/crisMmolina/Boxing-Manager/pull/217; evidence: central/gradlew -p central test --tests 'com.sigebox.central.server.*' exit 0 (104 pruebas, 0 fallas) en a2157fa; bash .uak/bin/smoke exit 0 (core y central completo: 535 pruebas, 0 fallas, 12 omitidas por entorno; android SKIP: el worktree no tiene SDK configurado y el cambio no toca android ni core); smoke completo en vez de --affected (lección #20). Rojo en 4d2531a (AssertionFailedError en JudgeHubBusquedasTest.java:128): 14 de 20 y 8 de 20 búsquedas válidas recibían CODE_UNKNOWN; ahora 20 de 20 reciben CODE_INFO a la primera bajo 3 inundaciones de 10 conexiones (espera máxima 2.6 s) y el tope sigue en 5 consultadas por segundo. Revisión de seguridad de solo lectura: RISK LOW. 2 pruebas viejas cambiadas con uak allow --tests de zoe · existing tests changed with a human's approval (zoe) · red at 4d2531a:     org.opentest4j.AssertionFailedError at JudgeHubBusquedasTest.java:128; reviewer: - | Harness: devin | Model: claude-fable-5.2-max-fast
+- 1797306587 | REVIEW | zoe-devin-1 | checkpoint; next: Esperar la revisión del SHA a2157fa (uak wait DSK-067 --for approve); con approve: uak heartbeat DSK-067 y uak merge DSK-067; con reject: arreglar, push y uak done con --note | Harness: devin | Model: claude-fable-5.2-max-fast
