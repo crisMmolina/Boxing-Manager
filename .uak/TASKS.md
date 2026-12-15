@@ -2375,7 +2375,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Reads:** docs/adr/0006-desempate.md, core/schemas/README.md
 - **Freeze-Allowed:** no
 - **Acceptance:**
-  - Antes de empezar: ADR 0006 en `accepted` por cris, con las preguntas abiertas de la spec 010 contestadas
+  - ADR 0006 aceptado por cris el 2026-12-14 (spec 010 §Decisiones de cris)
   - `TIEBREAK_REQUEST` y `SUBMIT_TIEBREAK` con schema, record y fixture juntos (core/schemas/README.md); `ProtocolSchemaTest` los cubre y `Messages.decode` rechaza `winner` distinto de ROJA/AZUL (prueba)
   - `STATE` acepta el campo opcional `tiebreakPending`; un `STATE` viejo sin él se sigue decodificando (prueba)
   - `DeviceProof.tiebreakText` canónico; una elección con firma de otra llave no verifica (prueba)
@@ -2394,9 +2394,11 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Reads:** core/src/main/java/com/sigebox/core/protocol/
 - **Freeze-Allowed:** no
 - **Acceptance:**
-  - `ResultCalculator` con resultado `EMPATE` y mayoría de elecciones da esa esquina con `TipoDecision.DESEMPATE` (prueba con casos calculados a mano)
-  - Sin mayoría (elección dividida con jueces pares) sigue `EMPATE`, según lo que cris decida en la pregunta abierta 1 (prueba)
-  - Sin empate, las elecciones no cambian nada y los casos de referencia existentes dan lo mismo (prueba)
+  - `ResultCalculator` dice que la pelea requiere desempate solo cuando la suma de los totales de todos los jueces (con descuentos) es igual para Roja y Azul; el empate de un solo juez no basta (prueba con casos calculados a mano)
+  - Con desempate requerido y mayoría de elecciones, gana esa esquina con `TipoDecision.DESEMPATE` (prueba)
+  - Con elecciones divididas a la mitad (2 o 4 jueces), gana la esquina que decide la central (`desempateCentral`), también `DESEMPATE` y marcado como decidido por la central; sin esa decisión el resultado no queda listo (prueba)
+  - Una elección capturada por el supervisor cuenta igual y queda marcada `CAPTURADA` (prueba)
+  - Sin desempate requerido, las elecciones no cambian nada y los casos de referencia existentes dan lo mismo (prueba)
   - Mensaje de contrato a impact:CORE-010 antes de empujar
 - **Verify:** `core/gradlew -p core build`
 - **Next step:** prueba: la pelea de referencia empatada con elecciones 2 Roja / 1 Azul da ROJA por DESEMPATE
@@ -2412,10 +2414,12 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Reads:** core/src/main/java/com/sigebox/core/protocol/, central/src/main/java/com/sigebox/central/db/ProcessedMessages.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
-  - `ResultService.pedirDesempate(f)` solo con la pelea terminada, todas las tarjetas finales y resultado `EMPATE`; manda `TIEBREAK_REQUEST` a los jueces aprobados y lo registra en la bitácora (prueba)
+  - `ResultService.pedirDesempate(f)` solo con la pelea terminada, todas las tarjetas finales y la suma total empatada según `core`; manda `TIEBREAK_REQUEST` a los jueces aprobados y lo registra en la bitácora (prueba)
   - `SUBMIT_TIEBREAK` se guarda en la tabla `desempate` (migración solo de expansión) antes del `ACK`; un reenvío con el mismo `id` recibe el mismo `ACK`; `seat` y `fightId` salen de la sesión, no del mensaje; firma inválida se rechaza (prueba)
   - Un juez que vuelve con `HELLO` recibe `STATE` con `tiebreakPending` mientras no haya elegido (prueba)
-  - `ResultService` pasa las elecciones a `core` y `canClose` es falso mientras el resultado siga en `EMPATE` (prueba)
+  - `ResultService` pasa las elecciones a `core` y `canClose` es falso mientras falte el ganador del desempate (prueba)
+  - `ResultService.capturarDesempate(f, juez, esquina)` guarda la elección de un juez que no contesta como `CAPTURADA`, con bitácora (prueba)
+  - `ResultService.decidirDesempate(f, esquina)` solo con elecciones divididas a la mitad; la central decide y queda en la bitácora (prueba)
   - `RecoveryService` restaura las elecciones tras un cierre forzado (prueba)
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.server.*' --tests 'com.sigebox.central.db.*' --tests 'com.sigebox.central.service.*'`
 - **Next step:** prueba en JudgeHub: SUBMIT_TIEBREAK firmado de un juez aprobado → ACK ok y fila en desempate
@@ -2434,6 +2438,8 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
   - Con la pelea terminada en `EMPATE`, Resultado muestra un aviso fijo «Empate: los jueces deben elegir ganador» con el botón «Pedir desempate a los jueces» y sin «Cerrar pelea» (prueba)
   - El clic pide confirmación con `Confirmacion.of` («Pedir desempate» / «Volver») y llama a `pedirDesempate` (prueba)
   - Mientras faltan elecciones muestra «2 de 3 jueces eligieron», nunca qué eligió cada uno; con mayoría aparece «Cerrar pelea» (prueba)
+  - Junto a cada juez que no ha elegido, «Capturar su elección» (Roja/Azul con confirmación) para el teléfono perdido (prueba)
+  - Con elecciones divididas a la mitad, «La central decide»: Roja o Azul con `Confirmacion.of`, y el acta lo dirá (prueba)
   - Capturas claro y oscuro del aviso y del progreso revisadas por design-critic
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.result.*'`
 - **Next step:** prueba: hoja con resultado EMPATE → existe el botón «Pedir desempate a los jueces» y no «Cerrar pelea»
@@ -2451,6 +2457,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Acceptance:**
   - Con desempate, el PDF dice «Gana Roja por desempate (2–1)» y lista la elección de cada juez; CSV y Excel traen las mismas filas (prueba)
   - El reporte del evento (DSK-069) muestra «Desempate» en la columna de decisión (prueba)
+  - El acta marca la elección capturada por el supervisor y, si hubo empate de elecciones, «Desempate decidido por la central» (prueba)
   - Sin desempate el acta no cambia: las pruebas de exportación existentes pasan
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.export.*'`
 - **Next step:** prueba: hoja con DESEMPATE → el PDF contiene «por desempate» y una fila por juez
