@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1797304411
+Updated: 1797304463
 AVAILABLE: DSK-071 DSK-072 DSK-073 QA-011 
 CLAIMED: AND-042 CORE-010 QA-012 
 BLOCKED: DSK-067 
@@ -13,17 +13,17 @@ Claims (first 24; status --task ID shows detail):
 AND-042 | CLAIMED | cris-v6 | until 1797317880
 CORE-009 | REVIEW | cris-box | until 1797389625
 CORE-010 | CLAIMED | cris-box | until 1797317839
-DSK-067 | BLOCKED | zoe-devin-1 | until 1797318811
+DSK-067 | BLOCKED | zoe-devin-1 | until 1797318863
 DSK-070 | REVIEW | cris-devin-1 | until 1797390596
 QA-012 | CLAIMED | cris-devin-2 | until 1797318644
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
-- 1796225653 | allow | cris | test change: DSK-066 | Why: Cambiar SeatTokensTest:42, JudgeHubTest:483 y JudgeHubVueltaTest:239: dejan de exigir que el 5.º fallo borre la invitaci�
 - 1796226296 | DSK-069 | ReporteEvento recibe las entradas ya armadas; DSK-070 las arma desde los servicios | Why: export/ no depende de service/
 - 1797303439 | CORE-010 | TipoDecision sin DESEMPATE: el veredicto va aparte (uak decision) | Why: central tiene switch exhaustivos sobre TipoDecision
 - 1797303642 | DSK-067 | Las búsquedas sin cupo esperan su turno en orden de llegada en vez de recibir CODE_UNKNOWN; el cupo sigue en 5 comprobadas por segundo en toda la central 
 - 1797303969 | DSK-070 | Botón+ContextMenu (no MenuButton: Ui.why solo acepta Button); pelea suelta (fuera de la cartelera) no muestra el reporte; deshabilitado es secundario, lis
+- 1797304463 | DSK-067 | Fila de espera FIFO dentro de JudgeHub; el PING de una conexión con búsqueda en espera se ignora; todo CODE_UNKNOWN cuenta para el cierre al 5.º | Why: 
 
 Global next step: available P0; else review PRs, tests, demo, rehearsal.
 Why: bounded snapshot to resume without rereading history.
