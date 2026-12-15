@@ -2410,7 +2410,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 1 d
 - **Rubric / Spec:** docs/specs/010-desempate/spec.md, ADR 0006
 - **Depends on:** CORE-010
-- **Paths:** central/src/main/java/com/sigebox/central/server/JudgeHub.java, central/src/main/java/com/sigebox/central/db/, central/src/main/java/com/sigebox/central/service/ResultService.java, central/src/test/java/com/sigebox/central/server/, central/src/test/java/com/sigebox/central/db/, central/src/test/java/com/sigebox/central/service/
+- **Paths:** central/src/main/java/com/sigebox/central/server/JudgeHub.java, central/src/main/java/com/sigebox/central/db/, central/src/main/java/com/sigebox/central/service/ResultService.java, central/src/test/java/com/sigebox/central/server/, central/src/test/java/com/sigebox/central/db/, central/src/test/java/com/sigebox/central/service/, central/src/main/resources/db/V4__desempate.sql
 - **Reads:** core/src/main/java/com/sigebox/core/protocol/, central/src/main/java/com/sigebox/central/db/ProcessedMessages.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
