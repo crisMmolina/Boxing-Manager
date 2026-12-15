@@ -1,0 +1,30 @@
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+1797299961	hook-digest	-	1	remote-unreachable	6000	-	other
+1797299315	hook-digest	-	1	remote-unreachable	8000	-	claude-code
+1796948834	hook-digest	-	0	-	7000	-	claude-code
+1796948058	hook-digest	-	0	-	3000	-	other
+1796948284	hook-digest	-	0	-	24000	-	other
+1796228369	status	DSK-069	0	-	20000	cris-devin-2	other
+1796228353	status	DSK-069	0	-	53000	cris-box	claude-code
+1796228435	review	DSK-069	0	-	32000	cris-2	claude-code
+1796228484	review	DSK-069	0	-	25000	cris-2	claude-code
+1796256381	hook-digest	-	1	remote-unreachable	6000	-	claude-code
+1796256397	hook-away	-	1	remote-unreachable	7000	cris-box	claude-code
+1796947770	hook-digest	-	0	-	34000	-	other
+1797300613	plan	-	2	no-identity	0	-	claude-code
+1797300005	plan	-	1	remote-unreachable	7000	cris-box	claude-code
+1797300016	plan	QA-011	2	-	32000	cris-box	claude-code
+1797300066	plan	QA-011	2	-	12000	cris-box	claude-code
+1797300083	plan	QA-011	2	-	8000	cris-box	claude-code
+1797300613	graph	-	0	-	2000	cris-box	claude-code
+1797300601	status	-	0	-	8000	cris-box	claude-code
+1797300613
+1797300609	status	CORE-009	1	-	0	cris-box	claude-code
+1797300613
+1797300610	status	CORE-010	1	-	0	cris-box	claude-code
+1797300613
+1797300610	status	DSK-071	1	-	1000	cris-box	claude-code
+1797300613
+1797300611	status	DSK-072	1	-	1000	cris-box	claude-code
+1797300613
+1797300612	status	DSK-073	1	-	1000	cris-box	claude-code
