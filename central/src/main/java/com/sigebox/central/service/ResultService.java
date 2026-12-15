@@ -371,10 +371,9 @@ public final class ResultService {
             rows.add(new ResultSheet.JudgeRow(total.juez(), name, cells, total.rojo(), total.azul(),
                     winnerLabel(pelea, total.ganador())));
         }
-        return new ResultSheet(pelea, resultado, headline(pelea, resultado, terminacion,
-                terminacion.isEmpty() ? veredicto(resultado, fightId) : null),
-                rows,
-                terminacion.orElse(null));
+        var veredicto = terminacion.isEmpty() ? veredicto(resultado, fightId) : null;
+        return new ResultSheet(pelea, resultado, headline(pelea, resultado, terminacion, veredicto), rows,
+                terminacion.orElse(null), veredicto);
     }
 
     /** Veredicto del desempate para {@code resultado}; {@code null} si las elecciones no cuadran con él. */

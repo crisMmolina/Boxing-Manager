@@ -222,4 +222,21 @@ class ResultServiceDesempateTest {
         assertFalse(service.desempate(F).listo());
         assertTrue(service.scoreSheet(F).isPresent());
     }
+
+    /** DSK-073: la hoja de la pelea trae el veredicto del desempate para el acta y el reporte. */
+    @Test
+    void laHojaTraeElVeredictoDelDesempate() {
+        empateDeTres(EstadoPelea.TERMINADA);
+        finales(1, 2, 3);
+        assertFalse(service.sheet(F).porDesempate());
+        service.pedirDesempate(F);
+        service.capturarDesempate(F, 1, Esquina.ROJA);
+        service.capturarDesempate(F, 2, Esquina.ROJA);
+        service.capturarDesempate(F, 3, Esquina.AZUL);
+
+        var hoja = service.sheet(F);
+
+        assertTrue(hoja.porDesempate());
+        assertEquals(Ganador.ROJA, hoja.desempate().ganador());
+    }
 }
