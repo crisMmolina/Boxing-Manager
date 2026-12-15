@@ -1,6 +1,7 @@
 package com.sigebox.central.server;
 
 import com.sigebox.central.db.Database;
+import com.sigebox.central.db.DbException;
 import com.sigebox.central.db.DesempateRepository;
 import com.sigebox.central.db.EventLog;
 import com.sigebox.central.db.FuncionRepository;
@@ -1230,13 +1231,22 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
             return;
         }
         long now = clock.getAsLong();
-        db.inTransaction(c -> {
-            processed.markIfNew(s.fightId, s.seat, m.id());
-            desempates.guardar(s.fightId, s.seat, m.winner(), false, m.sig(), now);
-            // Sin la esquina: nadie ve qué eligió cada juez mientras falten votos (principio 3).
-            log.append(s.fightId, "SUBMIT_TIEBREAK", "lugar " + s.seat);
-            return null;
-        });
+        try {
+            db.inTransaction(c -> {
+                processed.markIfNew(s.fightId, s.seat, m.id());
+                desempates.guardar(s.fightId, s.seat, m.winner(), false, m.sig(), now);
+                // Sin la esquina: nadie ve qué eligió cada juez mientras falten votos (principio 3).
+                log.append(s.fightId, "SUBMIT_TIEBREAK", "lugar " + s.seat);
+                return null;
+            });
+        } catch (DbException e) {
+            // La central capturó la elección de este lugar entre la revisión de arriba y el guardado.
+            if (desempates.find(s.fightId, s.seat).isEmpty()) {
+                throw e;
+            }
+            send(s, new Ack(m.id(), false, null, Ack.Error.ALREADY_FINAL));
+            return;
+        }
         send(s, new Ack(m.id(), true, null, null));
     }
 
