@@ -22,3 +22,4 @@
 - 1797326231 | BLOCKED | cris-devin-3 | heartbeat; lease until 1797340631 | Harness: unknown | Model: unknown
 - 1797326849 | BLOCKED | cris-devin-3 | heartbeat; lease until 1797341249 | Harness: unknown | Model: unknown
 - 1797327464 | BLOCKED | cris-devin-3 | heartbeat; lease until 1797341864 | Harness: unknown | Model: unknown
+- 1797328080 | BLOCKED | cris-devin-3 | heartbeat; lease until 1797342480 | Harness: unknown | Model: unknown
