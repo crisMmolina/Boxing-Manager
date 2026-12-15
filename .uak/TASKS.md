@@ -2497,3 +2497,21 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
   - Fila nueva en `docs/specs/escenarios.md`
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.it.*'`
 - **Next step:** guion: copiar demo_data/escenarios/tardio_ultimo_round.json con tarjetas que sumen empate
+
+## QA-012 · El job gates guarda en caché las dependencias de Gradle
+
+- **Type:** ops
+- **Priority:** P1
+- **Estimate:** 1 h
+- **Rubric / Spec:** PR 208, PR 197 y PR 188: el job `gates` falló por `429 Too Many Requests` de Maven Central al bajar dependencias (gson, Robolectric)
+- **Depends on:** None
+- **Paths:** .github/workflows/uak.yml
+- **Reads:** .github/workflows/ci.yml
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Reproducción: `uak.yml` no tiene `gradle/actions/setup-gradle`, así que cada corrida de `gates` baja todas las dependencias de core, android y central desde Maven Central, y con varias corridas a la vez Maven responde 429 y el job falla sin que el cambio tenga la culpa
+  - `gates` usa `gradle/actions/setup-gradle@v4` después de configurar Java, igual que `ci.yml`, y en la segunda corrida restaura la caché (el log dice «Cache hit»)
+  - El smoke del producto sigue corriendo lo mismo: core, android y central con xvfb (QA-008)
+  - Un humano revisa y mezcla el cambio del workflow (principio 5)
+- **Verify:** dos corridas seguidas del job `gates` en el PR, la segunda con «Cache hit» en el paso de setup-gradle
+- **Next step:** copiar de ci.yml el paso `uses: gradle/actions/setup-gradle@v4` y ponerlo tras «Java 21» en el job gates de uak.yml
