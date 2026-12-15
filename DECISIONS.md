@@ -149,3 +149,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1796225012 | deadline lease/DSK-066/1796208914 | REQUIRES_RECOVERY | Claim kept; read the summary and use release --expired --read-summary. No work is deleted.
 - 1796225653 | allow | cris | test change: DSK-066 | Why: Cambiar SeatTokensTest:42, JudgeHubTest:483 y JudgeHubVueltaTest:239: dejan de exigir que el 5.º fallo borre la invitación (DSK-066)
 - 1796226296 | DSK-069 | ReporteEvento recibe las entradas ya armadas; DSK-070 las arma desde los servicios | Why: export/ no depende de service/
+- 1797303439 | CORE-010 | TipoDecision sin DESEMPATE: el veredicto va aparte (uak decision) | Why: central tiene switch exhaustivos sobre TipoDecision
