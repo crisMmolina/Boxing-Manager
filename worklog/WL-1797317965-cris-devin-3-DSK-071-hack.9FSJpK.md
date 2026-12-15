@@ -1,12 +1,12 @@
 # worklog/WL-1797317965-cris-devin-3-DSK-071-hack.9FSJpK.md · DSK-071
 
 ## Live summary
-- Done: JudgeSimRig ya no empata (e3c5e4b1): FuncionUiFlowTest y ScreensTourTest verdes
-- Decision: EventoTest no se tocó: sus aserciones exigen el empate
-- Why: EventoTest:140-143 afirma totales 29-27/28-28/27-29 (84-84), Ganador.EMPATE y DIVIDIDA
-- Failing: suite 564: 1 fallo, EventoTest:268 (pelea 1 empatada a propósito por las aserciones 140-143)
-- Commands: q central/gradlew -p central test
-- Next: decisión humana sobre EventoTest (cambiar aserciones o pasar la pelea 1 por desempate en la prueba); luego security-reviewer + push + PR + done (líder)
+- Done: EventoTest: pelea 1 empatada 84-84 resuelve el desempate (pedirDesempate + capturarDesempate x3, 2-1 Rojo) dentro de closeLastRound; nueva asercion sobre desempate(f1); suite central 583 tests 0 fallos
+- Decision: capturar elecciones desde la central en vez de ampliar judge-sim para TIEBREAK_REQUEST
+- Why: judge-sim no contesta TIEBREAK_REQUEST; capturar es el camino real de telefono perdido y no toca main ni judge-sim
+- Failing: ninguno
+- Commands: central/gradlew -p central build; Verify server/db/service
+- Next: security-reviewer + push + PR + done (líder)
 
 ## History
 - 1797317965 | CLAIMED | cris-devin-3 | claim; next: prueba en JudgeHub: SUBMIT_TIEBREAK firmado de un juez aprobado → ACK ok y fila en desempate; lessons shown #21,#20,#13,#11 | Harness: unknown | Model: unknown
@@ -54,3 +54,4 @@
 - 1797345943 | BLOCKED | cris-devin-3 | heartbeat; lease until 1797360343 | Harness: unknown | Model: unknown
 - 1797354908 | BLOCKED | cris-devin-3 | checkpoint; next: decisión humana sobre EventoTest/JudgeSimRig/ScreensTourTest; luego security-reviewer + push + PR + done | Harness: unknown | Model: unknown
 - 1797356348 | BLOCKED | cris-devin-3 | checkpoint; next: decisión humana sobre EventoTest (cambiar aserciones o pasar la pelea 1 por desempate en la prueba); luego security-reviewer + push + PR + done (líder) | Harness: unknown | Model: unknown
+- 1797356675 | BLOCKED | cris-devin-3 | checkpoint; next: security-reviewer + push + PR + done (líder) | Harness: unknown | Model: unknown
