@@ -190,6 +190,8 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
     private final ArrayDeque<Long> recentLookups = new ArrayDeque<>();
     private long lastLimitLogMs;
     private boolean limitLogged;
+    /** Búsquedas consultadas de verdad desde que se creó; para probar que la fuerza bruta está acotada (DSK-067). */
+    private long lookupsChecked;
 
     /** Cubo de fichas de comprobaciones de código por {@code JOIN} de un lugar (DSK-066). */
     private static final class CodeBudget {
@@ -645,6 +647,9 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
         s.lookups++;
         s.lastLookupMs = now;
         boolean overBudget = !tooSoon && !takeGlobalLookup(now);
+        if (!tooSoon && !overBudget) {
+            lookupsChecked++;
+        }
         var info = tooSoon || overBudget ? null : codeInfo(m.code());
         if (info != null) {
             s.foundCode = info.code();
@@ -670,6 +675,11 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
 
     private boolean takeGlobalLookup(long now) {
         return takeFromWindow(recentLookups, now);
+    }
+
+    /** Búsquedas consultadas (no las que llegaron antes de tiempo ni las que no tuvieron cupo) desde que se creó. */
+    synchronized long lookupsChecked() {
+        return lookupsChecked;
     }
 
     /** Toma un lugar de la ventana de un segundo con {@link #GLOBAL_LOOKUPS_PER_SECOND}; {@code false} si está llena. */
