@@ -55,3 +55,4 @@
 - 1797354908 | BLOCKED | cris-devin-3 | checkpoint; next: decisión humana sobre EventoTest/JudgeSimRig/ScreensTourTest; luego security-reviewer + push + PR + done | Harness: unknown | Model: unknown
 - 1797356348 | BLOCKED | cris-devin-3 | checkpoint; next: decisión humana sobre EventoTest (cambiar aserciones o pasar la pelea 1 por desempate en la prueba); luego security-reviewer + push + PR + done (líder) | Harness: unknown | Model: unknown
 - 1797356675 | BLOCKED | cris-devin-3 | checkpoint; next: security-reviewer + push + PR + done (líder) | Harness: unknown | Model: unknown
+- 1797356954 | CLAIMED | cris-devin-3 | desbloqueada: cris autorizó cambiar los datos de las peleas empatadas; suite completa 564 pruebas 0 fallos | Harness: unknown | Model: unknown
