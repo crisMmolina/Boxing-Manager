@@ -5,6 +5,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1796171598	next	-	0	-	20659	zoe-devin-1	other
 1796171646	status	DSN-008	0	-	15051	zoe-devin-1	other
 1796171700	status	DSK-065	0	-	14898	zoe-devin-1	other
@@ -40,3 +41,7 @@
 1797306574	done	DSK-067	0	-	104743	zoe-devin-1	devin
 1797306631	checkpoint	DSK-067	0	-	45327	zoe-devin-1	devin
 1797306682	status	DSK-067	0	-	46065	zoe-devin-1	devin
+1797307242	wait	DSK-067	4	-	543601	zoe-devin-1	devin
+1797307355	status	DSK-067	0	-	98756	zoe-devin-1	devin
+1797307397	board	-	0	-	37166	zoe-devin-1	devin
+1797307839	learn	DSK-067	0	-	49481	zoe-devin-1	devin
