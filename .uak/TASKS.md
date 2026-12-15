@@ -2452,7 +2452,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 0.5 d
 - **Rubric / Spec:** docs/specs/010-desempate/spec.md §Resultado y acta
 - **Depends on:** DSK-071
-- **Paths:** central/src/main/java/com/sigebox/central/export/, central/src/test/java/com/sigebox/central/export/
+- **Paths:** central/src/main/java/com/sigebox/central/export/, central/src/test/java/com/sigebox/central/export/, central/src/main/java/com/sigebox/central/service/ResultService.java, central/src/test/java/com/sigebox/central/service/
 - **Reads:** core/src/main/java/com/sigebox/core/scoring/
 - **Freeze-Allowed:** no
 - **Acceptance:**
