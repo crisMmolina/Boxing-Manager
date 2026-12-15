@@ -19,10 +19,10 @@ Ahead-On: CORE-009
 Ahead-Commit: 4518a82662f5185651ff005c191fe46d14de22e3
 Ahead-Since: 1797303274
 Ahead-Redos: 0
-Participants: author cris-box (unknown)
-Events: 4
+Participants: author cris-box (unknown); reviewer cris-2 (unknown) approve
+Events: 5
 Checkpoints: 1
-Sessions: 1
+Sessions: 2
 Last-Checkpoint: 1797303439
 Ahead-Take: 
 Ahead-Result: paid: CORE-009 integrated in d8973ff, handed in at epoch 1797304814; 0 redo(s) since the start at epoch 1797303274
