@@ -79,6 +79,24 @@ Load this file when adding assets or dependencies, running commands from externa
 - Nothing that looks like a key (API keys, GitHub/AWS/Google/Slack/npm/HF tokens, JWTs, private keys, database URLs with a password) is written to the claims branch: `msg`, `checkpoint`, `log`, review notes and decisions are refused with the reason.
 - These guards are defense in depth, not a sandbox. If you do not trust an agent, use your tool's sandbox and `ask` permissions too.
 
+## Start from a document (setup, UAK-164)
+On the Plan screen a person can drop a `.md` or `.txt` file or paste text; `uak start --from FILE` does the same in a terminal. The coding tool the person already uses (Claude Code or Codex, the first one setup can run headless) reads it and PROPOSES values for the idea form. What it can and cannot do:
+- The text is data. It travels on the tool's standard input, never on a command line and never through a shell. The page says which tool receives it before reading, and the kit uploads nothing itself: a file is read in the browser on this machine and sent only to this local server.
+- Claude Code runs with `--tools ""` (no tools at all), no MCP servers, no slash commands and no saved session, in an empty temporary folder, not in the project. Codex has no way to run without file reads: it runs in the project with `--sandbox read-only`, so it cannot write but it can read files. A read-only sandbox may also read beyond the project; the kit has not verified any boundary, so do not assume one. The page and the terminal say this before reading (the sentence comes from `INTAKE_ACCESS` in `planning.py`; a tool not listed there as having no access gets the cautious wording).
+- Exposure with Codex, stated plainly: the proposed value is not tied to its source sentence, only the source has to appear in the document. So an injected document could make Codex put something it read on this computer, such as a secret, into a proposed field while quoting an innocent sentence as the source. The person sees it in the form and nothing is saved until they press Save; look at each proposed value before you use it. With Claude Code this path does not exist, because it has no tools.
+- The answer is parsed as one small schema: the form's own field names only, each a value and one sentence copied from the document. Wrong type, out of range, a date that is not a real date, a source of under 12 characters, over its length (300, 300, 1000, 60 characters, a team of 1 to 50) or a sentence that is not in the document: that field is dropped, never cut or corrected. Any other key is ignored. A document that tells the reader to publish, approve, write a file or change a setting changes nothing, because the answer has nowhere to carry an action.
+- Nothing is written before the person confirms. A proposal lives in the wizard's memory and in the form's fields; it becomes a file only through the ordinary Save the idea, as before. Discard leaves nothing in the project. The only record of a reading is one line (time, form, tool, tokens) in the project's git directory, `uak-wizard.intake`, never a tracked file.
+- Limits: 20000 characters, 60 seconds. Cancel, the time limit and the end of the wizard stop the tool's whole process group through the wizard's child record, which compares each process's start time before any signal, so a process the wizard did not start is never signalled.
+- The route follows the other acting routes of the wizard: loopback Host, Origin, the session token, one JSON body. An agent identity does not start the wizard, and `uak start --from` refuses an agent identity too. The terminal asks a yes only at a terminal and only when every field was proposed; otherwise it saves nothing.
+- Not covered: PDFs and images are refused (paste the text); the schedule form is read by the server but has no page of its own yet.
+
+## What the dashboard asks outside this machine (UAK-212)
+The page itself makes no request: it reads `data.js`, which `dash.py` writes. `dash.py` asks two things, and nothing else.
+- **Checks of the open pull requests.** One call of the forge's own tool, `gh pr list -R OWNER/REPO --state open --json number,url,statusCheckRollup`, for every open pull request of the tasks, at most once per refresh and not more often than once a minute, stopped (with its process) after 5 s. `OWNER/REPO` comes from this checkout's remote URL and must be a GitHub address of that shape; only the pull requests of open tasks on that repository are shown. The arguments are a list, never a shell line, and no task text reaches them. The kit passes `gh` no token of its own and reads none: `gh` runs with the environment of the person who started `uak dash`, so it uses that person's token, if there is one (`GH_TOKEN` or `GITHUB_TOKEN` in that environment, else the login `gh auth login` stored), and nothing else. The answer is parsed as JSON: a check's name is one string and cannot change another check's result; a word the kit does not know, an entry it cannot read or an answer that does not parse is never a pass. No forge (a remote that is not GitHub), no `gh` on PATH, no network, an error of `gh` or no answer in time: nothing is shown as passed, and the component says which it was. The last answer is kept in `checks.json` beside the page.
+- **The deployment, only under `uak dash --watch`.** The address is `Live-URL` of `.uak/PROJECT.md` on the base branch (`refs/uak/dash-base`, what the dashboard fetched), the human's file. It is never read from a task, a branch, the claims or a message. Only an `https` address with a host and no user or password is asked. Each ask is one `GET` with no credentials, no cookie and no proxy; the certificate is verified; a redirect is recorded as its code and never followed; the status line and headers are read and the body is not; 3 s at most in all: every step of the connection (connect, TLS handshake, send, each read) waits only for the time left, so a server that sends its handshake or its answer one byte at a time is a timeout at 3 s, and the connection is closed then whatever state it is in, with no thread of the request left behind (UAK-215). At most once per refresh and not more often than once a minute. The last 24 answers (time, code or the kind of miss, milliseconds) are kept in `deploy.json` in the directory the page is written to (`<git common dir>/uak-dash/` or `--out`), never in the claims. When that file cannot be written (a full disk, a read-only directory) the watcher keeps the time of its last request in memory for the run and still asks at most once a minute, and the component says the answers could not be kept. A run without `--watch` asks nothing and shows what is kept.
+- **Turning the deployment check off.** One line in `.uak/PROJECT.md`: `Live-Check: off` (on the base, or in this checkout for your own watcher). Nothing is asked and the component says it is off. With no `Live-URL` nothing is asked either and the component says how to set it.
+- **What it does not do.** The forge learns which repository's open pull requests are asked (it hosts them already); the deployment sees one `GET` with the user agent `uak-dash`; nothing else about the project is sent. It does not log in, post, comment, re-run a check or follow a link. It does not ask any address a task, a branch, a pull request or a message names.
+
 ## Portability trap
 Never use regex intervals `{n}` inside `awk`. mawk (the Debian/Ubuntu default) ignores them, and our scanner detected nothing for a whole hackathon. Use `grep -E`. `uak doctor` checks this.
 
@@ -129,3 +147,62 @@ Anyone who can push to the repository can push to `claims`, and uak's commits th
 - `Review-Independence: human` in PROJECT.md makes the gate refuse an approval from another agent of the owner's own human.
 - Still trust-on-push: a collaborator who pushes raw commits to `claims` can forge a review by an existing identity or publish a backlog entry. With collaborators you do not trust, use `Review-Mode: gh` (approvals are GitHub reviews) and protect `main` with required reviews; the gate then cannot merge without them.
 
+
+## The person asks for a view in a sentence (UAK-218)
+
+`uak dash ask "SENTENCE"` (and the field of the dashboard in `uak start --wizard`) gives the sentence to the person's own coding tool and turns its answer into the actions of UAK-217.
+
+- **What is sent.** Exactly the sentence, the list of actions (`uak dash ui --actions`), the format of a spec (fixed by the kit) and the state without its numbers (`--state` minus the
+  numbers and the changes), as one JSON document on the tool's standard input; the prompt on the command line is fixed. Nothing else: never a message of the claims, never a task title, never a path
+  of this machine, never an environment value, never a secret. The test captures what the tool received and checks it.
+- **How the tool runs.** As the reader of UAK-164: only a tool that runs with no tools and no file access is given the sentence (Claude Code, `--tools ""`, in an empty folder of its own
+  that is removed after); Codex's read-only sandbox can still read files on this computer, so it is named and not used. It is stopped after 60 seconds or 256 KiB of output; a tool that
+  hangs, prints too much or exits non-zero is a plain sentence, and nothing changes. With no such tool the command says so and names `uak dash ui --actions` and the format of a spec.
+- **The answer is data.** It must be one JSON object and nothing else: `{"actions": [[ACTION, VALUE, ...]], "spec": null | SPEC}`, at most 12 actions of 1 to 4 short strings. A duplicated
+  key, an unknown key, extra text, a code fence, NaN, a control character, U+2028/U+2029 or text that is no UTF-8 refuses the whole answer. Every action goes through the same `ui_apply`
+  as `uak dash ui` typed by a person, in turn, and a spec through `spec_check`; a new spec must have a name nobody uses and be placed by the answer. One refusal refuses the whole answer:
+  the kit refuses the whole answer and nothing changes. A sentence that asks to write a file, add a script, name an address, change the team's layout or act outside the dashboard
+  can only produce answers that this validation refuses (tested one by one).
+- **Nothing without the person.** The command prints what would change and what a new component would draw with the project's data, and applies only after the person confirms (`--yes`
+  for an agent that was told to). The answer is checked again against the state read inside the lock. The spec is written in the person's own directory (`~/.uak/dash/widgets`), never
+  the project's; each action is recorded in `agent-ui.json` and `uak dash ui --undo` takes it back (the place that added a spec removes the spec too).
+- **The wizard.** `POST /api/dash/ask` is accepted like every acting request (the session token, the page's origin; the browser grants nothing), with a sentence of at most 300
+  characters on one line; `GET /api/dash/ask` shows the wait and the preview; `POST /api/dash/ask/apply` applies it as the person (their Git name). The page puts every string of the
+  answer in as text. The plain dashboard page has no field: it has no server.
+- **Exactly what was shown.** Each preview has a random id. Apply and discard must name it (`{"id": …}`): a missing id, an old one, a replaced one or one already applied is
+  refused and nothing is applied. A new sentence while a preview waits is refused until the person applies or discards it, so a preview is never replaced under a page that shows
+  it; a page whose preview was decided or replaced in another page says so and shows the one waiting now. An unexpected error while applying ends the request with a sentence
+  (it never stays "applying").
+
+## An agent acts on the dashboard (UAK-217)
+
+`uak dash ui` is a closed set of actions (`place remove size move accent hide show title`) on the person's own arrangement.
+
+- **Closed.** Every name, size, part and accent is checked against its list with `fullmatch` (a trailing newline is no name); a title is 1 to 40 characters with no
+  control character, no C1 character (U+0085), no line or paragraph separator (U+2028, U+2029), no address. A refusal is one sentence that lists the valid values and changes nothing.
+- **Only the person's file.** The actions write `agent-ui.json` in the git directory of the checkout (`uak-dash/`), under a lock, through a new temporary file renamed onto it.
+  The team's `.uak/dash/layout.json`, `PROJECT.md`, the claims and the tasks are never written; the team's layout stays the act of the project's human.
+- **Recorded and bounded.** Each action keeps who (`UAK_AGENT`, validated) and when; the last 20 are kept, a file over 256 KiB is not read, and `--undo` takes them back.
+- **The page only shows.** It validates the record again, writes the agent's name and every text as text (never markup), and makes no request. `--state` prints only the dashboard's own data.
+
+## Dashboard components written as specs (UAK-167)
+
+A dashboard component can be a spec: a JSON file in `.uak/dash/widgets/` (committed, so it is reviewed like code) or in the person's `~/.uak/dash/widgets/`
+(or `UAK_DASH_HOME`). A spec is data, never a program:
+
+- **It never runs code.** The schema is a whitelist: only the keys `v name title source mark where group order desc max fields value accent hide`; any other
+  key (`script`, `url`, `style`, `onclick`…) is refused with a sentence naming it. Strings are bounded (a title 40 characters, a filter value 64, no control
+  character, and text that looks like an address or `javascript:` is refused); numbers are bounded; `source`, `mark`, `op`, fields, accents and parts are names
+  from closed lists. A file over 64 KiB, not JSON or not a plain file (a symlink is never followed) is refused.
+- **It never makes a request or reads outside the dashboard's data.** A source is a fixed projection of data the page already holds (`tasks`, `agents`,
+  `reviews`, `moves`, `messages`, `tokens`, `merges`, `checks`, `deploy`); the page's only network access is still the refresh of `data.js`.
+- **Its text is only text.** The page writes a title, a label or a value from a spec as a text node. It never builds `innerHTML`, a `style` string, or an
+  attribute value (including `aria-label` and `title`) from spec text; a test fails if its part uses any of them, `eval`, a function constructor, `fetch`,
+  a timer or an import, and feeds it markup in a title and in a filter value.
+- **An accent is a name, not a colour.** Only `ink` and `violet` are offered, tokens that are no state's colour; the page maps the name through a fixed table
+  to a CSS variable and sets `data-ac` to an element of that table, never to what the file said. A literal colour, `var(--…)` or a state token is refused. Parts
+  to hide work the same way (`data-hide`).
+- **Python and the page agree.** `dash.py` validates with `spec_check` when it reads a file, adds it to `data.specs` (with the sentence when refused) and the
+  page validates again from the same table: one test feeds both the same good and bad specs and compares the sentences.
+- **Writing a spec** (`uak dash widget --add`) validates first, writes through a new temporary file renamed onto `NAME.json`, never through a symlink, and only
+  in `.uak/dash/widgets/` or the person's directory; a name is a name (`a-z`, `0-9`, dashes), never a path.

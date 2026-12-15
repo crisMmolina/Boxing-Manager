@@ -168,6 +168,46 @@ rm_standing_reject() {
   RM_REJECTER=$(field "$rv" Rejected-By); [ -n "$RM_REJECTER" ] || RM_REJECTER=$(field "$rv" Reviewer)
   return 0
 }
+# What the forge's checks say about the commit being reviewed, at this moment (UAK-208): green, red, running or unknown (no
+# GitHub PR or remote of this repository, no gh, no network, an answer that is not readable, or no answer within 5 s: UAK_FORGE_SECONDS
+# lowers it for a test). The event ends with `(checks X)`, after the reviewer and the cause: every reader of the older text (`reviewer NAME; cause C`) still matches. One bounded read of the commit's check runs; the review is never delayed past the bound or
+# refused for the answer. Sets RM_FORGE_CHECKS. Why: on 2026-11-28 41 of 57 rejects that named a real defect were on a commit
+# whose checks are green today, but the checks were read weeks later, not when the reviewer looked.
+rm_forge_checks() {
+  local tip=$1 pr repo remote_repo out pid end secs
+  [ "${RM_FORGE_TIP:-}" != "$tip" ] || return 0      # a retried transaction reads the same commit once
+  RM_FORGE_TIP=$tip RM_FORGE_CHECKS=unknown
+  pr=$(field "$RECORD" PR)
+  printf '%s\n' "$pr" | grep -Eq '^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/pull/[1-9][0-9]*$' || return 0
+  repo=$(printf '%s\n' "$pr" | sed 's@^https://github.com/@@;s@/pull/.*@@')
+  remote_repo=$(printf '%s\n' "$REMOTE_URL" | sed 's@^git\@github.com:@@;s@^https://github.com/@@;s@\.git$@@')
+  [ "$(printf '%s' "$remote_repo" | tr '[:upper:]' '[:lower:]')" = "$(printf '%s' "$repo" | tr '[:upper:]' '[:lower:]')" ] || return 0
+  command -v gh >/dev/null 2>&1 || return 0
+  out="$TXROOT/forge-checks"; : > "$out"
+  secs=${UAK_FORGE_SECONDS:-5}; case "$secs" in ''|*[!0-9]*) secs=5;; esac
+  gh api "repos/$repo/commits/$tip/check-runs" --paginate \
+    --template '{{range .check_runs}}{{.name}}|{{.status}}|{{.conclusion}}{{"\n"}}{{end}}' > "$out" 2>/dev/null < /dev/null &
+  pid=$!
+  end=$((SECONDS + secs))
+  while kill -0 "$pid" 2>/dev/null; do
+    if [ "$SECONDS" -ge "$end" ]; then kill "$pid" 2>/dev/null; { wait "$pid"; } 2>/dev/null; return 0; fi
+    sleep 0.1 2>/dev/null || sleep 1
+  done
+  { wait "$pid"; } 2>/dev/null || return 0
+  # The name comes first and may hold '|': status and conclusion are read from the END of the line, so no name changes
+  # the result. A line that does not parse, an unknown word, a missing conclusion, or a response cut short is unknown,
+  # never skipped; a failed check read is red whatever else is wrong.
+  [ -z "$(tail -c1 "$out")" ] || { RM_FORGE_CHECKS=unknown; return 0; }
+  RM_FORGE_CHECKS=$(awk -F'|' '
+    { sub(/\r$/, ""); if (NF < 3) { bad++; next }; st = $(NF-1); co = $NF; n++ }
+    st ~ /^(queued|in_progress|pending|waiting|requested)$/ { run++; next }
+    st != "completed" { bad++; next }
+    co ~ /^(failure|cancelled|timed_out|action_required|startup_failure|stale)$/ { red++; next }
+    co !~ /^(success|neutral|skipped)$/ { bad++ }
+    END { print (red ? "red" : bad ? "unknown" : run ? "running" : n ? "green" : "unknown") }' "$out")
+  [ -n "$RM_FORGE_CHECKS" ] || RM_FORGE_CHECKS=unknown
+  return 0
+}
 review_mutate() {
   RECORD=$(task_file)
   [ -f "$RECORD" ] || conflict "$ID has no claimed task."
@@ -217,6 +257,8 @@ review_mutate() {
     mkdir -p "$TX/reviews"
     printf '%s\n' "Reviewer: $AGENT" "SHA: $RM_TIP" "Started: $NOW" "Until: $((NOW + ${UAK_REVIEW_LOCK_SECONDS:-1200}))" > "$lock"
     REVIEW_STARTED=yes
+    # A task that started ahead (UAK-227): which commits on its branch are its dependency's and not under this review.
+    ahead_commits_note "$TX" "$RM_TIP"; REVIEW_HINT=$AHEAD_NOTE
     return 0
   fi
   [ -n "$REVIEW_SHA" ] || die "review needs --sha SHA: the reviewed commit (Task-Tip: $(printf '%s' "$RM_TIP" | cut -c 1-7); uak status --task $ID)."
@@ -264,14 +306,15 @@ review_mutate() {
     unseen=$(field "$TX/reviews/$ID.md" Reviewer)
   fi
   mkdir -p "$TX/reviews"
+  rm_forge_checks "${carried:-$RM_TIP}"
   printf '%s\n' "ID: $ID" "SHA: $RM_TIP" "Reviewer: $AGENT" "Owner: $(field "$RECORD" Owner)" \
-    "Verdict: $REVIEW_VERDICT" "Reviewed: $NOW" "Eligible-Via: $RM_ELIGIBLE_VIA" 'Command: uak review' > "$TX/reviews/$ID.md"
+    "Verdict: $REVIEW_VERDICT" "Reviewed: $NOW" "Eligible-Via: $RM_ELIGIBLE_VIA" 'Command: uak review' "Checks: $RM_FORGE_CHECKS" > "$TX/reviews/$ID.md"
   [ -z "$carried" ] || printf '%s\n' "Carried-From: $carried (later commits are clean merges of $BASE)" >> "$TX/reviews/$ID.md"
   [ "$REVIEW_VERDICT" != reject ] || printf '%s\n' "Rejected-By: $AGENT" >> "$TX/reviews/$ID.md"
   [ -z "$unseen" ] || say "NOTE review $ID | replaces an approval by $unseen, never seen on claims or retired (merge would have refused it)."
   put "$RECORD" Task-Tip "$RM_TIP"
   WL=$(field "$RECORD" Worklog); STATE=$(field "$RECORD" State)
-  event "review; $REVIEW_VERDICT; SHA $RM_TIP; reviewer $AGENT${REVIEW_CAUSE:+; cause $REVIEW_CAUSE}"
+  event "review; $REVIEW_VERDICT; SHA $RM_TIP; reviewer $AGENT${REVIEW_CAUSE:+; cause $REVIEW_CAUSE} (checks $RM_FORGE_CHECKS)"
   # --note goes in the same message: one message per verdict, not a verdict plus a separate detail message.
   local note=; [ -z "$REVIEW_NOTE" ] || note=" · $REVIEW_NOTE"
   if [ "$REVIEW_VERDICT" = approve ]; then
@@ -480,6 +523,9 @@ rm_coord_mutate() {
       [ "$(field "$RECORD" State)" != INTEGRATED ] || return 5
       [ -f "$RECORD" ] && [ -f "$CLAIM" ] || { RM_REASON='Task without claim; cannot merge'; return 3; }
       [ "$(field "$RECORD" State)" = REVIEW ] || { RM_REASON='Run done first to enter REVIEW'; return 3; }
+      # Nothing is merged before its dependencies (UAK-227), whatever the order of approval: Depends on as the backlog has
+      # it now (one added to a task already in REVIEW too) and the handed-in commit it stood on.
+      ! deps_open "$RECORD" || { RM_REASON="$ID depends on $DO_DEP, which is $DO_ST, not INTEGRATED: the gate merges nothing before its dependencies. Wait once: uak wait $DO_DEP --for integrated, then uak merge $ID again"; return 3; }
       # An approved task waits for nobody: after Merge-Adopt-Seconds (20 min) any eligible agent may merge it.
       # The lease does not matter in REVIEW: the approval of the exact SHA is what is verified.
       # Why (MLB hackathon): approved tasks waited 7-13 h for their owner's `uak merge` (HACK-016 blocked 4
@@ -554,10 +600,20 @@ rm_coord_mutate() {
       put "$RECORD" Task-Tip "$RM_REVIEWED_TIP"; put "$RECORD" Integration-Proof ancestry
       put "$RECORD" Smoke "${RM_SMOKE_NOTE:-full}"
       [ -z "${RM_REGENERATED:-}" ] || put "$RECORD" Regenerated "$RM_REGENERATED"
+      [ -z "${RM_ROWS_JOINED:-}" ] || put "$RECORD" Rows-Joined "$RM_ROWS_JOINED"
+      [ -z "${RM_GEN_ACCEPTED:-}" ] || put "$RECORD" Generated-Accepted "$RM_GEN_ACCEPTED"
+      if [ -n "${RM_READS_LIST:-}" ]; then
+        put "$RECORD" Reads-Changed "$RM_READS_LIST"
+        local rd_msg rd_cmd
+        rd_cmd=$(printf '%s\n' "$RM_READS_LINES" | sed -n 's/^READ-CHANGED .* · \(git diff .*\)/\1/p' | head -n 1)
+        rd_msg="$ID merged in $BASE ($RM_CANDIDATE) after what it reads changed since the approved SHA: READ-CHANGED $RM_READS_LIST. Smoke and Verify passed on the merged result; check it still holds${rd_cmd:+: $rd_cmd}"
+        msg_append "agent:$APPROVED_BY" info "$ID" "$rd_msg"
+        [ "$(field "$RECORD" Owner)" = "$APPROVED_BY" ] || msg_append "agent:$(field "$RECORD" Owner)" info "$ID" "$rd_msg"
+      fi
       if [ "$RM_CI_RELEASED" = yes ]; then put "$RECORD" Merge-Policy ci; put "$RECORD" Merge-Checks "$RM_CI_COUNT: $RM_CI_CHECKS"; fi
       [ "${RM_ADOPTED:-no}" != yes ] || put "$RECORD" Merged-By "$AGENT"
       put "$RECORD" Lease-Until 0; put "$RECORD" Updated "$NOW"; put "$RECORD" Next "Integrated in $BASE: $RM_CANDIDATE"
-      update_summary_field Next "Integrated in $BASE: $RM_CANDIDATE"; event "merge; smoke and Verify PASS (smoke: ${RM_SMOKE_NOTE:-full}); commit $RM_CANDIDATE; reviewer $APPROVED_BY${RM_REGENERATED:+; regenerated $RM_REGENERATED}$([ "$RM_CI_RELEASED" != yes ] || printf '; policy ci (%s checks)' "$RM_CI_COUNT")"
+      update_summary_field Next "Integrated in $BASE: $RM_CANDIDATE"; event "merge; smoke and Verify PASS (smoke: ${RM_SMOKE_NOTE:-full}); commit $RM_CANDIDATE; reviewer $APPROVED_BY${RM_REGENERATED:+; regenerated $RM_REGENERATED}${RM_ROWS_JOINED:+; rows joined $RM_ROWS_JOINED}${RM_GEN_ACCEPTED:+; generated accepted $RM_GEN_ACCEPTED}$([ "$RM_CI_RELEASED" != yes ] || printf '; policy ci (%s checks)' "$RM_CI_COUNT")"
       rm -f "$CLAIM" "$lock"; put "$TX/queue/$ID.md" State INTEGRATED; put "$TX/queue/$ID.md" Commit "$RM_CANDIDATE"
       msg_notify_related "$ID" integrated "$ID integrated in $BASE ($RM_CANDIDATE). If you depend on it: git fetch origin && git merge --no-edit origin/$BASE";;
   esac
@@ -634,6 +690,7 @@ rm_path_owner() {
 # diff that touches PROJECT.md goes to the human anyway. Anything but exactly `ci` (a typo included) is `human`.
 # The checks a `ci` merge needs are named on the base side too (Merge-Engine-Checks, or the forge's required checks).
 RM_ENGINE=human RM_CI_RELEASED=no RM_CI_WAIT=no RM_CI_CHECKS= RM_CI_COUNT=0 RM_PROJECT_MODE= RM_INDEPENDENCE= RM_ENGINE_CHECKS=
+RM_GEN_ACCEPTED=
 RM_CI_REQ= RM_CI_REQ_SRC=
 rm_merge_engine() {
   local f="$TXROOT/merge-engine-project"
@@ -771,9 +828,190 @@ rm_ci_release() {
   rm_ci_checks "$(field "$RECORD" PR)" "$RM_REVIEWED_TIP" || return 1
   RM_CI_RELEASED=yes
 }
+# The lines this merge changes in a file the task holds by regions (UAK-204) lie in the task's regions, as lib/regions.py
+# finds them in the base tip and in the staged candidate (never what the branch declares), and no region another live
+# claim holds is deleted or renamed. Out of scope otherwise, like a file outside Paths: the reason names the hunk.
+rm_region_check() {
+  local c out
+  # What other live tasks hold comes from held_norm (lib/done.sh, UAK-226); a harness that sources this file alone loads it.
+  command -v held_norm > /dev/null 2>&1 || . "$UAK_BIN/lib/done.sh"
+  awk -F'\t' '{ print "self\t" $1 "\t" $2 }' "$TXROOT/merge-regions" > "$TXROOT/merge-region-specs"
+  for c in "$TX"/claims/*.md; do
+    [ -f "$c" ] && [ "$(field "$c" ID)" != "$ID" ] || continue
+    held_norm "$c" 2>/dev/null | awk -F'\t' -v l="$(field "$c" ID) ($(field "$c" Owner))" 'NF == 2 { print l "\t" $1 "\t" $2 }' >> "$TXROOT/merge-region-specs"
+  done
+  out=$(regions_py check --repo "$RM_BUILD" --old "$RM_BASE_TIP" --new :0 --files "$TXROOT/merge-region-files" --specs "$TXROOT/merge-region-specs" --task "$ID") && return 0
+  RM_REASON="Change outside the regions of $ID: $(printf '%s\n' "$out" | head -n 4 | tr '\n' ' ' | sed 's/ $//')"
+  return 1
+}
+# The read footprint at the merge (UAK-207): the task's Reads compared between the base the reviewed code was built on (the
+# merge base of the approved SHA with the base it lands on: what the reviewer saw) and the base it lands on. Run once per
+# gate, after the candidate passed every check and before the atomic publish; it reads the gate's clone and changes nothing
+# in it, so what lands is exactly what it was without it. A region changed after the approval goes in the record of the
+# merge (Reads-Changed:) and in one message to the reviewer and one to the author; the merge is never refused for it.
+rm_reads_check() {
+  local reads seen
+  RM_READS_LIST= RM_READS_LINES=
+  reads=$(rm_task_value Reads); [ -n "$reads" ] || return 0
+  if normalize_paths "$reads" > "$TXROOT/merge-reads" 2>/dev/null; then
+    seen=$(git -C "$RM_BUILD" merge-base "$RM_REVIEWED_TIP" "$RM_BASE_TIP" 2>/dev/null) || seen=
+    RM_READS_LINES=$(reads_compare "$RM_BUILD" "$seen" "$RM_BASE_TIP" "$TXROOT/merge-reads")
+  else
+    RM_READS_LINES="READ-UNKNOWN Reads: it does not parse; nothing it names was compared"
+  fi
+  [ -z "$RM_READS_LINES" ] || RM_READS_LIST=$(printf '%s\n' "$RM_READS_LINES" | reads_summary)
+  return 0
+}
+# A generated file under .uak/bin/lib/ (UAK-213): the scope pass lets in, under ci, a lib file `ci` may release that the
+# BASE tip's PROJECT.md declares `Generated:` (exact path, listed once, a plain file added or edited in place). It lands
+# without a human only when, besides the check of its content on the merge commit (UAK-148), nothing else could make that
+# proof say yes for the wrong reason: every other file the task changes is inside its Paths (nothing let in by
+# Additive-Paths or as an empty new file), the task changes neither its generator nor anything beside it, and no other
+# live claim holds it. Any doubt is the human's. Why (2026-11-29/30): UAK-166, UAK-163, UAK-211 and UAK-212 were each
+# approved and each sent to the human for the dashboard page alone; the person merged four pull requests adding no check.
+rm_genlib_scope() {
+  local line gp cmd p
+  p=$(head -n 1 "$TXROOT/merge-exempt")
+  [ -z "$p" ] || {
+    gp=$(head -n 1 "$TXROOT/merge-genlib" | cut -f 1)
+    RM_REASON="Generated file $gp is under .uak/bin/lib/: it lands without a human only when every other file the task changes is inside its Paths, and $p is not (Additive-Paths or an empty new file). Add $p to the Paths, or the human merges the PR"
+    return 1
+  }
+  awk 'NR % 2 == 0' "$TXROOT/merge-list" > "$TXROOT/genlib-changed"
+  cut -f 1 "$TXROOT/merge-generated" > "$TXROOT/genlib-outputs"
+  while IFS= read -r line || [ -n "$line" ]; do
+    gp=${line%%$'\t'*}; cmd=${line#*$'\t'}
+    rm_genlib_guard "$RM_BUILD" "$RM_BASE_TIP" "$gp" "$cmd" "$TXROOT/genlib-changed" "$TXROOT/genlib-outputs" || return 1
+    rm_genlib_claims "$gp" || return 1
+  done < "$TXROOT/merge-genlib"
+  return 0
+}
+# The generator of a command, read only when the BASE's command is in the one form the guard reads whole; anything else
+# goes to the human (fail closed). The form: a plain list of words split at blanks, every character a letter, a digit
+# or one of . _ / , : @ % + - (no $, backtick, quote, ; & | < > ( ) * ? [ ] { } ~ \ # = or any other character); an
+# optional interpreter first (bash, sh, python, python3, node); then the generator, a file of REF (`./` dropped) that is
+# no generated file; then arguments, each a flag (-x, --x) or a file or directory of REF, never . or .. or an absolute
+# path. A flag before the generator (`python3 -m mod`, `bash -c`) or a word that is no file or directory of REF (`true`,
+# `make pages`, `perl x`) is refused. Why (the first review of UAK-213): the earlier split at blanks and quotes skipped
+# words with $ and cut "my scripts/gen.sh" at its blank, so `D=scripts; bash $D/gen.sh pages/head.part` let a
+# rewritten generator land as long as one other word named a file. Guarded: the generator and each file argument with
+# their directory (a word at the root: every path), each directory argument whole. A changed path (CHANGED, one a line;
+# a generated file too: OUTPUTS, the base's generated files, are never generators but are no exception here) that is
+# guarded is refused, letter case folded: the proof would run the branch's generator, or a module it imports from
+# beside it (scripts/random.py shadows the standard one), and say yes to whatever the branch wrote. Sets RM_REASON.
+# UAK-219 (the second review of UAK-213): the guard watches paths, not what a link points to, so a symbolic link of REF
+# (mode 120000) that a word is, that a directory above a word is, or that lies under a directory the guard watches (the
+# generator's or a file argument's directory, a directory argument) is refused: `bash scripts/link.sh`, the link going
+# to ../real/gen.sh and real/ in the Paths, landed a rewritten real/gen.sh and a forged page. A word that starts with -
+# is a flag only as written (./-x is a path) and only when it names no path of REF, letter case folded; the first word
+# is the interpreter only as written (./bash is a file) and only when REF has no path of that name at its root.
+rm_genlib_guard() {
+  local repo=$1 ref=$2 gp=$3 cmd=$4 changed=$5 outputs=$6 gens w o t p d why= gen= n=0 IFS=' 	'
+  gens="$TXROOT/genlib-gens"; : > "$gens"
+  # The character set is spelled out: a range such as a-z depends on the locale.
+  case "$cmd" in
+    *[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._/,:@%+\ \	-]*) why='it has shell syntax or a character outside the plain set';;
+  esac
+  # Every path of REF with its mode, trees too ("MODE TYPE OBJECT<TAB>PATH"), for the checks of links and names.
+  [ -n "$why" ] || git -C "$repo" -c core.quotePath=false ls-tree -r -t --full-tree "$ref" > "$TXROOT/genlib-tree" 2>/dev/null ||
+    why="the tree of $BASE does not read"
+  [ -n "$why" ] || for w in $cmd; do
+    n=$((n + 1)); o=$w
+    while :; do case "$w" in ./*) w=${w#./};; *) break;; esac; done
+    if [ -z "$gen" ]; then
+      [ "$n" != 1 ] || case "$w" in
+        bash|sh|python|python3|node)
+          if rm_genlib_names "$w"; then why="$o names a file of $BASE, not the interpreter $w"; break; fi
+          [ "$o" = "$w" ] || { why="$o is not the interpreter $w: it runs a file of the checkout, and $BASE has none"; break; }
+          continue;;
+      esac
+      case "$o" in -*) why="the flag $o comes before its generator"; break;; esac
+    fi
+    case "$o" in -*)
+      if rm_genlib_names "$o"; then why="$o names a file of $BASE, not a flag"; break; fi
+      continue;;
+    esac
+    w=${w%/}
+    case "$w" in ''|.|..|/*|../*|*/..|*/../*|*/.|*/./*|*//*) why="$w is no path inside $BASE"; break;; esac
+    p=$(rm_genlib_link "$w" "")
+    [ -z "$p" ] || { why="$p is a symbolic link in $BASE: the gate guards a path, not what it points to"; break; }
+    t=$(git -C "$repo" cat-file -t "$ref:$w" 2>/dev/null)
+    if [ -z "$gen" ]; then
+      [ "$t" = blob ] || { why="$w is no file of $BASE"; break; }
+      ! grep -qxF -- "$w" "$outputs" || { why="$w is a generated file, not a generator"; break; }
+      gen=$w; printf '%s\n' "$w" >> "$gens"
+    else
+      case "$t" in
+        blob) grep -qxF -- "$w" "$outputs" || printf '%s\n' "$w" >> "$gens";;
+        tree) printf '%s/\n' "$w" >> "$gens";;
+        *) why="$w is no file or directory of $BASE"; break;;
+      esac
+    fi
+    # The directory the guard watches for this word (none for a file at the root: there it watches every path).
+    d=$(tail -n 1 "$gens")
+    case "$d" in "$w/") ;; "$w") case "$w" in */*) d=${w%/*}/;; *) d=;; esac;; *) d=;; esac
+    [ -z "$d" ] || p=$(rm_genlib_link "" "$d")
+    [ -z "$p" ] || { why="$p, under $d, is a symbolic link in $BASE: the gate guards a path, not what it points to"; break; }
+  done
+  [ -n "$why" ] || [ -n "$gen" ] || why='it has no generator'
+  [ -z "$why" ] || {
+    RM_REASON="Generated file $gp is under .uak/bin/lib/ and its command ($cmd) names no file of $BASE the gate can hold: $why. The gate reads only [bash|sh|python|python3|node] FILE [ARG...], FILE a file of $BASE and each ARG a flag or a file or directory of $BASE, with no shell syntax, no symbolic link on the way and no file named like a flag or like the interpreter: the human merges the PR"
+    return 1
+  }
+  # A line ending in / is a directory the command names: every path under it. A file: its directory (none: every path).
+  p=$(awk 'FILENAME == ARGV[1] { g = tolower($0); k = 0
+             if (substr(g, length(g), 1) == "/") { dir[g] = 1; next }
+             gen[g] = 1
+             for (i = length(g); i > 0; i--) if (substr(g, i, 1) == "/") { k = i; break }
+             if (k == 0) all = 1; else dir[substr(g, 1, k)] = 1; next }
+           { l = tolower($0); hit = all || (l in gen); for (d in dir) if (index(l, d) == 1) hit = 1; if (hit) { print; exit } }' \
+         "$gens" "$changed")
+  [ -z "$p" ] || {
+    RM_REASON="Generated file $gp is under .uak/bin/lib/ and the task changes $p, its generator or a file beside it ($(head -n 1 "$gens"), run by: $cmd): the human merges the PR"
+    return 1
+  }
+  return 0
+}
+# A path of REF, letter case folded, among the paths rm_genlib_guard listed (genlib-tree): status 0 when it is one.
+rm_genlib_names() {
+  UAK_GL_W=$1 awk -F'\t' 'BEGIN { w = tolower(ENVIRON["UAK_GL_W"]) } tolower($2) == w { f = 1; exit } END { exit !f }' "$TXROOT/genlib-tree"
+}
+# The first symbolic link of REF (genlib-tree, mode 120000) that is $1 or a directory above it, or that lies under the
+# directory $2 (ending in /, letter case folded); nothing when there is none. A quoted path is read without its quote.
+rm_genlib_link() {
+  UAK_GL_W=$1 UAK_GL_D=$2 awk -F'\t' '
+    BEGIN { w = ENVIRON["UAK_GL_W"]; d = tolower(ENVIRON["UAK_GL_D"]); n = split(w, part, "/"); q = ""
+            for (i = 1; i <= n; i++) { q = (i == 1 ? part[1] : q "/" part[i]); want[q] = 1 } }
+    substr($1, 1, 7) == "120000 " { p = $2; if (substr(p, 1, 1) == "\"") p = substr(p, 2)
+      if ((p in want) || (d != "" && index(tolower(p), d) == 1)) { print p; exit } }' "$TXROOT/genlib-tree"
+}
+# Another live claim ($TX/claims, not this task) whose Paths hold the generated file, whole or by any region, or a
+# directory of it: refused. A claim whose Paths do not parse is refused too (nothing says it does not hold it). A # that
+# starts no region name stays part of a path (`page.html#10-20`), so each such path counts also as the path before its
+# first #. Why (the first review of UAK-213): a claim on `PAGE#10-20` did not stop the release.
+rm_genlib_claims() {
+  local gp=$1 c
+  command -v held_norm > /dev/null 2>&1 || . "$UAK_BIN/lib/done.sh"
+  printf '%s' "$gp" | sed 's/#/\\#/g' > "$TXROOT/genlib-path"
+  normalize_paths "$(cat "$TXROOT/genlib-path")" > "$TXROOT/genlib-one" 2>/dev/null || { RM_REASON="Generated file $gp: its path does not parse"; return 1; }
+  for c in "$TX"/claims/*.md; do
+    [ -f "$c" ] && [ "$(field "$c" ID)" != "$ID" ] || continue
+    if ! held_norm "$c" > "$TXROOT/genlib-norm" 2>/dev/null ||
+       ! awk '{ print } index($0, "\t") == 0 && (k = index($0, "#")) > 1 { h = substr($0, 1, k - 1); sub(/\/+$/, "", h); if (h != "") print h }' "$TXROOT/genlib-norm" > "$TXROOT/genlib-held" ||
+       overlaps "$TXROOT/genlib-one" "$TXROOT/genlib-held"; then
+      RM_REASON="Generated file $gp is under .uak/bin/lib/ and $(field "$c" ID), a live claim, holds it in its Paths: the human merges the PR"
+      return 1
+    fi
+  done
+  return 0
+}
 rm_gate_scope() {
   local code path additive owner_t added
   normalize_paths "$(rm_task_value Paths)" > "$TXROOT/merge-allowed" || { RM_REASON='Invalid claim Paths'; return 1; }
+  # Regions (UAK-204): a file held only by regions is not a whole path; its lines are checked by rm_region_check.
+  local tab; tab=$(printf '\t'); : > "$TXROOT/merge-region-files"
+  grep "$tab" "$TXROOT/merge-allowed" > "$TXROOT/merge-regions" || :
+  [ ! -s "$TXROOT/merge-regions" ] || { grep -v "$tab" "$TXROOT/merge-allowed" > "$TXROOT/merge-whole" || :; mv "$TXROOT/merge-whole" "$TXROOT/merge-allowed"; }
   # Additive-Paths (PROJECT.md, e.g. `e2e/, tests/`): NEW files there need no reservation; edits still do.
   # Why (UpiixSol): 4 of 11 decisions were "this task adds a new test file outside its Paths", 15 min each.
   : > "$TXROOT/merge-additive"
@@ -806,10 +1044,14 @@ rm_gate_scope() {
   rm_libok_file
   # Generated: files (UAK-148): a path named by the BASE tip's PROJECT.md that is no shared resource of the human is not
   # out of scope; each one is printed to merge-generated (with its command) for rm_generated_check, which holds the content.
-  : > "$TXROOT/merge-generated"
+  # Under ci a generated file of lib/ that `ci` may release (UAK-213) is printed to merge-genlib too, for rm_genlib_scope;
+  # the files let in without Paths (Additive-Paths, an empty new file) go to merge-exempt, which such a release refuses.
+  : > "$TXROOT/merge-generated"; : > "$TXROOT/merge-genlib"; : > "$TXROOT/merge-exempt"; RM_GEN_ACCEPTED=
   UAK_SCOPE_SHARED=$UAK_SHARED_RES UAK_SCOPE_GEN="$TXROOT/merge-generated-list" UAK_SCOPE_GENOUT="$TXROOT/merge-generated" \
+  UAK_SCOPE_GENLIB="$TXROOT/merge-genlib" UAK_SCOPE_EXEMPT="$TXROOT/merge-exempt" \
   UAK_SCOPE_ENGINE=$RM_ENGINE UAK_SCOPE_RELEASED="$TXROOT/merge-released" UAK_SCOPE_LIBOK="$TXROOT/merge-libok" \
-  UAK_SCOPE_ALLOWED="$TXROOT/merge-allowed" UAK_SCOPE_ADDITIVE="$TXROOT/merge-additive" awk '
+  UAK_SCOPE_ALLOWED="$TXROOT/merge-allowed" UAK_SCOPE_ADDITIVE="$TXROOT/merge-additive" \
+  UAK_SCOPE_REGIONS="$TXROOT/merge-regions" UAK_SCOPE_RGNOUT="$TXROOT/merge-region-files" awk '
     function load(f, list,   n, l) { n = 0; while ((getline l < f) > 0) if (l != "") list[++n] = l; close(f); return n }
     function fold(p) {
       gsub("Á", "á", p); gsub("É", "é", p); gsub("Í", "í", p); gsub("Ó", "ó", p); gsub("Ú", "ú", p); gsub("Ü", "ü", p)
@@ -842,8 +1084,11 @@ rm_gate_scope() {
       while ((getline l < ENVIRON["UAK_SCOPE_GEN"]) > 0) if ((t = index(l, "\t")) > 1) {
         gk = substr(l, 1, t - 1); if (gk in genset) gdup[gk] = 1; else genset[gk] = l
       }
-      close(ENVIRON["UAK_SCOPE_GEN"]); genout = ENVIRON["UAK_SCOPE_GENOUT"]
+      close(ENVIRON["UAK_SCOPE_GEN"]); genout = ENVIRON["UAK_SCOPE_GENOUT"]; genlib = ENVIRON["UAK_SCOPE_GENLIB"]
+      exempt = ENVIRON["UAK_SCOPE_EXEMPT"]
       na = load(ENVIRON["UAK_SCOPE_ALLOWED"], allow); nd = load(ENVIRON["UAK_SCOPE_ADDITIVE"], add)
+      while ((getline l < ENVIRON["UAK_SCOPE_REGIONS"]) > 0) if ((t = index(l, "\t")) > 1) rset[substr(l, 1, t - 1)] = 1
+      close(ENVIRON["UAK_SCOPE_REGIONS"]); rgnout = ENVIRON["UAK_SCOPE_RGNOUT"]
       nfx = split("/fixtures/ /testdata/ /__fixtures__/ /test-fixtures/", fx, " ")
       nkeep = split("/contracts/ /types/ /shared-types/ /migrations/ /db/migration/ /.github/ /.uak/", keep, " ")
       # Each is a "*/name/*" pattern on "/path/": "*/*.lock/*" is any ".lock/" (the path starts with a slash).
@@ -876,24 +1121,36 @@ rm_gate_scope() {
       if (sk == 2) print path >> rel
       p = fold(path)
       if (under(p, allow, na)) next
+      # Held by regions only: an edit of the file with its mode kept, checked line by line after this pass.
+      if (p in rset) {
+        if (st != "M" || omode != nmode || nmode == "120000") { print "regionfile"; print path; exit }
+        print path "\t" p >> rgnout; next
+      }
       # A generated file: only one the human did not keep (sk 0: no shared resource, and never .github/ or guard), never a
       # symlink; its content is checked against its command after the merge, not trusted here.
       # Only a plain file, added or edited with its mode kept (a deletion or a mode change goes to the human).
-      if (sk == 0 && (path in genset) && !(path in gdup) && nmode == "100644" && (st == "A" || (st == "M" && omode == nmode)) &&
+      # Or, under ci, a lib file `ci` may release (sk 2: a .py or .html of the base that nothing the gate loads names, never
+      # a symlink), on the conditions rm_genlib_scope checks after this pass (UAK-213).
+      if ((sk == 0 || sk == 2) && (path in genset) && !(path in gdup) && nmode == "100644" && (st == "A" || (st == "M" && omode == nmode)) &&
           index(lp, "/.github/") == 0 && index(lp, "/.uak/bin/guard/") == 0) {
-        if (!(path in genseen)) { genseen[path] = 1; print genset[path] >> genout }
+        if (!(path in genseen)) { genseen[path] = 1; print genset[path] >> genout; if (sk == 2) print genset[path] >> genlib }
         next
       }
       # A new EMPTY file (package marker such as __init__.py, .gitkeep) changes no behavior of other tasks: the empty
       # blob, SHA-1 or SHA-256. Why (MLB hackathon): an empty app/__init__.py and analysis/__init__.py sent two merges to the human.
       if (st == "A" && (under(p, add, nd) || blob == "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391" ||
-          blob == "473a0f4c3be8a93681a267e3b1e9a7dcda1185436fe141f7749120a303721813")) next
+          blob == "473a0f4c3be8a93681a267e3b1e9a7dcda1185436fe141f7749120a303721813")) { print path >> exempt; next }
       print (st == "A" ? "added" : "edit"); print path; exit
     }' "$TXROOT/merge-list" > "$TXROOT/merge-verdict" || { RM_REASON='Scope check failed'; return 1; }
   { IFS= read -r code; IFS= read -r path; } < "$TXROOT/merge-verdict"
   case "$code" in
-    '') [ ! -s "$TXROOT/merge-released" ] || rm_ci_release || return 1
+    '') [ ! -s "$TXROOT/merge-region-files" ] || rm_region_check || return 1
+        [ ! -s "$TXROOT/merge-genlib" ] || rm_genlib_scope || return 1
+        [ ! -s "$TXROOT/merge-released" ] || rm_ci_release || return 1
+        # The generated files let in by their command, for the record of the merge (Generated-Accepted:).
+        RM_GEN_ACCEPTED=$(cut -f 1 "$TXROOT/merge-generated" | tr '\n' ' ' | sed 's/ $//')
         return 0;;
+    regionfile) RM_REASON="Region claim on $path: regions allow editing lines of the file, not adding, deleting, renaming it or changing its mode (claim it whole)"; return 1;;
     newline) RM_REASON='Path with newline not supported'; return 1;;
     shared) RM_REASON="Shared resource/CI needs a human: $path"; return 1;;
   esac
@@ -1067,8 +1324,9 @@ rm_prepare_candidate() {
   git -C "$RM_BUILD" checkout -q --detach "$RM_BASE_TIP" || return 1
   # Validates the merge with the current base without rewriting the approved SHA.
   # A conflict only in files the base declares Generated: is resolved by regenerating them (UAK-203, rm_generated_conflict).
-  RM_REGEN= RM_REGENERATED= RM_GEN_HINT=
-  git -C "$RM_BUILD" merge --no-ff --no-commit "$RM_REVIEWED_TIP" > "$TXROOT/candidate-merge.log" 2>&1 || rm_generated_conflict || {
+  # A conflict only in rows the task holds (and generated files) is joined and proved (UAK-210, rm_row_conflict).
+  RM_REGEN= RM_REGENERATED= RM_GEN_HINT= RM_ROWS_JOINED= RM_ROW_HINT=
+  git -C "$RM_BUILD" merge --no-ff --no-commit "$RM_REVIEWED_TIP" > "$TXROOT/candidate-merge.log" 2>&1 || rm_row_conflict || {
     RM_REASON='Conflict with current base; a human must resolve and request a new review'; return 1;
   }
   RM_TREE=$(git -C "$RM_BUILD" write-tree) || { RM_REASON='Could not capture the candidate tree'; return 1; }
@@ -1200,6 +1458,69 @@ EOF
   [ -z "$(git -C "$RM_BUILD" ls-files -u 2>/dev/null)" ] || return 1
   RM_REGEN=yes
 }
+# A conflict only in rows of Markdown tables the task holds (UAK-210), and in generated files (UAK-203). A task whose
+# Paths name no `row:` is decided here in the shell and goes to rm_generated_conflict exactly as before (no git, no
+# python). Otherwise every unmerged path must be a generated file of the base or a .md/.markdown file the task holds only
+# by rows, a plain file both sides changed in place (stages 1, 2, 3 at mode 100644 are the single merge base's, the base
+# tip's and the reviewed tip's blobs). For each, regions.py rowjoin builds the file from the base with the task's rows,
+# the file is written as a blob (no filters: its bytes as built) and THAT blob is proved by regions.py rowproof (with
+# the merge base) before anything is staged; then all of them are staged, and the generated files go to
+# rm_generated_conflict. Any failure returns 1 with nothing of the Markdown files staged, and the caller refuses as
+# today. RM_ROW_HINT names the files that were built and proved, refused or not, for the human's hint; RM_ROWS_JOINED
+# the files staged.
+rm_row_conflict() {
+  local paths rs="$TXROOT/merge-row-specs" u="$TXROOT/merge-row-unmerged" gl="$TXROOT/merge-row-gen"
+  local cand="$TXROOT/merge-row-files" st="$TXROOT/merge-row-staged" out="$TXROOT/merge-row-out" tab ok=yes mb= f s1 s2 s3 p blob
+  RM_ROWS_JOINED= RM_ROW_HINT=
+  paths=$(rm_task_value Paths)
+  case "$paths" in *'#'*row:*) ;; *) rm_generated_conflict; return $?;; esac
+  tab=$(printf '\t')
+  { normalize_paths "$paths" > "$rs" 2>/dev/null && grep -Eq "^[^$tab]+$tab(new:)?row:" "$rs"; } || { rm_generated_conflict; return $?; }
+  git -C "$RM_BUILD" show "$RM_BASE_TIP:.uak/PROJECT.md" 2>/dev/null | uak_generated_list 2>/dev/null | cut -f1 > "$gl"
+  git -C "$RM_BUILD" ls-files -u -z > "$u.z" 2>/dev/null || { rm_generated_conflict; return $?; }
+  tr '\n\000' '\001\n' < "$u.z" | awk '
+    { t = index($0, "\t"); split(substr($0, 1, t - 1), m, " "); p = substr($0, t + 1)
+      if (!(p in seen)) { seen[p] = 1; order[++np] = p }
+      sha[p, m[3]] = m[2]; if (m[1] != "100644") bad[p] = 1 }
+    END { for (i = 1; i <= np; i++) { p = order[i]; printf "%s", ((p in bad) ? "x" : "f")
+            for (s = 1; s <= 3; s++) printf "\t%s", (sha[p, s] == "" ? "-" : sha[p, s])
+            print "\t" p } }' > "$u" || { rm_generated_conflict; return $?; }
+  : > "$cand"
+  while IFS="$tab" read -r f s1 s2 s3 p <&3; do
+    case "$p" in *"$(printf '\001')"*|*"$(printf '\r')"*|'') ok=no; continue;; esac
+    ! grep -qxF -- "$p" "$gl" || continue
+    case "$p" in *.[mM][dD]|*.[mM][aA][rR][kK][dD][oO][wW][nN]) printf '%s\t%s\t%s\t%s\t%s\n' "$f" "$s1" "$s2" "$s3" "$p" >> "$cand";;
+      *) ok=no;; esac
+  done 3< "$u"
+  # No Markdown file among the conflicts: the generated files' path, as before.
+  [ -s "$cand" ] || { rm_generated_conflict; return $?; }
+  mb=$(git -C "$RM_BUILD" merge-base --all "$RM_BASE_TIP" "$RM_REVIEWED_TIP" 2>/dev/null) || mb=
+  case "$mb" in ''|*[!0-9a-f]*) mb=; ok=no;; esac
+  : > "$st"
+  while [ -n "$mb" ] && IFS="$tab" read -r f s1 s2 s3 p <&3; do
+    [ "$f" = f ] && [ "$s1" != - ] && [ "$s2" != - ] && [ "$s3" != - ] &&
+      [ "$s1" = "$(git -C "$RM_BUILD" rev-parse -q --verify "$mb:$p" 2>/dev/null)" ] &&
+      [ "$s2" = "$(git -C "$RM_BUILD" rev-parse -q --verify "$RM_BASE_TIP:$p" 2>/dev/null)" ] &&
+      [ "$s3" = "$(git -C "$RM_BUILD" rev-parse -q --verify "$RM_REVIEWED_TIP:$p" 2>/dev/null)" ] || { ok=no; continue; }
+    rm -f "$out"
+    regions_py rowjoin --repo "$RM_BUILD" --mb "$mb" --base "$RM_BASE_TIP" --tip "$RM_REVIEWED_TIP" --path "$p" --specs "$rs" --out "$out" > /dev/null 2>&1 < /dev/null &&
+      [ -f "$out" ] || { ok=no; continue; }
+    # The proof runs on the blob that will be staged, never on what the builder says it wrote.
+    blob=$(git -C "$RM_BUILD" hash-object -w --no-filters --stdin < "$out") || { ok=no; continue; }
+    case "$blob" in ''|*[!0-9a-f]*) ok=no; continue;; esac
+    regions_py rowproof --repo "$RM_BUILD" --mb "$mb" --base "$RM_BASE_TIP" --tip "$RM_REVIEWED_TIP" --path "$p" --specs "$rs" --result "$blob" > /dev/null 2>&1 < /dev/null || { ok=no; continue; }
+    printf '%s\t%s\n' "$blob" "$p" >> "$st"
+    RM_ROW_HINT="$RM_ROW_HINT${RM_ROW_HINT:+$'\n'}$p"
+  done 3< "$cand"
+  # Refused: nothing is staged; rm_generated_conflict only fills RM_GEN_HINT (a Markdown file is still unmerged, so it
+  # returns before resolving anything).
+  [ "$ok" = yes ] || { rm_generated_conflict > /dev/null 2>&1 || :; return 1; }
+  while IFS="$tab" read -r blob p <&3; do
+    git -C "$RM_BUILD" update-index --cacheinfo 100644 "$blob" "$p" && git -C "$RM_BUILD" checkout-index -f -- "$p" || return 1
+  done 3< "$st"
+  [ -z "$(git -C "$RM_BUILD" ls-files -u 2>/dev/null)" ] || rm_generated_conflict || return 1
+  RM_ROWS_JOINED=$(cut -f2 "$st" | tr '\n' ' ' | sed 's/ $//')
+}
 # The regeneration (UAK-203), after the scope check and the secret scan, with the gate's environment (rm_gate_env):
 # on a merge commit of the base tip and the reviewed tip (made in the gate's clone, never pushed: a generator that reads
 # history sees the task's commits) checked out in a worktree of that clone under TXROOT, it runs each base command of
@@ -1309,6 +1630,7 @@ rm_human_hint() {
   local pr; pr=$(field "$(task_file)" PR)
   say "HUMAN: review the reason; if the PR is fine, merge ${pr:-it} on the forge, then any agent runs: bash .uak/bin/uak integrate $ID"
   [ -z "${RM_GEN_HINT:-}" ] || generated_conflict_hint "$RM_GEN_HINT"
+  [ -z "${RM_ROW_HINT:-}" ] || row_conflict_hint "$RM_ROW_HINT"
 }
 rm_already_integrated() {
   local rec; rec=$(task_file)
@@ -1401,6 +1723,7 @@ merge_run_gate() {
     say "MERGE_HUMAN $ID | $RM_QUEUE_REASON"; rm_human_hint; return 3
   fi
   kill "$RM_RENEWER" 2>/dev/null; wait "$RM_RENEWER" 2>/dev/null
+  rm_reads_check
   clock_now
   rm_coord_update finalize; rc=$?
   if [ "$rc" -ne 0 ]; then
@@ -1424,4 +1747,5 @@ merge_run_gate() {
   RM_FINISHED=yes; RM_HELD=no
   say "OK merge $ID | INTEGRATED | $RM_CANDIDATE | review $APPROVED_BY | atomic claims+$BASE"
   [ -z "${RM_REGENERATED:-}" ] || say "NOTE $ID: the gate regenerated $RM_REGENERATED after a conflict with $BASE, so the forge may still show the pull request as conflicting although the merge is in $BASE."
+  [ -z "${RM_ROWS_JOINED:-}" ] || say "NOTE $ID: the gate joined the rows of $RM_ROWS_JOINED after a conflict with $BASE, so the forge may still show the pull request as conflicting although the merge is in $BASE."
 }

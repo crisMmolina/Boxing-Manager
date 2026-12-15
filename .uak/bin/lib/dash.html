@@ -529,6 +529,200 @@ svg.idc .px { fill: hsl(var(--h) var(--idc-px-s) var(--idc-px-l)); }
 .total { font-size: 26px; font-weight: 700; letter-spacing: -.03em; line-height: 1.1; margin: 8px 0 4px; }
 #tip { position: fixed; left: 0; top: 0; z-index: 40; pointer-events: none; background: var(--ink); color: var(--page); font-size: 12px; padding: 4px 8px; border-radius: var(--r-s); max-width: 280px; opacity: 0; }
 #tip.on { opacity: 1; }
+/* widgets:begin */
+.wgs{grid-column:1 / -1;display:grid;gap:16px}
+.deck{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:216px;grid-auto-flow:dense;gap:16px}
+.tile{display:flex;flex-direction:column;min-width:0;height:100%}
+.sz-M,.sz-L{grid-column:span 2}.sz-L{grid-row:span 2}.tile.nil{grid-row:span 1}
+.tile>.bh{flex:none;flex-wrap:nowrap}
+.tile .bh h2{flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile .bh .n{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sz-S>.bh .n,.arranging .tile .n{display:none}
+.tile .x{flex:none}.tile .seg button{min-height:24px}.tile .chip{white-space:nowrap}
+.tile>.card{flex:1;min-height:0;overflow:hidden;padding:12px}
+.ti{height:100%;display:flex;flex-direction:column;gap:8px;min-height:0}
+.ti.m,.ti.l .top{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:16px;align-items:stretch}
+.ti.m>*,.ti.l .top>*{min-width:0}
+.ti.l{gap:12px}.ti.l .top{flex:1;min-height:0}
+.ti .hd{display:flex;align-items:baseline;gap:8px;flex:none}
+.ti .k{font:700 26px/1 var(--sans);letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ti .k.bad{color:var(--blocked-ink)}.ti .k.hot{color:var(--accent-ink)}
+.ti .cap{color:var(--muted);font-size:12px;line-height:1.3}
+.ti .fn{margin:0;color:var(--ink-2);font-size:12px;flex:none}
+.ti .fn b{color:var(--ink);font-weight:600}
+.ti .fill{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-end}
+.rl{list-style:none;margin:0;padding:0;display:grid;align-content:start}
+.rl li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:4px 0;border-top:1px solid var(--line);font-size:12px;min-height:32px}
+.rl li:first-child{border-top:0}
+.rl li.nl{grid-template-columns:minmax(0,1fr) auto}
+.rl li.fl{grid-template-columns:200px minmax(0,1fr);gap:16px}
+.rl small{display:block;color:var(--muted);font-size:11px;line-height:1.3}
+.rl .w{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rl .bad .w{color:var(--blocked-ink);font-weight:600}.rl .you .t,.rl .you .w{color:var(--accent-ink);font-weight:600}
+.rl .t{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rl li.why{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:12px;min-height:0;padding:0;color:var(--ink-2)}
+.why .wh{font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+.why .hn{max-width:100%;font-size:12px;line-height:1.4;color:var(--muted);overflow-wrap:anywhere;user-select:text;-webkit-user-select:text;cursor:text}
+.why .fx{max-width:100%;box-sizing:border-box;padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:var(--hover);color:var(--ink);font:500 12px/1.4 var(--mono);overflow-wrap:anywhere;user-select:text;-webkit-user-select:text;cursor:text}
+.tile.nil .rl{height:100%;align-content:center}
+.rl .tid{font:600 11px var(--mono);color:var(--ink-2)}
+svg.pic{display:block;max-width:100%;height:auto}
+.pic text{font:500 11px var(--mono);fill:var(--muted)}
+.pic .ink2{fill:var(--ink-2)}.pic .acc{fill:var(--accent-ink)}.pic .redt{fill:var(--blocked-ink)}
+.pic .ax{stroke:var(--ink-2);fill:none}.pic .ln{stroke:var(--available);fill:none}.pic .dg{stroke:var(--line-2);stroke-dasharray:3 3;fill:none}
+.pic .nd{fill:var(--surface);stroke:var(--line-2)}.pic .nb{fill:var(--ink-2)}.pic .nb.on{fill:var(--surface)}
+.pic .pt{fill:var(--accent-line)}.pic .gp{stroke:var(--blocked);stroke-width:2}.pic .gr{fill:var(--integrated)}.pic .band{fill:var(--hover)}
+.pic .ar{stroke:var(--ink-2);fill:none}.pic .ar.you{stroke:var(--accent-line);stroke-width:2}
+.pic .ah{fill:var(--ink-2)}.pic .ah.you{fill:var(--accent-line)}.pic .gap{stroke:var(--blocked);fill:none}
+.lcw{display:flex;flex-direction:column;flex:1;min-height:0;padding-top:16px}
+.lc{display:flex;gap:8px;flex:1;min-height:48px;position:relative;border-bottom:1px solid var(--ink-2)}
+.lc .c{flex:1;position:relative;align-self:stretch}
+.lc .c i{position:absolute;bottom:0;left:12%;right:12%;background:var(--available)}
+.lc .c i.o{background:var(--blocked)}
+.lc .c em{position:absolute;left:0;right:0;text-align:center;font:600 11px var(--mono);font-style:normal;color:var(--ink-2)}
+.lc .c em.bad{color:var(--blocked-ink)}
+.lc .ln{position:absolute;left:0;right:0;border-top:1px dashed var(--ink-2)}
+.lcl{display:flex;gap:8px;font:500 11px var(--mono);color:var(--muted);padding-top:4px}.lcl span{flex:1;min-width:0;text-align:center;overflow-wrap:anywhere}
+.ti:has(.lck) .fn,.sz-M .ti:has(.wl) .fn{display:none}
+.lck{display:flex;flex-wrap:wrap;gap:0 12px;margin:4px 0 0;font:500 11px/1.3 var(--mono);color:var(--muted)}.lck span{min-width:0;overflow-wrap:anywhere}
+.ln2{display:grid;gap:8px}
+.ti .lane{display:grid;grid-template-columns:48px minmax(0,1fr) 64px;gap:8px;align-items:center;min-height:0;font:500 11px var(--mono);color:var(--ink-2)}
+.ti .lane .t{position:relative;height:12px;background:var(--hover);border-radius:3px}
+.ti .lane .t i{position:absolute;top:0;bottom:0;background:var(--accent-line)}
+.ti .lane .t i.rev{background:var(--claimed)}
+.ti .t i.wait,.ti .t i.quiet{background:none;border:1px dashed var(--ink-2);box-sizing:border-box}
+.ti .t i.quiet{border-color:var(--blocked)}
+.ti .lane .d{text-align:right;color:var(--muted)}.ti .lane .d.bad{color:var(--blocked-ink);font-weight:600}
+.axl{display:grid;grid-template-columns:48px minmax(0,1fr) 64px;gap:8px;margin:4px 0 0;font:500 11px var(--mono);color:var(--muted)}
+.axl>div{display:flex;justify-content:space-between}
+.ll{display:grid;gap:8px}
+.ll .r{display:grid;grid-template-columns:56px minmax(0,1fr) 44px;gap:8px;align-items:center;font:500 11px var(--mono);color:var(--ink-2)}
+.ll .r.wl{grid-template-columns:minmax(0,1fr) 44px;gap:4px 8px}.ll .r.wl>:first-child{grid-column:1 / -1;overflow-wrap:anywhere;line-height:1.3}
+.ti .lane>:first-child{min-width:0;overflow-wrap:anywhere;line-height:1.3}
+.ll .t{position:relative;height:16px}.ll .t:before{content:"";position:absolute;left:0;right:0;top:7px;border-top:1px solid var(--line-2)}
+.ll .t s{position:absolute;top:0;bottom:0;border-left:1px dashed var(--ink)}
+.ll .t u{position:absolute;top:7px;height:2px;background:var(--ink-2)}.ll .t u.o{background:var(--blocked)}
+.ll .t b{position:absolute;top:2px;width:12px;height:12px;border-radius:50%;background:var(--ink-2);transform:translateX(-50%)}.ll .t b.o{background:var(--blocked)}
+.ll .v{text-align:right}.ll .v.bad{color:var(--blocked-ink);font-weight:600}
+.bu{position:relative;height:8px;background:var(--hover);border-radius:3px}
+.bu i{position:absolute;left:0;top:0;bottom:0;background:var(--ink-2);border-radius:3px 0 0 3px}.bu i.o{background:var(--blocked);border-radius:0}
+.bu s{position:absolute;top:-4px;bottom:-4px;border-left:1px solid var(--ink)}
+.tray .th2{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin:0 0 8px}
+.tray .th2 h2{margin:0;font-size:13px;font-weight:600}
+.tray .why,.tray .empty1{margin:0 0 16px;color:var(--muted);font-size:12px}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(256px,1fr));gap:16px}
+.opt{display:block;text-align:left;border:0;background:none;padding:0;color:inherit;border-radius:8px;position:relative}
+.opt .tile{height:216px;pointer-events:none}
+.opt:hover .card,.opt:focus-visible .card{border-color:var(--accent-line)}
+.opt[disabled]{cursor:default}
+@media (max-width:900px){.deck{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){
+.deck{grid-template-columns:1fr;grid-auto-rows:auto}
+.sz-M,.sz-L{grid-column:1;grid-row:auto}.tile{height:auto}
+.tile>.card{min-height:176px}.sz-L>.card{min-height:408px}.tile.nil>.card{min-height:176px}
+.ti.m,.ti.l .top{grid-template-columns:1fr}
+.rl li.fl{grid-template-columns:1fr;gap:8px}
+.opt .tile{height:auto}
+.tile[data-hide]>.card{min-height:0}.tile[data-hide] .lc{min-height:96px}
+}
+.ti.l .top{grid-template-rows:minmax(0,1fr)}.ti.l .rl{grid-auto-rows:minmax(48px,72px)}.ti.l>.rl{flex:1;grid-auto-rows:minmax(0,1fr)}.ti.l .rl .t{white-space:normal}.ti.l>.fn{margin-top:auto}
+.pic .fz{stroke:var(--ink);stroke-dasharray:3 3;fill:none}
+.big2{display:flex;flex-direction:column;justify-content:center;gap:4px;min-width:0}
+.big2 .k{font:700 26px/1.1 var(--sans);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.big2 .cap{color:var(--muted);font-size:12px;margin-bottom:8px}
+.big2 .fn{margin:0}
+.sb{flex:none;display:grid;gap:8px}.sbar{display:flex;gap:4px;height:12px}.sbar i{border-radius:3px;min-width:4px}
+.sleg{display:flex;flex-wrap:wrap;gap:4px 12px;font:500 11px var(--mono);color:var(--muted)}.sleg>span{display:inline-flex;align-items:center;gap:4px}.sleg i{width:8px;height:8px;border-radius:50%}
+.ll.big{gap:0}.ll.big .r{min-height:48px}.ll{align-content:start}
+.tile.sz-L[data-c=talk] .top .rl{grid-auto-rows:64px;margin-top:24px}
+.tile.sz-L[data-c=cost] .top .rl{grid-auto-rows:48px}
+.sz-M .rl .t,.sz-L .rl .t{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ti .lane{grid-template-columns:48px minmax(0,1fr) 72px}.axl{grid-template-columns:48px minmax(0,1fr) 72px}.ti .lane .d{white-space:nowrap}
+.dh{display:flex;align-items:baseline;gap:8px;margin:16px 0 0}.dh h2{margin:0;font-size:13px;font-weight:600}.dh .n{font:500 11px var(--mono);color:var(--muted)}
+.tray .sub{margin:0 0 16px;color:var(--muted);font-size:12px}.tray .th2 .sub{margin:0}
+.opt{display:block}.opt .oq{display:block;margin-top:8px;color:var(--muted);font-size:12px}
+.opt[disabled]{opacity:.7}
+.sz-M .rl small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile.sz-L[data-c=talk] .top .rl li{height:64px;overflow:hidden}
+.tile.sz-L[data-c=cost] .top .rl li{height:48px;overflow:hidden}
+.tile.sz-L[data-c=mine] .ti.l>.rl,.tile.sz-L[data-c=merges] .ti.l>.rl{grid-auto-rows:minmax(40px,56px);align-content:start}
+/* widgets:end */
+/* countdown:begin */
+.ti .cdv.k{font-variant-numeric:tabular-nums;white-space:nowrap}
+.seg4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.seg4.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.seg4>div{border:1px solid var(--line);border-radius:6px;padding:8px 4px;text-align:center}
+.seg4 b{display:block;font:700 24px/1 var(--sans);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.seg4 b.z{color:var(--muted)}
+.seg4 span{font:500 11px var(--mono);color:var(--muted)}
+.seg4.bad b{color:var(--blocked-ink)}
+.seg4.last>div{border-color:var(--accent-line)}
+.seg4.last b{color:var(--accent-ink)}
+.pace{display:grid;align-content:start;gap:8px;min-width:0;font-size:12px;color:var(--ink-2)}
+.pace p{margin:0}.pace b{color:var(--ink);font-weight:600}
+.stt{justify-self:start;display:inline-block;padding:0 8px;border-radius:6px;font:600 11px/24px var(--mono);background:var(--hover);color:var(--ink-2)}
+.stt.acc{background:var(--accent-wash);color:var(--accent-ink)}
+.fn .bad,.pace .bad{color:var(--blocked-ink);font-weight:600}
+.pic .tr{fill:var(--hover)}.pic .tb{fill:var(--ink-2)}.pic .pb{fill:var(--accent-line)}
+.pic .gapb{fill:none;stroke:var(--ink-2);stroke-dasharray:3 3}.pic .gapb.late{stroke:var(--blocked);stroke-dasharray:none}
+.pic .mk{stroke:var(--ink-2);fill:none}.pic .mk.dl{stroke:var(--ink);stroke-width:2}
+.pic .ah.late{fill:var(--blocked)}
+.tile[data-c=countdown] .ti.l .top{flex:none}
+.tile[data-c=countdown] .ti.l>.cdfoot{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-between;gap:16px}
+.tile[data-c=countdown] .ti.l .cdfoot>*{flex:none}
+.tile[data-c=countdown] .ti.l .cdfoot .rl{grid-auto-rows:minmax(32px,auto)}
+.tile[data-c=countdown] .ti.l .sbar{height:16px}
+.tile[data-c=countdown] .ti.l .sleg{font-size:12px}
+.tile[data-c=countdown] .ti:not(.l):not(.m) .fill{justify-content:center}
+/* countdown:end */
+/* live:begin */
+.cm{display:grid;gap:4px 8px;align-items:center;font:500 11px var(--mono);color:var(--muted)}
+.cm .ph2{color:var(--ink);text-align:center}
+.cm .rl2{justify-self:start;max-width:100%;overflow-wrap:anywhere;line-height:1.3}
+.ck{position:relative;display:grid;place-items:center;min-height:12px;border-radius:3px;font:700 11px/1 var(--mono);overflow:hidden;box-sizing:border-box}
+.ck.pass{background:var(--integrated);color:var(--surface)}
+.ck.fail{background:var(--blocked);color:var(--surface)}
+.ck.run{border:1px solid var(--claimed);color:var(--ink)}
+.ck.run>u{position:absolute;left:0;top:0;bottom:0;width:50%;background:var(--claimed)}
+.ck.missing{border:1px dashed var(--available);color:var(--muted)}
+.cm.sm{gap:4px}.cm.sm .ck{height:12px;min-height:12px}.ck svg{display:block;width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.fn.key{display:flex;flex-wrap:wrap;gap:4px 12px}.fn.key .kk{display:inline-flex;align-items:center;gap:4px}.fn.key .ck{width:16px;min-height:12px;height:12px}
+.pic .lat{stroke:var(--ink-2);stroke-width:2;fill:none}
+.pic .miss{stroke:var(--blocked);fill:none;stroke-dasharray:3 3}.pic .miss.x{stroke-dasharray:none;stroke-width:2}
+.fn.dpu{overflow-wrap:anywhere}
+.tile[data-c=checks] .ti.l .top>.ti,.tile[data-c=deploy] .ti.l .top>.ti{justify-content:flex-start}
+/* live:end */
+/* spec:begin */
+/* The look of a component (UAK-167): data-ac is a name from the closed list of js-22 (each is a token of the system that is no state's colour), data-hide
+   a list of its parts; neither carries text from a file. An accent recolours the neutral ink of the picture and the figure, never the red, amber or green of a state. */
+.tile[data-ac=ink]{--ac:var(--ink)}
+.tile[data-ac=violet]{--ac:var(--violet)}
+.tile[data-ac] .ti .k:not(.bad):not(.hot){color:var(--ac)}
+.tile[data-ac] :is(.lc .c i:not(.o),.ti .lane .t i:not(.rev):not(.wait):not(.quiet),.ll .t b:not(.o),.ll .t u:not(.o),.bu i:not(.o),.pic .nb:not(.on),.pic .tb,.pic .pb,.pic .pt,.pic .gr){background:var(--ac)}
+.tile[data-ac] :is(.pic .pb,.pic .tb,.pic .pt,.pic .gr,.pic .nb:not(.on)){background:none;fill:var(--ac)}
+.tile[data-ac] :is(.pic .ln,.pic .lat,.pic .ar:not(.you)){stroke:var(--ac)}
+.tile[data-ac] .pic .ah:not(.you):not(.late){fill:var(--ac)}
+.tile[data-hide~=title]>.bh h2,.tile[data-hide~=title]>.bh .n,.tile[data-hide~=title]>.bh .lk{display:none}
+.arranging .tile[data-hide~=title]>.bh h2{display:block}
+.tile[data-hide~=link] .bh .lk{display:none}
+.tile.nobh>.bh{display:none}
+.tile[data-hide~=sentence] :is(.fn:not(.key),.pace p){display:none}
+.tile[data-hide~=legend] :is(.fn.key,.sleg,.lcl,.axl){display:none}
+.tile:not(.nil)[data-hide~=rows] .rl{display:none}
+.tile[data-hide~=rows] .ti.m:has(>.rl),.tile[data-hide~=rows] .ti.l .top:has(>.rl){grid-template-columns:minmax(0,1fr)}
+[data-sp] .ll .r{grid-template-columns:84px minmax(0,1fr) 44px}
+[data-sp] .ll .r.wl{grid-template-columns:minmax(0,1fr) 44px}
+[data-sp] .ll.big .r{min-height:56px}
+.tile[data-hide] svg.pic{margin-block:auto}
+.tile[data-hide] :is(.ti,.fill)>:is(.ll,.ln2){flex:1;align-content:space-evenly}
+.tile[data-hide] .pic .pt{fill:var(--ink)}
+.tile[data-hide] .cm{align-content:space-evenly}
+.tile[data-hide] .cm .ck{align-self:stretch;height:auto;max-height:40px;align-self:center;min-height:24px}
+.tile[data-hide] .cm.sm .ck{min-height:12px;max-height:24px}
+/* spec:end */
+/* What an agent did to the arrangement (UAK-217): one quiet line above the columns, and the command that takes it back. */
+.agent-line { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--muted); }
+.agent-line .said { min-width: 0; overflow-wrap: anywhere; }
 /* A task's detail: a drawer, kept from v6.8 and restyled */
 dialog#story { position: fixed; inset: 0 0 0 auto; margin: 0; padding: 0; border: 0; border-left: 1px solid var(--line-2); width: min(760px,100vw); height: 100dvh; max-width: none; max-height: none; background: var(--surface); color: var(--ink); box-shadow: var(--shadow); overflow: hidden; }
 dialog#story::backdrop { background: var(--scrim); }
@@ -883,7 +1077,274 @@ html.vw .agw .agrid > * { max-width: var(--cx, 300px); }
     'How much of the plan is integrated': 'Cuánto del plan está integrado',
     'Who is online and on which task': 'Quién está en línea y en qué tarea',
     'Tasks integrated per period': 'Tareas integradas por periodo',
-    'Tokens spent, by harness': 'Tokens gastados, por arnés'
+    'Tokens spent, by harness': 'Tokens gastados, por arnés',
+    'Review queue': 'Cola de revisión',
+    'My agents': 'Mis agentes',
+    'What unblocks what': 'Qué desbloquea qué',
+    'Event clock': 'Reloj del evento',
+    'Last integrations': 'Últimas integraciones',
+    'Recent messages': 'Mensajes recientes',
+    'Cost per task': 'Costo por tarea',
+    'Decide': 'Decidir',
+    'The team': 'El equipo',
+    'Time and cost': 'Tiempo y costo',
+    'Verify': 'Verificar',
+    'Add a component': 'Añadir un componente',
+    'Add component': 'Añadir componente',
+    'Category': 'Categoría',
+    'Add': 'Añadir',
+    'Placed': 'Colocado',
+    'placed': 'colocó',
+    'removed': 'quitó',
+    'resized': 'cambió el tamaño de',
+    'moved': 'movió',
+    'renamed': 'renombró',
+    'Or say what you want to see: run this in your project\'s folder': 'O di lo que quieres ver: ejecuta esto en la carpeta de tu proyecto',
+    'what you want to see': 'lo que quieres ver',
+    'changed the look of': 'cambió el aspecto de',
+    'an agent': 'un agente',
+    'Added': 'añadido',
+    'Remove': 'Quitar',
+    'Removed': 'quitado',
+    'Size': 'Tamaño',
+    'Checks and Deployment are coming.': 'Verificaciones y Despliegue llegan pronto.',
+    '· tokens per hour against the average': '· tokens por hora contra el promedio',
+    'against': 'contra',
+    'agents building': 'agentes trabajando',
+    'all': 'todos',
+    'Behind it': 'Detrás',
+    'blockers': 'bloqueos',
+    'building': 'trabajando',
+    'quiet': 'en silencio',
+    'Columns: share of the lease used. Dashed line: 100 %.': 'Columnas: parte del plazo usada. Línea punteada: 100 %.',
+    'Dot: tokens per hour. Dashed line: the average.': 'Punto: tokens por hora. Línea punteada: el promedio.',
+    'for you': 'para ti',
+    'messages for you': 'mensajes para ti',
+    'Freeze in': 'Congelamiento en',
+    'gap': 'hueco',
+    'in': 'en',
+    'integrated': 'integradas',
+    'longest gap': 'hueco más largo',
+    'no live task': 'sin tarea viva',
+    'no reviewer': 'sin revisor',
+    'no reviewer yet': 'aún sin revisor',
+    'no task': 'sin tarea',
+    'of': 'de',
+    'of estimates': 'de estimaciones',
+    'open': 'abierta',
+    'over': 'pasadas',
+    'over the lease': 'pasadas del plazo',
+    'Plan integrated': 'Plan integrado',
+    'points behind the clock': 'puntos detrás del reloj',
+    'points on or ahead of the clock': 'puntos a la par o por delante del reloj',
+    'reviewer': 'revisor',
+    'since the last integration': 'desde la última integración',
+    'tasks wait behind': 'tareas esperan detrás de',
+    'time gone': 'tiempo gastado',
+    'to': 'a',
+    'wait': 'esperan',
+    'without one': 'sin ninguna',
+    'No messages yet.': 'Aún no hay mensajes.',
+    'No review is waiting.': 'Ninguna revisión espera.',
+    'Token spend without an estimate:': 'Gasto de tokens sin estimación:',
+    'No agent of yours is on the board.': 'No hay ningún agente tuyo en el tablero.',
+    'No agent of yours is known on the board yet.': 'Aún no se ve en el tablero ningún agente tuyo.',
+    'Your agents show here once you and an agent named after you are seen on the board.': 'Tus agentes aparecen aquí cuando se vean en el tablero tú y un agente con tu nombre.',
+    'An agent shows here once one named after you is seen on the board.': 'Un agente aparece aquí cuando se vea en el tablero uno con tu nombre.',
+    'A task shows here when its agent hands it in.': 'Una tarea aparece aquí cuando su agente la entrega.',
+    'A task shows here when it is integrated.': 'Una tarea aparece aquí cuando se integra.',
+    'A message shows here when someone sends one.': 'Un mensaje aparece aquí cuando alguien lo envía.',
+    'A row shows here when the data has one that matches it.': 'Una fila aparece aquí cuando los datos tienen una que coincide.',
+    'Checks show here when a task has an open pull request in this repository.': 'Las comprobaciones aparecen aquí cuando una tarea tiene un pull request abierto en este repositorio.',
+    'The dashboard asks again when it is rebuilt, a minute after the last ask at the earliest.': 'El tablero vuelve a preguntar cuando se reconstruye, como pronto un minuto después de la última consulta.',
+    'Nothing has been integrated yet.': 'Aún no se integra nada.',
+    'Nothing waits for another task.': 'Nada espera a otra tarea.',
+    'A task shows here when another open task lists it under Depends on in .uak/TASKS.md.': 'Una tarea aparece aquí cuando otra tarea abierta la incluye en Depends on de .uak/TASKS.md.',
+    'Only in Hackathon mode.': 'Solo en modo Hackathon.',
+    'No freeze is set. Run this with START and DEADLINE quoted, each as YYYY-MM-DD HH:MM, commit and push .uak/PROJECT.md; the next command of an agent takes it to the board:': 'Sin congelamiento. Ejecuta esto con START y DEADLINE entre comillas (AAAA-MM-DD HH:MM), haz commit y push de .uak/PROJECT.md; el próximo comando de un agente lo lleva al tablero:',
+    'not readable': 'no legible',
+    '1 d is 8 h': '1 d son 8 h',
+    'Estimates that are not readable:': 'Estimaciones no legibles:',
+    'No token spend is on the board yet. This publishes the spend of this computer:': 'Aún no hay gasto de tokens en el tablero. Esto publica el gasto de esta computadora:',
+    'plan %': 'plan, %',
+    'freeze': 'congelamiento',
+    'time gone, %': 'tiempo gastado, %',
+    'pts': 'pts.',
+    'of the plan integrated': 'del plan integrado',
+    'of the time gone': 'del tiempo gastado',
+    'The red line is the gap: work that should be done by now.': 'La línea roja es la diferencia: trabajo que ya debería estar hecho.',
+    'Components': 'Componentes',
+    'added by you': 'añadidos por ti',
+    'Each one is shown as it will look, at its small size.': 'Cada uno se muestra como se verá, en su tamaño pequeño.',
+    'What needs a decision from you.': 'Lo que necesita una decisión tuya.',
+    'Who is doing what, and who is talking to whom.': 'Quién hace qué y quién habla con quién.',
+    'The clock, the plan and the tokens.': 'El reloj, el plan y los tokens.',
+    'What fails and what is live.': 'Lo que falla y lo que está en marcha.',
+    'Which reviews are about to expire?': '¿Qué revisiones están por vencer?',
+    'What holds the rest back?': '¿Qué frena a las demás?',
+    'Who is talking to whom, and what do they want from me?': '¿Quién habla con quién y qué quiere de mí?',
+    'What are my agents doing right now?': '¿Qué hacen mis agentes ahora?',
+    'What landed, and at what rhythm?': '¿Qué se integró y a qué ritmo?',
+    'Is the plan keeping up with the clock?': '¿El plan va al ritmo del reloj?',
+    'Which task is over its estimate?': '¿Qué tarea pasó su estimación?',
+    'Countdown': 'Cuenta atrás',
+    'How long is left, and what pace does it take?': '¿Cuánto falta y qué ritmo hace falta?',
+    'No deadline is set. Run this with START and DEADLINE quoted, each as YYYY-MM-DD HH:MM, then commit and push .uak/PROJECT.md:': 'No hay fecha de entrega definida. Ejecuta esto con START y DEADLINE entre comillas, cada uno como AAAA-MM-DD HH:MM, y luego haz commit y push de .uak/PROJECT.md:',
+    'to the deadline': 'a la entrega',
+    'last hour': 'última hora',
+    'past the deadline': 'entrega vencida',
+    'frozen: only reviews land': 'congelado: solo entra lo revisado',
+    'days': 'días',
+    'hours': 'horas',
+    'minutes': 'minutos',
+    'seconds': 'segundos',
+    'Last hour': 'Última hora',
+    'Past the deadline': 'Entrega vencida',
+    'On the clock': 'En tiempo',
+    'task left': 'tarea pendiente',
+    'tasks left': 'tareas pendientes',
+    'after the deadline': 'después de la entrega',
+    'before the deadline': 'antes de la entrega',
+    'right on the deadline': 'justo en la entrega',
+    'on pace': 'al ritmo',
+    '%n, not integrated.': '%n sin integrar.',
+    'Every task is integrated.': 'Todas las tareas están integradas.',
+    'Not enough integrated tasks to tell the pace.': 'Aún hay pocas tareas integradas para decir el ritmo.',
+    '%n: it takes 1 every %a min to finish before %g, the team has done 1 every %b min since the start, and that pace ends %c.': '%n: para terminar antes de %g hace falta una tarea cada %a min, el equipo lleva una cada %b min desde el inicio y a ese paso termina %c.',
+    '%n: the team has done 1 every %b min since the start, and that pace ends %c.': '%n: el equipo lleva una tarea cada %b min desde el inicio y a ese paso termina %c.',
+    'the freeze': 'el congelamiento',
+    'the deadline': 'la entrega',
+    'deadline': 'entrega',
+    'time': 'tiempo',
+    'plan': 'plan hecho',
+    'Time gone': 'Tiempo transcurrido',
+    'at this pace': 'a este paso',
+    'at the deadline': 'a la entrega',
+    'Deadline': 'Entrega',
+    'Checks': 'Verificaciones',
+    'Deployment': 'Despliegue',
+    'fails': 'falla',
+    'running': 'en curso',
+    'not reported': 'sin reporte',
+    'all passed': 'todo pasó',
+    'passed': 'pasó',
+    'failed': 'falló',
+    'Checks have not been read yet. The dashboard reads them:': 'Las comprobaciones aún no se han leído. El tablero las lee:',
+    'No task has an open pull request in this repository.': 'Ninguna tarea tiene un pull request abierto en este repositorio.',
+    'Checks are read from GitHub, and no GitHub repository is read from the remote of this project.': 'Las comprobaciones se leen de GitHub, y no se lee ningún repositorio de GitHub en el remoto del proyecto.',
+    'The forge tool, gh, is not found on this computer. Install it from:': 'La herramienta de la forja, gh, no está en esta computadora. Instálala desde:',
+    'No network: the forge could not be reached.': 'Sin red: no se pudo llegar a la forja.',
+    'The forge answered something that could not be read:': 'La forja respondió algo que no se pudo leer:',
+    'The forge did not answer in': 'La forja no respondió en',
+    'The forge failed:': 'La forja falló:',
+    'open pull requests not shown.': 'pull requests abiertos sin mostrar.',
+    'open pull request not shown.': 'pull request abierto sin mostrar.',
+    'pull requests failing': 'pull requests fallando',
+    'pull requests running': 'pull requests en curso',
+    'pull requests not reported': 'pull requests sin reporte',
+    'pull requests passing': 'pull requests que pasan',
+    'unread': 'sin leer',
+    'failing': 'fallando',
+    'timed out': 'sin respuesta a tiempo',
+    'refused': 'rechazada',
+    'TLS failed': 'TLS falló',
+    'no such name': 'nombre no encontrado',
+    'miss': 'fallo',
+    'misses': 'fallos',
+    'Response time of the last': 'Tiempo de respuesta de las últimas',
+    'answers': 'respuestas',
+    'missed': 'perdidas',
+    'now': 'ahora',
+    'No answer yet from': 'Aún no hay respuesta de',
+    'The Live-URL is not an https address without a password:': 'La Live-URL no es una dirección https sin contraseña:',
+    'The live check is off in .uak/PROJECT.md. Change that line to this, then commit and push:': 'La comprobación en vivo está apagada en .uak/PROJECT.md. Cambia esa línea por esta y luego haz commit y push:',
+    'The live check ran into a problem:': 'La comprobación en vivo tuvo un problema:',
+    'No Live-URL is set in .uak/PROJECT.md. Add this line with the address of your app, then commit and push:': 'No hay Live-URL en .uak/PROJECT.md. Añade esta línea con la dirección de tu app y luego haz commit y push:',
+    'in the last': 'en las últimas',
+    'no miss in the last': 'ningún fallo en las últimas',
+    'last answer': 'última respuesta',
+    'ago': 'atrás',
+    'last try': 'último intento',
+    'answered': 'respondió',
+    'did not answer': 'no respondió',
+    'Which pull request is failing, and why?': '¿Qué pull request falla, y por qué?',
+    'Does the app answer, and how fast?': '¿La app responde, y qué tan rápido?',
+    'Specs': 'Por spec',
+    'Components written as a small JSON file.': 'Componentes escritos como un archivo JSON pequeño.',
+    'From': 'Desde',
+    'grouped by': 'agrupado por',
+    'a spec': 'un spec',
+    'A spec that cannot be drawn': 'Un spec que no se puede dibujar',
+    'This spec could not be read.': 'No se pudo leer este spec.',
+    'Nothing matches this spec.': 'Nada coincide con este spec.',
+    'This project is not in Hackathon mode, so there is no event to time.': 'Este proyecto no está en modo Hackathon, así que no hay evento que cronometrar.',
+    'Nothing to time yet.': 'Aún no hay nada que cronometrar.',
+    'The clock starts when the first agent or message is seen on the board.': 'El reloj empieza cuando se ve en el tablero el primer agente o mensaje.',
+    'The freeze is before the work began. Run this with the times of the event quoted, as YYYY-MM-DD HH:MM, commit and push .uak/PROJECT.md; the next command of an agent takes it to the board:': 'El congelamiento es anterior al inicio. Ejecuta esto con las horas entre comillas (AAAA-MM-DD HH:MM), haz commit y push de .uak/PROJECT.md; el próximo comando de un agente lo lleva al tablero:',
+    'gh auth status, run in a terminal, says whether gh is signed in and as whom.': 'gh auth status, en una terminal, dice si gh tiene sesión iniciada y con qué cuenta.',
+    'Write each like this under its task in .uak/TASKS.md, then commit and push:': 'Escribe cada una así bajo su tarea en .uak/TASKS.md y luego haz commit y push:',
+    'Add this line under each in .uak/TASKS.md, then commit and push:': 'Añade esta línea bajo cada una en .uak/TASKS.md y luego haz commit y push:',
+    'Tokens were spent, but on no task of the plan.': 'Se gastaron tokens, pero en ninguna tarea del plan.',
+    'A task shows here once tokens are spent in its worktree.': 'Una tarea aparece aquí cuando se gastan tokens en su worktree.',
+    'Checks are read from GitHub pull requests, and no open task links one in this form:': 'Las comprobaciones se leen de pull requests de GitHub, y ninguna tarea abierta enlaza uno así:',
+    'They show here when the remote is https://github.com/OWNER/REPO.': 'Aparecen aquí cuando el remoto es https://github.com/OWNER/REPO.',
+    'The dashboard tries again each time it is rebuilt.': 'El tablero lo vuelve a intentar cada vez que se reconstruye.',
+    ': the live check asks only while this runs:': ': la comprobación en vivo solo pregunta mientras esto se ejecuta:',
+    'Change the line, then commit and push:': 'Cambia la línea y luego haz commit y push:',
+    'Correct': 'Corrige',
+    'in your own folder of specs': 'en tu propia carpeta de specs',
+    'the card reads it again when the dashboard is rebuilt.': 'la tarjeta lo vuelve a leer cuando se reconstruye el tablero.',
+    'row': 'fila',
+    'rows': 'filas',
+    'Columns: share of the largest value.': 'Columnas: parte del valor mayor.',
+    'Dot: share of the largest value.': 'Punto: parte del valor mayor.',
+    'Bars: share of the largest value.': 'Barras: parte del valor mayor.',
+    'Each lane is as long as its value, in minutes ago.': 'Cada carril mide su valor, en minutos atrás.',
+    'The number of rows on the left, the rows on the right.': 'El número de filas a la izquierda, las filas a la derecha.',
+    'Dot: how long ago, in the rows shown.': 'Punto: hace cuánto, en las filas mostradas.',
+    'Filled: the field has a value. Dashed: it is empty.': 'Lleno: el campo tiene valor. Punteado: está vacío.',
+    'The line follows the rows in order; a cross is an empty value.': 'La línea sigue las filas en orden; una cruz es un valor vacío.',
+    'is not a JSON object': 'no es un objeto JSON',
+    'is not a key a spec may have': 'no es una clave que un spec pueda tener',
+    'must be 1': 'debe ser 1',
+    'is missing': 'falta',
+    'must be 1 to 32 characters: a-z, 0-9 and dashes, starting with a letter': 'debe tener de 1 a 32 caracteres: a-z, 0-9 y guiones, y empezar con letra',
+    'is the name of a built-in component': 'es el nombre de un componente de la página',
+    'must be short text, 1 to 40 characters, and never an address': 'debe ser texto corto, de 1 a 40 caracteres, y nunca una dirección',
+    'is not a source of the dashboard\'s data': 'no es una fuente de los datos del tablero',
+    'is not one of the page\'s marks': 'no es una de las marcas de la página',
+    'must be a list of at most 3 clauses': 'debe ser una lista de 3 cláusulas como máximo',
+    'must be a list of clauses': 'debe ser una lista de cláusulas',
+    'is not a key a clause may have': 'no es una clave que una cláusula pueda tener',
+    'is not a field of': 'no es un campo de',
+    'is not one of is, not, has, gt, lt': 'no es una de is, not, has, gt, lt',
+    'must be short text or a number in range (a number for gt and lt)': 'debe ser texto corto o un número en rango (un número para gt y lt)',
+    'is not a field of the rows': 'no es un campo de las filas',
+    'must be true or false': 'debe ser true o false',
+    'must be a whole number from 1 to 12': 'debe ser un número entero de 1 a 12',
+    'must be a list of 1 to 3 fields': 'debe ser una lista de 1 a 3 campos',
+    'is not a number field of the rows': 'no es un campo numérico de las filas',
+    'is needed by the mark': 'lo necesita la marca',
+    'is not one of the accents': 'no es uno de los acentos',
+    'must be a list of parts': 'debe ser una lista de partes',
+    'is not one of the parts': 'no es una de las partes',
+    'tasks': 'tareas',
+    'agents': 'agentes',
+    'reviews': 'revisiones',
+    'moves': 'movimientos',
+    'messages': 'mensajes',
+    'merges': 'integraciones',
+    'checks': 'verificaciones',
+    'deploy': 'despliegue',
+    'state': 'estado',
+    'owner': 'dueño',
+    'priority': 'prioridad',
+    'status': 'estado',
+    'kind': 'tipo',
+    'agent': 'agente',
+    'name': 'nombre',
+    'human': 'humano',
+    'from': 'de'
   };
   function L(s) { return window.UAKWorkspace && UAKWorkspace.language() === "es" && ES[s] || T(s); }
   var langBox = document.getElementById("dash-language");
@@ -1128,7 +1589,10 @@ html.vw .agw .agrid > * { max-width: var(--cx, 300px); }
   // The summary's arrangement (UAK-165): {main, side, hide}, lists of component names. def is [[name, column], ...] in the default
   // order. A stored arrangement is checked against it: a name it does not know is left out (note "unknown"), one that cannot be
   // read gives the default (note "corrupt"), a component it does not name takes its default place, "needs" is never hidden.
-  function arrRead(def, raw) {
+  var ARR_ACCENTS = ["ink", "violet"], ARR_PARTS = ["title", "sentence", "legend", "rows", "link"];
+  var ARR_SYNC = null;   // set by the part that registers the specs' names in TILE_NAMES (js-22): called before a name is looked up in tn, a no-op for data it has seen
+  function arrRead(def, raw, tn) {
+    if (tn && ARR_SYNC) ARR_SYNC();
     var x = raw, out = { main: [], side: [], hide: [] }, seen = {}, home = {}, note = "";
     def.forEach(function (b) { home[b[0]] = b[1]; });
     if (typeof x === "string") { try { x = x.length > 4096 ? 0 : JSON.parse(x); } catch (e) { x = 0; } }
@@ -1147,9 +1611,41 @@ html.vw .agw .agrid > * { max-width: var(--cx, 300px); }
       for (var j = 0; j < i; j++) at = Math.max(at, col.indexOf(def[j][0]) + 1);
       col.splice(at, 0, b[0]);
     });
+    // The components under the two columns (UAK-166), each with its size: only read when the caller names the ones it knows (tn).
+    // A layout written before them has none, and then `tiles` is absent, so an old layout reads exactly as it did.
+    var tiles = [], got = {};
+    if (tn && Array.isArray(x.tiles)) x.tiles.forEach(function (e) {
+      if (!e || typeof e.n !== "string" || tn.indexOf(e.n) < 0) { note = note || "unknown"; return; }
+      if (got[e.n]) return;
+      got[e.n] = 1; tiles.push({ n: e.n, s: e.s === "M" || e.s === "L" ? e.s : "S" });
+    });
+    if (tiles.length) out.tiles = tiles;
+    // The look of a component (UAK-167): {NAME: {accent, hide}}, only for names tn knows, an accent and parts from the closed lists; it is kept as the size is.
+    if (tn && x.look && typeof x.look === "object" && !Array.isArray(x.look)) {
+      var look = {};
+      Object.keys(x.look).forEach(function (n) {
+        var e = x.look[n], o = {};
+        if (tn.indexOf(n) < 0 || !e || typeof e !== "object") return;
+        if (ARR_ACCENTS.indexOf(e.accent) >= 0) o.accent = e.accent;
+        var hide = (Array.isArray(e.hide) ? e.hide : []).filter(function (p, i, l) { return ARR_PARTS.indexOf(p) >= 0 && l.indexOf(p) === i; });
+        if (hide.length) o.hide = hide;
+        if (o.accent || o.hide) look[n] = o;
+      });
+      if (Object.keys(look).length) out.look = look;
+    }
     return { lay: out, note: note };
   }
-  function arrCopy(a) { return { main: a.main.slice(), side: a.side.slice(), hide: a.hide.slice() }; }
+  function tilesOf(a) { return (a.tiles || []).map(function (t) { return { n: t.n, s: t.s }; }); }
+  function arrCopy(a) { var b = { main: a.main.slice(), side: a.side.slice(), hide: a.hide.slice() }; if (a.tiles && a.tiles.length) b.tiles = tilesOf(a); if (a.look) b.look = JSON.parse(JSON.stringify(a.look)); return b; }
+  // Place one component, small unless told otherwise, after the ones already placed; once only; a name tn does not hold places nothing.
+  function arrTile(a, name, size, tn) {
+    var b = arrCopy(a), t = tilesOf(a);
+    if ((tn && tn.indexOf(name) < 0) || t.some(function (x) { return x.n === name; })) return b;
+    t.push({ n: name, s: size === "M" || size === "L" ? size : "S" }); b.tiles = t;
+    return b;
+  }
+  function arrSize(a, name, size) { var b = arrCopy(a); if (size === "S" || size === "M" || size === "L") (b.tiles || []).forEach(function (x) { if (x.n === name) x.s = size; }); return b; }
+  function arrUntile(a, name) { var b = arrCopy(a), t = (b.tiles || []).filter(function (x) { return x.n !== name; }); if (t.length) b.tiles = t; else delete b.tiles; return b; }
   // dir -1 up, 1 down, 0 to the other column (same position). stacked: one column on screen, so up from the side's first and down
   // from the main's last cross over, as the eye sees them.
   function arrMove(a, name, dir, stacked) {
@@ -1175,7 +1671,11 @@ html.vw .agw .agrid > * { max-width: var(--cx, 300px); }
     ["main", "side"].forEach(function (k) { var i = b[k].indexOf(name); if (i >= 0) { b[k].splice(i, 1); b.hide.push(name); } });
     return b;
   }
-  function arrAdd(def, a, name) { return arrRead(def, { main: a.main, side: a.side, hide: a.hide.filter(function (n) { return n !== name; }) }).lay; }
+  function arrAdd(def, a, name) {
+    var lay = arrRead(def, { main: a.main, side: a.side, hide: a.hide.filter(function (n) { return n !== name; }) }).lay;
+    if (a.tiles && a.tiles.length) lay.tiles = tilesOf(a);
+    return lay;
+  }
   // How the summary uses its width (UAK-198). W: the width of its content; MAIN, SIDE: how many components each list shows. Up to
   // 1480 px it is the summary approved at 1280 px: the main column and a side of 296 px. From 1480 px (a window about 1600 px wide)
   // the side shows its components in two columns, from 2900 px in three, each 296 to 440 px (36 % of the width shared out), never
@@ -1347,7 +1847,7 @@ html.vw .agw .agrid > * { max-width: var(--cx, 300px); }
     if (caret >= 0) { var q = document.getElementById("q"); if (q) { q.focus(); q.setSelectionRange(caret, caret); } }
   }
   function header(d) {
-    var n = needs(d).length;
+    var n = mineCount(d);
     document.title = (n ? "(" + n + ") " : "") + d.repo + " · uak dash";
     var logo = document.getElementById("logo"); logo.innerHTML = ""; logo.appendChild(identicon(d.repo, d.repo, 28, false));
     favicon(d.repo);
@@ -1371,7 +1871,7 @@ html.vw .agw .agrid > * { max-width: var(--cx, 300px); }
     if (NEWER) { p.className = "fresh stale"; document.getElementById("freshtxt").textContent = L('A newer page exists: reload this tab'); }
   }
   function tabs(d) {
-    var counts = { sum: needs(d).length, board: null, agents: null, talk: null, bb: null, memory: null, tokens: null };
+    var counts = { sum: mineCount(d), board: null, agents: null, talk: null, bb: null, memory: null, tokens: null };
     var t = document.getElementById("tabs"); t.innerHTML = "";
     TABS.forEach(function (x) {
       var on = ui.tab === x[0], n = counts[x[0]];
@@ -1391,8 +1891,41 @@ html.vw .agw .agrid > * { max-width: var(--cx, 300px); }
     e.preventDefault(); ui.tab = keys[next]; focusTab = true; save(); render();
   });
 
+  // UAK-163: "Needs you" is per person. The server says who is looking (d.viewer, from the Git identity of this checkout,
+  // never from the page); what waits for this person stays theirs, what waits for someone else is "waits for NAME", and
+  // with no identity the project's list stays whole and says so. The count in the title and the tab is only theirs.
+  function humanOfAgent(d, n) {
+    var a = d.agents.filter(function (x) { return x.name === n; })[0];
+    return a ? a.human : String(n).replace(/-[A-Za-z0-9]+$/, "");
+  }
+  function ofViewer(d, all) {
+    var v = d.viewer || {};
+    if (!v.name) return d.viewer ? [{ k: "info", i: I.eye, other: true, t: [T("No identity on this computer: this is the project's list, not yours.")] }].concat(all) : all;
+    var mine = [], others = [], mineAgents = v.agents || [];
+    all.forEach(function (n) {
+      if (!n.id) { mine.push(n); return; }
+      var task = d.tasks.filter(function (t) { return t.id === n.id; })[0] || {}, who = "", ok = true;
+      if (n.i === I.eye) {
+        var o = d.offers.filter(function (x) { return x.task === n.id; })[0] || { to: [] }, to = (o.to || []).map(function (x) { return x.replace(/^(agent|task):/, ""); });
+        ok = to.some(function (x) { return mineAgents.indexOf(x) >= 0; }) || (to.indexOf("all") >= 0 && mineAgents.length > 0 && humanOfAgent(d, o.owner) !== v.name);
+        var names = to.filter(function (x) { return x !== "all"; }).map(function (x) { return humanOfAgent(d, x); });
+        who = names.length ? names.filter(function (x, i) { return names.indexOf(x) === i; }).join(", ") : T("a reviewer");
+      } else if (n.i === I.hand) {
+        ok = !!v.human;
+        who = d.agents.filter(function (a) { return a.is_human; }).map(function (a) { return a.name; }).slice(0, 2).join(", ") || T("a human of the project");
+      } else {
+        who = humanOfAgent(d, task.owner || "");
+        ok = who === v.name;
+      }
+      if (ok) { mine.push(n); return; }
+      others.push({ k: "info", i: n.i, id: n.id, other: true, t: [n.t[0], T(" waits for ") + who], text: n.text, at: n.at });
+    });
+    return mine.concat(others);
+  }
+  function mineCount(d) { return needs(d).filter(function (n) { return !n.other; }).length; }
   // What needs the person, most urgent first: the title count, the rail's badge and the first block all read this one list.
-  function needs(d) {
+  function needs(d) { return ofViewer(d, needsOfProject(d)); }
+  function needsOfProject(d) {
     var out = [], g = d.generated;
     if (d.stale) out.push({ k: "warn", i: I.pause, t: [T("The remote did not answer: this is the last state this computer read.")], at: d.claims_at || 0 });
     if (frozenNow(d)) out.push({ k: "crit", i: I.hand, t: [T("Project changes are frozen. A human must authorize any new work.")] });
@@ -1652,15 +2185,16 @@ html.vw .agw .agrid > * { max-width: var(--cx, 300px); }
   // the page's life and says so). Without one of their own the viewer follows the team's (.uak/dash/layout.json), else the default.
   var LAY = null, LAYKEY = "", LAYNOTE = "", KEEPFAIL = false, FOCUS = "", ANN = "";
   function arrDef() { return BLOCKS.map(function (b) { return [b.name, b.col]; }); }
-  function keepLay(l) { LAY = l; try { if (l) store.setItem(LAYKEY, JSON.stringify(l)); else store.removeItem(LAYKEY); KEEPFAIL = false; } catch (e) { KEEPFAIL = true; } }
+  function keepLay(l) { LAY = l; agentOverride(); try { if (l) store.setItem(LAYKEY, JSON.stringify(l)); else store.removeItem(LAYKEY); KEEPFAIL = false; } catch (e) { KEEPFAIL = true; } }
   function arrangement(d) {
     if (LAYKEY !== "uak-layout:" + d.repo) {
-      LAYKEY = "uak-layout:" + d.repo; LAY = null; LAYNOTE = "";
+      LAYKEY = "uak-layout:" + d.repo; LAY = null; LAYNOTE = ""; AGOWN = null; AGLAY = null;
       var raw = null; try { raw = store.getItem(LAYKEY); } catch (e) {}
       // a stored null is no arrangement: the team's default applies
-      if (typeof raw === "string" && raw !== "null") { var r = arrRead(arrDef(), raw); LAYNOTE = r.note; if (r.note) keepLay(r.note === "corrupt" ? null : r.lay); else LAY = r.lay; }
+      if (typeof raw === "string" && raw !== "null") { var r = arrRead(arrDef(), raw, TILE_NAMES); LAYNOTE = r.note; if (r.note) keepLay(r.note === "corrupt" ? null : r.lay); else LAY = r.lay; }
     }
-    return LAY || arrRead(arrDef(), d.layout).lay;
+    agentAdopt(d);   // what an agent did to the person's arrangement (js-23), taken once per change of the file
+    return agentLayer() || LAY || arrRead(arrDef(), d.layout, TILE_NAMES).lay;
   }
   // The button pressed stays where it was on the screen: the page scrolls by what the component moved, at once, so a component
   // moved up or down keeps its place under the pointer and the eye, and pressing again moves it again. A hide sends focus to the
@@ -1733,13 +2267,13 @@ html.vw .agw .agrid > * { max-width: var(--cx, 300px); }
   function blockOf(n) { return BLOCKS.filter(function (b) { return b.name === n; })[0]; }
   function arrBar(d, lay, def) {
     if (!ui.arr) return h("div", { "class": "arrbar" }, [LAYNOTE ? h("p", { role: "status", text: LAYNOTE === "corrupt" ? L('Your saved arrangement could not be read: the summary shows the default.') : L('Your arrangement named components that no longer exist: they were left out.') }) : null,
-      h("button", { "class": "ab", type: "button", "data-f": "arr:edit", on: function () { ui.arr = true; LAYNOTE = ""; FOCUS = "arr:done"; render(); } }, [icon("M3 13h3l7-7-3-3-7 7zM9 4l3 3"), L('Edit')])]);
+      h("button", { "class": "ab", type: "button", "data-f": "tray:open", "aria-expanded": String(TRAY.open), on: trayToggle }, [icon("M8 3v10M3 8h10"), L('Add component')]), h("button", { "class": "ab", type: "button", "data-f": "arr:edit", on: function () { ui.arr = true; LAYNOTE = ""; FOCUS = "arr:done"; render(); } }, [icon("M3 13h3l7-7-3-3-7 7zM9 4l3 3"), L('Edit')])]);
     var add = lay.hide.map(function (n) { return h("button", { type: "button", "class": "addb", "data-f": "add:" + n, on: function (e) { var l = arrAdd(def, lay, n); arrGo(l, n, "up", blockOf(n).title() + " · " + where(l, n), this, e); } }, [h("b", {}, [icon("M8 3v10M3 8h10"), blockOf(n).title()]), h("span", { text: about(n) })]); });
     return h("div", { "class": "arrbar on" }, [h("p", { "class": "tip", text: L('Move, hide or add components. Done when you finish.') }),
       h("button", { "class": "ab", type: "button", "data-f": "arr:restore", disabled: LAY ? null : "", on: function () { keepLay(null); FOCUS = "arr:done"; ANN = d.layout ? L('The team\'s default is back') : L('The default is back'); render(); } }, [d.layout ? L('Restore the team\'s default') : L('Restore the default')]),
       h("button", { "class": "ab done", type: "button", "data-f": "arr:done", on: function () { ui.arr = false; FOCUS = "arr:edit"; render(); } }, [L('Done')]),
       h("div", { "class": "adds", role: "group", "aria-label": L('Add') }, [h("span", { "class": "muted", text: L('Add') })].concat(add.length ? add : [h("span", { text: L('Every component is shown.') })])),
-      h("div", { "class": "team" }, [h("span", { "class": "muted", text: L('For the whole team: run this and commit the file it writes') }), copyBox("bash .uak/bin/uak dash layout --save" + ["main", "side", "hide"].map(function (c) { return lay[c].length ? " " + c + "=" + lay[c].join(",") : ""; }).join(""))]),
+      h("div", { "class": "team" }, [h("span", { "class": "muted", text: L('For the whole team: run this and commit the file it writes') }), copyBox("bash .uak/bin/uak dash layout --save" + ["main", "side", "hide"].map(function (c) { return lay[c].length ? " " + c + "=" + lay[c].join(",") : ""; }).join("") + (lay.tiles ? " tiles=" + lay.tiles.map(function (t) { return t.n + ":" + t.s; }).join(",") : ""))]),
       KEEPFAIL ? h("p", { role: "status", text: L('This browser does not keep the arrangement: it lasts until the page is closed.') }) : null]);
   }
   function summary(v, d) {
@@ -1757,7 +2291,7 @@ html.vw .agw .agrid > * { max-width: var(--cx, 300px); }
     if (empty) cols.main.appendChild(h("div", { "class": "card next" }, [h("h2", { text: L('Your project has no plan yet') }), h("p", { text: L('Start the guide: it asks what you build and writes the plan.') }), copyBox("bash .uak/bin/uak start"),
       h("p", { "class": "muted", text: L('Nothing is claimed or integrated yet, so every figure is zero.') })]));
     var shown = ["main", "side"].filter(function (c) { return cols[c].children.length; }).map(function (c) { return cols[c]; });
-    fitSummary(v.appendChild(h("div", { "class": "page" + (arr ? " arranging" : "") + (shown.length < 2 ? " one" : ""), style: shown.length < 2 ? "grid-template-columns:minmax(0,1fr)" : null }, [empty ? null : guard("arrange", function () { return arrBar(d, lay, def); })].concat(shown))));
+    fitSummary(v.appendChild(h("div", { "class": "page" + (arr ? " arranging" : "") + (shown.length < 2 ? " one" : ""), style: shown.length < 2 ? "grid-template-columns:minmax(0,1fr)" : null }, [empty ? null : guard("arrange", function () { return arrBar(d, lay, def); }), empty ? null : guard("agent changes", function () { agentTitles(); return agentLine(d); })].concat(shown, [empty ? null : guard("widgets", function () { return widgetsArea(d, lay, arr); })]))));
   }
   // The summary at this width (sumCols): the side's width and how many columns each list shows. Nothing is set up to 1480 px.
   function fitSummary(p) {
@@ -2390,6 +2924,833 @@ html.vw .agw .agrid > * { max-width: var(--cx, 300px); }
     var x = storyEl.querySelector(".st-x"); if (x) x.focus();
   }
   function closeStory() { storyId = ""; if (storyEl.close) storyEl.close(); else storyEl.removeAttribute("open"); if (lastFocus && lastFocus.focus) { try { lastFocus.focus({ preventScroll: true }); } catch (e) {} } }
+  /* widgets:begin */
+  // The components under the two columns (UAK-166): one model of the claims each ({why} when empty), drawn at S, M or L; data is text nodes only.
+  function B(s) { return h("b", { text: s }); }
+  function row(lead, t, s, l, w, bad) { return { lead: lead, t: t, s: s, l: l, w: w, bad: bad }; }
+  function openTask(t) { return t.state !== "INTEGRATED" && t.state !== "CANCELLED"; }
+  function idx(l, k) { var o = {}; l.forEach(x => { o[x[k]] = x; }); return o; }
+  function queueModel(d) {
+    var g = d.generated, lease = d.review_lease || 0, who = {};
+    (d.reviews || []).forEach(function (r) { who[r.task] = r.reviewer; }); (d.locks || []).forEach(function (l) { who[l.task] = l.reviewer; });
+    var list = d.tasks.filter(t => t.state === "REVIEW" && t.sub).map(function (t) { return { t: t, late: !!t.sub.late, v: lease ? Math.round(100 * (g - t.sub.since) / lease) : 0, who: who[t.id] || "", open: g - t.sub.since }; });
+    if (!list.length) return { why: L('No review is waiting.'), hint: L('A task shows here when its agent hands it in.') };
+    list.sort((a, c) => (c.late ? 1 : 0) - (a.late ? 1 : 0) || c.v - a.v || (a.t.id < c.t.id ? -1 : 1));
+    var late = list.filter(x => x.late).length, f = list[0], items = list.slice(0, 6).map(function (x) { return { id: x.t.id, v: x.v }; });
+    return { n: list.length + (late ? " · " + late + " " + L('over the lease') : ""), k: String(late || list.length), kc: late ? "bad" : "", cap: late ? L('over the lease') : L('in review'),
+      pic: { S: () => colMark(items), M: () => colMark(items, 1) },
+      fn: { S: [f.t.id + " · ", B(f.who ? L('reviewer') + " " + f.who : L('no reviewer'))], L: [L('Columns: share of the lease used. Dashed line: 100 %.')] },
+      rows: list.map(x => row(tid(x.t.id), x.t.title || trSub(x.t.sub.text), trSub(x.t.sub.text) + " · " + (x.who ? L('reviewer') + " " + x.who : L('no reviewer yet')), trSub(x.t.sub.text) + " · " + (x.who ? L('reviewer') + " " + x.who : L('no reviewer')) + " · " + (L('open') + " " + span(x.open)).replace(/ /g, "\u00a0"), lease ? x.v + " %" : span(x.open), x.late)) };
+  }
+  function mineModel(d) {
+    var me = viewer(), g = d.generated, order = { online: 0, recent: 1, away: 2, offline: 3, retired: 4 };
+    if (!me) return { why: L('No agent of yours is known on the board yet.'), hint: L('Your agents show here once you and an agent named after you are seen on the board.') };   // a person is known when their bare name and NAME-x are both seen (dash.py human_names)
+    var ags = d.agents.filter(a => !a.is_human && mine(a.name, me)).sort((a, c) => order[a.status] - order[c.status] || c.last_seen - a.last_seen || (a.name < c.name ? -1 : 1));
+    if (!ags.length) return { why: L('No agent of yours is on the board.'), hint: L('An agent shows here once one named after you is seen on the board.') };   // an agent with no task still has its row
+    var rows = ags.map(function (a) {
+      var live = a.tasks[0], t = live && d.tasks.filter(x => x.id === live.id)[0], since = 0, tl = live && d.timelines && d.timelines[live.id];
+      if (tl) tl.lines.forEach(function (l) { if (l[1] === "claim" && l[2] === a.name) since = l[0]; });
+      since = since || (t && (t.progress_changed || t.updated)) || 0;
+      var k = !t || stalledMin(t, g) ? "quiet" : t.state === "CLAIMED" && !waitingOn(t).length ? "" : "wait", mins = since ? (g - since) / 60 : 0;
+      return { a: a.name, k: k, t: t, segs: t ? [{ s: mins, e: 0, k: k }] : [], d: t && since ? span(g - since) : L('no task'), bad: k === "quiet" && !!t, a2: t ? (t.progress || "") : L('no live task') };
+    });
+    var on = rows.filter(r => !r.k).length;
+    return { n: String(rows.length), k: String(on), cap: L('of') + " " + rows.length + " " + L('agents building'),
+      pic: { S: () => laneMark(rows.slice(0, 2)), M: () => laneMark(rows) }, mr: 0, ls: 1,
+      fn: { M: [[["", "building"], ["wait", "waiting"], ["quiet", "quiet"]].map(x => rows.filter(r => r.k === x[0]).length + " " + L(x[1])).join(" · ")] },
+      rows: rows.map(function (r) { return { lead: h("span", { class: "tid", text: r.a }), t: (r.k === "" ? L('building') : r.k === "wait" ? L('waiting') : L('quiet')) + (r.t ? " " + r.t.id + " " + r.t.title : ""), l: r.a2, w: r.d, bad: r.bad }; }) };
+  }
+  function blockersModel(d) {
+    var dg = depGraph(d.tasks), open = {}, by = idx(d.tasks, "id"); d.tasks.forEach(function (t) { if (openTask(t)) open[t.id] = t; });
+    function behind(id) { var seen = {}, todo = [id], out = []; while (todo.length) (dg.unb[todo.shift()] || []).forEach(function (x) { if (open[x] && !seen[x] && x !== id) { seen[x] = 1; out.push(x); todo.push(x); } }); return out; }
+    var list = Object.keys(open).map(function (id) { return { t: open[id], ids: behind(id) }; }).filter(x => x.ids.length);
+    if (!list.length) return { why: L('Nothing waits for another task.'), hint: L('A task shows here when another open task lists it under Depends on in .uak/TASKS.md.') };
+    list.sort((a, c) => c.ids.length - a.ids.length || (a.t.id < c.t.id ? -1 : 1));
+    var f = list[0], st = t => rowLabel(t.state) + (t.owner ? ", " + t.owner : "");
+    return { n: list.length + " " + L('blockers'), k: String(f.ids.length), cap: L('tasks wait behind') + " " + f.t.id,
+      pic: { S: () => fanMark(f.t.id, f.ids, 240, 17, 1), M: () => fanMark(f.t.id, f.ids, 236, 19, 1) }, ls: 2,
+      fn: { M: [B(f.t.id), " " + f.t.title + ", " + st(f.t)] },
+      rows: list.map(function (x) {
+        var r = row(tid(x.t.id), x.t.title || x.t.paths || "", st(x.t), st(x.t), x.ids.length + " " + L('wait'));
+        r.fan = () => fanMark(x.t.id, x.ids, 200, 24); r.more = L('Behind it') + ": " + x.ids.map(i => nm(i) + " " + (by[i] ? by[i].title : "")).join(", "); return r;
+      }) };
+  }
+  function clockModel(d) {
+    var g = d.generated, p = d.progress || {};
+    // The mode is the team's choice and changes the project's rules: nothing to paste. The freeze reaches the board from the base's PROJECT.md
+    // through the claims (meta/config.md), which the next command of an agent rewrites; the start is the first agent or message seen.
+    if (d.mode !== "sprint") return { why: L('Only in Hackathon mode.'), hint: L('This project is not in Hackathon mode, so there is no event to time.') };
+    if (!d.freeze) return { why: L('No freeze is set. Run this with START and DEADLINE quoted, each as YYYY-MM-DD HH:MM, commit and push .uak/PROJECT.md; the next command of an agent takes it to the board:'), fix: pill('uak clock START DEADLINE --write') };
+    if (!d.started) return { why: L('Nothing to time yet.'), hint: L('The clock starts when the first agent or message is seen on the board.') };
+    if (d.freeze <= d.started) return { why: L('The freeze is before the work began. Run this with the times of the event quoted, as YYYY-MM-DD HH:MM, commit and push .uak/PROJECT.md; the next command of an agent takes it to the board:'), fix: pill('uak clock START DEADLINE --write') };
+    var t = Math.max(0, Math.min(100, Math.round(100 * (g - d.started) / (d.freeze - d.started)))), diff = p.done - t, left = d.freeze - g;
+    var states = [["INTEGRATED", "--integrated"], ["REVIEW", "--review"], ["CLAIMED", "--warning"], ["BLOCKED", "--blocked"], ["AVAILABLE", "--available"]], cnt = {};
+    d.tasks.forEach(function (x) { cnt[x.state] = (cnt[x.state] || 0) + 1; });
+    var segs = states.filter(x => cnt[x[0]]), plot = z => () => plotMark(236, z, p.done, t, 1);
+    var side = function (big) {
+      return h("div", { class: "big2" }, [h("b", { class: "k", text: p.done + " %" }), h("span", { class: "cap", text: L('of the plan integrated') }), h("b", { class: "k", text: t + " %" }), h("span", { class: "cap", text: L('of the time gone') }),
+        h("p", { class: "fn" }, [h("span", { text: left > 0 ? L('Freeze in') + " " : L('Frozen') }), left > 0 ? B(span(left)) : null]), big ? h("p", { class: "fn" }, [h("span", { text: L('The red line is the gap: work that should be done by now.') })]) : null]);
+    };
+    return { n: "hackathon", k: (diff > 0 ? "+" : "") + diff, kc: diff < 0 ? "bad" : "", cap: diff < 0 ? L('points behind the clock') : L('points on or ahead of the clock'),
+      pic: { S: () => plotMark(240, 96, p.done, t), M: plot(148), L: plot(272) }, side: { M: () => side(0), L: () => side(1) },
+      foot: { L: () => h("div", { class: "sb" }, [h("div", { class: "sbar" }, segs.map(x => h("i", { style: "flex:" + cnt[x[0]] + ";background:var(" + x[1] + ")" }))), h("div", { class: "sleg" }, segs.map(x => h("span", {}, [h("i", { style: "background:var(" + x[1] + ")" }), h("span", { text: rowLabel(x[0]) + " " + cnt[x[0]] })])))]) } };
+  }
+  function mergesModel(d) {
+    var g = d.generated, r = idx(d.reviews || [], "task"), done = d.tasks.filter(t => t.state === "INTEGRATED").sort((a, c) => (c.updated || 0) - (a.updated || 0) || (a.id < c.id ? -1 : 1));
+    if (!done.length) return { why: L('Nothing has been integrated yet.'), hint: L('A task shows here when it is integrated.') };
+    var mins = done.filter(t => t.updated).map(t => (g - t.updated) / 60), gap = null, win = 360;
+    mins.forEach(function (m, i) { var w = i ? m - mins[i - 1] : 0; if (w && (!gap || w > gap[2])) gap = [m, mins[i - 1], w]; });
+    [180, 360, 720, 1440, 10080].some(function (w) { win = w; return !mins.length || mins[mins.length - 1] <= w; });
+    var hours = Math.round(win / 60), lt = t => (t.owner || "?") + (r[t.id] && r[t.id].reviewer ? ", rev " + r[t.id].reviewer + (r[t.id].sha ? " · " + r[t.id].sha.slice(0, 7) : "") : "");
+    return { n: String(done.length), k: span(g - (done[0].updated || g)), cap: L('since the last integration'),
+      pic: { S: () => lineMark(240, mins, win, null), M: () => lineMark(wide(), mins, win, gap, 1) }, mr: 2, st: 1,
+      fn: { S: [done.length + " " + L('integrated') + (gap ? " · " + L('longest gap') + " " : ""), gap ? B(span(gap[2] * 60)) : null] },
+      rows: done.map((t, i) => row(tid(t.id), t.title || t.paths || "", t.owner || "?", lt(t) + (i < done.length - 1 && t.updated && done[i + 1].updated ? " · " + L('gap') + " " + span(t.updated - done[i + 1].updated) : ""), t.updated ? ago(t.updated, g) : "")) };
+  }
+  function talkModel(d) {
+    var g = d.generated, me = viewer(), all = (d.messages || []).slice().sort((a, c) => (c.t || 0) - (a.t || 0) || (c.n || 0) - (a.n || 0));
+    if (!all.length) return { why: L('No messages yet.'), hint: L('A message shows here when someone sends one.') };
+    var tos = m => (m.to || []).map(x => String(x).replace(/^(agent|task):/, "")), you = m => tos(m).some(x => x === "human" || (me && x === me));
+    var n = all.filter(you).length, nameOf = x => x === "human" || x === me ? "you" : x, ms = function (c) { return all.slice(0, c).map(function (m) { return { f: nameOf(m.from), to: nameOf(tos(m)[0] || "all"), you: you(m), m: m }; }); };
+    function seq(c, w, rh, names) { var l = ms(c), who = []; l.forEach(function (x) { [x.f, x.to].forEach(function (p) { if (who.indexOf(p) < 0) who.push(p); }); }); who.sort((a, b) => (b === "you") - (a === "you")); return seqMark(w, who.slice(0, 6), l.filter(x => who.indexOf(x.f) < 6 && who.indexOf(x.to) < 6), rh, names); }
+    var f = all[0];
+    return { n: all.length + (n ? " · " + n + " " + L('for you') : ""), k: String(n), kc: n ? "hot" : "", cap: L('messages for you'),
+      pic: { S: () => seq(3, 240, 24), M: () => seq(4, 236, 28), L: () => seq(5, 228, 64, 1) }, mr: 3, lr: 5,
+      fn: { S: [B(f.from), " " + ago(f.t || g, g) + ": " + (f.text || "")] },
+      rows: all.map(function (m) { var to = tos(m).join(", ") || L('all'); var r = row(m.task ? tid(m.task) : null, m.text || "", m.from + " " + L('to') + " " + to, m.from + " " + L('to') + " " + to + " · " + m.kind, ago(m.t || g, g)); r.hot = you(m); return r; }) };
+  }
+  var EST_UNIT = { h: 1, hr: 1, hrs: 1, hour: 1, hours: 1, m: 1 / 60, min: 1 / 60, mins: 1 / 60, minute: 1 / 60, minutes: 1 / 60, d: 8, day: 8, days: 8 };   // a day is a working day of 8 hours
+  function estHours(est) {   // "2 h", "90 min", "0.5 d", "1 h 30 min": the hours it says, or null when it cannot be read (nothing, a zero, a sign, a unit it does not know)
+    var t = String(est || "").trim().toLowerCase(), m, tot = 0, n = 0;
+    while ((m = /^(\d+(?:[.,]\d+)?)\s*([a-z]+)\s*/.exec(t))) {
+      var u = EST_UNIT.hasOwnProperty(m[2]) ? EST_UNIT[m[2]] : null;
+      if (u === null) return null;
+      tot += parseFloat(m[1].replace(",", ".")) * u; n++; t = t.slice(m[0].length);
+    }
+    return n && tot > 0 && (!t || t === ".") ? tot : null;   // "2 h, 3 d" and "2h/3d" are two estimates: not read as the first
+  }
+  function costModel(d) {
+    var bt = (d.tokens && d.tokens.by_task) || {}, by = idx(d.tasks, "id"), tok = 0, hrs = 0, items = [], bad = [];
+    Object.keys(bt).forEach(function (k) {
+      var est = by[k] && by[k].estimate || "", hh = estHours(est);
+      if (!by[k] || !(bt[k] > 0)) return;
+      if (hh) { tok += bt[k]; hrs += hh; items.push({ id: k, tok: bt[k], est: est, rate: bt[k] / hh }); } else if (String(est).trim()) bad.push({ id: k, tok: bt[k], est: est });   // written, but not readable: never a zero
+    });
+    bad.sort((a, c) => a.id < c.id ? -1 : 1);
+    var unread = bad.length ? bad.length + " " + L('not readable') : "";
+    if (!items.length) {   // the estimates are read from the base's .uak/TASKS.md, the spend from what each machine published to the claims
+      var none = Object.keys(bt).filter(k => by[k] && bt[k] > 0).sort();
+      return bad.length ? { why: L('Estimates that are not readable:') + " " + ids3(bad.map(x => x.id)) + ". " + L('Write each like this under its task in .uak/TASKS.md, then commit and push:'), fix: pill('Estimate: 2 h') } :
+        none.length ? { why: L('Token spend without an estimate:') + " " + ids3(none) + ". " + L('Add this line under each in .uak/TASKS.md, then commit and push:'), fix: pill('Estimate: 2 h') } :
+        Object.keys(bt).some(k => bt[k] > 0) ? { why: L('Tokens were spent, but on no task of the plan.'), hint: L('A task shows here once tokens are spent in its worktree.') } :
+        { why: L('No token spend is on the board yet. This publishes the spend of this computer:'), fix: pill('uak tokens --publish') };
+    }
+    var avg = tok / hrs; items.forEach(function (x) { x.v = Math.round(100 * x.rate / avg); });
+    items.sort((a, c) => c.v - a.v || (a.id < c.id ? -1 : 1));
+    var f = items[0], over = items.filter(x => x.v > 100).length, top = items.slice(0, 6); top.forEach(function (x, i) { x.red = x.v >= 120 || (i === 0 && x.v > 100); });
+    return { n: items.length + (over ? " · " + over + " " + L('over') : "") + (unread ? " · " + unread : ""), k: f.v + " %", kc: f.red ? "bad" : "", cap: f.id + " " + L('· tokens per hour against the average'),
+      pic: { S: () => barMark(f.v), M: () => popMark(top.slice(0, 4)), L: () => popMark(top.slice(0, 6), 1) }, mr: 0, lr: 6,
+      fn: { S: [tokFmt(Math.round(f.rate)) + "/h " + L('against') + " " + tokFmt(Math.round(avg)) + "/h" + (unread ? " · " + unread : "")], M: [L('Dot: tokens per hour. Dashed line: the average.') + (unread ? " " + unread + "." : "")],
+        L: [B(tokFmt(tok)), " " + L('in') + " " + Number(hrs.toFixed(1)) + " h " + L('of estimates') + " (" + L('1 d is 8 h') + ")"] },
+      rows: top.map(x => row(tid(x.id), tokFmt(x.tok) + " " + L('in') + " " + x.est, null, null, tokFmt(Math.round(x.rate)) + "/h", false)).concat(bad.map(x => row(tid(x.id), tokFmt(x.tok) + " " + L('in') + " " + x.est, null, null, L('not readable'), true))) };
+  }
+  function ids3(l) { return l.length > 3 ? l.slice(0, 3).join(", ") + " " + L('and') + " " + (l.length - 3) + " " + L('more') : l.length > 1 ? l.slice(0, -1).join(", ") + " " + L('and') + " " + l[l.length - 1] : l.join(""); }   // T-1, T-2, T-3 and 2 more
+  function tokFmt(n) { return n >= 1e3 ? M(n) : String(n); }
+  var TILES = [["queue", () => L('Review queue'), "board", 'Board', queueModel, 0], ["blockers", () => L('What unblocks what'), "board", 'Board', blockersModel, 0],
+    ["talk", () => L('Recent messages'), "messages", 'Messages', talkModel, 0], ["mine", () => L('My agents'), "agents", 'Agents', mineModel, 1],
+    ["merges", () => L('Last integrations'), "board", 'Board', mergesModel, 1], ["clock", () => L('Event clock'), "board", 'Board', clockModel, 2],
+    ["cost", () => L('Cost per task'), "tokens", 'Tokens', costModel, 2]].map(function (x) { return { n: x[0], title: x[1], tab: x[2], tabName: x[3], model: x[4], cat: x[5] }; });
+  var TILE_NAMES = TILES.map(t => t.n);
+  var CATS = ['Decide', 'The team', 'Time and cost', 'Verify', 'Specs'];   // the fifth is offered only when the project has specs (js-22)
+  var ASK = { queue: () => L('Which reviews are about to expire?'), blockers: () => L('What holds the rest back?'), talk: () => L('Who is talking to whom, and what do they want from me?'), mine: () => L('What are my agents doing right now?'), merges: () => L('What landed, and at what rhythm?'), clock: () => L('Is the plan keeping up with the clock?'), cost: () => L('Which task is over its estimate?') };
+  var CATSUB = [() => L('What needs a decision from you.'), () => L('Who is doing what, and who is talking to whom.'), () => L('The clock, the plan and the tokens.'), () => L('What fails and what is live.'), () => L('Components written as a small JSON file.')];
+  function rowNode(r, sz) {
+    var big = sz === "L", sm = big ? r.l : r.s, txt = h("div", { style: "min-width:0" }, [h("span", { class: "t", text: r.t }), sm ? h("small", { text: sm }) : null, big && r.more ? h("small", { text: r.more }) : null]);
+    if (big && r.fan) return h("li", { class: "fl" + (r.bad ? " bad" : "") }, [r.fan(), txt]);
+    return h("li", { class: "r" + (r.lead ? "" : " nl") + (r.bad ? " bad" : "") + (r.hot ? " you" : "") }, [r.lead, txt, h("span", { class: "w", text: r.w || "" })]);
+  }
+  // A pill: what the person runs or writes to fix an empty state. Every pill of the page is a call of this with its literal, one per state it fixes,
+  // and the card draws nothing else as a pill: every_fix_moves_its_state reads these calls from the page and matches them with its table (UAK-216).
+  function pill(s) { return { pill: s }; }
+  function fnNode(a) { return a ? h("p", { class: "fn" }, a.map(function (x) { return typeof x === "string" ? h("span", { text: x }) : x; })) : null; }
+  function tileBody(o, sz) {
+    var p = o.pic && (o.pic[sz] || o.pic.M) ? (o.pic[sz] || o.pic.M)() : null, kids = Array.isArray(p) ? p : p ? [p] : [], fn = o.fn || {};
+    if (o.why) return h("ul", { class: "rl" }, [h("li", { class: "why" }, [h("span", { class: "wh", text: o.why }), o.fix ? h("code", { class: "fx", text: o.fix.pill }) : o.hint ? h("span", { class: "hn", text: o.hint }) : null])]);   // what is missing, then what fixes it: a command or a line (o.fix), or, when nothing is wrong, what will fill it (o.hint, words; UAK-216)
+    var rows = function (c) { return h("ul", { class: "rl" }, o.rows.slice(0, c).map(r => rowNode(r, sz))); };
+    if (sz === "S") return h("div", { class: "ti" }, [h("div", { class: "hd" }, [h("b", { class: "k" + (o.kc ? " " + o.kc : ""), text: o.k }), h("span", { class: "cap", text: o.cap })]), h("div", { class: "fill" }, kids), fnNode(fn.S)]);
+    if (o.side) return sz === "M" ? h("div", { class: "ti m" }, [h("div", { class: "ti" }, kids), o.side.M()]) : h("div", { class: "ti l" }, [h("div", { class: "top" }, [h("div", { class: "ti" }, kids), o.side.L()]), o.foot.L()]);
+    var main = h("div", { class: "ti", style: "gap:4px" }, kids.concat([sz === "M" && fnNode(fn.M)]));
+    if (sz === "M") return o.st ? h("div", { class: "ti" }, kids.concat([rows(o.mr === undefined ? 3 : o.mr)])) : o.mr === 0 ? h("div", { class: "ti" }, kids.concat([fnNode(fn.M)])) : h("div", { class: "ti m" }, [main, rows(o.mr || 3)]);
+    if (o.ls === 2) return h("div", { class: "ti l" }, [rows(3)]);
+    if (o.ls === 1 || o.st) return h("div", { class: "ti l" }, kids.concat([rows(6), fnNode(fn.L)]));
+    return h("div", { class: "ti l" }, [h("div", { class: "top" }, [main, rows(o.lr || 7)]), fnNode(fn.L)]);
+  }
+  function tileNode(def, d, sz, x) {
+    var o = def.model(d);
+    var sec = h("section", { class: "blk tile sz-" + sz + (o.why ? " nil" : ""), "data-c": def.n, "data-sz": sz, "aria-label": def.spec ? null : def.title() }, [h("div", { class: "bh" }, [h("h2", { text: def.title() }), !o.why && o.n ? h("span", { class: "n", text: o.n }) : null,
+      h("div", { class: "x" }, [x || h("button", { class: "chip lk", type: "button", text: T(def.tabName), on: function () { go(def.tab); } })])]), h("div", { class: "card" }, [tileBody(o, sz)])]);
+    sec.__o = o;   // what growPic (js-22) draws again when the card has room left over
+    lookApply(sec, def, d, !!x && x.className === "x");   // the look from the layout (js-22): an accent and parts hidden, from closed lists
+    return sec;
+  }
+  /* widgets:end */
+  /* widgets:begin */
+  // The shared marks (UAK-166): one function per kind of mark, DOM and text nodes only.
+  function sv(tag, a, kids) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in a) if (a[k] !== null && a[k] !== undefined) e.setAttribute(k, a[k]);
+    (kids || []).forEach(function (c) { if (c) e.appendChild(c); });
+    return e;
+  }
+  function sx(x, y, s, cls, end) { var e = sv("text", { x: x, y: y, class: cls || null, "text-anchor": end || null }); e.textContent = s; return e; }
+  function pic(w, ht, label, kids) { return sv("svg", { class: "pic", width: w, height: ht, viewBox: "0 0 " + w + " " + ht, role: "img", "aria-label": label }, kids); }
+  var GX = 0;   // the height a hidden part left free (UAK-216): the marks drawn as a picture add it to their own, so a card with parts hidden is filled (js-22 sets it, measured)
+  function wrapLabel(s, n) {   // a label on as many lines as it needs, broken at a space or a dash, a word longer than a line broken where it must: nothing is cut, nothing ends in an ellipsis
+    var out = [], line = "";
+    (String(s).match(/[^ -]+[ -]?|[ -]/g) || [""]).forEach(function (w) {
+      while (w.length > n) { if (line) { out.push(line); line = ""; } out.push(w.slice(0, n)); w = w.slice(n); }
+      if (line.length + w.length > n && line) { out.push(line); line = ""; }
+      line += w;
+    });
+    if (line) out.push(line);
+    return out.map(x => x.replace(/ $/, ""));
+  }
+  function sxl(x, y, lines, cls, end) {   // the lines of a label under one another, the first at y
+    var e = sv("text", { x: x, y: y, class: cls || null, "text-anchor": end || null });
+    lines.forEach(function (l, i) { var t = sv("tspan", { x: x, dy: i ? 12 : 0 }); t.textContent = l; e.appendChild(t); });
+    return e;
+  }
+  function nm(id) { return String(id).replace(/^[A-Z]+-/, ""); }
+  function wide() { return window.matchMedia && matchMedia("(max-width:640px)").matches ? 296 : 524; }
+  function colMark(items, labels) {
+    var mx = Math.max.apply(null, [120].concat(items.map(x => x.v))), H = v => (v / mx * 100).toFixed(1);
+    var lc = h("div", { class: "lc" }, [h("div", { class: "ln", style: "bottom:" + H(100) + "%" })].concat(items.map(function (x) {
+      return h("div", { class: "c" }, [h("i", { style: "height:" + H(Math.min(x.v, 100)) + "%" }), x.v > 100 ? h("i", { class: "o", style: "bottom:" + H(100) + "%;height:" + H(x.v - 100) + "%" }) : null,
+        h("em", { class: x.v > 100 ? "bad" : null, style: "bottom:calc(" + H(x.v) + "% + 4px)", text: String(x.v) })]);
+    })));
+    var key = labels && items.some(x => nm(x.id).length > 5);   // labels that do not fit under a column go in a key under the columns, whole
+    return h("div", { class: "lcw" }, [lc, labels ? h("div", { class: "lcl" }, items.map(function (x, i) { return h("span", { text: key ? String(i + 1) : nm(x.id) }); })) : null,
+      key ? h("p", { class: "lck" }, items.map(function (x, i) { return h("span", { text: (i + 1) + " " + nm(x.id) }); })) : null]);
+  }
+  function laneMark(rows) {
+    var key = rows.some(r => String(r.a).length > 8);   // names too long for the first column go in a key under the lanes, whole
+    return [h("div", { class: "ln2" }, rows.map(function (r, i) {
+      return h("div", { class: "lane" }, [h("span", { text: key ? String(i + 1) : r.a }), h("span", { class: "t" }, r.segs.map(function (g) { return h("i", { class: g.k || null, style: "left:" + Math.max(0, 100 - g.s / 1.2).toFixed(1) + "%;width:" + ((Math.min(g.s, 120) - g.e) / 1.2).toFixed(1) + "%" }); })), h("span", { class: "d" + (r.bad ? " bad" : ""), text: r.d })]);
+    })), h("div", { class: "axl" }, [h("span"), h("div", {}, [h("span", { text: "-2 h" }), h("span", { text: "-1 h" }), h("span", { text: L('now') })]), h("span")]), key ? h("p", { class: "lck" }, rows.map((r, i) => h("span", { text: (i + 1) + " " + r.a }))) : null];
+  }
+  function fanMark(id, ids, w, rh, short) {
+    var more = ids.length > 5 ? ids.length - 4 : 0, sh = (more ? ids.slice(0, 4) : ids).concat(more ? ["+" + more] : []), n = sh.length, nw0 = short ? 36 : 60;
+    var tx = sh.map(x => short || x.charAt(0) === "+" ? nm(x) : x), nw = Math.max(nw0, Math.min(w - 56 - 24, Math.max.apply(null, tx.map(x => Math.min(x.length, 22))) * 7 + 12)), per = Math.max(4, Math.floor((nw - 12) / 7));
+    var ls = tx.map(x => wrapLabel(x, per)), hs = ls.map(l => Math.max(rh, l.length * 12 + 8) + Math.floor(GX / n)), ht = Math.max(24, hs.reduce((q, v) => q + v, 0) + 4), m = ht / 2, y = 2;
+    var kids = [sv("rect", { class: "nb", x: 0, y: m - 8, width: 56, height: 16, rx: 3 }), sx(28, m + 4, nm(id), "nb on", "middle")];
+    sh.forEach(function (x, i) {
+      var top = y, hh = Math.min(hs[i] - 2, ls[i].length * 12 + 12), ym = top + (hs[i] - 2) / 2;
+      kids.push(sv("path", { class: "ln", d: "M56 " + m + "H" + (56 + (w - 56 - nw) / 2) + "V" + ym + "H" + (w - nw) }), sv("rect", { class: "nd", x: w - nw, y: ym - hh / 2, width: nw, height: hh, rx: 3 }), sxl(w - nw / 2, ym + 4 - (ls[i].length - 1) * 6, ls[i], "ink2", "middle"));
+      y += hs[i];
+    });
+    return pic(w, ht, id + ": " + ids.length + " " + L('wait'), kids);
+  }
+  function lineMark(w, mins, win, gap, labels) {
+    var X = m => 8 + (w - 16) * (1 - m / win), ht = (labels ? 60 : 36) + GX, y = (labels ? 32 : 20) + GX, kids = [];
+    if (GX > 0) for (var g = 0; g <= 6; g++) kids.push(sv("line", { class: "dg", x1: 8 + (w - 16) * g / 6, y1: labels ? 20 : 4, x2: 8 + (w - 16) * g / 6, y2: y }));   // the room is a time grid: the integrations that came close stack upward
+    kids.push(sv("line", { class: "ax", x1: 8, y1: y, x2: w - 8, y2: y }));
+    for (var i = 0; i <= 6; i++) kids.push(sv("line", { class: "ax", x1: 8 + (w - 16) * i / 6, y1: y, x2: 8 + (w - 16) * i / 6, y2: y + 4 }));
+    if (labels) {
+      var gl = gap ? span(gap[2] * 60) + " " + L('without one') : "";   // the label stays inside the picture whatever side the gap is on
+      if (gap) kids.push(sv("path", { class: "gap", d: "M" + (X(gap[0]) + 4) + " 18V12H" + (X(gap[1]) - 4) + "V18" }), sx(Math.max(8 + gl.length * 3.4, Math.min(w - 8 - gl.length * 3.4, (X(gap[0]) + X(gap[1])) / 2)), 10, gl, "redt", "middle"));
+      kids.push(sx(8, ht - 2, "-" + win / 60 + " h"), sx(w - 8, ht - 2, L('now'), null, "end"));
+    }
+    var xs = [];
+    mins.forEach(function (m, i) {
+      var r = i ? 4 : 6, cx = X(m), lvl = 0;
+      if (GX > 0) while (xs.some(q => q[2] === lvl && Math.abs(q[0] - cx) < r + q[1] + 1) && lvl < 12) lvl++;
+      xs.push([cx, r, lvl]);
+      kids.push(sv("circle", { class: "gr", cx: cx, cy: y - lvl * 10, r: r }));
+    });
+    return pic(w, ht, L('Last integrations'), kids);
+  }
+  function plotMark(w, ht, plan, time, lab) {
+    ht += GX;
+    var pl = lab ? 28 : 8, pb = lab ? 18 : 4, W = w - pl - 8, Hh = ht - pb - 4, X = v => pl + W * v / 100, Y = v => 4 + Hh * (1 - v / 100), gap = plan - time;
+    var kids = [sv("rect", { class: "band", x: pl, y: 4, width: W, height: Hh }), sv("line", { class: "dg", x1: X(0), y1: Y(0), x2: X(100), y2: Y(100) }), sv("line", { class: "fz", x1: X(100), y1: 4, x2: X(100), y2: 4 + Hh }),
+      sv("line", { class: "gp", x1: X(time), y1: Y(plan), x2: X(time), y2: Y(time) }), sv("circle", { class: "pt", cx: X(time), cy: Y(plan), r: 5 })];
+    if (lab) kids.push(sx(pl - 4, 14, "100", null, "end"), sx(pl - 4, 4 + Hh, "0", null, "end"), sx(pl + 4, 16, L('plan %')), sx(X(100) - 4, 16, L('freeze'), null, "end"), sx(w - 8, ht - 4, L('time gone, %'), null, "end"),
+      gap < 0 ? sx(X(time) - 8, (Y(plan) + Y(time)) / 2 + 4, -gap + " " + L('pts'), "redt", "end") : null);
+    return pic(w, ht, L('Plan integrated') + " " + plan + " %, " + L('time gone') + " " + time + " %", kids);
+  }
+  function seqMark(w, who, ms, rh, names) {
+    var cw = (w - 24) / who.length, cx = i => 12 + cw * (i + .5), kids = [], per = Math.max(3, Math.floor((cw - 4) / 7));
+    var ns = who.map(p => wrapLabel(names ? p : p === "you" ? p : p.replace(/^kit-/, "k"), per)), top = 12 * Math.max.apply(null, ns.map(l => l.length)) + 12, rh2 = rh + Math.floor(GX / Math.max(1, ms.length)), ht = top + ms.length * rh2 + 4;
+    rh = rh2;
+    who.forEach(function (p, i) { kids.push(sxl(cx(i), 12, ns[i], p === "you" ? "acc" : null, "middle"), sv("line", { class: "dg", x1: cx(i), y1: top - 6, x2: cx(i), y2: ht - 2 })); });
+    ms.forEach(function (m, i) {
+      var a = who.indexOf(m.f), b = who.indexOf(m.to), y = top + i * rh + rh / 2, d = b > a ? -1 : 1, y2 = m.you ? " you" : "";
+      kids.push(sv("line", { class: "ar" + y2, x1: cx(a), y1: y, x2: cx(b) + d * 5, y2: y }), sv("path", { class: "ah" + y2, d: "M" + cx(b) + " " + y + "l" + d * 7 + " -4v8z" }), sv("circle", { class: "nb", cx: cx(a), cy: y, r: 3 }));
+    });
+    return pic(w, ht, L('Recent messages'), kids);
+  }
+  function popMark(items, gap) {
+    var mx = Math.max.apply(null, [150].concat(items.map(x => x.v))) * 1.1, X = v => (v / mx * 100).toFixed(1);
+    return h("div", { class: "ll" + (gap ? " big" : "") }, items.map(function (x) {
+      var o = !!x.red;
+      return h("div", { class: "r" + (String(x.id).length > 8 ? " wl" : "") }, [h("span", { text: x.id }), h("span", { class: "t" }, [h("s", { style: "left:" + X(100) + "%" }), h("u", { class: o ? "o" : null, style: "left:" + X(Math.min(x.v, 100)) + "%;width:" + (X(Math.max(x.v, 100)) - X(Math.min(x.v, 100))).toFixed(1) + "%" }), h("b", { class: o ? "o" : null, style: "left:" + X(x.v) + "%" })]), h("span", { class: "v" + (o ? " bad" : ""), text: x.v + " %" })]);
+    }));
+  }
+  function barMark(v) {
+    var mx = Math.max(150, v) * 1.1, X = n => (n / mx * 100).toFixed(1);
+    return h("div", { class: "bu" }, [h("i", { style: "width:" + X(Math.min(v, 100)) + "%" }), v > 100 ? h("i", { class: "o", style: "left:" + X(100) + "%;width:" + X(v - 100) + "%" }) : null, h("s", { style: "left:" + X(100) + "%" })]);
+  }
+  /* widgets:end */
+  /* widgets:begin */
+  // The area under the two columns and the tray that fills it (UAK-166); nothing is placed until it is chosen.
+  var TRAY = { open: false, cat: "Decide" };
+  function trayToggle() {
+    TRAY.open = !TRAY.open; TRAY.cat = CATS[0]; FOCUS = TRAY.open ? "" : "tray:open"; render();
+    var f = TRAY.open && document.querySelector(".tray [data-cat]"); if (f) f.focus();
+  }
+  function tilePlace(name, def) {
+    TRAY.open = false; arrGo(arrTile(arrangement(D), name, "S", TILE_NAMES), name, "placed", def.title() + " · " + L('Added'), null);
+    var el = document.querySelector('.deck > [data-c="' + name + '"]'); if (el) { el.setAttribute("tabindex", "-1"); el.focus(); }
+  }
+  // This page has no server, so it has no field for a sentence (UAK-218): the tray of a new component says the command that takes one, with a
+  // placeholder a person reads as theirs to replace, in their language.
+  function agAsk() { return 'bash .uak/bin/uak dash ask "' + L('what you want to see') + '"'; }
+  function trayNode(d, lay) {
+    var have = {}, names = TILES.filter(t => CATS[t.cat] === TRAY.cat && (!t.offer || have[t.n] || t.offer(d))), cl = [L('Decide'), L('The team'), L('Time and cost'), L('Verify'), L('Specs')], cats = CATS.filter((c, i) => i < 4 || SP_SPECS.length);
+    (lay.tiles || []).forEach(function (t) { have[t.n] = 1; });
+    return h("div", { class: "tray", role: "region", "aria-label": L('Add a component') }, [
+      h("div", { class: "th2" }, [h("h2", { text: L('Add a component') }), h("div", { class: "seg", role: "group", "aria-label": L('Category') }, cats.map(function (c, i) {
+        return h("button", { type: "button", "data-cat": c, "data-f": "cat:" + c, "aria-pressed": String(c === TRAY.cat), text: cl[i], on: function () { TRAY.cat = c; FOCUS = "cat:" + c; render(); } });
+      }))]),
+      h("p", { class: "sub", text: CATSUB[CATS.indexOf(TRAY.cat)]() + " " + L('Each one is shown as it will look, at its small size.') }),
+      names.length ? h("div", { class: "opts" }, names.map(function (def) {
+        return h("button", { type: "button", class: "opt", "data-c": def.n, disabled: have[def.n] ? "" : null, on: function () { tilePlace(def.n, def); } }, [guard(def.n, function () { return tileNode(def, d, "S", h("span", { class: "chip", text: have[def.n] ? L('Placed') : L('Add') })); }), h("span", { class: "oq", text: ASK[def.n]() })]);
+      })) : h("p", { class: "empty1", text: L('Checks and Deployment are coming.') }),
+      h("div", { class: "dh" }, [h("div", { class: "th2" }, [h("span", { class: "sub", text: L('Or say what you want to see: run this in your project\'s folder') }), copyBox(agAsk())])])]);
+  }
+  function sizeControls(def, lay, sz) {
+    var title = def.spec ? def.n : def.title();   // an attribute never carries the text of a spec
+    return [h("span", { class: "seg", role: "group", "aria-label": L('Size') }, ["S", "M", "L"].map(function (z) {
+      return h("button", { type: "button", "data-f": def.n + ":size-" + z, "aria-pressed": String(sz === z), title: title + " · " + z, text: z, on: function (e) { arrGo(arrSize(lay, def.n, z), def.n, "size-" + z, title + " · " + z, this, e); } });
+    })), h("button", { class: "chip", type: "button", "data-f": def.n + ":remove", "aria-label": L('Remove') + " · " + title, title: L('Remove'), on: function (e) { arrGo(arrUntile(lay, def.n), def.n, "remove", title + " · " + L('Removed'), this, e); } }, [icon(I.x)])];
+  }
+  function widgetsArea(d, lay, arr) {
+    var tiles = lay.tiles || [], kids = [];
+    if (!tiles.length && !TRAY.open) return null;
+    if (TRAY.open) kids.push(trayNode(d, lay));
+    if (tiles.length) kids.push(h("div", { class: "dh" }, [h("h2", { text: L('Components') }), h("span", { class: "n", text: tiles.length + " · " + L('added by you') })]));
+    if (tiles.length) kids.push(h("div", { class: "deck" }, tiles.map(function (t) {
+      var def = TILES.filter(x => x.n === t.n)[0];
+      return guard(t.n, function () { return tileNode(def, d, t.s, arr ? h("span", { class: "x" }, sizeControls(def, lay, t.s)) : null); });
+    })));
+    return h("div", { class: "wgs" }, kids);
+  }
+  /* widgets:end */
+  /* countdown:begin */
+  // The Countdown component (UAK-211): the time to the deadline `uak clock --write` records, counted by the page's own clock between two refreshes;
+  // two bars on one scale (time gone, plan integrated) with the gap drawn, the freeze and the deadline marked; one sentence of pace from the
+  // tasks the engine recorded. It joins the catalogue of UAK-166 through the same list as the other seven. Data is text nodes only.
+  var CD = { gen: 0, at: 0 };
+  function cntNow(d) {   // the build's clock plus what this page has counted since that data arrived
+    if (CD.gen !== d.generated) { CD.gen = d.generated; CD.at = Date.now(); }
+    return d.generated + Math.max(0, Math.floor((Date.now() - CD.at) / 1000));
+  }
+  function cdPad(n) { return (n < 10 ? "0" : "") + n; }
+  function cdParts(s) { s = Math.max(0, Math.floor(s)); return { d: Math.floor(s / 86400), h: Math.floor(s % 86400 / 3600), m: Math.floor(s % 3600 / 60), s: s % 60 }; }
+  function cdBig(t, last) { return last ? cdPad(t.m) + ":" + cdPad(t.s) : (t.d ? t.d + " d " + cdPad(t.h) : String(t.h)) + ":" + cdPad(t.m) + ":" + cdPad(t.s); }
+  function cdFill(tpl, vals) {   // a sentence with %x holes: text between them, a node (or text) in each hole
+    var out = [];
+    String(tpl).split(/(%[a-z])/).forEach(function (p) { if (!p) return; var v = /^%[a-z]$/.test(p) ? vals[p.charAt(1)] : p; if (v !== undefined && v !== null) out.push(typeof v === "string" ? h("span", { text: v }) : v); });
+    return out;
+  }
+  function cdWhen(e, lang) { try { return new Date(e * 1000).toLocaleString(lang, { weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false }); } catch (x) { return ""; } }
+  function countdownModel(d) {
+    var ev = d.event || {}, dl = ev.deadline || 0, st = ev.start || d.started || 0, p = d.progress || {};
+    if (!dl) return { why: L('No deadline is set. Run this with START and DEADLINE quoted, each as YYYY-MM-DD HH:MM, then commit and push .uak/PROJECT.md:'), fix: pill('uak clock START DEADLINE --write') };   // read from the base's PROJECT.md (dash.py event_times)
+    var now = cntNow(d), rem = dl - now, past = rem <= 0, last = !past && rem < 3600, fz = d.freeze || 0, frozen = !!fz && now >= fz, t = cdParts(rem);
+    var span0 = dl - st, bars = st > 0 && span0 > 0, pct = v => Math.max(0, Math.min(100, Math.round(100 * v)));
+    var gone = bars ? pct((now - st) / span0) : 0, plan = p.done || 0, fzAt = bars && fz > st && fz < dl ? 100 * (fz - st) / span0 : -1;
+    var done = (p.states && p.states.INTEGRATED) || 0, left = Math.max(0, (p.total || 0) - done), known = bars && done >= 2 && left > 0 && !past;
+    var perDone = known ? (now - st) / 60 / done : 0, over = known ? now + left * perDone * 60 - dl : 0, target = fz > now ? fz : dl, need = known && target > now ? (target - now) / 60 / left : 0;
+    var late = known && over > 60, ahead = known && over < -60, tasks = () => B(left + " " + (left === 1 ? L('task left') : L('tasks left')));
+    var ends = () => !known ? null : late ? h("span", { class: "bad", text: span(over) + " " + L('after the deadline') }) : ahead ? h("span", { text: span(-over) + " " + L('before the deadline') }) : h("span", { text: L('right on the deadline') });
+    var sentence = past ? (left ? cdFill(L('%n, not integrated.'), { n: tasks() }) : [h("span", { text: L('Every task is integrated.') })]) :
+      !left ? [h("span", { text: L('Every task is integrated.') })] : !known ? [h("span", { text: L('Not enough integrated tasks to tell the pace.') })] :
+      cdFill(need ? L('%n: it takes 1 every %a min to finish before %g, the team has done 1 every %b min since the start, and that pace ends %c.') : L('%n: the team has done 1 every %b min since the start, and that pace ends %c.'),
+        { n: tasks(), a: B(String(Math.max(1, Math.round(need)))), g: fz > now ? L('the freeze') : L('the deadline'), b: B(String(Math.max(1, Math.round(perDone)))), c: ends() });
+    var chip = (frozen ? [L('Frozen')] : []).concat(past ? [L('Past the deadline')] : last ? [L('Last hour')] : frozen ? [] : [L('On the clock')]).join(" · ");
+    var boxes = last ? [["m", t.m, L('minutes')], ["s", t.s, L('seconds')]] : [["d", t.d, L('days')], ["h", t.h, L('hours')], ["m", t.m, L('minutes')], ["s", t.s, L('seconds')]];
+    var seg = () => h("div", { class: "seg4" + (last ? " two last" : "") + (past ? " bad" : "") }, boxes.map(function (x) { return h("div", {}, [h("b", { class: x[1] || x[0] === "s" || x[0] === "m" ? null : "z", text: cdPad(x[1]) }), h("span", { text: x[2] })]); }));
+    var pace = () => h("div", { class: "pace" }, [h("span", { class: "stt" + (past ? "" : last ? " acc" : ""), text: chip }), h("p", {}, sentence)]);
+    var bar = lab => bars ? bars2(lab) : null;
+    function bars2(lab) {
+      var w = lab || wide() < 400 ? wide() : 240, lim = over > 0 ? 100 + 100 * over / span0 : 100, X = v => 4 + (w - 8) * v / lim, y0 = lab ? 22 : 6, ht = lab ? 76 : 44, tr = X(100) - X(0);
+      var kids = [sv("rect", { class: "tr", x: X(0), y: y0, width: tr, height: 12, rx: 3 }), sv("rect", { class: "tb", x: X(0), y: y0, width: X(gone) - X(0), height: 12, rx: 3 }),
+        sv("rect", { class: "tr", x: X(0), y: y0 + 18, width: tr, height: 12, rx: 3 }), sv("rect", { class: "pb", x: X(0), y: y0 + 18, width: X(plan) - X(0), height: 12, rx: 3 })];
+      if (gone > plan) kids.push(sv("rect", { class: "gapb" + (late || past ? " late" : ""), x: X(plan), y: y0 + 18, width: X(gone) - X(plan), height: 12 }));
+      if (fzAt >= 0) kids.push(sv("line", { class: "mk", x1: X(fzAt), y1: y0 - 4, x2: X(fzAt), y2: y0 + 34 }));
+      kids.push(sv("line", { class: "mk dl", x1: X(100), y1: y0 - 4, x2: X(100), y2: y0 + 34 }));
+      if (lab) {
+        if (fzAt >= 0 && w >= 400 && X(100) - X(fzAt) > 96) kids.push(sx(X(fzAt) - 4, 10, L('freeze'), null, "end"));
+        kids.push(over > 0 ? sx(X(100) + 4, 10, L('deadline')) : sx(X(100) - 4, 10, L('deadline'), null, "end"), sx(4, ht - 4, L('time') + " " + gone + " % · " + L('plan') + " " + plan + " %", "ink2"));
+      }
+      if (lab && over > 0) kids.push(sv("line", { class: "gp", x1: X(100), y1: y0 + 4, x2: X(lim) - 2, y2: y0 + 4 }), sv("path", { class: "ah late", d: "M" + X(lim) + " " + (y0 + 4) + "l-6 -4v8z" }),
+        sx(X(lim), ht - 4, w < 400 ? "+" + span(over) + " " + L('late') : L('at this pace') + ": +" + span(over) + " " + L('past the deadline'), "redt", "end"));
+      return pic(w, ht, L('Time gone') + " " + gone + " %, " + L('Plan integrated') + " " + plan + " %", kids);
+    }
+    function stateBar() {
+      var states = [["INTEGRATED", "--integrated"], ["REVIEW", "--review"], ["CLAIMED", "--claimed"], ["BLOCKED", "--blocked"], ["AVAILABLE", "--available"]], cnt = {};
+      d.tasks.forEach(function (x) { cnt[x.state] = (cnt[x.state] || 0) + 1; });
+      var segs = states.filter(x => cnt[x[0]]);
+      return h("div", { class: "sb" }, [h("div", { class: "sbar" }, segs.map(x => h("i", { style: "flex:" + cnt[x[0]] + ";background:var(" + x[1] + ")" }))),
+        h("div", { class: "sleg" }, segs.map(x => h("span", {}, [h("i", { style: "background:var(" + x[1] + ")" }), h("span", { text: rowLabel(x[0]) + " " + cnt[x[0]] })])))]);
+    }
+    var lang = window.UAKWorkspace && UAKWorkspace.language ? UAKWorkspace.language() : "en";
+    var fnS = past ? [left ? tasks() : h("span", { text: L('Every task is integrated.') }), left ? h("span", { text: " " + L('at the deadline') }) : null] :
+      frozen ? [B(L('Frozen'))].concat(known ? [h("span", { text: " · " }), ends()] : []) : (fz > now ? [h("span", { text: L('Freeze in') + " " }), B(span(fz - now))] : [h("span", { text: L('Deadline') + " " + cdWhen(dl, lang) })]).concat(known ? [h("span", { text: " · " }), late ? h("span", { class: "bad", text: "+" + span(over) + " " + L('late') }) : h("span", { text: L('on pace') })] : []);
+    var rank = { REVIEW: 0, CLAIMED: 1, BLOCKED: 2, AVAILABLE: 3 };
+    function leftList() {   // the next three tasks that are not integrated, the ones nearest to done first
+      var open = d.tasks.filter(x => x.state in rank).sort((x, y) => rank[x.state] - rank[y.state]).slice(0, 3);
+      return open.length ? h("ul", { class: "rl" }, open.map(x => rowNode({ lead: tid(x.id), t: x.title || x.id, w: rowLabel(x.state) }, "L"))) : null;
+    }
+    var foot = () => h("div", { class: "sb cdfoot" }, [bar(2), leftList(), stateBar()]);
+    var o = { k: cdBig(t, last), kc: past ? "bad cdv" : "cdv", cap: past ? L('past the deadline') : frozen ? L('frozen: only reviews land') : last ? L('last hour') : L('to the deadline'),
+      pic: { S: () => bar(0), M: () => [seg(), bar(0)], L: () => [seg()] }, side: { M: pace, L: pace }, foot: { L: foot }, fn: { S: fnS } };
+    if (!bars) { o.pic.S = () => null; }
+    return o;
+  }
+  // The same row shape as the seven of UAK-166 (name, title, tab, tab name, model, category), after them: dash.py's LAYOUT_TILES lists the same order.
+  TILES.push([["countdown", () => L('Countdown'), "board", 'Board', countdownModel, 2]].map(function (x) { return { n: x[0], title: x[1], tab: x[2], tabName: x[3], model: x[4], cat: x[5] }; })[0]);
+  TILE_NAMES.push("countdown");
+  ASK.countdown = () => L('How long is left, and what pace does it take?');
+  // The page's own clock: once a second (a chain of timeouts) the countdown tiles on screen are drawn again from the data they already hold, and only the
+  // text of their numbers is set in the card that is there (UAK-216): nothing is emptied or drawn again, so a focus or a hover inside it stays. A card whose
+  // shape changed (the last hour begins, the deadline passes) is replaced once.
+  function cdSame(a, b) {   // the same nodes in the same order: kinds, names and classes (what a person or a screen reader added to an element, a focus or an id, is not looked at)
+    if (a.nodeType !== b.nodeType) return false;
+    if (a.nodeType !== 1) return true;
+    if (a.nodeName !== b.nodeName || a.childNodes.length !== b.childNodes.length || a.getAttribute("class") !== b.getAttribute("class")) return false;
+    for (var i = 0; i < a.childNodes.length; i++) if (!cdSame(a.childNodes[i], b.childNodes[i])) return false;
+    return true;
+  }
+  function cdSync(a, b) {   // the characters of a number; in a picture the few attributes that move (a bar's end when a whole percent passes)
+    if (a.nodeType !== 1) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
+    if (a.namespaceURI === NS) for (var j = 0; j < b.attributes.length; j++) if (a.getAttribute(b.attributes[j].name) !== b.attributes[j].value) a.setAttribute(b.attributes[j].name, b.attributes[j].value);
+    for (var i = 0; i < a.childNodes.length; i++) cdSync(a.childNodes[i], b.childNodes[i]);
+  }
+  function cntTick() {
+    setTimeout(cntTick, 1000);
+    if (!D || typeof document === "undefined" || document.hidden || !document.querySelectorAll) return;
+    Array.prototype.slice.call(document.querySelectorAll(".deck > .tile[data-c=countdown], .opt .tile[data-c=countdown]")).forEach(function (tl) {
+      var card = tl.querySelector(".card"), def = TILES.filter(x => x.n === "countdown")[0], sz = tl.getAttribute("data-sz"), g0 = GX;
+      if (!card || !def || !sz) return;
+      GX = tl.__gx || 0;   // the room a hidden part left (js-18) is drawn again as it was
+      try {
+        var fresh = tileBody(def.model(D), sz);
+        if (card.firstChild && cdSame(card.firstChild, fresh)) cdSync(card.firstChild, fresh); else { card.textContent = ""; card.appendChild(fresh); }
+      } catch (e) { /* the next refresh draws it */ } finally { GX = g0; }
+    });
+  }
+  setTimeout(cntTick, 1000);   // a chain of timeouts, not a third interval: the page keeps its two timers (test_dashboard_truth)
+  /* countdown:end */
+  /* live:begin */
+  // Checks and Deployment (UAK-212): what the forge says about the open pull requests of the tasks, and whether the Live-URL answers. Both draw the
+  // data dash.py sends (data.checks, data.deploy) and nothing else: the page asks nobody. Names and titles come raw from the forge: text nodes only.
+  var CK = { pass: ["M3 6.5l2.2 2.2L9 3.5", "passed"], fail: ["M3 3l6 6M9 3l-6 6", "failed"], run: ["", "running"], missing: ["M3 6h6", "not reported"] };   // a mark drawn as SVG per state, never colour alone
+  function ckKind(c) { return c === "running" ? "run" : c; }
+  function ckMark(k) { var s = CK[k] || CK.missing; return h("i", { class: "ck " + k }, [k === "run" ? h("u") : sv("svg", { viewBox: "0 0 12 12", width: 12, height: 12, "aria-hidden": "true" }, [sv("path", { d: s[0] })])]); }
+  function ckCell(name, c) {
+    var k = ckKind(c), s = CK[k] || CK.missing, m = ckMark(k);
+    m.setAttribute("role", "img"); m.setAttribute("aria-label", name + ": " + L(s[1])); m.setAttribute("title", name + ": " + L(s[1]));
+    return m;
+  }
+  function ckMatrix(c, np, nn, sm, rh) {   // pull requests across, checks down; the failing ones come first, as dash.py sorts them
+    var prs = c.prs.slice(0, np), names = c.names.slice(0, nn), kids = [h("span")], gr = Math.floor(GX / Math.max(1, names.length));
+    var key = !sm && prs.some(p => String("#" + p.pr).length > 5);   // headers too long for their column go in a key under the matrix, whole, and the column says its number
+    prs.forEach(function (p, i) { kids.push(h("span", { class: "ph2", text: sm ? "" : key ? String(i + 1) : "#" + p.pr })); });
+    names.forEach(function (n, i) {
+      kids.push(h("span", { class: "rl2", text: sm ? "" : n, title: n }));
+      prs.forEach(function (p) { kids.push(ckCell(n, p.c[i])); });
+    });
+    var rows = sm ? (gr ? ";grid-template-rows:auto repeat(" + names.length + ",minmax(" + (12 + gr) + "px,auto))" : "") : ";grid-template-rows:auto repeat(" + names.length + ",minmax(" + Math.max(24, rh + gr) + "px,auto))";
+    var cm = h("div", { class: "cm" + (sm ? " sm" : ""), style: "grid-template-columns:" + (sm ? "0" : "minmax(0,auto)") + " repeat(" + prs.length + ",minmax(0,1fr))" + rows }, kids);
+    return key ? [cm, h("p", { class: "lck" }, prs.map((p, i) => h("span", { text: (i + 1) + " " + p.pr })))] : cm;
+  }
+  function ckSay(p) { return p.state === "fail" ? L('fails') + " " + p.failed.join(", ") : p.state === "running" ? L('running') : p.state === "missing" ? L('not reported') : L('all passed'); }
+  // Each state from checks_refresh and ask_forge in dash.py. Only not_asked (build() alone, as setup's page has it) is fixed by a command: every
+  // `uak dash` asks. The others are the forge's or the network's, or the project's choice of forge: the second line says what is true, no pill.
+  var CHECKS_WHY = {
+    not_asked: () => L('Checks have not been read yet. The dashboard reads them:'), no_prs: () => L('No task has an open pull request in this repository.'),
+    no_tool: () => L('The forge tool, gh, is not found on this computer. Install it from:'), no_network: () => L('No network: the forge could not be reached.')
+  };
+  var CK_AGAIN = () => L('The dashboard asks again when it is rebuilt, a minute after the last ask at the earliest.');
+  // A pull request is an address: a value of the PR field that is a URL (scheme://...), the only kind done.sh takes as one (--pr https://...). Every
+  // other value means the task has none: `-` (claim.sh, and done.sh outside the gate), `none` (done --pr none, NONE or None: Review-Mode: claims or
+  // a remote not on GitHub), the task's branch (done --pr BRANCH; a branch name holds no "://"), or nothing. A rule, not a list of those words.
+  function ckIsPr(v) { return /^[a-z][a-z\d+.-]*:\/\/\S+$/i.test(String(v || "").trim()); }
+  function ckElse(t) { return t.state !== "INTEGRATED" && t.state !== "CANCELLED" && ckIsPr(t.pr) && !/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/[1-9]\d{0,8}$/.test(String(t.pr).trim()); }   // an address that is not PR_URL in dash.py: elsewhere, or GitHub in another form
+  var CK_AUTH = /\bHTTP 401\b|bad credentials|gh auth login|not logged in|authenticat/i;   // the first line of gh's stderr, kept by ask_forge: a token refused, or no sign-in
+  function ckEmpty(c, d) {
+    var st = c.state === "ok" ? "no_prs" : c.state, why = c.why || "";
+    // no_forge in checks_refresh: with a count, remote_slug read no GitHub repository from the remote (none set, one elsewhere, or a form it does
+    // not read); with none, no open task's PR value is PR_URL and dash.py read some value as a pull request: an address that is not PR_URL
+    // (ckElse: elsewhere, or GitHub in another form), or only values that mean no pull request at all (then it is no_prs). Each sentence says
+    // what the engine checked, never what the address or the remote is, so it holds for every value that reaches it
+    if (st === "no_forge" && !c.count && !(d.tasks || []).some(ckElse)) st = "no_prs";
+    if (st === "not_asked") return { why: CHECKS_WHY.not_asked(), fix: pill('uak dash') };
+    var more = c.count && st !== "no_prs" ? " " + c.count + " " + (c.count === 1 ? L('open pull request not shown.') : L('open pull requests not shown.')) : "";
+    var say = st === "timeout" ? L('The forge did not answer in') + " " + (c.seconds || 5) + " s." : st === "error" ? L('The forge failed:') + " " + why :
+      st === "unparsable" ? L('The forge answered something that could not be read:') + " " + why : st === "no_forge" ? (c.count ? L('Checks are read from GitHub, and no GitHub repository is read from the remote of this project.') :
+      L('Checks are read from GitHub pull requests, and no open task links one in this form:')) : (CHECKS_WHY[st] || CHECKS_WHY.no_prs)();
+    var hint = st === "no_prs" ? L('Checks show here when a task has an open pull request in this repository.') : st === "no_tool" ? "https://cli.github.com" :
+      st === "no_forge" ? (c.count ? L('They show here when the remote is https://github.com/OWNER/REPO.') : "https://github.com/OWNER/REPO/pull/N") :
+      st === "error" && CK_AUTH.test(why) ? L('gh auth status, run in a terminal, says whether gh is signed in and as whom.') : CK_AGAIN();
+    return { why: say + more, hint: hint };
+  }
+  function checksModel(d) {
+    var c = d.checks || { state: "not_asked", prs: [], names: [], count: 0 };
+    if (c.state !== "ok" || !c.prs.length) return ckEmpty(c, d);
+    var prs = c.prs, fail = prs.filter(p => p.state === "fail").length, run = prs.filter(p => p.state === "running").length, miss = prs.filter(p => p.state === "missing").length, f = prs[0];
+    var k = fail ? [fail, L('pull requests failing')] : run ? [run, L('pull requests running')] : miss ? [miss, L('pull requests not reported')] : [prs.length, L('pull requests passing')];
+    var rows = prs.map(function (p) { var say = ckSay(p); return row(h("span", { class: "tid", text: "#" + p.pr }), p.title || p.task, say, say + " · " + p.task + (p.unread ? " · " + p.unread + " " + L('unread') : ""), p.task, p.state === "fail"); });
+    var legend = [["pass", L('passed')], ["fail", L('failed')], ["run", L('running')], ["missing", L('not reported')]].map(x => h("span", { class: "kk" }, [ckMark(x[0]), h("span", { text: x[1] })]));
+    return { n: prs.length + (fail ? " · " + fail + " " + L('failing') : ""), k: String(k[0]), kc: fail ? "bad" : "", cap: k[1],
+      pic: { S: () => ckMatrix(c, 4, 4, 1), M: () => ckMatrix(c, 3, 4, 0, 32), L: () => ckMatrix(c, 6, 6, 0, 56) }, mr: 3, lr: 6,
+      side: { M: () => h("ul", { class: "rl" }, rows.slice(0, 3).map(r => rowNode(r, "M"))), L: () => h("ul", { class: "rl" }, rows.slice(0, 5).map(r => rowNode(r, "L"))) },
+      foot: { L: () => h("p", { class: "fn key" }, legend) },
+      fn: { S: [f.state === "pass" ? h("span", { text: prs.length + " " + L('pull requests passing') }) : h("span", { class: f.state === "fail" ? "bad" : null, text: "#" + f.pr + " " + ckSay(f) })] } };
+  }
+  // ---- Deployment
+  function dpW() { return wide() < 400 ? wide() : 236; }
+  function dpHost(u) { return String(u || "").replace(/^https:\/\//, "").split("/")[0]; }
+  function dpMiss(a) { return a.miss === "timeout" ? L('timed out') : a.miss === "refused" ? L('refused') : a.miss === "tls" ? L('TLS failed') : a.miss === "dns" ? L('no such name') : L('failed'); }
+  function dpMisses(n) { return n + " " + (n === 1 ? L('miss') : L('misses')); }
+  function dpCurve(ans, w, ht, lab, now) {
+    ht += GX;   // the time of each answer in ms; a miss breaks the line and is marked with a cross on the base line
+    var pl = lab ? 32 : 4, pb = lab ? 16 : 4, pt = 4, W = w - pl - 4, Hh = ht - pt - pb, ms = ans.map(a => a.ms || 0), mx = Math.max(500, Math.ceil(Math.max.apply(null, ms) / 100) * 100);
+    var X = i => pl + (ans.length > 1 ? W * i / (ans.length - 1) : W), Y = v => pt + Hh * (1 - v / mx), path = "", pen = false, kids = [sv("rect", { class: "band", x: pl, y: Y(300), width: W, height: Y(0) - Y(300) })];
+    ans.forEach(function (a, i) { if (a.code === null) { pen = false; return; } path += (pen ? "L" : "M") + X(i).toFixed(1) + " " + Y(a.ms).toFixed(1); pen = true; });
+    kids.push(sv("path", { class: "lat", d: path || "M0 0" }));
+    var misses = ans.map((a, i) => a.code === null ? i : -1).filter(i => i >= 0);
+    misses.forEach(function (i) { kids.push(sv("line", { class: "miss", x1: X(i), y1: pt, x2: X(i), y2: pt + Hh }), sv("path", { class: "miss x", d: "M" + (X(i) - 4) + " " + (Y(0) - 8) + "l8 8m0 -8l-8 8" })); });
+    var last = ans[ans.length - 1];
+    if (last.code !== null) kids.push(sv("circle", { class: "pt", cx: X(ans.length - 1), cy: Y(last.ms), r: 4 }));
+    if (lab) {
+      kids.push(sx(pl - 4, Y(300) + 4, "300", null, "end"), sx(pl - 4, Y(0) + 4, "0", null, "end"), sx(pl, ht - 2, "-" + ago(ans[0].t, now)), sx(w - 4, ht - 2, L('now'), null, "end"));
+      if (misses.length) kids.push(sx(X(misses[0]) + (X(misses[0]) > pl + 56 ? -4 : 4), pt + 10, dpMisses(misses.length), "redt", X(misses[0]) > pl + 56 ? "end" : null));
+    }
+    return pic(w, ht, L('Response time of the last') + " " + ans.length + " " + L('answers') + ", " + misses.length + " " + L('missed'), kids);
+  }
+  function deployModel(d) {
+    var p = d.deploy || { state: "none" }, st = p.state, url = p.url || "";
+    // From deploy_data and deploy_refresh in dash.py: the address and the switch are read from the base's PROJECT.md (so a line is committed and
+    // pushed), and the address is asked only under --watch, which asks at once: waiting is a run without it. error is not the app's answer (a miss
+    // or a 500 is an answer, drawn): the answers could not be kept beside the page, or the check itself threw; no command of the kit fixes either.
+    // YOUR-HTTPS-ADDRESS has no colon: pasted as it is, the kit reads no address and asks nothing.
+    if (st === "error") return { why: L('The live check ran into a problem:') + " " + (p.why || ""), hint: L('The dashboard tries again each time it is rebuilt.') };
+    if (st === "waiting") return { why: L('No answer yet from') + " " + dpHost(url) + L(': the live check asks only while this runs:'), fix: pill('uak dash --watch') };
+    if (st === "invalid") return { why: L('The Live-URL is not an https address without a password:') + " " + url + ". " + L('Change the line, then commit and push:'), fix: pill('Live-URL: YOUR-HTTPS-ADDRESS') };
+    if (st === "off") return { why: L('The live check is off in .uak/PROJECT.md. Change that line to this, then commit and push:'), fix: pill('Live-Check: on') };
+    if (st !== "ok") return { why: L('No Live-URL is set in .uak/PROJECT.md. Add this line with the address of your app, then commit and push:'), fix: pill('Live-URL: YOUR-HTTPS-ADDRESS') };
+    var ans = p.answers, last = ans[ans.length - 1], now = d.generated, up = last.code !== null, misses = ans.filter(a => a.code === null).length, bad = !up || last.code >= 400;
+    var tail = (misses ? dpMisses(misses) + " " + L('in the last') + " " + ans.length + " " + L('answers') : L('no miss in the last') + " " + ans.length + " " + L('answers')), when = L('last answer') + ", " + ago(last.t, now) + " " + L('ago');
+    var rows = ans.slice(-5).reverse().map(a => row(h("span", { class: "tid", text: ago(a.t, now) + " " + L('ago') }), a.code === null ? dpMiss(a) : String(a.code), null, null, a.code === null ? "" : a.ms + " ms", a.code === null || a.code >= 400));
+    var side = big => h("div", { class: "big2" }, [h("div", { class: "hd" }, [h("b", { class: "k" + (bad ? " bad" : ""), text: up ? String(last.code) : dpMiss(last) }), h("span", { class: "cap", text: up ? L('answered') : L('did not answer') })]),
+      h("p", { class: "fn dpu", text: url }), h("p", { class: "fn" }, [h("span", { text: up ? last.ms + " ms, " + ago(last.t, now) + " " + L('ago') : ago(last.t, now) + " " + L('ago') })])].concat(big ? [h("p", { class: "fn", text: tail })] : []));
+    return { n: dpHost(url), k: up ? last.ms + " ms" : dpMiss(last), kc: bad ? "bad" : "", cap: up ? when : L('last try') + ", " + ago(last.t, now) + " " + L('ago'),
+      pic: { S: () => dpCurve(ans, 240, 72, 0, now), M: () => dpCurve(ans, dpW(), 148, 1, now), L: () => dpCurve(ans, GX && wide() > 400 ? wide() : dpW(), wide() < 400 ? 200 : 330, 1, now) },
+      side: { M: () => side(0), L: () => h("ul", { class: "rl" }, rows.map(r => rowNode(r, "M"))) }, foot: { L: () => fnNode([h("span", { text: url + " · " + tail })]) },
+      fn: { S: [h("span", { class: bad ? "bad" : null, text: String(last.code === null ? dpMiss(last) : last.code) }), h("span", { text: " · " + tail })] } };
+  }
+  // The same row shape as the others (name, title, tab, tab name, model, category), after the countdown: dash.py's LAYOUT_TILES lists the same order.
+  [["checks", () => L('Checks'), "board", 'Board', checksModel, 3], ["deploy", () => L('Deployment'), "board", 'Board', deployModel, 3]].forEach(function (x) { TILES.push({ n: x[0], title: x[1], tab: x[2], tabName: x[3], model: x[4], cat: x[5] }); });
+  TILE_NAMES.push("checks", "deploy");
+  ASK.checks = () => L('Which pull request is failing, and why?');
+  ASK.deploy = () => L('Does the app answer, and how fast?');
+  /* live:end */
+  /* spec:begin */
+  // Components written as specs, and the look of every component (UAK-167). A spec is a small JSON file (.uak/dash/widgets/NAME.json, or the person's own
+  // directory) that dash.py sends in data.specs; the page validates it again with the same table and the same sentences as dash.py (spec_check), works the
+  // rows out from the dashboard's own data and draws them with the marks of js-18 in the chrome of js-17. Nothing here runs text from a spec: no markup, no
+  // style string, no attribute value, no request, no timer. A name from a closed list is mapped through a table of this part; the raw name never reaches the DOM.
+  var SP_SRC = { tasks: "id:t title:t state:t owner:t priority:t age:n", agents: "name:t status:t human:t tasks:n events:n messages:n age:n", reviews: "task:t verdict:t reviewer:t",
+    moves: "task:t kind:t agent:t age:n", messages: "from:t to:t kind:t text:t age:n", tokens: "name:t tokens:n", merges: "id:t title:t owner:t age:n", checks: "pr:n task:t state:t title:t", deploy: "code:n ms:n age:n" };
+  var SP_TAB = { tasks: "board", agents: "agents", reviews: "board", moves: "board", messages: "messages", tokens: "tokens", merges: "board", checks: "board", deploy: "board" };
+  var SP_TABNAME = { board: 'Board', agents: 'Agents', messages: 'Messages', tokens: 'Tokens' };
+  var SP_MARKS = ["number", "rows", "column", "lane", "fan", "line", "lollipop", "bars", "matrix", "curve"], SP_VALUE = ["column", "lane", "line", "lollipop", "bars", "curve"];
+  var SP_ACCENTS = ARR_ACCENTS.slice(), SP_PARTS = ARR_PARTS.slice(), SP_OPS = ["is", "not", "has", "gt", "lt"];
+  var SP_KEYS = ["v", "name", "title", "source", "mark", "where", "group", "order", "desc", "max", "fields", "value", "accent", "hide"];
+  var SP_BUILTIN = TILE_NAMES.slice(), SP_SPECS = [], SP_SEEN;
+  var SP_EN = { obj: "is not a JSON object", key: "is not a key a spec may have", v: "must be 1", miss: "is missing", name: "must be 1 to 32 characters: a-z, 0-9 and dashes, starting with a letter",
+    built: "is the name of a built-in component", title: "must be short text, 1 to 40 characters, and never an address", source: "is not a source of the dashboard's data", mark: "is not one of the page's marks",
+    where: "must be a list of at most 3 clauses", wlist: "must be a list of clauses", wkey: "is not a key a clause may have", fsrc: "is not a field of ", op: "is not one of is, not, has, gt, lt",
+    wval: "must be short text or a number in range (a number for gt and lt)", frow: "is not a field of the rows", desc: "must be true or false", max: "must be a whole number from 1 to 12",
+    flist: "must be a list of 1 to 3 fields", vnum: "is not a number field of the rows", vneed: "is needed by the mark ", accent: "is not one of the accents: ", hide: "must be a list of parts", part: "is not one of the parts: " };
+  function spSay(k) {   // the same sentences in the viewer's language (the English ones above are what dash.py says)
+    return { obj: L('is not a JSON object'), key: L('is not a key a spec may have'), v: L('must be 1'), miss: L('is missing'), name: L('must be 1 to 32 characters: a-z, 0-9 and dashes, starting with a letter'),
+      built: L('is the name of a built-in component'), title: L('must be short text, 1 to 40 characters, and never an address'), source: L('is not a source of the dashboard\'s data'), mark: L('is not one of the page\'s marks'),
+      where: L('must be a list of at most 3 clauses'), wlist: L('must be a list of clauses'), wkey: L('is not a key a clause may have'), fsrc: L('is not a field of') + " ", op: L('is not one of is, not, has, gt, lt'),
+      wval: L('must be short text or a number in range (a number for gt and lt)'), frow: L('is not a field of the rows'), desc: L('must be true or false'), max: L('must be a whole number from 1 to 12'),
+      flist: L('must be a list of 1 to 3 fields'), vnum: L('is not a number field of the rows'), vneed: L('is needed by the mark') + " ", accent: L('is not one of the accents') + ": ", hide: L('must be a list of parts'), part: L('is not one of the parts') + ": " }[k];
+  }
+  function spFields(src, group) {
+    var o = {}; SP_SRC[src].split(" ").forEach(function (f) { o[f.split(":")[0]] = f.split(":")[1]; });
+    if (!group) return o;
+    var g = {}; g[group] = o[group]; g.count = "n"; return g;
+  }
+  function spHas(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+  function spIn(v, table) { return typeof v === "string" && (Array.isArray(table) ? table.indexOf(v) >= 0 : spHas(table, v)); }
+  function spCheck(o) {
+    function no(subj, k, x) { return { ok: false, why: "spec: " + subj + " " + SP_EN[k] + (x || ""), show: "spec: " + subj + " " + spSay(k) + (x || "") }; }
+    function sub(key, v) { return typeof v === "string" && /^[A-Za-z0-9_.:-]{1,24}$/.test(v) ? key + ' "' + v + '"' : key; }
+    function text(v, n) { return typeof v === "string" && v.length >= 1 && v.length <= n && !/[\x00-\x1f\x7f]/.test(v); }
+    function url(v) { return v.indexOf("://") >= 0 || /^\s*(javascript|data|vbscript|file):/i.test(v); }
+    function num(v, lo, hi) { return typeof v === "number" && isFinite(v) && v >= lo && v <= hi; }
+    if (!o || typeof o !== "object" || Array.isArray(o)) return no("it", "obj");
+    for (var k in o) if (spHas(o, k) && SP_KEYS.indexOf(k) < 0) return no(sub("key", k), "key");
+    if (spHas(o, "v") && o.v !== 1) return no("v", "v");
+    var req = ["name", "title", "source", "mark"];
+    for (var i = 0; i < 4; i++) if (!spHas(o, req[i])) return no(req[i], "miss");
+    if (typeof o.name !== "string" || !/^[a-z][a-z0-9-]{0,31}$/.test(o.name)) return no(sub("name", o.name), "name");
+    if (SP_BUILTIN.indexOf(o.name) >= 0) return no(sub("name", o.name), "built");
+    if (!text(o.title, 40) || url(o.title)) return no("title", "title");
+    if (!spIn(o.source, SP_SRC)) return no(sub("source", o.source), "source");
+    if (!spIn(o.mark, SP_MARKS)) return no(sub("mark", o.mark), "mark");
+    var src = o.source, own = spFields(src), w = spHas(o, "where") ? o.where : [];
+    if (!Array.isArray(w) || w.length > 3) return no("where", "where");
+    for (i = 0; i < w.length; i++) {
+      var c = w[i];
+      if (!c || typeof c !== "object" || Array.isArray(c)) return no("where", "wlist");
+      for (k in c) if (spHas(c, k) && ["field", "op", "value"].indexOf(k) < 0) return no(sub("where key", k), "wkey");
+      if (!spIn(c.field, own)) return no(sub("field", c.field), "fsrc", src);
+      if (!spIn(c.op, SP_OPS)) return no(sub("op", c.op), "op");
+      var okv = typeof c.value === "string" ? text(c.value, 64) && !url(c.value) : num(c.value, -1e9, 1e9);
+      if (!okv || ((c.op === "gt" || c.op === "lt") && (own[c.field] !== "n" || typeof c.value === "string"))) return no("where value", "wval");
+    }
+    var grp = o.group === undefined || o.group === null ? null : o.group;
+    if (grp !== null && !spIn(grp, own)) return no(sub("group", grp), "fsrc", src);
+    var have = spFields(src, grp);
+    if (o.order !== undefined && o.order !== null && !spIn(o.order, have)) return no(sub("order", o.order), "frow");
+    if (spHas(o, "desc") && typeof o.desc !== "boolean") return no("desc", "desc");
+    if (spHas(o, "max") && !(typeof o.max === "number" && Math.floor(o.max) === o.max && o.max >= 1 && o.max <= 12)) return no("max", "max");
+    if (o.fields !== undefined && o.fields !== null) {
+      if (!Array.isArray(o.fields) || o.fields.length < 1 || o.fields.length > 3) return no("fields", "flist");
+      for (i = 0; i < o.fields.length; i++) if (!spIn(o.fields[i], have)) return no(sub("field", o.fields[i]), "frow");
+    }
+    var val = spHas(o, "value") ? o.value : grp && SP_VALUE.indexOf(o.mark) >= 0 ? "count" : null;
+    if (spHas(o, "value") && (typeof o.value !== "string" || have[o.value] !== "n")) return no(sub("value", o.value), "vnum");
+    if (SP_VALUE.indexOf(o.mark) >= 0 && val === null) return no("value", "vneed", o.mark + " (a number field)");
+    if (spHas(o, "accent") && !spIn(o.accent, SP_ACCENTS)) return no(sub("accent", o.accent), "accent", SP_ACCENTS.join(", "));
+    if (o.hide !== undefined && o.hide !== null) {
+      if (!Array.isArray(o.hide) || o.hide.length > SP_PARTS.length) return no("hide", "hide");
+      for (i = 0; i < o.hide.length; i++) if (!spIn(o.hide[i], SP_PARTS)) return no(sub("hide", o.hide[i]), "part", SP_PARTS.join(", "));
+    }
+    var clean = { v: 1 };
+    SP_KEYS.forEach(function (key) { if (key !== "v" && spHas(o, key)) clean[key] = JSON.parse(JSON.stringify(o[key])); });
+    return { ok: true, spec: clean };
+  }
+  // The rows of one source: text, whole numbers or null (a key the data lacks is null, never an error). The same projection as dash.py's spec_source_rows.
+  function spSource(src, d) {
+    var g = d.generated || 0, isN = v => typeof v === "number" && isFinite(v);
+    var age = t => isN(t) && t ? Math.max(0, Math.floor(g - t)) : null, n = v => isN(v) ? Math.round(v) : null, t = v => v === null || v === undefined || typeof v === "object" ? null : String(v).slice(0, 120);
+    var objs = l => (Array.isArray(l) ? l : []).filter(x => x && typeof x === "object" && !Array.isArray(x)), tasks = objs(d.tasks);
+    if (src === "tasks") return tasks.map(x => ({ id: t(x.id), title: t(x.title), state: t(x.state), owner: t(x.owner), priority: t(x.priority), age: age(x.updated) }));
+    if (src === "merges") return tasks.filter(x => x.state === "INTEGRATED").sort((a, c) => (c.updated || 0) - (a.updated || 0) || (String(a.id) < String(c.id) ? -1 : String(a.id) > String(c.id) ? 1 : 0)).map(x => ({ id: t(x.id), title: t(x.title), owner: t(x.owner), age: age(x.updated) }));
+    if (src === "agents") return objs(d.agents).filter(a => !a.is_human).map(a => ({ name: t(a.name), status: t(a.status), human: t(a.human), tasks: Array.isArray(a.tasks) ? a.tasks.length : null, events: n(a.events), messages: n(a.messages), age: age(a.last_seen) }));
+    if (src === "reviews") return objs(d.reviews).map(r => ({ task: t(r.task), verdict: t(r.verdict), reviewer: t(r.reviewer) }));
+    if (src === "moves") {
+      var out = [], tl = d.timelines && typeof d.timelines === "object" ? d.timelines : {};
+      Object.keys(tl).forEach(function (id) { (tl[id] && Array.isArray(tl[id].lines) ? tl[id].lines : []).forEach(function (l) { if (Array.isArray(l) && l.length > 2) out.push({ task: t(id), kind: t(l[1]), agent: t(l[2]), age: age(l[0]) }); }); });
+      return out;
+    }
+    if (src === "messages") return objs(d.messages).reverse().map(m => ({ from: t(m.from), to: t(Array.isArray(m.to) ? m.to.map(String).join(",") : null), kind: t(m.kind), text: t(m.text), age: age(m.t) }));
+    if (src === "tokens") { var by = d.tokens && d.tokens.by_task && typeof d.tokens.by_task === "object" ? d.tokens.by_task : {}; return Object.keys(by).map(k => ({ name: t(k), tokens: n(by[k]) })); }
+    if (src === "checks") return objs(d.checks && d.checks.prs).map(p => ({ pr: n(p.pr), task: t(p.task), state: t(p.state), title: t(p.title) }));
+    return objs(d.deploy && d.deploy.answers).map(a => ({ code: n(a.code), ms: n(a.ms), age: age(a.t) }));
+  }
+  function spNames(sp) { return sp.fields || (sp.group ? [sp.group, "count"] : Object.keys(spFields(sp.source)).slice(0, 3)); }
+  function spRun(sp, d) {   // the records a valid spec shows: {count, recs (at most max), names}
+    var rows = spSource(sp.source, d);
+    (sp.where || []).forEach(function (w) {
+      rows = rows.filter(function (r) {
+        var v = r[w.field];
+        if (w.op === "is") return v !== null && String(v) === String(w.value);
+        if (w.op === "not") return v === null || String(v) !== String(w.value);
+        if (w.op === "has") return v !== null && String(v).toLowerCase().indexOf(String(w.value).toLowerCase()) >= 0;
+        return typeof v === "number" && (w.op === "gt" ? v > w.value : v < w.value);
+      });
+    });
+    if (sp.group) {
+      var cnt = {}, seen = [];
+      rows.forEach(function (r) { var k = r[sp.group], key = k === null ? "\u0000null" : "s" + k; if (!spHas(cnt, key)) { cnt[key] = [k, 0]; seen.push(key); } cnt[key][1]++; });
+      rows = seen.map(function (key) { var o = { count: cnt[key][1] }; o[sp.group] = cnt[key][0]; return o; });
+    }
+    if (sp.order) {
+      var has = rows.filter(r => r[sp.order] !== null && r[sp.order] !== undefined), lack = rows.filter(r => r[sp.order] === null || r[sp.order] === undefined), sign = sp.desc ? -1 : 1;
+      has.sort((a, c) => a[sp.order] < c[sp.order] ? -sign : a[sp.order] > c[sp.order] ? sign : 0);
+      rows = has.concat(lack);
+    }
+    return { count: rows.length, recs: rows.slice(0, sp.max || 6), names: spNames(sp) };
+  }
+  function spRows(sp, d) {
+    var r = spRun(sp, d);
+    return { count: r.count, rows: r.recs.map(x => r.names.map(f => x[f] === null || x[f] === undefined ? "" : String(x[f]))) };
+  }
+  // What each mark draws, from the records: a label (the first field), a number (the value field) as a share of the largest, up to the spec's maximum.
+  function spDraw(sp, r, sz) {
+    var lab = x => String(x[r.names[0]] === null || x[r.names[0]] === undefined ? "" : x[r.names[0]]), vf = sp.value || (sp.group ? "count" : r.names[0]);
+    var raw = r.recs.map(x => typeof x[vf] === "number" ? x[vf] : null), mx = Math.max.apply(null, [1].concat(raw.map(v => v || 0))), items = r.recs.map((x, i) => ({ id: lab(x), v: Math.round(100 * (raw[i] || 0) / mx), raw: raw[i] }));
+    var now = D ? D.generated : 0, mins = raw.map(v => (v || 0) / 60), win = [180, 360, 720, 1440, 10080].filter(w => w >= Math.max.apply(null, [0].concat(mins)))[0] || 10080;
+    var lng = items.some(x => String(x.id).length > 8), key = c => h("p", { class: "fn key", text: c });   // a long label makes rows of two lines: fewer of them in M
+    var hd = () => h("div", { class: "hd" }, [h("b", { class: "k", text: String(r.count) }), h("span", { class: "cap", text: r.count === 1 ? L('row') : L('rows') })]);
+    function withKey(node, s) { return sz === "S" ? node : [].concat(node, key(s)); }
+    switch (sp.mark) {
+      case "number": case "rows": return sz === "S" ? null : hd();
+      case "column": return withKey(colMark(items.slice(0, sz === "S" ? 6 : 12), sz !== "S"), L('Columns: share of the largest value.'));
+      case "lollipop": return withKey(popMark(items.slice(0, sz === "S" || (sz === "M" && lng) ? 3 : sz === "M" ? 4 : 6), sz === "L"), L('Dot: share of the largest value.'));
+      case "bars": return withKey(h("div", { class: "ll" + (sz === "L" ? " big" : "") }, items.slice(0, sz === "S" || (sz === "M" && lng) ? 3 : 6).map(x => h("div", { class: "r" + (String(x.id).length > 8 ? " wl" : "") }, [h("span", { text: x.id }), barMark(x.v), h("span", { class: "v", text: String(x.raw === null ? "" : x.raw) })]))), L('Bars: share of the largest value.'));
+      case "lane": return withKey(laneMark(r.recs.slice(0, sz === "S" ? 2 : sz === "M" && lng ? 3 : 5).map((x, i) => ({ a: lab(x), segs: [{ s: Math.min(mins[i], 120), e: 0, k: "" }], k: "", bad: false, d: span(raw[i] || 0) }))), L('Each lane is as long as its value, in minutes ago.'));
+      case "fan": return withKey(fanMark(String(r.count), r.recs.map(lab).slice(0, 6), sz === "S" ? 240 : 236, sz === "S" ? 17 : sz === "M" ? 19 : 24, 1), L('The number of rows on the left, the rows on the right.'));
+      case "line": return withKey(lineMark(sz === "S" ? 240 : wide(), mins, win, null, sz !== "S"), L('Dot: how long ago, in the rows shown.'));
+      case "matrix":
+        var cols = r.names.length > 1 ? r.names.slice(1) : r.names, cells = { state: "ok", names: cols, prs: r.recs.slice(0, 6).map(x => ({ pr: lab(x), c: cols.map(f => x[f] !== null && x[f] !== undefined && x[f] !== "" && x[f] !== 0 ? "pass" : "missing") })) };
+        return withKey(sz === "S" ? ckMatrix(cells, 4, 4, 1) : sz === "M" ? ckMatrix(cells, 3, 4, 0, 32) : ckMatrix(cells, 6, 6, 0, 56), L('Filled: the field has a value. Dashed: it is empty.'));
+      default:
+        var ans = items.map((x, i) => ({ code: raw[i] === null ? null : 200, ms: x.v * 5, t: now - (items.length - 1 - i) * 60 }));
+        return withKey(dpCurve(ans, sz === "S" ? 240 : dpW(), sz === "S" ? 72 : sz === "M" ? 148 : wide() < 400 ? 200 : 330, sz !== "S", now), L('The line follows the rows in order; a cross is an empty value.'));
+    }
+  }
+  function spWord(w) {   // the page's own names for the sources and fields, in the viewer's language (the spec's title and the data stay as written)
+    return { tasks: L('tasks'), agents: L('agents'), reviews: L('reviews'), moves: L('moves'), messages: L('messages'), merges: L('merges'), checks: L('checks'), deploy: L('deploy'), state: L('state'), owner: L('owner'),
+      priority: L('priority'), status: L('status'), verdict: L('verdict'), reviewer: L('reviewer'), kind: L('kind'), agent: L('agent'), name: L('name'), human: L('human'), from: L('from'), to: L('to') }[w] || w;
+  }
+  function spModel(sp, d) {
+    var r = spRun(sp, d);
+    if (!r.count) return { why: L('Nothing matches this spec.'), hint: L('A row shows here when the data has one that matches it.') };
+    var nm0 = r.names, say = x => nm0.map((f, i) => cell(x, i)).filter(Boolean).join(" · "), cell = (x, i) => nm0[i] === undefined || x[nm0[i]] === null || x[nm0[i]] === undefined ? "" : String(x[nm0[i]]);
+    var from = L('From') + " " + spWord(sp.source) + (sp.group ? " · " + L('grouped by') + " " + spWord(sp.group) : "");
+    var rows = r.recs.map(function (x) { var two = nm0.length > 1; return row(two ? h("span", { class: "tid", text: cell(x, 0) }) : null, two ? cell(x, 1) : cell(x, 0), null, null, cell(x, 2), false); });
+    var o = { n: r.count + " " + (r.count === 1 ? L('row') : L('rows')), k: String(r.count), cap: r.count === 1 ? L('row') : L('rows'), rows: rows, mr: sp.mark === "number" ? 0 : 3, lr: sp.max || 6,
+      pic: { S: () => spDraw(sp, r, "S"), M: () => spDraw(sp, r, "M"), L: () => spDraw(sp, r, "L") }, fn: { S: [say(r.recs[0])], M: [from], L: [from] } };
+    return o;
+  }
+  // A card with parts hidden is filled (UAK-216): what the hidden rows, sentence and legend left free is measured once the card is in the page and given to the
+  // picture (js-18 reads GX), a few steps at most; a card that is as tall as its content (a phone) has nothing left over and is not touched.
+  function cardSlack(card) {   // the height the first picture's own box has over what it holds: its parent's height less its children and their gaps
+    var pic = Array.prototype.filter.call(card.querySelectorAll("svg.pic, .cm"), e => !e.closest(".rl") && e.getBoundingClientRect().height > 0)[0], par = pic && pic.parentElement;
+    if (!par) return 0;
+    var kids = Array.prototype.filter.call(par.children, e => e.getBoundingClientRect().height > 0), cs = getComputedStyle(par), gap = parseFloat(cs.rowGap) || 0;
+    return par.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - kids.reduce((q, e) => q + e.getBoundingClientRect().height, 0) - gap * Math.max(0, kids.length - 1);
+  }
+  function growPic(sec) {
+    var card = sec.querySelector(".card"), o = sec.__o, sz = sec.getAttribute("data-sz");
+    if (!card || !o || o.why || !sz || wide() < 400 || sec.__busy) return;
+    sec.__busy = 1;
+    try {
+      for (var i = 0; i < 3; i++) {
+        var slack = cardSlack(card), gx = Math.max(0, (sec.__gx || 0) + Math.round(slack));
+        if (Math.abs(slack) <= 2 || gx === (sec.__gx || 0)) break;
+        sec.__gx = gx; GX = gx;
+        try { card.textContent = ""; card.appendChild(tileBody(o, sz)); } finally { GX = 0; }
+      }
+    } catch (e) { /* the card keeps what it has */ }
+    sec.__busy = 0;
+  }
+  // The viewer's copy of the specs: registered as components after the built-in ones (tiles, names, the category 'Specs'); an invalid one is a component that says why.
+  function specSync(d) {
+    SP_SEEN = d;
+    var list = d && Array.isArray(d.specs) ? d.specs.slice(0, 24) : [], seen = {};
+    for (var i = TILES.length - 1; i >= 0; i--) if (TILES[i].spec) TILES.splice(i, 1);
+    TILE_NAMES.length = SP_BUILTIN.length; SP_SPECS = [];
+    list.forEach(function (e) {
+      if (!e || typeof e.name !== "string" || !/^[a-z][a-z0-9-]{0,31}$/.test(e.name) || SP_BUILTIN.indexOf(e.name) >= 0 || seen[e.name]) return;
+      seen[e.name] = 1;
+      var r = e.spec !== undefined ? spCheck(e.spec) : { ok: false, show: typeof e.error === "string" ? e.error.slice(0, 300) : "" }, sp = r.ok ? r.spec : null, name = e.name;
+      var def = { n: name, title: () => sp ? sp.title : name, tab: sp ? SP_TAB[sp.source] : "board", tabName: sp ? SP_TABNAME[SP_TAB[sp.source]] : 'Board', cat: 4, spec: 1, look: sp ? { accent: sp.accent, hide: sp.hide } : {},
+        model: dd => sp ? spModel(sp, dd) : { why: r.show || L('This spec could not be read.'), hint: (e.scope === "person" ? L('Correct') + " " + name + ".json " + L('in your own folder of specs') : L('Correct') + " .uak/dash/widgets/" + name + ".json") + "; " + L('the card reads it again when the dashboard is rebuilt.') } };   // what is wrong is said above; the file is the fix (dash.py spec_dirs)
+      TILES.push(def); TILE_NAMES.push(name); SP_SPECS.push(name);
+      ASK[name] = () => sp ? L('From') + " " + spWord(sp.source) + " · " + L('a spec') : L('A spec that cannot be drawn');
+    });
+  }
+  // The look of a component (the person's own arrangement, else the team's layout.look[NAME], else the spec's own): an accent and parts hidden, both from closed lists. The attribute value is always an
+  // element of SP_ACCENTS or SP_PARTS (this part's own strings), never the text that was asked for.
+  var GROW_RO = null;
+  function lookApply(sec, def, d, arranging) {
+    var all = arrangement(d).look || (d && d.layout && typeof d.layout.look === "object" && d.layout.look) || {}, lk = spHas(all, def.n) ? all[def.n] : {}, base = def.look || {};
+    var a = spHas(lk, "accent") ? lk.accent : base.accent, hide = spHas(lk, "hide") ? lk.hide : base.hide, ai = SP_ACCENTS.indexOf(a);
+    var parts = SP_PARTS.filter(p => Array.isArray(hide) && hide.indexOf(p) >= 0);
+    if (def.spec) sec.setAttribute("data-sp", "1");
+    if (ai >= 0) sec.setAttribute("data-ac", SP_ACCENTS[ai]);
+    if (parts.length) sec.setAttribute("data-hide", parts.join(" "));
+    if (parts.indexOf("title") >= 0 && !arranging) { sec.classList.add("nobh"); sec.setAttribute("aria-label", def.spec ? def.n : def.title()); }   // a title hidden takes its chip with it (UAK-216); the card keeps its name
+
+    var card = sec.querySelector(".card");   // never an empty card: rows or sentence hidden from a card that has nothing else keep showing
+    if (card && parts.length && !Array.prototype.some.call(card.querySelectorAll("svg.pic, .lcw, .ln2, .ll, .bu, .cm, .seg4, .hd, .big2, .why"), e => !e.closest(".rl"))) {
+      var keep = parts.filter(p => p !== "rows" && p !== "sentence");
+      if (keep.length) sec.setAttribute("data-hide", keep.join(" ")); else sec.removeAttribute("data-hide");
+    }
+    if (parts.length && card && typeof ResizeObserver === "function") {   // the room the hidden parts left goes to the picture: ONE observer for every card, and a card that left the page is let go
+      if (!GROW_RO) GROW_RO = new ResizeObserver(function (es) { es.forEach(function (e) { if (!e.target.isConnected) GROW_RO.unobserve(e.target); else if (e.target.__sec) growPic(e.target.__sec); }); });
+      card.__sec = sec; GROW_RO.observe(card);
+    }
+  }
+  // The names are registered in TILE_NAMES with the built-in ones whenever the arrangement is read (js-02 calls ARR_SYNC) for data this part has not seen yet.
+  ARR_SYNC = function () { if (window.UAK_DATA !== SP_SEEN) specSync(window.UAK_DATA); };
+  try { ARR_SYNC(); } catch (e) { /* the page then has no specs */ }
+  window.UAKSpec = Object.freeze({ check: spCheck, rows: spRows, ACCENTS: SP_ACCENTS.slice(), PARTS: SP_PARTS.slice(), MARKS: SP_MARKS.slice() });
+  /* spec:end */
+  /* agent:begin */
+  // What an agent did to the person's arrangement (UAK-217). `uak dash ui` writes one file in the git directory; data.js carries it as agent_ui. This part
+  // only reads it: it makes no request and grants nothing. Every field is checked again here, and every text goes into the page as text, never as markup.
+  var AG_WHO = /^[a-z0-9][a-z0-9_-]{0,31}$/, AG_NAME = /^[a-z][a-z0-9-]{0,31}$/, AG_ACTS = ["place", "remove", "size", "move", "accent", "hide", "show", "title"], AG_TITLES = {};
+  var AG_UNDO = "bash .uak/bin/uak dash ui --undo";
+  function agTitleOk(v) { return typeof v === "string" && v.length >= 1 && v.length <= 40 && !/[\u0000-\u001f\u007f-\u009f\u2028\u2029\ud800-\udfff]/.test(v) && v === v.trim() && !/:\/\/|^\s*(javascript|data|vbscript|file):/i.test(v); }
+  function agData(d) {
+    var a = d && d.agent_ui;
+    if (!a || typeof a !== "object" || typeof a.rev !== "number" || a.rev < 0 || Math.floor(a.rev) !== a.rev) return null;
+    var titles = {}, log = [];
+    if (a.titles && typeof a.titles === "object") Object.keys(a.titles).forEach(function (k) { if (AG_NAME.test(k) && agTitleOk(a.titles[k])) titles[k] = a.titles[k]; });
+    (Array.isArray(a.log) ? a.log.slice(-20) : []).forEach(function (e) {
+      if (!e || typeof e !== "object" || AG_ACTS.indexOf(e.act) < 0 || typeof e.name !== "string" || !AG_NAME.test(e.name) || typeof e.at !== "number" || e.at < 0) return;
+      log.push({ who: typeof e.who === "string" && AG_WHO.test(e.who) ? e.who : "", act: e.act, name: e.name, at: e.at, size: e.act === "size" && (e.detail === "S" || e.detail === "M" || e.detail === "L") ? e.detail : "" });
+    });
+    return { rev: String(a.rev), layout: a.layout && typeof a.layout === "object" ? a.layout : null, titles: titles, log: log };
+  }
+  // The agent's arrangement is kept apart: it is drawn over the person's own at draw time and never saved into the person's key (uak-layout:<repo>), so undoing
+  // every change shows the person's arrangement exactly as it was. If the person rearranges by hand while it is shown, keepLay marks this revision as overridden
+  // (kept in uak-agent-own:<repo>): their arrangement then shows again, until an agent changes the file again.
+  var AGLAY = null, AGREV = "", AGOWN = null;
+  function agentAdopt(d) {
+    var a = agData(d), key = "uak-agent-rev:" + d.repo;
+    AG_TITLES = a ? a.titles : {};
+    AGLAY = a && a.layout ? arrRead(arrDef(), a.layout, TILE_NAMES).lay : null; AGREV = a ? a.rev : "";
+    if (!a) return;
+    try { if (AGOWN === null) AGOWN = store.getItem("uak-agent-own:" + d.repo) || ""; if (store.getItem(key) !== a.rev) store.setItem(key, a.rev); } catch (e) { AGOWN = AGOWN || ""; }
+  }
+  function agentLayer() { return AGLAY && AGOWN !== AGREV ? AGLAY : null; }
+  function agentOverride() {
+    if (!AGLAY || !AGREV || AGOWN === AGREV) return;
+    AGOWN = AGREV; try { store.setItem("uak-agent-own:" + LAYKEY.slice(11), AGREV); } catch (e) {}
+  }
+  // A spec shows the title an agent gave it: its title function answers with the stored text (a string, drawn as text) or its own.
+  function agentTitles() {
+    TILES.forEach(function (def) {
+      if (!def.spec || def.agTitle) return;
+      def.agTitle = def.title; def.title = function () { return Object.prototype.hasOwnProperty.call(AG_TITLES, def.n) ? AG_TITLES[def.n] : def.agTitle(); };
+    });
+  }
+  function agName(n) {
+    var b = blockOf(n), t = TILES.filter(function (x) { return x.n === n; })[0];
+    return b ? b.title() : t ? t.title() : n;
+  }
+  function agentLine(d) {
+    var a = agData(d), e = a && a.log[a.log.length - 1];
+    if (!e) return null;
+    var verb = e.act === "place" ? L('placed') : e.act === "remove" ? L('removed') : e.act === "size" ? L('resized') : e.act === "move" ? L('moved') : e.act === "title" ? L('renamed') : L('changed the look of');
+    var said = (e.who || L('an agent')) + " " + verb + " " + agName(e.name) + (e.size ? " " + L('to') + " " + e.size : "") + ", " + ago(e.at, d.generated) + " " + L('ago');
+    return h("div", { "class": "agent-line", role: "status" }, [h("span", { "class": "said", text: said }), copyBox(AG_UNDO)]);
+  }
+  /* agent:end */
   storyEl.addEventListener("click", function (e) { if (e.target === storyEl) closeStory(); });   // a click on the backdrop
   storyEl.addEventListener("cancel", function (e) { e.preventDefault(); closeStory(); });         // Escape
   storyEl.addEventListener("close", function () { storyId = ""; });

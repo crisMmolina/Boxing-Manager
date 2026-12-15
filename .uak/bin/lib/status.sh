@@ -29,7 +29,7 @@ review_ci_failed() {
 # One derived sub-state per task in REVIEW, from what claims already hold (no new stored state): the task's Task-Tip, the
 # last verdict (reviews/ID.md), a live reviewer lock (reviews/ID.reviewing), the human merge queue (queue/ID.md), the
 # failed checks pr-sync told (messages from github) and the worklog (every `done` and `review` event). Sets RS_TEXT (the words every
-# surface prints: lib/dash.py computes the same ones, test_review_substates compares them), RS_SINCE (epoch it began),
+# surface prints: the dashboard's engine computes the same ones, test_review_substates compares them), RS_SINCE (epoch it began),
 # RS_ROUNDS (review verdicts so far), RS_REJECTS, RS_LATE (yes: it sat longer than the review lease).
 # Builtins only: status runs this per REVIEW task and its process count is tested.
 # Why (the human, 2026-11-21): "a veces esta en In review por horas y visualmente no sabes si hubo un rejected, esta en
@@ -133,6 +133,114 @@ review_harnesses() {
     RS_HARNESS="$RS_HARNESS${RS_HARNESS:+; }$who ${h:-unknown}/${m:-unknown}"
   done
 }
+# The task's Reads (UAK-207) and, while it is live, what of them changed between the base it was claimed on and the base
+# now: the same READ-CHANGED / READ-UNKNOWN lines `done` prints, from this machine's checkout (its worktree when it is
+# here) after one fetch. A landed task shows what its merge recorded. Nothing at all for a task with no Reads.
+status_reads() { # $1 the state
+  local rd repo lines
+  rd=$(task_field Reads); [ -n "$rd" ] || return 0
+  say "Reads: $rd"
+  case "$1" in
+    CLAIMED|BLOCKED|REVIEW)
+      repo=$ROOT; fv "$RECORD" Worktree
+      [ -z "$FV" ] || [ ! -d "$FV" ] || ! same_repo_worktree "$FV" || repo=$FV
+      git -C "$repo" fetch -q "${REMOTE:-origin}" "$BASE" 2>/dev/null || :
+      if normalize_paths "$rd" > "$TXROOT/status-reads" 2>/dev/null; then
+        fv "$RECORD" Task-Base
+        lines=$(reads_compare "$repo" "$FV" "$(git -C "$repo" rev-parse -q --verify "refs/remotes/${REMOTE:-origin}/$BASE^{commit}" 2>/dev/null)" "$TXROOT/status-reads")
+      else lines="READ-UNKNOWN Reads: it does not parse; nothing it names was compared"; fi
+      if [ -n "$lines" ]; then say "$lines"; else say "READS: none of them changed since the claim"; fi;;
+    INTEGRATED) fv "$RECORD" Reads-Changed; [ -z "$FV" ] || say "Reads-Changed (after the approval, at the merge): $FV";;
+  esac
+}
+# What a live task holds after its hand-in (UAK-226, lib/done.sh held_paths): what it holds and since when, what it held,
+# the parts another task took since (done refuses a change there), or why it keeps all of its Paths. Nothing for a task
+# that was never handed in.
+status_holds() { # $1 the state
+  local c="$TX/claims/$ID.md" nar line owner
+  [ -f "$c" ] || return 0
+  nar=$(field "$c" Narrowed)
+  if [ -z "$nar" ]; then
+    line=$(field "$c" Not-Narrowed)
+    [ -z "$line" ] || [ "$1" != REVIEW ] || say "Holds: all of its Paths (not narrowed: $line)"
+    return 0
+  fi
+  [ "$1" = REVIEW ] || return 0
+  held_paths_var "$c"
+  if [ "$HP_BACK" = yes ]; then
+    say "Holds: ${HP:-nothing} (after the reject of epoch $HR_AT: what it changed, and back what nobody holds; it held: $(field "$c" Held))"
+  else
+    say "Holds: ${HP:-nothing} (narrowed at the hand-in, epoch $nar; it held: $(field "$c" Held))"
+  fi
+  line=$(field "$c" Not-Narrowed); [ -z "$line" ] || say "Not narrowed again: $line"
+  held_lost "$c" | while IFS="$(printf '\t')" read -r line nar owner; do
+    say "Lost: $line ($nar, $owner holds it since the hand-in of $ID freed it; done refuses a change there: uak wait $nar --for free $line)"
+  done
+}
+# A task and the handed-in work it depends on (UAK-227). Not claimed: "Starts on: DEP at SHA (branch B; …)" when it may
+# start ahead now (`wt new` reads that line to make the branch from SHA). Claimed: what it stands on, what to take in, why
+# it is BLOCKED. In REVIEW or later: what it stood on, and that those commits are not under its review.
+status_ahead() { # $1 the state
+  local on ac st m take lost res d one= bad=
+  case "$1" in
+    AVAILABLE)
+      for d in $(dep_ids "$(task_field "Depends on")"); do
+        fv "$TX/tasks/$d.md" State
+        case "$FV" in INTEGRATED) ;; REVIEW) [ -z "$one" ] && one=$d || bad=yes;; *) bad=yes;; esac
+      done
+      [ -n "$one" ] && [ -z "$bad" ] && ahead_target "$one" || return 0
+      say "Starts on: $one at $AT_TIP (branch $AT_BRANCH; $one is handed in, not merged): bash .uak/bin/wt new $ID makes its branch from it; done waits for $one's merge."
+      return 0;;
+  esac
+  fv "$RECORD" Ahead-On; on=$FV; [ -n "$on" ] || return 0
+  fv "$RECORD" Ahead-Commit; ac=$FV; fv "$TX/tasks/$on.md" State; st=${FV:-AVAILABLE}; fv "$TX/tasks/$on.md" Merge-Commit; m=$FV
+  case "$1" in
+    CLAIMED|BLOCKED)
+      if [ "$st" = INTEGRATED ]; then
+        say "Stands on: $on's handed-in commit $(short7 "$ac") ($on is integrated in $(short7 "$m")): take the base in, then done: git fetch origin && git merge --no-edit origin/$BASE"
+      else say "Stands on: $on's handed-in commit $(short7 "$ac") ($on is $st, not merged): done waits for $on's merge (uak wait $on --for integrated)"; fi
+      fv "$RECORD" Ahead-Take; take=$FV
+      [ -z "$take" ] || say "Take in: $(short7 "$take"), handed in by $on after $(short7 "$ac"): git fetch origin $(field "$TX/tasks/$on.md" Branch) && git merge --no-edit $take"
+      fv "$RECORD" Ahead-Lost; lost=$FV; [ -z "$lost" ] || say "Blocked: $lost";;
+    REVIEW|INTEGRATED)
+      fv "$RECORD" Ahead-Result; res=$FV
+      say "Stood on: $on's handed-in commit $(short7 "$ac") ($on is $st${m:+, merged in $(short7 "$m")}): its commits are $on's and not under this review; review git diff origin/$BASE...TIP${res:+ ($res)}";;
+  esac
+}
+# What `uak next` adds for the agent's live task that stands on handed-in work (UAK-227), until it is done: the new commit
+# of the dependency to take in, the base to merge once the dependency is integrated, why it is BLOCKED. A worktree of this
+# machine that already holds the commit says nothing more.
+next_ahead() {
+  local c id on st take m wt lost
+  [ -n "$AGENT" ] || return 0
+  for c in "$TX"/claims/*.md; do
+    [ -f "$c" ] || continue
+    fv "$c" Owner; [ "$FV" = "$AGENT" ] || continue
+    fv "$c" State; case "$FV" in CLAIMED|BLOCKED) ;; *) continue;; esac
+    fv "$c" Ahead-On; on=$FV; [ -n "$on" ] || continue
+    fv "$c" ID; id=$FV; fv "$c" Worktree; wt=$FV
+    [ -n "$wt" ] && [ -d "$wt" ] && same_repo_worktree "$wt" || wt=
+    fv "$c" Ahead-Lost; lost=$FV
+    fv "$TX/tasks/$on.md" State; st=${FV:-AVAILABLE}
+    if [ -n "$lost" ] && [ "$st" = CANCELLED ]; then
+      say "AHEAD: $id is BLOCKED: $lost. $on never merges and the branch of $id carries its commits: its human decides (uak msg human \"$id stands on cancelled $on\")."
+    elif [ -n "$lost" ] && [ "$st" != INTEGRATED ]; then
+      say "AHEAD: $id is BLOCKED: $lost. Nothing of it can be handed in before $on is INTEGRATED: uak wait $on --for integrated (or give it up: uak release $id)."
+    elif [ "$st" = INTEGRATED ]; then
+      fv "$TX/tasks/$on.md" Merge-Commit; m=$FV
+      [ -n "$wt" ] && git -C "$wt" merge-base --is-ancestor "$m" HEAD 2> /dev/null && continue
+      say "AHEAD: $on is integrated ($(short7 "$m")): take the base in, then hand $id in: git fetch origin && git merge --no-edit origin/$BASE && git push"
+    else
+      fv "$c" Ahead-Take; take=$FV
+      if [ -n "$take" ] && ! { [ -n "$wt" ] && git -C "$wt" merge-base --is-ancestor "$take" HEAD 2> /dev/null; }; then
+        fv "$c" Ahead-Commit
+        say "AHEAD: $on was handed in again at $(short7 "$take"); $id stands on $(short7 "$FV"). Take it in, a merge: git fetch origin $(field "$TX/tasks/$on.md" Branch) && git merge --no-edit $take"
+      else
+        say "AHEAD: $id stands on $on's handed-in work ($on is $st, not merged): done waits for its merge (uak wait $on --for integrated)."
+      fi
+    fi
+  done
+}
 print_task() {
   # Direct reads (fv), no state cache: handoff prints this inside its own transaction, after writing.
   local away updated
@@ -148,8 +256,11 @@ print_task() {
     fv "$RECORD" Task-Tip; [ -z "$FV" ] || say "Task-Tip: $FV"
     if [ -f "$BACKLOG" ] && awk -v id="$ID" '/^## / && $2==id {f=1} END {exit !f}' "$BACKLOG"; then
       say "Paths: $(task_field Paths)"; say "Verify: $(task_field Verify)"
+      status_reads "$st"
       task_criteria
     fi
+    status_holds "$st"
+    status_ahead "$st"
     if [ "$st" = REVIEW ]; then review_line "$ID"; say "Review: $RS_LINE"; fi
     # Who took part and on what (UAK-118): where a reviewer or the human reads it, not on every live task (agents and
     # tests read the output of a CLAIMED task as it was).
@@ -175,6 +286,8 @@ print_task() {
     say "$ID | $cst | $FV"; say "Next: pick another task (uak next)"
   else
     load_task; say "$ID | AVAILABLE | $PRIORITY"; say "Next: $DEFAULT_NEXT"; say "Paths: $PATHS"; say "Verify: $VERIFY"
+    status_ahead AVAILABLE
+    status_reads AVAILABLE
     task_criteria
   fi
 }
@@ -202,7 +315,10 @@ print_status() {
     sv claims "$id" Lease-Until; until=$SV; expiry=active
     [ "$NOW" -lt "$until" ] || expiry=EXPIRED
     sv claims "$id" ID; line="$SV | "; sv claims "$id" State; line="$line$SV | "; sv claims "$id" Owner
-    say "$line$SV | $expiry | until $until"
+    line="$line$SV | $expiry | until $until"
+    # The regions a claim holds (UAK-204), so a file shared by two tasks says who has which part. Bare paths: no change.
+    sv claims "$id" Paths; case "$SV" in *'#'*) line="$line | regions: $(status_regions "$SV")";; esac
+    say "$line"
   done
   n=0
   for id in $UAK_S_tasks; do
@@ -281,6 +397,10 @@ print_digest() {
   say "Everything on one page (progress, agents, conversation, reviews, black box): bash .uak/bin/uak dash --watch --open"
 }
 # `uak --json status`: one row per task (records on claims, then backlog tasks nobody claimed yet) for lib/json.sh.
+# PATH#NAME, PATH#OTHER for the regions of a Paths value (UAK-204); its whole paths are not listed.
+status_regions() {
+  normalize_paths "$1" 2>/dev/null | awk -F'\t' 'NF == 2 { printf "%s%s#%s", (n++ ? ", " : ""), $1, $2 }'
+}
 status_data() {
   local id rid st lu exp rt
   printf 'data\ttasks\n' >> "$UAK_JSON_META"
@@ -293,8 +413,13 @@ status_data() {
       # Free text (a queue reason, a reviewer name) loses its tabs and newlines: the record is tab-separated (UAK-145).
       if [ "$st" = REVIEW ]; then
         review_substate "$id"; rt=${RS_TEXT//$'\t'/ }; rt=${rt//$'\n'/ }; rt=${rt//$'\r'/ }
-        printf 'task\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$rid" "$st" "$SV" "$lu" "$exp" "$rt" "$RS_SINCE" "$RS_ROUNDS"
-      else printf 'task\t%s\t%s\t%s\t%s\t%s\n' "$rid" "$st" "$SV" "$lu" "$exp"; fi
+        printf 'task\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s' "$rid" "$st" "$SV" "$lu" "$exp" "$rt" "$RS_SINCE" "$RS_ROUNDS"
+      else printf 'task\t%s\t%s\t%s\t%s\t%s' "$rid" "$st" "$SV" "$lu" "$exp"; fi
+      # A 10th field with the regions of a live claim (UAK-204), only when it has some: a row of bare paths is as before.
+      sv tasks "$id" Paths
+      case "$SV:$st" in *'#'*:CLAIMED|*'#'*:BLOCKED|*'#'*:REVIEW)
+        [ "$st" = REVIEW ] || printf '\t\t\t'; printf '\t%s' "$(status_regions "$SV")";; esac
+      printf '\n'
     done
     for id in $UAK_S_backlog; do
       [ -f "$TX/tasks/$id.md" ] || printf 'task\t%s\tAVAILABLE\t-\t0\tno\n' "$id"
@@ -380,7 +505,7 @@ seen_print() {
     set -- $line
   else set --; fi
   if [ "${1:-}" = "$gp" ] && [ "${3:-}" = "${AGENT:--}" ] && [ "$prev" = "$SEEN_TEXT" ] && [ "$((NOW - ${2:-0}))" -lt 1800 ]; then
-    say "= unchanged since $(((NOW - $2) / 60)) min ago (uak $key). Nothing new. Waiting for something? bash .uak/bin/uak wait ID --for approve|integrated|message (one call). --full reprints."
+    say "= unchanged since $(((NOW - $2) / 60)) min ago (uak $key). Nothing new. Waiting for something? bash .uak/bin/uak wait ID --for approve|integrated|message|free (one call). --full reprints."
     return 0
   fi
   printf '%s\n' "$out"
@@ -419,7 +544,10 @@ freeze_warning() {
 # offered HACK-001 to claim to the registered reviewer identity. Tasks it holds and reviews waiting stay offered.
 next_for_role() {
   local saved_backlog=$BACKLOG line out= rc=0 text
-  if [ -z "$AGENT" ] || [ ! -f "$TX/roles/reviewers/$AGENT.md" ] || [ -f "$TX/meta/retired/$AGENT.md" ]; then coord_next; return; fi
+  if [ -z "$AGENT" ] || [ ! -f "$TX/roles/reviewers/$AGENT.md" ] || [ -f "$TX/meta/retired/$AGENT.md" ]; then
+    coord_next || rc=$?
+    next_ahead; return "$rc"
+  fi
   BACKLOG=$TXROOT/no-backlog-for-reviewers
   text=$(coord_next) || rc=$?
   BACKLOG=$saved_backlog
