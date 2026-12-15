@@ -12,3 +12,4 @@
 - 1797303147 | CLAIMED | cris-devin-1 | claim; next: prueba: con la última pelea cerrada, Resultado muestra «Reporte del evento» como botón principal; lessons shown #20,#19,#13,#11 | Harness: unknown | Model: unknown
 - 1797303969 | CLAIMED | cris-devin-1 | checkpoint; next: design-critic + push + PR + done (líder) | Harness: unknown | Model: unknown
 - 1797304196 | REVIEW | cris-devin-1 | done; PR https://github.com/crisMmolina/Boxing-Manager/pull/214; evidence: Verify ui.result + ui.funcion exit 0 (43 pruebas); suite completa de central 536 pruebas 0 fallos; smoke exit 0; rojo en FuncionReporteTest.java:147; capturas en .uak-shots/DSK-070; design-critic VERDICT: SHIP 037a0d3 · red at f239881:     org.opentest4j.AssertionFailedError at FuncionReporteTest.java:147; reviewer: - | Harness: unknown | Model: unknown
+- 1797320525 | REVIEW | cris-devin-1 | heartbeat; lease until 1797406925 | Harness: unknown | Model: unknown
