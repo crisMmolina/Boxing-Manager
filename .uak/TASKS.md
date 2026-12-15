@@ -2395,13 +2395,13 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Freeze-Allowed:** no
 - **Acceptance:**
   - `ResultCalculator` dice que la pelea requiere desempate solo cuando la suma de los totales de todos los jueces (con descuentos) es igual para Roja y Azul; el empate de un solo juez no basta (prueba con casos calculados a mano)
-  - Con desempate requerido y mayoría de elecciones, gana esa esquina con `TipoDecision.DESEMPATE` (prueba)
-  - Con elecciones divididas a la mitad (2 o 4 jueces), gana la esquina que decide la central (`desempateCentral`), también `DESEMPATE` y marcado como decidido por la central; sin esa decisión el resultado no queda listo (prueba)
+  - Con desempate requerido y mayoría de elecciones, gana esa esquina en `Desempate.Veredicto` (prueba; `TipoDecision` no cambia, ver ADR 0006)
+  - Con elecciones divididas a la mitad (2 o 4 jueces), gana la esquina que decide la central (`esquinaCentral`), marcado `porCentral`; sin esa decisión el resultado no queda listo (prueba)
   - Una elección capturada por el supervisor cuenta igual y queda marcada `CAPTURADA` (prueba)
   - Sin desempate requerido, las elecciones no cambian nada y los casos de referencia existentes dan lo mismo (prueba)
   - Mensaje de contrato a impact:CORE-010 antes de empujar
 - **Verify:** `core/gradlew -p core build`
-- **Next step:** prueba: la pelea de referencia empatada con elecciones 2 Roja / 1 Azul da ROJA por DESEMPATE
+- **Next step:** prueba: la pelea de referencia empatada con elecciones 2 Roja / 1 Azul da ROJA por desempate
 
 ## DSK-071 · La central pide el desempate y guarda las elecciones antes del ACK
 
@@ -2417,7 +2417,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
   - `ResultService.pedirDesempate(f)` solo con la pelea terminada, todas las tarjetas finales y la suma total empatada según `core`; manda `TIEBREAK_REQUEST` a los jueces aprobados y lo registra en la bitácora (prueba)
   - `SUBMIT_TIEBREAK` se guarda en la tabla `desempate` (migración solo de expansión) antes del `ACK`; un reenvío con el mismo `id` recibe el mismo `ACK`; `seat` y `fightId` salen de la sesión, no del mensaje; firma inválida se rechaza (prueba)
   - Un juez que vuelve con `HELLO` recibe `STATE` con `tiebreakPending` mientras no haya elegido (prueba)
-  - `ResultService` pasa las elecciones a `core` y `canClose` es falso mientras falte el ganador del desempate (prueba)
+  - `ResultService` pasa las elecciones a `core` (`Desempate.resolver`) y `canClose` es falso mientras el veredicto no esté `listo`; una elección repetida o de un juez que no es de la pelea se rechaza sin romper la central (`resolver` lanza `IllegalArgumentException`) (prueba)
   - `ResultService.capturarDesempate(f, juez, esquina)` guarda la elección de un juez que no contesta como `CAPTURADA`, con bitácora (prueba)
   - `ResultService.decidirDesempate(f, esquina)` solo con elecciones divididas a la mitad; la central decide y queda en la bitácora (prueba)
   - `RecoveryService` restaura las elecciones tras un cierre forzado (prueba)
@@ -2460,7 +2460,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
   - El acta marca la elección capturada por el supervisor y, si hubo empate de elecciones, «Desempate decidido por la central» (prueba)
   - Sin desempate el acta no cambia: las pruebas de exportación existentes pasan
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.export.*'`
-- **Next step:** prueba: hoja con DESEMPATE → el PDF contiene «por desempate» y una fila por juez
+- **Next step:** prueba: hoja con desempate (`Veredicto` requerido y listo) → el PDF contiene «por desempate» y una fila por juez
 
 ## AND-042 · El juez elige ganador cuando la pelea queda empatada
 
@@ -2493,7 +2493,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Freeze-Allowed:** no
 - **Acceptance:**
   - judge-sim contesta `TIEBREAK_REQUEST` con la elección del guion (`desempate` por juez) firmada
-  - Prueba contra la central real: pelea empatada, la mesa pide desempate, 2 jueces eligen Roja y 1 Azul, gana Roja por DESEMPATE y la pelea se cierra; un juez desconectado elige al volver (prueba)
+  - Prueba contra la central real: pelea empatada, la mesa pide desempate, 2 jueces eligen Roja y 1 Azul, gana Roja por desempate y la pelea se cierra; un juez desconectado elige al volver (prueba)
   - Fila nueva en `docs/specs/escenarios.md`
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.it.*'`
 - **Next step:** guion: copiar demo_data/escenarios/tardio_ultimo_round.json con tarjetas que sumen empate
