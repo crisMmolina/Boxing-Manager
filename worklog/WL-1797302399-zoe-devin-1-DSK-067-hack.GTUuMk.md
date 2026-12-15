@@ -6,7 +6,7 @@
 - Why: Con respuesta inmediata y tope global el juez no se distingue del intruso que reconecta; la fila le da turno sin subir el tope ni salir de Paths
 - Failing: Nada en rojo. Límite previo que queda: con 16 conexiones sin autenticar la más vieja se cierra aunque espere (MAX_UNAUTHENTICATED); está en Debt del PR
 - Commands: central/gradlew -p central test --tests 'com.sigebox.central.server.*' ; bash .uak/bin/smoke
-- Next: Esperar la revisión del SHA a2157fa (uak wait DSK-067 --for approve); con approve: uak heartbeat DSK-067 y uak merge DSK-067; con reject: arreglar, push y uak done con --note
+- Next: Integrated in main: b1317df0ed8cfeb86a6bcc7f2404da886e1f587e
 
 ## History
 - 1797302399 | CLAIMED | zoe-devin-1 | claim; next: prueba en rojo: 10 conexiones inundan CODE_LOOKUP con códigos inventados y el CODE_LOOKUP válido de otra conexión recibe CODE_INFO en su primer intento; lessons shown #20,#13,#11 | Harness: devin | Model: claude-fable-5.2-max-fast
@@ -20,3 +20,4 @@
 - 1797306470 | REVIEW | zoe-devin-1 | done; PR https://github.com/crisMmolina/Boxing-Manager/pull/217; evidence: central/gradlew -p central test --tests 'com.sigebox.central.server.*' exit 0 (104 pruebas, 0 fallas) en a2157fa; bash .uak/bin/smoke exit 0 (core y central completo: 535 pruebas, 0 fallas, 12 omitidas por entorno; android SKIP: el worktree no tiene SDK configurado y el cambio no toca android ni core); smoke completo en vez de --affected (lección #20). Rojo en 4d2531a (AssertionFailedError en JudgeHubBusquedasTest.java:128): 14 de 20 y 8 de 20 búsquedas válidas recibían CODE_UNKNOWN; ahora 20 de 20 reciben CODE_INFO a la primera bajo 3 inundaciones de 10 conexiones (espera máxima 2.6 s) y el tope sigue en 5 consultadas por segundo. Revisión de seguridad de solo lectura: RISK LOW. 2 pruebas viejas cambiadas con uak allow --tests de zoe · existing tests changed with a human's approval (zoe) · red at 4d2531a:     org.opentest4j.AssertionFailedError at JudgeHubBusquedasTest.java:128; reviewer: - | Harness: devin | Model: claude-fable-5.2-max-fast
 - 1797306587 | REVIEW | zoe-devin-1 | checkpoint; next: Esperar la revisión del SHA a2157fa (uak wait DSK-067 --for approve); con approve: uak heartbeat DSK-067 y uak merge DSK-067; con reject: arreglar, push y uak done con --note | Harness: devin | Model: claude-fable-5.2-max-fast
 - 1797316490 | REVIEW | cris-devin-1 | review; approve; SHA a2157fa682a3a6916a3251027259c7dbc2f460bc; reviewer cris-devin-1 (checks green) | Harness: unknown | Model: unknown
+- 1797317942 | INTEGRATED | cris-devin-1 | merge; smoke and Verify PASS (smoke: full); commit b1317df0ed8cfeb86a6bcc7f2404da886e1f587e; reviewer cris-devin-1 | Harness: unknown | Model: unknown
