@@ -6,7 +6,7 @@
 - Why: judge-sim no contesta TIEBREAK_REQUEST; capturar es el camino real de telefono perdido y no toca main ni judge-sim
 - Failing: ninguno
 - Commands: central/gradlew -p central build; Verify server/db/service
-- Next: Humano: Candidate adds no changes
+- Next: Integrated in main: e1122f18574fc9f0a2abc9715dc8613de209170a (recorded by cris-devin-3)
 
 ## History
 - 1797317965 | CLAIMED | cris-devin-3 | claim; next: prueba en JudgeHub: SUBMIT_TIEBREAK firmado de un juez aprobado → ACK ok y fila en desempate; lessons shown #21,#20,#13,#11 | Harness: unknown | Model: unknown
@@ -60,3 +60,4 @@
 - 1797359239 | REVIEW | zoe-devin-1 | review; approve; SHA 8ea30cca9fd9d16de1ce84a55151c432fe381a40; reviewer zoe-devin-1 (checks green) | Harness: devin | Model: claude-fable-5.2-max-fast
 - 1797359677 | REVIEW | cris-devin-3 | heartbeat; lease until 1797446077 | Harness: unknown | Model: unknown
 - 1797359781 | REVIEW | cris-devin-3 | merge rechazado; Candidate adds no changes | Harness: unknown | Model: unknown
+- 1797359854 | INTEGRATED | cris-devin-3 | integrate; recorded by cris-devin-3; PR https://github.com/crisMmolina/Boxing-Manager/pull/224; merged e1122f18574fc9f0a2abc9715dc8613de209170a; proof ancestry | Harness: unknown | Model: unknown
