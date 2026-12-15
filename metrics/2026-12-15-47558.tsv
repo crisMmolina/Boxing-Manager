@@ -1,5 +1,6 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797299961	hook-digest	-	1	remote-unreachable	6000	-	other
 1797299315	hook-digest	-	1	remote-unreachable	8000	-	claude-code
 1796948834	hook-digest	-	0	-	7000	-	claude-code
@@ -33,3 +34,54 @@
 1797300613	status	AND-042	1	-	1000	cris-box	claude-code
 1797301466
 1797300614	status	QA-011	1	-	0	cris-box	claude-code
+1797303797	hook-digest	-	1	remote-unreachable	7000	-	claude-code
+1797302803	status	-	0	-	4000	cris-box	claude-code
+1797302814	status	CORE-009	0	-	6000	cris-box	claude-code
+1797302821	claim	CORE-009	0	-	7000	cris-box	claude-code
+1797302828	inbox	-	0	-	3000	cris-box	claude-code
+1797302835	status	-	0	-	1000	-	other
+1797302844	integrate	DSK-069	0	-	35000	cris-devin-2	other
+1797303537	red	CORE-009	0	-	12000	cris-box	claude-code
+1797302880	status	DSK-066	0	-	35000	-	other
+1797303537	red	CORE-009	0	-	1000	cris-box	claude-code
+1797302915	inbox	-	0	-	22000	cris-devin-1	other
+1797302937	inbox	-	0	-	31000	cris-devin-2	other
+1797302968	inbox	-	0	-	14000	cris-devin-3	other
+1797302988	inbox	-	0	-	63000	cris-devin-1	other
+1797303052	inbox	-	0	-	51000	cris-devin-2	other
+1797303104	inbox	-	0	-	12000	cris-devin-3	other
+1797303537
+1797303116	next	-	1	-	2000	cris-devin-1	other
+1797303127	status	DSK-070	0	-	4000	-	other
+1797303147	claim	DSK-070	0	-	7000	cris-devin-1	other
+1797303154	inbox	-	0	-	4000	cris-devin-1	other
+1797303192	msg	-	0	-	9000	cris-box	claude-code
+1797303225	done	CORE-009	0	-	17000	cris-box	claude-code
+1797303261	status	CORE-010	0	-	10000	cris-box	claude-code
+1797303274	claim	CORE-010	0	-	8000	cris-box	claude-code
+1797303283	inbox	-	0	-	4000	cris-box	claude-code
+1797303537	red	CORE-010	0	-	2000	cris-box	claude-code
+1797303401	decision	CORE-010	0	-	6000	cris-box	claude-code
+1797303537	red	DSK-070	0	-	2000	cris-devin-1	other
+1797303407	msg	-	0	-	8000	cris-box	claude-code
+1797303537	red	DSK-070	0	-	5000	cris-devin-1	other
+1797303424	done	CORE-010	3	dependency-pending	7000	cris-box	claude-code
+1797303439	checkpoint	CORE-010	0	-	6000	cris-box	claude-code
+1797303451	status	AND-042	0	-	3000	cris-box	claude-code
+1797303457	claim	AND-042	3	one-live-task	9000	cris-box	claude-code
+1797303474	status	AND-042	0	-	3000	cris-v6	claude-code
+1797303480	claim	AND-042	0	-	7000	cris-v6	claude-code
+1797303487	inbox	-	0	-	3000	cris-v6	claude-code
+1797303807	review	CORE-009	0	-	9000	cris-2	claude-code
+1797303837	review	CORE-009	0	-	9000	cris-2	claude-code
+1797303969	checkpoint	DSK-070	0	-	7000	cris-devin-1	other
+1797304030	msg	-	0	-	7000	cris-v6	claude-code
+1797304089	inbox	-	0	-	34000	cris-devin-1	other
+1797304196	done	DSK-070	0	-	13000	cris-devin-1	other
+1797304209	status	-	0	-	12000	-	other
+1797304671
+1797304227	next	-	1	-	1000	cris-devin-2	other
+1797304239	status	QA-012	0	-	4000	cris-devin-2	other
+1797304244	claim	QA-012	0	-	8000	cris-devin-2	other
+1797304252	inbox	-	0	-	11000	cris-devin-2	other
+1797304671	red	AND-042	0	-	13000	cris-v6	claude-code
