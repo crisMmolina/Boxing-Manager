@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1797360064
+Updated: 1797360366
 AVAILABLE: -
 CLAIMED: DSK-072 DSK-073 QA-011 
 BLOCKED: -
@@ -11,16 +11,16 @@ CANCELLED: -
 
 Claims (first 24; status --task ID shows detail):
 DSK-072 | CLAIMED | zoe-devin-1 | until 1797374464
-DSK-073 | CLAIMED | cris-devin-1 | until 1797374288
+DSK-073 | CLAIMED | cris-devin-1 | until 1797374766
 QA-011 | CLAIMED | cris-devin-2 | until 1797374305
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
-- 1797359465 | DSK-072 | Panel nuevo ui/result/DesempatePanel que ResultStepScreen muestra en vez de «Cerrar pelea» mientras requiereDesempate y el veredicto no está listo; conf
 - 1797359637 | DSK-072 | DesempatePanel en ui/result va en lugar de «Cerrar pelea» mientras DesempatePanel.pendiente; confirmaciones por la interfaz Confirma (app: Confirmacion.o
 - 1797359744 | DSK-072 | DesempatePanel va en lugar de «Cerrar pelea» mientras falte el ganador del desempate; confirmaciones por la interfaz Confirma | Why: Panel aparte, probad
 - 1797359980 | DSK-072 | DesempatePanel va en lugar de «Cerrar pelea» mientras falte el ganador del desempate; confirmaciones por la interfaz Confirma | Why: Panel aparte, probad
 - 1797360064 | DSK-072 | DesempatePanel va en lugar de «Cerrar pelea» mientras falte el ganador del desempate | Why: Panel aparte, probado solo
+- 1797360366 | DSK-073 | el veredicto llega a la hoja como 6º componente nullable; ResultService.sheet aún no lo pasa (fuera de Paths) | Why: Paths solo export/; sin tocar Result
 
 Global next step: available P0; else review PRs, tests, demo, rehearsal.
 Why: bounded snapshot to resume without rereading history.
