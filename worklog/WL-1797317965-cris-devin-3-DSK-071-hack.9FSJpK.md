@@ -4,10 +4,11 @@
 - Done: 7 criterios con prueba; Verify verde 226/226; commits 571441ac e592a30f 3cf35bed
 - Decision: V4 tablas desempate_pedido+desempate; Veredicto de core aparte (sin TipoDecision.DESEMPATE); desempate solo sin terminación
 - Why: core no cambia Resultado; la spec pide desempate solo con todas las tarjetas finales; DECISION_TECNICA en round 1 da 0-0 y rompía JudgeHubCodeTest
-- Failing: suite completa 538: 4 fallos fuera de Paths por el cambio de canClose/bitácora: LabelsTest:73 (faltan etiquetas TIEBREAK_* en ui/Labels.EVENTOS), EventoTest:268 y JudgeSimRig:94 (peleas con suma empatada ya no cierran), ScreensTourTest via ResultStepScreen.java:238/295 (seats([]) cuando canClose falso sin faltantes)
+- Failing: Verify verde (226) pero la suite de central da 4 fallos fuera de Paths: EventoTest:268 y FuncionUiFlowTest/JudgeSimRig:94 usan peleas empatadas que ahora exigen desempate (spec 010; cambiar esas pruebas necesita decisión humana); LabelsTest:73 pide etiquetas en ui/Labels.EVENTOS; ScreensTourTest revienta en ResultStepScreen:238/:295 (archivo que retiene DSK-070 en REVIEW)
 - Commands: bash .uak/bin/q central/gradlew -p central test --tests 'com.sigebox.central.server.*' --tests 'com.sigebox.central.db.*' --tests 'com.sigebox.central.service.*'; central/gradlew -p central test
 - Next: líder: decidir los 4 fallos fuera de Paths (Labels y ResultStepScreen -> DSK-072/followup; EventoTest/JudgeSimRig empatan a propósito -> decisión humana), luego security-reviewer + push + PR + done
 
 ## History
 - 1797317965 | CLAIMED | cris-devin-3 | claim; next: prueba en JudgeHub: SUBMIT_TIEBREAK firmado de un juez aprobado → ACK ok y fila en desempate; lessons shown #21,#20,#13,#11 | Harness: unknown | Model: unknown
 - 1797319347 | CLAIMED | cris-devin-3 | checkpoint; next: líder: decidir los 4 fallos fuera de Paths (Labels y ResultStepScreen -> DSK-072/followup; EventoTest/JudgeSimRig empatan a propósito -> decisión humana), luego security-reviewer + push + PR + done | Harness: unknown | Model: unknown
+- 1797319398 | BLOCKED | cris-devin-3 | Verify verde (226) pero la suite de central da 4 fallos fuera de Paths: EventoTest:268 y FuncionUiFlowTest/JudgeSimRig:94 usan peleas empatadas que ahora exigen desempate (spec 010; cambiar esas pruebas necesita decisión humana); LabelsTest:73 pide etiquetas en ui/Labels.EVENTOS; ScreensTourTest revienta en ResultStepScreen:238/:295 (archivo que retiene DSK-070 en REVIEW) | Harness: unknown | Model: unknown
