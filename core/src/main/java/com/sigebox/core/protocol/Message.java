@@ -10,7 +10,7 @@ package com.sigebox.core.protocol;
 public sealed interface Message
         permits Challenge, Join, JoinPending, JoinApproved, JoinRejected, Hello, State, RoundOpened, RoundClosed,
                 SubmitRound, Ack, SubmitFinalCard, FightEnded, FightClosed, Ping, Pong, NextFight, CodeLookup, CodeInfo,
-                CodeUnknown, EventEnded {
+                CodeUnknown, EventEnded, TiebreakRequest, SubmitTiebreak {
 
     /** Versión del protocolo. */
     int VERSION = 1;

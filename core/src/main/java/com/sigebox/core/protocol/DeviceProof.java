@@ -53,6 +53,14 @@ public final class DeviceProof {
         return FinalCardHash.canonical(fightId, seat, cards);
     }
 
+    /** Texto que firma {@code SUBMIT_TIEBREAK} (CORE-009). */
+    public static String tiebreakText(String fightId, int seat, com.sigebox.core.model.Esquina winner) {
+        Fields.text(fightId, "fightId", 1, 64);
+        Fields.range(seat, "seat", 1, 5);
+        Fields.require(winner, "winner");
+        return "SIGEBOX-TIEBREAK-v1\n" + fightId + "\n" + seat + "\n" + winner.name() + "\n";
+    }
+
     private static void common(String fightId, int seat, String deviceId, String nonce) {
         Fields.text(fightId, "fightId", 1, 64);
         Fields.range(seat, "seat", 1, 5);

@@ -55,6 +55,14 @@ Un JSON Schema (draft 2020-12) por mensaje: `<type en minúsculas>.schema.json`.
 
 `CODE_INFO`, `CODE_UNKNOWN` y `EVENT_ENDED` solo salen de la central. Límites por conexión: 1 `CODE_LOOKUP` por segundo, y la central cierra después de 5 `CODE_UNKNOWN` (lo implementa DSK-033).
 
+## Desempate (ADR 0006, spec 010)
+
+Cuando la suma total de la pelea empata, la central pide a cada juez que elija ganador, sin puntos. Estos mensajes se agregan a v1 y `v` sigue en 1.
+
+1. La central manda `TIEBREAK_REQUEST` con `fightId` y `reason`, el texto que el teléfono muestra antes de pedir la elección.
+2. El juez contesta `SUBMIT_TIEBREAK` con `winner` (`ROJA` o `AZUL`; cualquier otro valor es error) y `sig` sobre `DeviceProof.tiebreakText(fightId, seat, winner)`. La central toma `seat` y `fightId` de la sesión aprobada, guarda la elección antes del `ACK` y reconoce los repetidos por (lugar de la sesión, `id`).
+3. Mientras el juez no ha elegido, `STATE` lleva `tiebreakPending: true`. Es opcional: un `STATE` sin él es de antes del desempate y se sigue leyendo.
+
 ## Android
 - `core` corre en Android 8 (API 26). En `src/main` solo se usan APIs de Java disponibles en API 26:
   - Prohibidas: `List.of`/`copyOf`, `String.isBlank`, `HexFormat`, y las sobrecargas de `URLEncoder`/`URLDecoder` con `Charset`.
