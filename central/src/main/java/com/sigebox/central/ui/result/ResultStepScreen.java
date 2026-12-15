@@ -229,9 +229,10 @@ public final class ResultStepScreen {
             var missing = service.missingFinalCards(f);
             var sheet = service.scoreSheet(f);
             sheet.ifPresent(s -> header.fight(s.pelea().esquinaRoja(), s.pelea().esquinaAzul()));
+            boolean desempate = !closed && DesempatePanel.pendiente(service, f);
             if (!changed(shown, String.join("|", f, String.valueOf(ended), String.valueOf(closed),
                     String.valueOf(canClose), missing.toString(), sheet.map(ResultStepScreen::scores).orElse(""),
-                    evento.toString()))) {
+                    evento.toString(), desempate ? DesempatePanel.estado(service, f) : ""))) {
                 return;
             }
             drawReport.run();
@@ -264,6 +265,12 @@ public final class ResultStepScreen {
                     }
                 });
                 card.getChildren().add(view);
+                return;
+            }
+            if (desempate) {
+                // DSK-072: con la suma empatada va el desempate en lugar de «Cerrar pelea» hasta que haya ganador.
+                card.getChildren().add(DesempatePanel.of(service, f, sheet.map(s -> s.pelea().jueces()).orElse(0),
+                        confirma, status, refresh[0]));
                 return;
             }
             var close = Ui.primary("Cerrar pelea");
