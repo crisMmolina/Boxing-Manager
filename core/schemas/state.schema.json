@@ -126,6 +126,9 @@
     },
     "finalCardSent": {
       "type": "boolean"
+    },
+    "tiebreakPending": {
+      "type": "boolean"
     }
   }
 }

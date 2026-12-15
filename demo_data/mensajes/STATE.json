@@ -25,5 +25,6 @@
       "status": "ENVIADA"
     }
   ],
-  "finalCardSent": false
+  "finalCardSent": false,
+  "tiebreakPending": false
 }

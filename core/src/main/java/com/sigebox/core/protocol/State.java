@@ -10,7 +10,8 @@ import java.util.List;
  *
  * <p>Estado de la pelea filtrado para un juez: solo sus propias tarjetas, nunca totales ni ganador.
  *
- * <p>Opcionales ({@code null} se omite): {@code roundStatus}.
+ * <p>Opcionales ({@code null} se omite): {@code roundStatus} y {@code tiebreakPending} (CORE-009: el juez aún debe
+ * elegir ganador del desempate; un STATE sin él es de antes del desempate).
  */
 public record State(
         int v,
@@ -26,7 +27,8 @@ public record State(
         Integer currentRound,
         EstadoRound roundStatus,
         List<State.OwnCard> cards,
-        Boolean finalCardSent) implements Message {
+        Boolean finalCardSent,
+        Boolean tiebreakPending) implements Message {
 
     public static final String TYPE = "STATE";
 
@@ -81,6 +83,39 @@ public record State(
                 currentRound,
                 roundStatus,
                 cards,
-                finalCardSent);
+                finalCardSent,
+                null);
+    }
+
+    /** Mensaje nuevo con {@code tiebreakPending} (CORE-009): {@code true} mientras el juez deba elegir ganador. */
+    public State(
+            String fightId,
+            Integer seat,
+            String judgeName,
+            String redCorner,
+            String blueCorner,
+            Integer rounds,
+            EstadoPelea fightStatus,
+            Integer currentRound,
+            EstadoRound roundStatus,
+            List<State.OwnCard> cards,
+            Boolean finalCardSent,
+            Boolean tiebreakPending) {
+        this(
+                VERSION,
+                Fields.newId(),
+                TYPE,
+                fightId,
+                seat,
+                judgeName,
+                redCorner,
+                blueCorner,
+                rounds,
+                fightStatus,
+                currentRound,
+                roundStatus,
+                cards,
+                finalCardSent,
+                tiebreakPending);
     }
 }
