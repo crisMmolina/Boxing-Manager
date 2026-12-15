@@ -70,7 +70,7 @@ final class DesempatePanel {
         }
         var veredicto = service.desempate(fightId);
         if (veredicto.divididas()) {
-            box.getChildren().addAll(Ui.cardTitle("La central decide"), new HBox(12,
+            box.getChildren().addAll(new Label("La central decide"), new HBox(12,
                     decide(service, fightId, Esquina.ROJA, confirma, status, refresh),
                     decide(service, fightId, Esquina.AZUL, confirma, status, refresh)));
             return box;
