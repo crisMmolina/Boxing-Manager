@@ -3,6 +3,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797299961	hook-digest	-	1	remote-unreachable	6000	-	other
 1797299315	hook-digest	-	1	remote-unreachable	8000	-	claude-code
 1796948834	hook-digest	-	0	-	7000	-	claude-code
@@ -105,3 +106,21 @@
 1797305580	merge	AND-042	3	-	199000	cris-v6	claude-code
 1797305576	merge	CORE-010	0	-	270000	cris-box	claude-code
 1797305682	merge	AND-042	0	-	88000	cris-v6	claude-code
+1797316106	status	-	0	-	6000	-	other
+1797316112	inbox	-	0	-	2000	cris-devin-1	other
+1797316114	inbox	-	0	-	3000	cris-devin-2	other
+1797316117	inbox	-	0	-	2000	cris-devin-3	other
+1797316125	inbox	-	0	-	7000	cris-devin-1	other
+1797316133	inbox	-	0	-	7000	cris-devin-2	other
+1797316140	inbox	-	0	-	8000	cris-devin-3	other
+1797317482
+1797316148	next	-	1	-	1000	cris-devin-3	other
+1797316154	status	DSK-071	0	-	3000	cris-devin-3	other
+1797316158	claim	DSK-071	3	overlap	8000	cris-devin-3	other
+1797316173	review	DSK-067	0	-	7000	cris-devin-1	other
+1797316180	status	DSK-067	0	-	1000	cris-devin-1	other
+1797316182	status	DSK-067	0	-	1000	-	other
+1797316490	review	DSK-067	0	-	9000	cris-devin-1	other
+1797316507	wait	DSK-067	4	-	541000	cris-devin-3	other
+1797316507	wait	QA-012	4	-	541000	cris-devin-2	other
+1797316507	wait	DSK-070	4	-	541000	cris-devin-1	other
