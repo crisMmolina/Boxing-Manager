@@ -22,7 +22,8 @@ import java.util.List;
 public final class Database implements AutoCloseable {
 
     /** Migraciones en orden; agregar al final, nunca editar una ya publicada. */
-    static final List<String> MIGRATIONS = List.of("V1__init.sql", "V2__funcion.sql", "V3__eventos.sql");
+    static final List<String> MIGRATIONS = List.of(
+            "V1__init.sql", "V2__funcion.sql", "V3__eventos.sql", "V4__desempate.sql");
 
     private final Path file;
     private final Connection connection;
