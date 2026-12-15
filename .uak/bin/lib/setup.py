@@ -264,6 +264,7 @@ def windows_job_end(job, kill):
 CHILDREN = {}
 CHILD_LOCK = threading.Lock()
 CHILD_FILE = [None]
+CHILD_CLOSED = [False]  # UAK-214: set by the way out; the record is never written again
 CHILD_RECORD = "uak-wizard.children"
 KEY_FILE = "uak-wizard.key"
 
@@ -391,18 +392,38 @@ def report_left(pid, state):
 
 
 def write_children():
+    """UAK-214: the record is replaced whole (a temporary file beside it, then os.replace), so it is never seen empty or
+    half written; after the way out closed it nothing is written (a worker still starting git after the signal wrote it
+    again, and the process ended during that write)."""
     path = CHILD_FILE[0]
     if not path:
         return
     try:
         with CHILD_LOCK:
+            if CHILD_CLOSED[0]:
+                return
             lines = ["%d %s\n" % (pid, stamp) for pid, stamp in CHILDREN.items()]
             if lines:
-                Path(path).write_text("".join(lines), encoding="utf-8")
+                fresh = Path(str(path) + ".new")
+                fresh.write_text("".join(lines), encoding="utf-8")
+                os.replace(str(fresh), str(path))
             elif Path(path).exists():
                 Path(path).unlink()
     except OSError:
         pass
+
+
+def close_child_record():
+    """The way out (after stop_children): remove the record for good, under the lock every write takes, so a write and
+    the removal cannot cross and no later write creates it again."""
+    with CHILD_LOCK:
+        CHILD_CLOSED[0] = True
+        path = CHILD_FILE[0]
+        for name in ((str(path), str(path) + ".new") if path else ()):
+            try:
+                os.unlink(name)
+            except OSError:
+                pass
 
 
 def track_child(pid, stamp=None):
@@ -731,7 +752,7 @@ def die_with_parent():
         pass
 
 
-def run_command(command, cwd=None, timeout=120, group=False, env=None, on_line=None, input=None, binary=False, on_start=None, **kwargs):
+def run_command(command, cwd=None, timeout=120, group=False, env=None, on_line=None, input=None, binary=False, on_start=None, limit=None, **kwargs):
     """`env` adds a few named variables to the sanitized environment (UI-006: UAK_HUMAN for one human act).
     `on_line` (UI-010) receives each line of standard output while the process runs. UAK-156: whatever `group` says, the
     child has a process group of its own that is recorded and killed when it ends, times out or the server ends."""
@@ -765,6 +786,40 @@ def run_command(command, cwd=None, timeout=120, group=False, env=None, on_line=N
                    threading.Thread(target=lambda: errors.extend(proc.stderr), daemon=True)]
         for thread in readers:
             thread.start()
+    over = []
+    if limit and not on_line and not binary:
+        # UAK-218: a bounded reading. Both pipes are drained in chunks; past LIMIT characters in all the process is killed
+        # (its group ends below, as for every child) and the run answers 125. Standard input is written by a thread.
+        size, guard = [0], threading.Lock()
+
+        def drain(stream, sink):
+            for chunk in iter(lambda: stream.read(8192), ""):
+                with guard:
+                    size[0] += len(chunk)
+                    if over or size[0] > limit:
+                        if not over:
+                            over.append(True)
+                            try:
+                                proc.kill()
+                            except OSError:
+                                pass
+                        continue
+                sink.append(chunk)
+
+        def feed():
+            try:
+                if input is not None:
+                    proc.stdin.write(input)
+                proc.stdin.close()
+            except (OSError, ValueError):
+                pass
+
+        readers = [threading.Thread(target=drain, args=(proc.stdout, lines), daemon=True),
+                   threading.Thread(target=drain, args=(proc.stderr, errors), daemon=True)]
+        if input is not None:
+            readers.append(threading.Thread(target=feed, daemon=True))
+        for thread in readers:
+            thread.start()
 
     def stop_group():
         if os.name == "nt":
@@ -779,9 +834,12 @@ def run_command(command, cwd=None, timeout=120, group=False, env=None, on_line=N
         else:
             kill_recorded(proc.pid)
 
+    pending = [input]  # UAK-164: standard input is handed over once; a second communicate() with input is an error
+
     def finish(wait=None):
         if not readers:
-            return proc.communicate(input, timeout=wait)
+            sent, pending[0] = pending[0], None
+            return proc.communicate(sent, timeout=wait)
         proc.wait(timeout=wait)
         # One grace period for both readers, not 10 s each (UI-015: Windows QA measured 20 s).
         deadline = time.monotonic() + (2 if watch else 10)
@@ -803,6 +861,8 @@ def run_command(command, cwd=None, timeout=120, group=False, env=None, on_line=N
             if not group:
                 raise subprocess.TimeoutExpired(command, timeout, output=out, stderr=err)
             return subprocess.CompletedProcess(command, 124, out, err + "\nThe run took too long and was stopped.")
+        if over:
+            return subprocess.CompletedProcess(command, 125, out, err + "\nThe output was over %d characters and was stopped." % limit)
         return subprocess.CompletedProcess(command, proc.returncode, out, err)
     finally:
         if os.name == "nt":
@@ -1206,6 +1266,12 @@ class WayOut(ValueError):
     def __init__(self, message, way_out):
         super().__init__(message)
         self.way_out = way_out
+
+
+class AskStale(ValueError):
+    """UAK-218: an apply or a discard that does not name the preview waiting now (none, an old one, one already applied). Nothing is done; the
+    page reads `stale` and redraws the current state, so the person applies exactly what they were shown."""
+    stale = True
 
 
 # UAK-160: the page's own sentences ride beside the engine's by code. A check the engine coded says what it is, so the
@@ -1756,6 +1822,8 @@ class SetupServer(ThreadingHTTPServer):
     def __init__(self, target, installer, run):
         self.planning = planning_module()
         self.plan = None
+        self.intake, self.intake_seq = {"phase": "idle"}, 0  # UAK-164: the one reading of a document, in memory only
+        self.ask = {"phase": "idle"}  # UAK-218: the one sentence about the dashboard, in memory until applied
         self.token = secrets.token_urlsafe(32)
         # UAK-153: the browser is opened on a one-time code, never on the token. The server exchanges the code once.
         self.clock, self.notify, self.ended, self.launcher = time.monotonic, lambda text: print(text, flush=True), False, None
@@ -1855,6 +1923,232 @@ class SetupServer(ThreadingHTTPServer):
             if job["state"] == "failed":
                 job["advice"] = RUN_ADVICE.get(job["action"], "")
             job["ended"] = time.monotonic()
+
+    NO_INTAKE_TOOL = ("No coding tool that can run headless was found. Fill the form by hand: it works the same.")
+
+    def intake_start(self, kind, name, text, harness):
+        """UAK-164: start reading a document in the background. Nothing is written anywhere by this; the proposal waits
+        in memory until the person uses it (the page fills its own fields) or discards it."""
+        planning = self.planning
+        if kind not in planning.INTAKE_FIELDS:
+            raise ValueError("Choose which form to fill.")
+        document = planning.intake_document(name or "", text)
+        with self.lock:
+            target = self.target
+        if not target:
+            raise ValueError("Choose a project first.")
+        root = project_root(target)
+        offers = planners(self, root)
+        usable = {o["harness"] for o in offers if o["available"]}
+        tool = harness if harness in usable else None if harness is not None else planning.intake_tool(offers)
+        if not tool:
+            raise ValueError(self.NO_INTAKE_TOOL if not usable else "That coding tool cannot read the document here.")
+        with self.lock:
+            if self.intake.get("phase") == "reading":
+                raise ValueError("A reading is already running. Cancel it first.")
+            self.intake_seq += 1
+            job = {"id": self.intake_seq, "phase": "reading", "kind": kind, "tool": tool, "started": time.time(),
+                   "pid": None, "cancel": False, "fields": None, "tokens": None, "error": ""}
+            self.intake = job
+        threading.Thread(target=self.intake_work, args=(job, root, document), daemon=True).start()
+
+    def intake_work(self, job, root, document):
+        def started(pid):
+            with self.lock:
+                job["pid"] = pid
+                late = job["cancel"]
+            if late:  # Cancel arrived between the start of the thread and the start of the process
+                kill_recorded(pid, tree=True)
+
+        result, error = None, ""
+        try:
+            result = intake_run(self.run, self.planning, job["tool"], job["kind"], document, root, started)
+        except ValueError as exc:
+            error = str(exc)
+        except Exception as exc:  # noqa: BLE001 - the page needs an answer, whatever happened
+            error = "The reading could not run: %s" % redact(exc)
+        with self.lock:
+            job["pid"] = None
+            if job["cancel"]:
+                job["phase"] = "cancelled"
+            elif error:
+                job.update(phase="failed", error=error)
+            else:
+                job.update(phase="proposed", fields=result["fields"], tokens=result["tokens"])
+        if result and not job["cancel"]:
+            try:  # the cost of the reading, in the project's git directory (never a tracked file)
+                _, common = self.git_dirs(root)
+                if common:
+                    append_bounded(common / INTAKE_LOG, "%d intake %s %s %s\n" % (
+                        int(time.time()), job["kind"], job["tool"], result["tokens"] if result["tokens"] else "-"))
+            except (OSError, ValueError, subprocess.SubprocessError):
+                pass
+
+    def intake_cancel(self, forget=False):
+        """Cancel: end the reading's process group (only a process this server started and recorded: kill_recorded
+        compares its start time first). `forget` also drops a finished proposal (Discard). False when nothing was held."""
+        with self.lock:
+            job = self.intake
+            had = job.get("phase") in ("reading", "proposed")
+            pid = None
+            if job.get("phase") == "reading":
+                job["cancel"], job["phase"], pid = True, "cancelled", job["pid"]
+            if forget:
+                self.intake = {"phase": "idle"}
+        if pid:
+            kill_recorded(pid, tree=True)
+        return had
+
+    def intake_view(self):
+        with self.lock:
+            job = dict(self.intake)
+        phase = job.get("phase", "idle")
+        out = {"phase": phase, "limit": self.planning.INTAKE_TIMEOUT, "max_chars": self.planning.INTAKE_MAX_CHARS}
+        if phase != "idle":
+            out.update(kind=job["kind"], tool=job["tool"], elapsed=int(max(0, time.time() - job["started"])))
+        if phase == "proposed":
+            out.update(fields=job["fields"], tokens=job["tokens"])
+        if phase == "failed":
+            out["error"] = job["error"]
+        return out
+
+    # UAK-218: the dashboard's field. The sentence goes to the person's coding tool exactly as `uak dash ask` sends it (dash.py: ask_payload,
+    # ask_run, ask_parse, ask_plan); the answer is validated whole before the page sees a preview, and nothing is written until the person
+    # applies it (POST /api/dash/ask/apply), as themselves. Discard ends a running request (only a process this server recorded).
+    def ask_start(self, sentence):
+        dash, planning = dashboard_module(), self.planning
+        try:
+            sentence = dash.ask_sentence(sentence, planning.ASK_SENTENCE_MAX)
+        except dash.AskRefused as exc:
+            raise ValueError(str(exc)[:1].upper() + str(exc)[1:] + ".")
+        with self.lock:
+            target = self.target
+        if not target:
+            raise ValueError("Choose a project first.")
+        root = project_root(target)
+        tool = planning.ask_tool(planners(self, root))
+        if not tool:
+            raise ValueError(self.NO_ASK_TOOL)
+        with self.lock:
+            if self.ask.get("phase") in ("asking", "applying"):
+                raise ValueError("A request is already running. Wait for it to end.")
+            # A preview waiting for a decision is never replaced (review of fbba9e9): another page may be showing it, and its Apply must
+            # apply what it shows. The person applies or discards it first; the page that sent this sentence then shows that preview.
+            if self.ask.get("phase") == "preview":
+                raise AskStale("A change is waiting for your decision. Apply it or discard it before asking for another one.")
+            # Each request has its own id, random so that no page of an earlier run of this server names it by chance: apply and discard name it.
+            job = {"id": secrets.token_hex(8), "phase": "asking", "tool": tool, "started": time.time(), "pid": None, "cancel": False,
+                   "sentence": sentence, "view": None, "acts": None, "spec": None, "error": ""}
+            self.ask = job
+        threading.Thread(target=self.ask_work, args=(job, root), daemon=True).start()
+        return job["id"]
+
+
+    def ask_current(self, ask_id):
+        """The request waiting now, when the page names it (under the lock); AskStale otherwise, and nothing is done."""
+        if not isinstance(ask_id, str) or not ask_id:
+            raise AskStale("Nothing changed: the page did not say which change it showed.")
+        if ask_id != self.ask.get("id"):
+            raise AskStale("Nothing changed: the change on this page is no longer the one waiting. Look at the one shown now.")
+        return self.ask
+
+    NO_ASK_TOOL = ("No coding tool here can read the sentence with no tools and no file access, so nothing was sent. Do it by hand: "
+                   "bash .uak/bin/uak dash ui --actions lists every action and its values.")
+
+    def ask_work(self, job, root):
+        dash, planning = dashboard_module(), self.planning
+
+        def started(pid):
+            with self.lock:
+                job["pid"] = pid
+                late = job["cancel"]
+            if late:
+                kill_recorded(pid, tree=True)
+
+        def run(command, **kwargs):
+            return self.run(command, on_start=started, **kwargs)
+
+        phase, update = "failed", {}
+        try:
+            names = [e["name"] for e in dash.specs_collect(root) if "spec" in e]
+            payload = dash.ask_payload(job["sentence"], names, dash.ui_state(root, None, numbers=False))
+            text, tokens = dash.ask_run(run, planning, job["tool"], payload, planning.ASK_TIMEOUT)
+            acts, spec = dash.ask_parse(text)
+            st = dash.ui_load(root, names)
+            plan = dash.ask_plan(root, st, names, dash.ask_taken(root), acts, spec)
+            try:
+                data = dash.ui_data(root, None)
+            except Exception:  # noqa: BLE001 - the preview says the data could not be read
+                data = None
+            phase, update = "preview", {"view": dash.ask_view(plan, dash.ui_base(root, st, names)[0], data), "acts": acts, "spec": spec, "tokens": tokens}
+        except dash.AskRefused as exc:
+            phase, update = "refused", {"error": "The answer was refused and nothing changed: %s." % exc}
+        except dash.AskFailed as exc:
+            update = {"error": "Nothing changed: %s." % exc}
+        except Exception as exc:  # noqa: BLE001 - the page needs an answer, whatever happened
+            update = {"error": "Nothing changed: the request could not run (%s)." % redact(exc)[:300]}
+        with self.lock:
+            job["pid"] = None
+            if job["cancel"]:
+                job["phase"] = "cancelled"
+            else:
+                job.update(update, phase=phase)
+
+    def ask_view(self):
+        with self.lock:
+            job = dict(self.ask)
+        phase = job.get("phase", "idle")
+        out = {"phase": phase, "limit": self.planning.ASK_TIMEOUT, "max_chars": self.planning.ASK_SENTENCE_MAX}
+        if phase != "idle":
+            out.update(id=job["id"], elapsed=int(max(0, time.time() - job["started"])), sentence=job["sentence"])
+        if phase == "preview":
+            out.update(job["view"], tokens=job.get("tokens"))
+        if phase in ("failed", "refused"):
+            out["error"] = job["error"]
+        return out
+
+    def ask_discard(self, ask_id):
+        with self.lock:
+            job = self.ask_current(ask_id)
+            pid = job.get("pid") if job.get("phase") == "asking" else None
+            had = job.get("phase") in ("asking", "preview", "refused", "failed")
+            if job.get("phase") == "asking":
+                job["cancel"] = True
+            if job.get("phase") != "applying":
+                self.ask = {"phase": "idle"}
+        if pid:
+            kill_recorded(pid, tree=True)
+        return had
+
+    def ask_apply(self, ask_id):
+        """Apply the preview the page names, only while it is the one waiting; a used or replaced one is refused and nothing is applied."""
+        with self.lock:
+            job = self.ask_current(ask_id)
+            if job.get("phase") != "preview":
+                raise AskStale("Nothing changed: the change on this page is no longer the one waiting. Look at the one shown now.")
+            job["phase"] = "applying"
+            target = self.target
+        # The phase always leaves `applying` (review of fbba9e9: an unexpected exception left it there for good, and nothing could reset it).
+        why = ("The change stopped before it finished. Look at your dashboard: bash .uak/bin/uak dash ui --undo takes back each change "
+               "that was applied.")
+        try:
+            dash = dashboard_module()
+            root = project_root(target)
+            _, why = dash.ask_apply(root, job["acts"], job["spec"], dash.ask_who(root))
+        except (OSError, ValueError, RuntimeError) as exc:
+            why = "Nothing changed: %s" % redact(exc)[:300]
+        except Exception as exc:  # noqa: BLE001 - unexpected: it may have stopped half-way, so it says how to check and take it back
+            why = ("The change stopped before it finished (%s). Look at your dashboard: bash .uak/bin/uak dash ui --undo takes back "
+                   "each change that was applied." % redact(exc)[:300])
+        finally:
+            with self.lock:
+                if why:
+                    job.update(phase="refused", error=why[len("ask: "):] if why.startswith("ask: ") else why)
+                else:
+                    job.update(phase="applied")
+        if why:
+            raise ValueError(job["error"])
+        return len(job["acts"])
 
     def stop_run(self):
         """The Stop button: end the running action's process group. False when nothing runs."""
@@ -2066,7 +2360,7 @@ class SetupServer(ThreadingHTTPServer):
             with self.lock:
                 self.target = str(root)
                 self.state["branch"] = branch
-                self.state.update(target=str(root), installed=resume["installed"], can_repair=(root / ".uak").exists(),
+                self.state.update(path=start_path(root), target=str(root), installed=resume["installed"], can_repair=(root / ".uak").exists(),
                                   phase="setup", identity=identity, git_human=git_human(self.identity_run, root), human=saved, human_source="project" if saved else "",
                                   resume=resume, inspect=self.state.get("inspect", 0) + 1, checked=False, ready=False,
                                   checks=[], next_command="", next_note="", freeze=0, needs_human=[], details="", error="",
@@ -2591,6 +2885,20 @@ class SetupHandler(BaseHTTPRequestHandler):
                 self.reply(409, {"error": "An operation is running. Wait for it to finish."})
             except (ValueError, OSError, subprocess.SubprocessError) as exc:
                 self.reply(400, refusal(exc))
+        elif self.path == "/api/join":
+            # UAK-163: the join path's three screens, from local Git; the server decides, the page only draws it.
+            try:
+                with self.server.lock:
+                    root, human = self.server.target, self.server.state.get("git_human") or ""
+                if not root:
+                    raise ValueError("Choose a project first.")
+                self.reply(200, join_view(root, human))
+            except (ValueError, OSError, subprocess.SubprocessError) as exc:
+                self.reply(400, refusal(exc))
+        elif self.path == "/api/dash/ask":
+            self.reply(200, self.server.ask_view())  # UAK-218: a copy of the request's state; never waits
+        elif self.path == "/api/intake":
+            self.reply(200, self.server.intake_view())  # UAK-164: a copy of the reading's state; never waits
         elif self.path == "/api/status":
             # Never waits on the slow lane (UI-011): a copy of the state under the lock, everything else outside it.
             try:
@@ -2904,6 +3212,16 @@ class SetupHandler(BaseHTTPRequestHandler):
                     self.server.session_began(self.page, data["code"])
                     self.reply(200, {"token": token})
                 return
+            if self.path in ("/api/intake/cancel", "/api/intake/discard"):
+                if data:
+                    raise ValueError("Cancelling a reading accepts no options.")
+                self.reply(200, {"cancelled": self.server.intake_cancel(forget=self.path.endswith("discard"))})
+                return
+            if self.path == "/api/dash/ask/discard":
+                if set(data) - {"id"}:
+                    raise ValueError("Discarding accepts only the id of the change it shows.")
+                self.reply(200, {"discarded": self.server.ask_discard(data.get("id"))})
+                return
             if self.path == "/api/run/stop":
                 if data:
                     raise ValueError("Stopping an action accepts no options.")
@@ -3123,7 +3441,7 @@ class SetupHandler(BaseHTTPRequestHandler):
                 human = saved or s.state.get("human") or ""
                 human = human if human and human == git_name else ""
                 saved = saved if saved == human else ""
-                s.state.update(git_human=git_name, target=str(root), installed=installed, can_repair=repair, phase="error" if previous else "setup" if repair else "options", ready=False, checks=[], next_command="", next_note="", freeze=0, needs_human=[], details=previous.get("details", ""), error=previous.get("error", ""),
+                s.state.update(path=start_path(root), git_human=git_name, target=str(root), installed=installed, can_repair=repair, phase="error" if previous else "setup" if repair else "options", ready=False, checks=[], next_command="", next_note="", freeze=0, needs_human=[], details=previous.get("details", ""), error=previous.get("error", ""),
                                human=human, human_source="project" if saved else "session" if human else "",
                                resume=resume, inspect=s.state.get("inspect", 0) + 1, checked=False, branch=branch,
                                detected=detected, versions=versions, design=design_state(root), home=str(Path.home()))
@@ -3172,6 +3490,20 @@ class SetupHandler(BaseHTTPRequestHandler):
                     s.state["identity"] = self.identity
             s.launch("checking", [bash_binary(), str(uak), "start"])
             self.reply(202, {"phase": "checking"})
+        elif self.path == "/api/intake":
+            if set(data) - {"kind", "name", "text", "harness"} or not {"kind", "text"} <= set(data) \
+                    or not all(isinstance(v, str) for v in data.values()):
+                raise ValueError("Give the form to fill and the text to read.")
+            s.intake_start(data["kind"], data.get("name", ""), data["text"], data.get("harness"))
+            self.reply(202, {"phase": "reading"})
+        elif self.path == "/api/dash/ask":
+            if set(data) != {"sentence"} or not isinstance(data["sentence"], str):
+                raise ValueError("Say what you want to see on your dashboard.")
+            self.reply(202, {"phase": "asking", "id": s.ask_start(data["sentence"])})
+        elif self.path == "/api/dash/ask/apply":
+            if set(data) - {"id"}:
+                raise ValueError("Applying accepts only the id of the change it shows.")
+            self.reply(200, {"applied": s.ask_apply(data.get("id"))})
         elif self.path == "/api/idea":
             s.engine()
             root = project_root(s.target)
@@ -3245,6 +3577,11 @@ class SetupHandler(BaseHTTPRequestHandler):
                 raise ValueError("The kit files changed after the preview. Open the preview again before publishing.")
             s.publish_run(root, files, digest, s.state.get("human"), base_head, remote, base)
             self.reply(202, {"phase": "publishing"})
+        elif self.path == "/api/join/hooks":
+            if data or not s.target:
+                raise ValueError("Choose a project first.")
+            join_prepare(project_root(s.target))
+            self.reply(200, join_view(s.target, s.state.get("git_human") or ""))
         elif self.path == "/api/team/reviewer":
             root, name, who = registration_checks(s, data)
             # Read fresh from claims (never the cache) before the engine runs; the slow lane, not the state lock.
@@ -3474,6 +3811,8 @@ def refusal(exc):
         body["need"] = exc.need
     if isinstance(exc, WayOut):
         body["way_out"] = exc.way_out
+    if isinstance(exc, AskStale):
+        body["stale"] = True
     return body
 
 
@@ -4065,6 +4404,87 @@ def planners(server, root):
     return offers
 
 
+INTAKE_LOG = "uak-wizard.intake"
+
+
+def intake_run(run, planning, harness, kind, document, root, on_start=None):
+    """One reading of DOCUMENT by the coding tool; returns {"fields", "tokens"} or raises ValueError with a sentence. The
+    document goes on standard input only. Claude Code runs in an empty folder of its own with no tools at all; Codex runs in
+    the project with a read-only sandbox (it cannot be given no file access, and SECURITY.md says so). What each tool is
+    said to get is planning.INTAKE_ACCESS."""
+    work = tempfile.mkdtemp(prefix="uak-intake-")
+    try:
+        cwd = work if harness == "claude" else str(root)
+        command = planning.intake_command(harness, kind=kind, cwd=cwd)
+        done = run(command, cwd=cwd, timeout=planning.INTAKE_TIMEOUT, group=True, input=document, on_start=on_start)
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    if done.returncode == 124:
+        raise ValueError("The reading took longer than %d seconds and was stopped. Fill the form by hand, or try a "
+                         "shorter document." % planning.INTAKE_TIMEOUT)
+    answer, tokens = planning.intake_answer(done.stdout or "")
+    if done.returncode != 0 or answer is None:
+        raise ValueError("The coding tool did not give a usable answer. Fill the form by hand, or try again.")
+    return {"fields": planning.intake_proposal(kind, answer, document, real_zone), "tokens": tokens}
+
+
+def intake_cli(argv):
+    """`uak start --from FILE`: the same reading as the page, printed as text. It reads and proposes; it saves nothing
+    unless a person at a terminal answers y to the one question."""
+    parser = argparse.ArgumentParser(prog="uak start --from", description="Propose the idea's fields from a file.")
+    parser.add_argument("file")
+    parser.add_argument("--kind", default="idea", choices=("idea", "schedule"))
+    args = parser.parse_args(argv)
+    reason = agent_reason(Path.cwd())
+    if reason:
+        print(refusal_text(reason), file=sys.stderr, flush=True)
+        return 2
+    planning = planning_module()
+    try:
+        path = Path(args.file)
+        if not path.is_file():
+            raise ValueError("%s is not a file." % args.file)
+        if path.stat().st_size > planning.INTAKE_MAX_CHARS * 4:
+            raise ValueError("The document is over %d characters, so it is refused." % planning.INTAKE_MAX_CHARS)
+        document = planning.intake_document(path.name, path.read_bytes().decode("utf-8", errors="replace"))
+        root = project_root(str(Path.cwd()))
+        offers = planning.available_planners(root, lambda command, cwd=None, timeout=20, **kw: run_command(
+            command, cwd=cwd, timeout=min(timeout, PROBE_TIMEOUT), group=True))
+        tool = planning.intake_tool(offers)
+        if not tool:
+            raise ValueError(SetupServer.NO_INTAKE_TOOL)
+        print("Reading %s. %s Nothing is saved while it reads." % (path.name, planning.intake_notice(tool).replace(
+            "{tool}", {"claude": "Claude Code", "codex": "Codex"}[tool])), flush=True)
+        result = intake_run(run_command, planning, tool, args.kind, document, root)
+    except (ValueError, OSError) as exc:
+        print("UAK: %s" % exc, file=sys.stderr, flush=True)
+        return 1
+    fields = result["fields"]
+    for name in planning.INTAKE_FIELDS[args.kind]:
+        item = fields[name]
+        print("%-13s %s" % (name, "%s\n%13s from the document: %s" % (item["value"], "", item["source"]) if item
+                            else "(not in the document)"))
+    if result["tokens"]:
+        print("Reading used %d tokens." % result["tokens"])
+    print("Nothing was saved.")
+    full = args.kind == "idea" and all(fields.values())
+    if full and not terminal_reason():
+        if input("Write IDEA.md with these values? [y/N] ").strip().lower() in ("y", "yes"):
+            mode = read_config(root).get("Mode", "")
+            data = {"idea": fields["idea"]["value"], "audience": fields["audience"]["value"],
+                    ("rubric" if mode == "sprint" else "goal"): fields["rubric"]["value"],
+                    "event_length": fields["event_length"]["value"], "team_size": fields["team_size"]["value"]}
+            try:
+                planning.save_idea(root, data, mode)
+                print("IDEA.md is saved.")
+            except ValueError as exc:
+                print("UAK: %s" % exc, file=sys.stderr)
+                return 1
+    elif args.kind == "idea":
+        print("Enter these in the setup page (bash .uak/bin/uak start --wizard) to save them.")
+    return 0
+
+
 def team_context(server):
     """The team step needs the human's name (UI-005), a READY or waiting check and an installed kit; returns
     (root, name, phase)."""
@@ -4602,6 +5022,208 @@ def duration(seconds):
     return "%d minutes" % (seconds // 60) if seconds >= 60 and seconds % 60 == 0 else "%d seconds" % seconds
 
 
+# ---- UAK-163: the join path. A person who clones a project whose base branch already has the kit is not walked through
+# the setup: three screens (The team, Your machine, Start), in the page and in the terminal, with these names and this
+# order. Which path a person gets is read from the repository, never chosen: no kit on the base branch -> setup; the kit
+# on the base branch and this checkout not prepared -> join; both -> the dashboard. Everything is read from local Git
+# (no network); the only write is the hooks setting of this checkout's own .git/config, so two people can join at once.
+JOIN_STEPS = ("team", "machine", "start")
+JOIN_TOOLS = {"claude": "claude", "codex": "codex", "cursor": "cursor-agent", "gemini": "gemini"}
+JOIN_RULES = ("Mode", "Autonomy", "Review-Mode", "Backlog-Approved", "Blackbox", "Pace")
+
+
+def join_git(root, *args):
+    """Local Git for the join path: no prompt, no network, a hook's own GIT_DIR dropped; the text, or None."""
+    env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="never")
+    for key in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR"):
+        env.pop(key, None)
+    try:
+        done = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, timeout=15, env=env)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return done.stdout if done.returncode == 0 else None
+
+
+def join_base(root):
+    """(base ref, the text of its PROJECT.md or None): the base branch as this clone last fetched it."""
+    remote, base = remote_and_base()
+    ref = "refs/remotes/%s/%s" % (remote, base)
+    return ref, join_git(root, "show", ref + ":.uak/PROJECT.md")
+
+
+def join_hooks(root):
+    """How the kit's hooks live in this checkout: set (the kit's own directory), manager (another manager's directory),
+    or missing (git runs none of the kit's hooks)."""
+    current = (join_git(root, "config", "--get", "core.hooksPath") or "").strip()
+    own = (Path(root) / ".uak/githooks").is_dir()
+    manager = ""
+    for name, mark in (("husky", ".husky"), ("lefthook", "lefthook.yml"), ("lefthook", "lefthook.yaml"), ("pre-commit", ".pre-commit-config.yaml")):
+        if (Path(root) / mark).exists():
+            manager = name
+            break
+    if current:
+        where = Path(current) if os.path.isabs(current) else Path(root) / current
+        kind = "broken"  # a setting that points nowhere is doctor's to report, never the join's (the checkout is prepared)
+        if where.is_dir():
+            kind = "set" if os.path.normcase(os.path.realpath(where)) == os.path.normcase(os.path.realpath(Path(root) / ".uak/githooks")) else "manager"
+        return {"state": kind, "path": current[:200], "manager": manager}
+    return {"state": "missing", "path": current[:200], "manager": manager, "own": own}
+
+
+def start_path(root):
+    """The path of this repository: setup, join or dashboard (decided from Git and the checkout, never from a choice)."""
+    _, project = join_base(root)
+    if project is None:
+        return "setup"
+    return "dashboard" if join_hooks(root)["state"] != "missing" else "join"
+
+
+def join_fields(text):
+    return {m.group(1): m.group(2).strip() for m in re.finditer(r"(?m)^([A-Za-z][A-Za-z-]*):[ \t]*(.*?)\s*$", text or "")}
+
+
+def join_tasks(text):
+    """Task ids with their title and what they wait for, from a backlog text: `## ID title` then a `Depends:` line."""
+    out, cur = [], None
+    for line in (text or "").splitlines():
+        head = re.match(r"## ([A-Z][A-Z0-9]*-[0-9]+)[ \t:·-]*(.*)", line)
+        if head:
+            cur = {"id": head.group(1), "title": head.group(2).strip()[:90], "depends": []}
+            out.append(cur)
+        elif cur is not None:
+            dep = re.match(r"(?:\*\*)?Depends(?:\*\*)?:?[ \t]*(.*)", line)
+            if dep:
+                cur["depends"] = re.findall(r"[A-Z][A-Z0-9]*-[0-9]+", dep.group(1))
+    return out
+
+
+def join_view(root, human=""):
+    """The three screens of the join path as data: the page writes the sentences; every value is read from local Git."""
+    root = Path(root)
+    remote, base = remote_and_base()
+    ref, project = join_base(root)
+    rules = join_fields(project)
+    tasks_text = join_git(root, "show", ref + ":.uak/TASKS.md") or ""
+    claims_ref = next((r for r in (SETUP_CLAIMS, DASH_CLAIMS, "refs/remotes/%s/claims" % remote)
+                       if join_git(root, "rev-parse", "-q", "--verify", r + "^{commit}")), "")
+    known = {"reviewers": {}, "retired": [], "claims": {}, "files": [], "humans": []}
+    agents = []
+    if claims_ref:
+        try:
+            read_claims(lambda *a: subprocess.run(["git", "-C", str(root), *a], capture_output=True, text=True, timeout=15), known, claims_ref)
+        except (OSError, subprocess.SubprocessError):
+            pass
+        agents = [p.rsplit("/", 1)[-1][:-3] for p in (join_git(root, "ls-tree", "--name-only", claims_ref, "meta/agents/") or "").split()
+                  if CLAIM_FILE.fullmatch(p.rsplit("/", 1)[-1])]
+    name = human or git_human(lambda c, cwd=None, timeout=10: subprocess.run(c, capture_output=True, text=True, timeout=timeout), root)
+    tasks = join_tasks(tasks_text)
+    claimed = known["claims"]
+    reviewer = (name + "-r") if name else ""
+    registered = bool(reviewer and reviewer in known["reviewers"] and reviewer not in known["retired"])
+    humans = sorted(set(known["humans"]) | set(known["reviewers"].values()))
+    approved = rules.get("Backlog-Approved") == "yes"
+    free = [t for t in tasks if t["id"] not in claimed and all(claimed.get(d, {}).get("state") == "INTEGRATED" for d in t["depends"])]
+    n, agent = 1, ""
+    while name:
+        agent = "%s-%d" % (name, n)
+        if agent not in agents and agent not in known["reviewers"]:
+            break
+        n += 1
+    reviews = [{"id": i, "owner": c["owner"]} for i, c in sorted(claimed.items()) if c["state"] == "REVIEW"]
+    ident = signing_identity(lambda c, cwd=None, timeout=10: subprocess.run(c, capture_output=True, text=True, timeout=timeout), root)
+    hooks = join_hooks(root)
+    found = []
+    for tool, binary in JOIN_TOOLS.items():
+        folder = ".%s" % tool
+        found.append({"tool": tool, "installed": bool(shutil.which(binary)), "files": (root / folder).is_dir()})
+    problems = []
+    if not ident["git_name"] or not ident["git_email"]:
+        problems.append({"code": "identity", "fix": "git config user.name \"Your Name\" && git config user.email you@example.com"})
+    if hooks["state"] == "missing":
+        problems.append({"code": "hooks_manager" if hooks["manager"] else "hooks", "fix": "bash .uak/bin/uak start --fix" if not hooks["manager"] else "add bash .uak/githooks/pre-commit to its pre-commit"})
+    if not any(t["installed"] for t in found):
+        problems.append({"code": "tools", "fix": "install Claude Code or Codex, then run uak start again"})
+    return {
+        "path": start_path(root), "human": name, "base": "%s/%s" % (remote, base),
+        "team": {"rules": {k: rules.get(k, "") for k in JOIN_RULES}, "humans": humans[:12], "reviewers": sorted(known["reviewers"])[:12],
+                 "plan": {"tasks": len(tasks), "approved": approved, "claimed": len(claimed),
+                          "integrated": sum(1 for c in claimed.values() if c["state"] == "INTEGRATED")}},
+        "machine": {"identity": ident, "hooks": hooks, "tools": found, "problems": problems},
+        "start": {"agent": agent, "claimable": free[:3] if approved else [], "reviews": reviews[:3], "registered": registered,
+                  "reviewer": reviewer, "dashboard": "bash .uak/bin/uak dash --open",
+                  "who_can": {"reviewer": humans[:3], "plan": humans[:3]}},
+    }
+
+
+def join_prepare(root):
+    """The one write of the join path: the kit's hooks for THIS checkout (`core.hooksPath` in its own git config), only
+    when no manager owns the hooks and the project ships its own. Nothing is committed and no tracked file changes."""
+    hooks = join_hooks(root)
+    if hooks["state"] != "missing":
+        return hooks
+    if hooks["manager"] or not hooks.get("own") or not (Path(root) / ".uak/githooks/pre-commit").is_file():
+        raise ValueError("The hooks of this project belong to another hook manager: add `bash .uak/githooks/pre-commit` to its pre-commit.")
+    if join_git(root, "config", "core.hooksPath", ".uak/githooks") is None:
+        raise ValueError("Git would not save the hooks setting in this checkout.")
+    return join_hooks(root)
+
+
+JOIN_TEXT = {
+    "team": "The team", "machine": "Your machine", "start": "Start",
+}
+
+
+def join_text(view):
+    """The terminal's three screens: the same names and order as the page; plain text, English."""
+    t, m, s = view["team"], view["machine"], view["start"]
+    rules = t["rules"]
+    lines = ["JOIN %s · you are %s" % (view["base"], view["human"] or "unknown (set git config user.name)"), ""]
+    lines.append("1. The team")
+    lines.append("   mode %s · autonomy %s · reviews %s" % (rules["Mode"] or "?", rules["Autonomy"] or "?", rules["Review-Mode"] or "?"))
+    lines.append("   humans: %s · reviewers: %s" % (", ".join(t["humans"]) or "none registered", ", ".join(t["reviewers"]) or "none"))
+    p = t["plan"]
+    lines.append("   plan: %s, %d task(s), %d claimed, %d integrated" % ("approved" if p["approved"] else "not approved yet", p["tasks"], p["claimed"], p["integrated"]))
+    lines.append("2. Your machine")
+    lines.append("   identity: %s <%s>" % (m["identity"]["git_name"] or "?", m["identity"]["git_email"] or "?"))
+    lines.append("   hooks: %s" % {"set": "the kit's hooks run in this checkout", "manager": "run through %s" % (m["hooks"]["path"] or "your hook manager"),
+                                   "missing": "not set in this checkout", "broken": "set to a folder that does not exist (bash .uak/bin/doctor)"}[m["hooks"]["state"]])
+    lines.append("   coding tools: %s" % (", ".join("%s%s" % (x["tool"], "" if x["installed"] else " (not found)") for x in m["tools"])))
+    for problem in m["problems"]:
+        lines.append("   TODO %s: %s" % (problem["code"], problem["fix"]))
+    lines.append("3. Start")
+    if s["claimable"]:
+        lines.append("   free tasks: %s" % ", ".join(x["id"] for x in s["claimable"]))
+        if s["agent"]:
+            lines.append("   your agent: bash .uak/bin/wt new %s --agent %s" % (s["claimable"][0]["id"], s["agent"]))
+    elif not p["approved"]:
+        lines.append("   the plan is not approved yet: %s can approve it" % (", ".join(s["who_can"]["plan"]) or "a human of the project"))
+    if s["reviews"]:
+        lines.append("   reviews waiting: %s" % ", ".join(x["id"] for x in s["reviews"]))
+    if not s["registered"]:
+        lines.append("   to review, %s must be registered by %s" % (s["reviewer"] or "your reviewer name", ", ".join(s["who_can"]["reviewer"]) or "a human of the project"))
+    lines.append("   then the dashboard: %s" % s["dashboard"])
+    return "\n".join(lines) + "\n"
+
+
+def join_cli(argv):
+    """`uak start` in a repository whose path is join: prints the three screens (exit 0), or exits 3 when the path is
+    another one (the caller goes on). `--fix` also prepares this checkout's hooks; `--path` prints the path only; `--show` draws the screens whatever
+    the path now is (start decided it before its own repairs ran)."""
+    root = Path(argv[0]) if argv else Path.cwd()
+    if "--path" in argv:
+        print(start_path(root))
+        return 0
+    if "--show" not in argv and start_path(root) != "join":
+        return 3
+    if "--fix" in argv:
+        try:
+            join_prepare(root)
+        except ValueError as exc:
+            print("TODO  %s" % exc)
+    sys.stdout.write(join_text(join_view(root)))
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser(description="Configure the kit in a local browser. Keep this terminal open.")
     parser.add_argument("target", nargs="?", default=str(Path.cwd()))
@@ -4744,10 +5366,11 @@ def main():
     finally:
         server.server_close()  # the port is free before anything else is done
         stop_children()
+        close_child_record()
         server.forget_launcher()
         if announced:
             sweep_launchers(announced.parent / LAUNCH_RECORD)
-            for name in (announced.name, KEY_FILE, CHILD_RECORD):
+            for name in (announced.name, KEY_FILE):
                 try:
                     (announced.parent / name).unlink()
                 except OSError:
@@ -4760,4 +5383,5 @@ def main():
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(intake_cli(sys.argv[2:]) if sys.argv[1:2] == ["intake"] else
+                     join_cli(sys.argv[2:]) if sys.argv[1:2] == ["join"] else main())

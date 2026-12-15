@@ -350,6 +350,40 @@ details.technical pre { max-height: 200px; overflow-wrap: anywhere; }
 #glossary dt { margin-top: 8px; font-weight: 600; color: var(--ink); }
 #glossary dd { margin-top: 4px; color: var(--ink-2); }
 
+/* UAK-164: start from a document; the proposed values stand in the form's own fields */
+.intake { border: 1px solid var(--line-2); border-radius: var(--r); background: var(--surface); padding: 16px; margin-bottom: 16px; }
+.intake > * + *, .intake > div > * + * { margin-top: 12px; }
+.intake .hint { margin-top: 0; }
+.drop { display: grid; gap: 4px; justify-items: start; width: 100%; padding: 16px; text-align: left; border: 1px dashed var(--line-2); border-radius: var(--r); background: var(--raised); color: var(--ink); }
+.drop:hover, .drop.over { border-color: var(--accent-line); background: var(--accent-wash); }
+.drop small { color: var(--ink-2); font-size: 12px; }
+.tool { font-size: 12px; color: var(--ink-2); }
+.in-actions { margin-top: 12px; padding-top: 0; border-top: 0; }
+.bar { height: 6px; border-radius: 3px; background: var(--hover); overflow: hidden; border: 1px solid var(--line); }
+.bar > i { display: block; height: 100%; width: 0; background: var(--accent-line); transition: width .9s linear; }
+.reading-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: baseline; }
+.reading-line .mono { font: 600 12px var(--mono); }
+.in-done-line { margin: 0; }
+.notice.warn { border-color: var(--review-ink); background: var(--review-wash); color: var(--review-ink); }
+.fld { margin-top: 16px; }
+.fld-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 22px; margin-bottom: 8px; }
+.fld-h .field-label { margin: 0; }
+.fld-h .ftag:empty { display: none; }
+.fld.is-prop input, .fld.is-prop textarea { border: 1px dashed var(--accent-line); background: var(--accent-wash); }
+.fld.is-edit input, .fld.is-edit textarea { border-color: var(--accent-line); }
+.fld.is-none input, .fld.is-none textarea { border-style: dotted; }
+.src { margin-top: 8px; font-size: 12px; color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+.src q { color: var(--ink); quotes: "\201C" "\201D"; overflow-wrap: anywhere; }
+.src .src-k { font: 600 11px var(--mono); color: var(--muted); text-transform: uppercase; }
+.none-line { margin-top: 8px; font-size: 12px; color: var(--muted); }
+.confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 16px; padding: 12px 16px; border: 1px solid var(--accent-line); border-radius: var(--r); background: var(--surface); position: sticky; bottom: 76px; z-index: 2; }
+.confirm .msg { flex: 1 1 240px; }
+.confirm .msg b { font-weight: 600; }
+.confirm .msg small { display: block; color: var(--ink-2); font-size: 12px; }
+#in-applied { margin-top: 16px; }
+.inert { opacity: .55; pointer-events: none; }
+@media (max-width: 640px) { .confirm .secondary-button { flex: 1 1 100%; } }
+@media (prefers-reduced-motion: reduce) { .bar > i { transition: none; } }
 /* dashboard */
 #dashboard-frame { width: 100%; min-height: 560px; border: 1px solid var(--line); border-radius: var(--r); background: var(--page); }
 #beginner-dashboard { padding: 24px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
@@ -575,6 +609,13 @@ h1[tabindex="-1"]:focus, h1[tabindex="-1"]:focus-visible { outline: none; }
 @media (max-width: 600px) {
   .toast { left: 16px; right: 16px; bottom: 16px; width: auto; }
 }
+/* UAK-163: the join path, three panels in the setup's own chrome (found rows, next-command, notes). */
+.join-panel[hidden], #join-back[hidden] { display: none; }
+.join-problems, .join-notes { margin-top: 12px; }
+.join-problems li, .join-notes li { display: grid; gap: 4px; }
+.join-problems code { font: 500 12px var(--mono); overflow-wrap: anywhere; }
+#screen-join .found li { grid-template-columns: 120px minmax(0, 1fr); }
+@media (max-width: 640px) { #screen-join .found li { grid-template-columns: minmax(0, 1fr); gap: 0; } }
 </style>
   </head>
   <body data-profile="beginner">
@@ -662,6 +703,28 @@ h1[tabindex="-1"]:focus, h1[tabindex="-1"]:focus-visible { outline: none; }
 </div>
 <aside class="wz-prev" aria-label="What this step changes" data-i18n-aria="What this step changes"><div class="win"><div class="win-h"><i></i><i></i><i></i><span id="win-project-title">what will be written</span></div><div class="win-b" id="win-project-body"></div><div class="win-f" id="win-project-foot"></div></div></aside></div>
 <footer class="foot"><div class="foot-in"><button type="button" class="ghost" data-exit>Exit</button><div class="foot-note" id="note-project"></div><button class="primary" type="submit" form="workflow-form" id="project-continue">Continue</button></div></footer>
+</section>
+<section class="screen" id="screen-join" data-screen="join" aria-labelledby="h-join">
+<div class="wz-body"><div class="wz-main" id="join-main">
+<h1 id="h-join" tabindex="-1">The team</h1>
+<p class="says" id="join-says"></p>
+<div class="join-panel" id="join-team">
+<ul class="found list" id="join-team-list"></ul>
+</div>
+<div class="join-panel" id="join-machine" hidden>
+<ul class="found list" id="join-machine-list"></ul>
+<ul class="list join-problems" id="join-problems"></ul>
+</div>
+<div class="join-panel" id="join-start" hidden>
+<ul class="found list" id="join-start-list"></ul>
+<div class="next-command" id="join-agent-box" hidden><code id="join-agent-command" data-no-i18n></code><button type="button" class="secondary-button" id="join-copy-agent">Copy</button></div>
+<p class="hint" id="join-agent-hint"></p>
+<ul class="list join-notes" id="join-notes"></ul>
+</div>
+<p class="field-error" id="join-error" role="alert"></p>
+</div>
+<aside class="wz-prev" aria-label="What this step changes" data-i18n-aria="What this step changes"><div class="win"><div class="win-h"><i></i><i></i><i></i><span id="win-join-title">your checkout</span></div><div class="win-b" id="win-join-body"></div></div></aside></div>
+<footer class="foot"><div class="foot-in"><button type="button" class="ghost" data-exit>Exit</button><button type="button" class="secondary-button" id="join-back" hidden>Back</button><div class="foot-note" id="note-join"></div><button type="button" class="primary" id="join-next">Continue</button></div></footer>
 </section>
 <section class="screen" id="screen-install" data-screen="install" aria-labelledby="h-install">
 <div class="wz-body"><div class="wz-main">
@@ -954,25 +1017,51 @@ last minutes go to the demo.
 <ul class="found list" id="idea-recap" hidden></ul><p class="hint" id="idea-edit-line" hidden><button type="button" class="link-button" id="idea-edit">Edit the idea</button></p>
 <div id="planning">
 
+<section class="intake" id="intake" aria-labelledby="in-h">
+<h3 id="in-h">Start from a document</h3>
+<div id="in-open">
+<p class="hint">Drop a file or paste text that describes what you already have. A coding tool on this computer reads it and proposes the fields below. Nothing is saved until you confirm.</p>
+<input type="file" id="in-file" accept=".md,.txt,text/plain,text/markdown" hidden tabindex="-1" />
+<button type="button" class="drop" id="in-drop"><strong>Drop a file here, or choose one</strong><small>A .md or .txt file of up to 20000 characters. An existing IDEA.md works. For any other kind of file, paste its text.</small></button>
+<p class="hint" id="in-picked" role="status"></p>
+<div><label class="field-label" for="in-paste">Or paste text</label><textarea id="in-paste" rows="4" maxlength="20000"></textarea></div>
+<p class="tool" id="in-tool" data-no-i18n></p>
+<div class="actions in-actions"><button type="button" class="secondary-button" id="in-read" disabled>Read it and propose fields</button></div>
+</div>
+<div id="in-reading" role="group" aria-label="Reading" data-i18n-aria="Reading" hidden>
+<div class="reading-line"><strong id="in-reading-what" data-no-i18n></strong><span class="mono" id="in-elapsed" data-no-i18n>0:00</span></div>
+<div class="bar" id="in-barbox" role="progressbar" aria-label="Time used of the 60 s limit" data-i18n-aria="Time used of the 60 s limit" aria-valuemin="0" aria-valuemax="60" aria-valuenow="0"><i id="in-bar"></i></div>
+<p class="hint">Nothing is saved while it reads. It stops by itself at 60 s.</p>
+<button type="button" class="secondary-button" id="in-cancel">Cancel reading</button>
+</div>
+<div id="in-done" hidden><p class="in-done-line"><span id="in-done-what" data-no-i18n></span> <button type="button" class="link-button" id="in-another">Read another</button></p></div>
+<div id="in-fallback" hidden>
+<div class="notice warn" role="status"><strong>No coding tool that can run headless was found.</strong>
+<p>Setup looked for Claude Code and Codex in this project and on this computer. Fill the form by hand: it works the same.</p></div>
+</div>
+<p class="notice error" id="in-error" role="alert" data-no-i18n hidden></p>
+</section>
+<p class="sr-only" id="in-live" role="status" aria-live="polite" data-no-i18n></p>
 <form id="idea-form" novalidate>
-<label class="field-label" for="idea-text"
->What are you building? One line.</label
-><input type="text" id="idea-text" maxlength="300" autocomplete="off" required />
-<label class="field-label" for="idea-audience">Who is it for?</label
-><input type="text" id="idea-audience" maxlength="300" autocomplete="off" required />
-<label class="field-label" for="idea-goal" id="idea-goal-label"
->Judging rubric</label
-><textarea id="idea-goal" maxlength="1000" rows="3" required></textarea>
+<div class="fld" data-f="idea"><div class="fld-h"><label class="field-label" for="idea-text">What are you building? One line.</label><span class="ftag" data-tag data-no-i18n></span></div
+><input type="text" id="idea-text" maxlength="300" autocomplete="off" required /><div data-note></div></div>
+<div class="fld" data-f="audience"><div class="fld-h"><label class="field-label" for="idea-audience">Who is it for?</label><span class="ftag" data-tag data-no-i18n></span></div
+><input type="text" id="idea-audience" maxlength="300" autocomplete="off" required /><div data-note></div></div>
+<div class="fld" data-f="rubric"><div class="fld-h"><label class="field-label" for="idea-goal" id="idea-goal-label"
+>Judging rubric</label><span class="ftag" data-tag data-no-i18n></span></div
+><textarea id="idea-goal" maxlength="1000" rows="3" required></textarea><div data-note></div></div>
 <div class="field-row">
-<div>
-<label class="field-label" for="idea-length">Event length</label
-><input type="text" id="idea-length" maxlength="60" placeholder="24 h" required />
+<div class="fld" data-f="event_length"><div class="fld-h"><label class="field-label" for="idea-length">Event length</label><span class="ftag" data-tag data-no-i18n></span></div
+><input type="text" id="idea-length" maxlength="60" placeholder="24 h" required /><div data-note></div></div>
+<div class="fld" data-f="team_size"><div class="fld-h"><label class="field-label" for="idea-team">Team size</label><span class="ftag" data-tag data-no-i18n></span></div
+><input type="number" id="idea-team" min="1" max="50" value="3" required /><div data-note></div></div>
 </div>
-<div>
-<label class="field-label" for="idea-team">Team size</label
-><input type="number" id="idea-team" min="1" max="50" value="3" required />
+<div class="confirm" id="in-confirm" role="group" aria-label="Confirm the proposed values" data-i18n-aria="Confirm the proposed values" hidden>
+<span class="msg"><b id="in-count" data-no-i18n></b><small id="in-cost" data-no-i18n></small><small>Nothing is saved until you confirm. Anything the document tells the reader to do is ignored.</small></span>
+<button type="button" class="secondary-button" id="in-use">Use these values</button>
+<button type="button" class="secondary-button" id="in-discard">Discard</button>
 </div>
-</div>
+<p class="notice" id="in-applied" role="status" hidden>The values are in the form. They are not saved yet: edit what you want, then press Save the idea.</p>
 <label class="choice" id="idea-overwrite-row" hidden
 ><input type="checkbox" id="idea-overwrite" /><span
 ><strong>Replace the existing IDEA.md</strong
@@ -1225,6 +1314,49 @@ Not deployed yet. When your app is online, add its link under More.
 <code id="advanced-next-command" data-no-i18n></code>
 <button type="button" class="secondary-button" id="copy-advanced-next">Copy</button>
 </div>
+</section>
+<section class="intake dash-ask" id="dash-ask" aria-labelledby="dash-ask-h">
+<h3 id="dash-ask-h">Change your dashboard with a sentence</h3>
+<p class="hint">Say what you want to see. A coding tool on this computer turns it into changes to your dashboard. You see them first, and nothing changes until you apply them.</p>
+<div class="fld"><div class="fld-h"><label class="field-label" for="dash-ask-sentence">What do you want to see?</label></div
+><input type="text" id="dash-ask-sentence" maxlength="300" autocomplete="off" spellcheck="false" aria-describedby="dash-ask-hint" /></div>
+<p class="hint" id="dash-ask-hint">One line, up to 300 characters.</p>
+<div class="notice warn" id="dash-ask-changed" role="status" data-no-i18n hidden></div>
+<div class="actions in-actions" id="dash-ask-send"><button type="button" class="secondary-button" id="dash-ask-go" disabled>Show me the change</button></div>
+<div id="dash-ask-wait" role="group" aria-label="Waiting for the coding tool" data-i18n-aria="Waiting for the coding tool" hidden>
+<div class="reading-line"><strong>Working on your sentence</strong><span class="mono" id="dash-ask-elapsed" data-no-i18n>0:00</span></div>
+<div class="bar" id="dash-ask-barbox" role="progressbar" aria-label="Time used of the 60 s limit" data-i18n-aria="Time used of the 60 s limit" aria-valuemin="0" aria-valuemax="60" aria-valuenow="0"><i id="dash-ask-bar"></i></div>
+<p class="hint">Nothing changes while it works. It stops by itself at 60 s.</p>
+<button type="button" class="secondary-button" id="dash-ask-cancel">Cancel</button>
+</div>
+<div id="dash-ask-preview" role="group" aria-label="What would change" data-i18n-aria="What would change" hidden>
+<h4>What would change</h4>
+<ul class="list" id="dash-ask-steps" data-no-i18n></ul>
+<p class="hint" id="dash-ask-layout" data-no-i18n hidden></p>
+<div id="dash-ask-spec" hidden>
+<h4 id="dash-ask-spec-title" data-no-i18n></h4>
+<p id="dash-ask-spec-what" data-no-i18n></p>
+<div class="next-command"><code id="dash-ask-spec-lines" data-no-i18n></code></div>
+<p class="hint" id="dash-ask-spec-note" hidden>It is saved in your own folder, so it is there in every project of yours.</p>
+</div>
+<div class="confirm" role="group" aria-label="Apply or discard" data-i18n-aria="Apply or discard">
+<span class="msg"><b>Nothing has changed yet</b><small id="dash-ask-cost" data-no-i18n></small></span>
+<button type="button" class="primary" id="dash-ask-apply" data-p="0">Apply these changes</button>
+<button type="button" class="secondary-button" id="dash-ask-discard">Discard</button>
+</div>
+</div>
+<div class="notice" id="dash-ask-applied" role="status" hidden>
+<strong id="dash-ask-applied-what" data-no-i18n></strong>
+<p>To take it back, run this in your project folder:</p>
+<div class="next-command"><code data-no-i18n>bash .uak/bin/uak dash ui --undo</code></div>
+<button type="button" class="link-button" id="dash-ask-again">Ask for another change</button>
+</div>
+<div class="notice error" id="dash-ask-error" role="alert" data-no-i18n hidden></div>
+<div class="notice warn" id="dash-ask-notool" role="status" hidden>
+<strong>Nothing was sent</strong>
+<p id="dash-ask-notool-why" data-no-i18n></p>
+</div>
+<p class="sr-only" id="dash-ask-live" role="status" aria-live="polite" data-no-i18n></p>
 </section>
 <iframe id="dashboard-frame" title="Project dashboard" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" hidden></iframe>
 <h2 class="sec">More</h2>
@@ -1661,6 +1793,7 @@ Not deployed yet. When your app is online, add its link under More.
           setPlanBusy(operationBusy());
           drawDone(state);
           drawPlanWin(state);
+          intakeSync();
         }
         // While the coding tool plans (4 to 8 minutes in the test rounds) the page shows how long and its last output line.
         var planClock = null;
@@ -1674,6 +1807,284 @@ Not deployed yet. When your app is online, add its link under More.
           planClock = { at: Date.now() - progress.elapsed * 1000, last: progress.last || "" };
           tickPlanProgress();
         }
+        // UAK-164: start from a document. The coding tool's values go into the real fields, marked as proposed, and wait
+        // there: the server holds nothing but the proposal, and nothing is written until the person presses Save the idea.
+        var INTAKE_MAX = 20000,
+          INTAKE_FIELDS = [
+            { key: "idea", input: "idea-text" },
+            { key: "audience", input: "idea-audience" },
+            { key: "rubric", input: "idea-goal" },
+            { key: "event_length", input: "idea-length" },
+            { key: "team_size", input: "idea-team" },
+          ],
+          intake = { phase: "open", poll: null, props: {}, before: {}, tool: "", name: "", started: 0, wait: false };
+        function intakeNode(key) {
+          return document.querySelector('#idea-form [data-f="' + key + '"]');
+        }
+        function intakeSay(text) {
+          el("in-live").textContent = "";
+          setTimeout(function () { el("in-live").textContent = text; }, 30);
+        }
+        function intakeToolName() {
+          var chosen = selectedPlanner();
+          if (!chosen && planView) {
+            var first = planView.planners.filter(function (o) { return o.available; })[0];
+            chosen = first ? first.harness : "";
+          }
+          return chosen;
+        }
+        function intakeShow(phase) {
+          intake.phase = phase;
+          el("in-open").hidden = phase !== "open";
+          el("in-reading").hidden = phase !== "reading";
+          el("in-done").hidden = phase !== "proposed" && phase !== "applied";
+          el("in-fallback").hidden = phase !== "fallback";
+          el("in-confirm").hidden = phase !== "proposed";
+          el("in-applied").hidden = phase !== "applied";
+          var inert = phase === "reading";
+          el("idea-form").classList.toggle("inert", inert);
+          if ("inert" in el("idea-form")) el("idea-form").inert = inert;
+          if (phase !== "reading" && intake.poll) { clearInterval(intake.poll); intake.poll = null; }
+        }
+        function intakeSync() {
+          if (!planView || intake.phase === "reading" || intake.phase === "proposed" || intake.phase === "applied") return;
+          var chosen = intakeToolName();
+          intake.tool = chosen;
+          if (!chosen) {
+            intakeShow("fallback");
+            return;
+          }
+          if (intake.phase === "fallback") intakeShow("open");
+          var offered = planView.planners.filter(function (o) { return o.harness === chosen; })[0];
+          // the sentence comes from the server (planning.INTAKE_NOTICE): an unknown tool gets the cautious one
+          var notice = (offered && offered.intake_notice) || "The text goes to {tool}, run read-only: it cannot write, but it can read files on this computer, so a document could make it copy something it read into a proposed field. Look at each proposed value before you use it. The kit does not upload the file: it is read on this machine.";
+          el("in-tool").textContent = UAKWorkspace.format(UAKWorkspace.t(notice), { tool: plannerNames[chosen] || chosen });
+          el("in-read").disabled = !intakeText();
+          if (!intake.checked) {
+            intake.checked = true;
+            api("intake").then(intakeApply, function () {});
+          }
+        }
+        function intakeText() {
+          return el("in-paste").value.trim() || intake.fileText || "";
+        }
+        function intakeMark(key, kind, item) {
+          var w = intakeNode(key), tag = w.querySelector("[data-tag]"), note = w.querySelector("[data-note]");
+          w.classList.remove("is-prop", "is-edit", "is-none");
+          tag.replaceChildren();
+          note.replaceChildren();
+          var labels = { prop: ["p-rev", "Proposed"], none: ["", "Not in the document"], clear: ["", "Cleared by you"], edit: ["p-int", "Edited by you"] };
+          if (!kind) return;
+          var span = document.createElement("span");
+          span.className = "pill " + labels[kind][0];
+          span.textContent = UAKWorkspace.t(labels[kind][1]);
+          tag.append(span);
+          if (kind === "none") {
+            w.classList.add("is-none");
+            var none = document.createElement("p");
+            none.className = "none-line";
+            none.textContent = UAKWorkspace.t("The document does not say. Left empty, not guessed.");
+            note.append(none);
+            return;
+          }
+          w.classList.add(kind === "prop" ? "is-prop" : "is-edit");
+          var line = document.createElement("p"), k = document.createElement("span"), q = document.createElement("q");
+          line.className = "src";
+          k.className = "src-k";
+          k.textContent = UAKWorkspace.t("From the document");
+          q.textContent = item.source;
+          q.dataset.noI18n = "";
+          line.append(k, q);
+          note.append(line);
+          if (kind === "prop") {
+            var row = document.createElement("p"), clear = document.createElement("button");
+            row.className = "src";
+            clear.type = "button";
+            clear.className = "link-button";
+            clear.textContent = UAKWorkspace.t("Clear this field");
+            clear.onclick = function () {
+              var input = el(INTAKE_FIELDS.filter(function (f) { return f.key === key; })[0].input);
+              input.value = "";
+              intakeMark(key, "clear", item);
+              input.focus();
+            };
+            row.append(clear);
+            note.append(row);
+          }
+        }
+        function intakeApply(view) {
+          if (!view || view.phase === "idle") return;
+          if (view.phase === "reading") {
+            intake.started = Date.now() - view.elapsed * 1000;
+            intakeBegin(view.tool);
+            return;
+          }
+          if (view.phase === "failed") {
+            el("in-error").textContent = UAKWorkspace.t(view.error);
+            el("in-error").hidden = false;
+            intakeShow("open");
+            intakeSay(view.error);
+            return;
+          }
+          if (view.phase === "cancelled") {
+            el("in-error").hidden = true;
+            intakeShow("open");
+            return;
+          }
+          if (view.phase !== "proposed" || intake.phase === "proposed") return;
+          el("in-error").hidden = true;
+          var count = 0;
+          intake.props = {};
+          intake.before = {};
+          INTAKE_FIELDS.forEach(function (f) {
+            var item = view.fields[f.key], input = el(f.input);
+            intake.before[f.input] = input.value;
+            if (item) {
+              count++;
+              input.value = String(item.value);
+              intake.props[f.key] = { item: item, value: String(item.value) };
+              intakeMark(f.key, "prop", item);
+            } else {
+              intakeMark(f.key, "none");
+            }
+          });
+          var total = INTAKE_FIELDS.length;
+          el("in-count").textContent = UAKWorkspace.format("{n} of {total} fields proposed, {m} not in the document", { n: count, total: total, m: total - count });
+          el("in-cost").textContent = view.tokens ? UAKWorkspace.format("Reading used {n} tokens.", { n: view.tokens }) : "";
+          el("in-done-what").textContent = UAKWorkspace.format("{name} read with {tool}.", { name: intake.name || UAKWorkspace.t("The pasted text"), tool: plannerNames[view.tool] || view.tool });
+          intakeShow("proposed");
+          intakeSay(UAKWorkspace.format("{n} of {total} fields proposed, {m} not in the document", { n: count, total: total, m: total - count }) + ". " + UAKWorkspace.t("Nothing is saved yet."));
+        }
+        function intakeBegin(tool) {
+          el("in-reading-what").textContent = UAKWorkspace.format("Reading with {tool}", { tool: plannerNames[tool] || tool });
+          intakeShow("reading");
+          intakeTick();
+          intake.poll = setInterval(async function () {
+            intakeTick();
+            try {
+              var view = await api("intake");
+              if (view.phase !== "reading") intakeApply(view);
+            } catch (e) {
+              if (e.gone) { clearInterval(intake.poll); intake.poll = null; }
+            }
+          }, 1000);
+        }
+        function intakeTick() {
+          var secs = Math.max(0, Math.floor((Date.now() - intake.started) / 1000)),
+            fmt = function (n) { return Math.floor(n / 60) + ":" + (n % 60 < 10 ? "0" : "") + (n % 60); };
+          el("in-elapsed").textContent = UAKWorkspace.format("{used} of {limit}", { used: fmt(secs), limit: "1:00" });
+          el("in-bar").style.width = Math.min(100, (secs / 60) * 100 + 3) + "%";
+          el("in-barbox").setAttribute("aria-valuenow", String(Math.min(60, secs)));
+        }
+        function intakeFile(file) {
+          var note = el("in-picked");
+          intake.fileText = "";
+          intake.name = "";
+          if (!file) { note.textContent = ""; el("in-read").disabled = !intakeText(); return; }
+          if (!/\.(md|txt)$/i.test(file.name)) {
+            note.textContent = UAKWorkspace.format("{name} is not a .md or .txt file, so it is refused. For any other kind of file, paste its text.", { name: file.name });
+            el("in-file").value = "";
+            return;
+          }
+          if (file.size > INTAKE_MAX * 4) {
+            note.textContent = UAKWorkspace.format("{name} is over 20000 characters, so it is refused.", { name: file.name });
+            el("in-file").value = "";
+            return;
+          }
+          file.text().then(function (text) {
+            if (text.length > INTAKE_MAX) {
+              note.textContent = UAKWorkspace.format("{name} is over 20000 characters, so it is refused.", { name: file.name });
+              return;
+            }
+            intake.fileText = text;
+            intake.name = file.name;
+            note.textContent = UAKWorkspace.format("Chosen: {name}", { name: file.name });
+            note.dataset.noI18n = "";
+            el("in-read").disabled = false;
+          });
+        }
+        el("in-drop").onclick = function () { el("in-file").click(); };
+        ["dragenter", "dragover"].forEach(function (name) {
+          el("in-drop").addEventListener(name, function (ev) { ev.preventDefault(); el("in-drop").classList.add("over"); });
+        });
+        ["dragleave", "drop"].forEach(function (name) {
+          el("in-drop").addEventListener(name, function (ev) {
+            ev.preventDefault();
+            el("in-drop").classList.remove("over");
+            if (name === "drop" && ev.dataTransfer.files.length) intakeFile(ev.dataTransfer.files[0]);
+          });
+        });
+        el("in-file").onchange = function () { intakeFile(el("in-file").files[0]); };
+        el("in-paste").addEventListener("input", function () {
+          if (el("in-paste").value) { intake.fileText = ""; intake.name = ""; el("in-picked").textContent = ""; }
+          el("in-read").disabled = !intakeText();
+        });
+        el("in-read").onclick = async function () {
+          var text = el("in-paste").value.trim() ? el("in-paste").value : intake.fileText,
+            name = el("in-paste").value.trim() ? "" : intake.name;
+          el("in-error").hidden = true;
+          try {
+            await api("intake", { kind: "idea", text: text, name: name, harness: intake.tool });
+          } catch (e) {
+            if (!e.gone) {
+              el("in-error").textContent = UAKWorkspace.t(e.message);
+              el("in-error").hidden = false;
+            }
+            return;
+          }
+          intake.started = Date.now();
+          intakeBegin(intake.tool);
+          el("in-cancel").focus();
+          intakeSay(UAKWorkspace.t("Reading started. It can be cancelled."));
+        };
+        el("in-cancel").onclick = async function () {
+          try { await api("intake/cancel", {}); } catch (e) {}
+          intakeShow("open");
+          intakeSay(UAKWorkspace.t("Reading cancelled. Nothing was changed."));
+          el("in-paste").focus();
+        };
+        function intakeRestore() {
+          INTAKE_FIELDS.forEach(function (f) {
+            if (f.input in intake.before) el(f.input).value = intake.before[f.input];
+            intakeMark(f.key, "");
+          });
+          intake.props = {};
+          intake.before = {};
+        }
+        el("in-discard").onclick = async function () {
+          try { await api("intake/discard", {}); } catch (e) {}
+          intakeRestore();
+          intakeShow("open");
+          intakeSync();
+          el("in-paste").focus();
+        };
+        el("in-another").onclick = async function () {
+          if (intake.phase === "proposed") {
+            try { await api("intake/discard", {}); } catch (e) {}
+            intakeRestore();
+          } else {
+            try { await api("intake/discard", {}); } catch (e) {}
+          }
+          intakeShow("open");
+          el("in-paste").focus();
+        };
+        el("in-use").onclick = function () {
+          INTAKE_FIELDS.forEach(function (f) {
+            var w = intakeNode(f.key);
+            if (w.classList.contains("is-prop")) intakeMark(f.key, "");
+          });
+          intake.props = {};
+          api("intake/discard", {}).catch(function () {});
+          intakeShow("applied");
+          el("idea-text").focus();
+        };
+        el("idea-form").addEventListener("input", function (e) {
+          var w = e.target.closest ? e.target.closest("[data-f]") : null;
+          if (!w || intake.phase !== "proposed") return;
+          var key = w.getAttribute("data-f"), p = intake.props[key];
+          if (!p) return;
+          intakeMark(key, e.target.value === "" ? "clear" : e.target.value === p.value ? "prop" : "edit", p.item);
+        });
         function tickPlanProgress() {
           if (!planClock || gone) return;
           var seconds = Math.max(0, Math.floor((Date.now() - planClock.at) / 1000)),
@@ -2050,12 +2461,14 @@ Not deployed yet. When your app is online, add its link under More.
           }
           drawJourney();
           drawScreens(state);
+          drawJoin(state);
           syncRunningControls();
           if (name === "start" || name === "people") loadTeam();
           if (startTimer) { clearInterval(startTimer); startTimer = null; }
           // The first claim of an agent shows without a reload: the team view reads the claims again every 20 s.
           if (name === "start") startTimer = setInterval(function () { if (!document.hidden && !gone) loadTeam().then(function () { drawStart(state); }); }, 20000);
           if (name === "dashboard" && !dashboardLoading) loadDashboard();
+          if (name === "dashboard") askLoad();
           if (focus !== false) {
             var heading = el("screen-" + name).querySelector("h1");
             if (heading) heading.focus({ preventScroll: true });
@@ -2063,6 +2476,7 @@ Not deployed yet. When your app is online, add its link under More.
           }
         }
         function drawJourney() {
+          if (currentScreen === "join") { joinRail(); return; }   // UAK-163: the join path has its own three nodes
           if (currentScreen === "closed") {
             Array.from(el("journey").querySelectorAll("li")).forEach(function (li) { li.removeAttribute("aria-current"); li.classList.remove("done"); });
             return;
@@ -2070,7 +2484,7 @@ Not deployed yet. When your app is online, add its link under More.
           var here = RAIL[currentScreen] || "project", seen = false, sprint = modeOf(state) === "sprint", shown = [], count = 0, at = 0;
           Array.from(el("journey").querySelectorAll("li")).forEach(function (li) {
             var mine = li.dataset.step === here;
-            li.hidden = li.dataset.step === "schedule" && !sprint;
+            li.hidden = !!li.dataset.joinNode || (li.dataset.step === "schedule" && !sprint);
             if (!li.hidden) { count += 1; if (mine) at = count; }
             if (mine) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
             li.classList.toggle("done", !seen && !mine);
@@ -3309,7 +3723,7 @@ function landing(data, saved, wanted) {
             (data.resume || {}).plan_approved !== true;
         }
         function shouldAutoCheck(data) {
-          return !!data && !!data.installed && !data.checked && !data.ready && !data.error && !isBusy(data.phase) &&
+          return !!data && !!data.installed && data.path !== "join" && !data.checked && !data.ready && !data.error && !isBusy(data.phase) &&
             data.phase !== "installed" && !requestBusy && !gone && !(data.branch && data.branch.wrong) &&
             autoCheckedFor !== data.target + ":" + data.inspect;
         }
@@ -3495,11 +3909,11 @@ function landing(data, saved, wanted) {
           if (event.persisted && !gone) refresh();
         });
         // UAK-159: which screen a project is on (pure, so the resume test can run it)
-        var SCREENS = ["project", "install", "unblock", "update", "rules", "people", "schedule", "publish", "plan", "start", "dashboard", "closed"];
+        var SCREENS = ["project", "install", "unblock", "update", "rules", "people", "schedule", "publish", "plan", "start", "dashboard", "closed", "join"];
         var ORDER = ["project", "rules", "people", "schedule", "publish", "plan", "start", "dashboard"];
         // The names are `uak start --steps`' own; the nodes of the top line and the step rail are this one list.
-        var RAIL = { project: "project", install: "project", unblock: "project", update: "project", rules: "rules", people: "people", schedule: "schedule", publish: "publish", plan: "plan", start: "start", dashboard: "start" };
-        var TITLE = { project: "Check what we found in this project", install: "Install the kit into this project", unblock: "Fix this before you continue", update: "Update the kit in this project",
+        var RAIL = { join: "project", project: "project", install: "project", unblock: "project", update: "project", rules: "rules", people: "people", schedule: "schedule", publish: "publish", plan: "plan", start: "start", dashboard: "start" };
+        var TITLE = { join: "Join this project", project: "Check what we found in this project", install: "Install the kit into this project", unblock: "Fix this before you continue", update: "Update the kit in this project",
           rules: "Confirm how your team will work", people: "Say who is on your team", schedule: "Set the event schedule", publish: "Publish the kit to main",
           plan: "Describe your idea and approve the plan", start: "Start your agents", dashboard: "Follow your project", closed: "The wizard is closed" };
         var currentScreen = "", formOpen = false, modePicked = false, stackPicked = false, rulesDirty = false, closedWizard = false,
@@ -3519,6 +3933,7 @@ function landing(data, saved, wanted) {
           data = data || {};
           saved = saved || readSaved(data.target);
           var resume = data.resume || {}, g = data.guidance || {}, mode = modeOf(data);
+          if (data.path === "join" && data.installed) return "join"; // UAK-163: the repository decides, not a choice
           if (!data.installed && !data.can_repair) return data.phase === "installing" ? "install" : "project";
           if (data.phase === "installing") return "install";
           if (!data.installed) return "update";
@@ -3538,6 +3953,7 @@ function landing(data, saved, wanted) {
         function allowed(name, data) {
           if (SCREENS.indexOf(name) < 0 || name === "closed") return false;
           if (name === "project") return true;
+          if (name === "join") return data.path === "join" && !!data.installed;
           if (name === "install") return !!data.target;
           if (name === "schedule") return !!data.installed && modeOf(data) === "sprint";
           return !!data.installed;
@@ -4103,6 +4519,209 @@ function landing(data, saved, wanted) {
           return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate()) + "T" +
             pad(date.getHours()) + ":" + pad(date.getMinutes());
         }
+        // UAK-218: say what you want to see. The server validates the person's own tool's whole answer; the page polls the wait once a second
+        // (never past ASK_BOUND s), previews plain sentences, applies nothing until Apply. Server and model strings go in with textContent.
+        var ASK_LIMIT = 60, ASK_BOUND = 75, ASK_EXAMPLE = "the agents of mine that are reviewing, with how long, in green",
+          ask = { phase: "open", poll: null, watch: null, started: 0, view: null, checked: false, id: "", busy: false, changed: null },
+          ASK_STEPS = { remove: "Take {name} off your dashboard.", size: "Make {name} size {size}.", accent: "Give {name} the accent {part}.",
+            hide: "Hide the part \u201c{part}\u201d of {name}.", show: "Show the part \u201c{part}\u201d of {name}.", title: "Call {name} \u201c{part}\u201d." },
+          // What the server names by a closed word is said in the person's language here (each one has its Spanish in the catalogue); a name it does
+          // not know (a component the person wrote) is theirs and goes in as it is.
+          ASK_NAMES = { queue: "Review queue", blockers: "What unblocks what", talk: "Recent messages", mine: "My agents", merges: "Last integrations",
+            clock: "Event clock", cost: "Cost per task", countdown: "Countdown", checks: "Checks of open pull requests", deploy: "Deployment",
+            needs: "What waits for you", map: "Map of tasks", tasks: "Tasks", lanes: "Lanes", progress: "Progress", agents: "Agents", pace: "Pace", tokens: "Tokens" },
+          ASK_WORDS = { ink: "ink", violet: "violet", S: "small", M: "medium", L: "large", title: "title", sentence: "sentence", legend: "legend", rows: "rows", link: "link" },
+          ASK_LISTS = { tasks: "the tasks", agents: "the agents", reviews: "the reviews", moves: "the moves of the tasks", messages: "the messages",
+            tokens: "the tokens spent", merges: "the integrations", checks: "the checks", deploy: "the answers of the deployed app" },
+          ASK_MARKS = { number: "one number", rows: "rows", column: "columns", lane: "lanes", fan: "a fan", line: "a line", lollipop: "lollipops", bars: "bars", matrix: "a matrix", curve: "a curve" },
+          ASK_COLUMNS = { id: "id", title: "title", state: "state", owner: "owner", priority: "priority", age: "age", name: "name", status: "status", human: "person",
+            events: "events", messages: "messages", task: "task", verdict: "verdict", reviewer: "reviewer", kind: "kind", agent: "agent", from: "from", to: "to",
+            text: "text", tokens: "tokens", pr: "pull request", code: "code", ms: "milliseconds", count: "count" };
+        function askWord(table, key) { return Object.prototype.hasOwnProperty.call(table, key) ? UAKWorkspace.t(table[key]) : key; }
+        function askSay(text) { el("dash-ask-live").textContent = ""; setTimeout(function () { el("dash-ask-live").textContent = text; }, 30); }
+        function askShow(phase) {
+          ask.phase = phase;
+          ["wait:asking", "preview:preview", "applied:applied", "error:refused", "notool:notool"].forEach(function (p) {
+            el("dash-ask-" + p.split(":")[0]).hidden = phase !== p.split(":")[1]; });
+          var busy = phase === "asking" || phase === "preview";
+          el("dash-ask-send").hidden = busy;
+          el("dash-ask-sentence").disabled = busy; el("dash-ask-go").disabled = busy || !el("dash-ask-sentence").value.trim();
+          if (phase !== "asking" && ask.poll) { clearInterval(ask.poll); ask.poll = null; }
+          if (phase === "preview" && !ask.watch) ask.watch = setInterval(askWatch, 2000);
+          if (phase !== "preview" && ask.watch) { clearInterval(ask.watch); ask.watch = null; }
+        }
+        // A preview is applied only by its id (the server refuses any other). While this page shows one, it looks every 2 s whether it is still
+        // the one waiting: another page may have applied or discarded it and asked again. Then this page redraws what waits now and says so.
+        async function askWatch() {
+          if (ask.busy) return;
+          var view;
+          try { view = await api("dash/ask"); } catch (e) { if (e.gone && ask.watch) { clearInterval(ask.watch); ask.watch = null; } return; }
+          if (!ask.busy && ask.phase === "preview" && (view.id !== ask.id || view.phase !== "preview")) askChanged(view);
+        }
+        function askChanged(view, lead) {
+          ask.changed = { lead: lead || "The change on this page was decided or replaced in another page, so nothing was applied from here.",
+            tail: view.phase === "preview" ? "This is the one waiting now." : view.phase === "asking" ? "Another one is being prepared." : "No change is waiting now." };
+          ask.id = view.id || "";
+          el("dash-ask-sentence").value = view.phase === "preview" || view.phase === "asking" ? view.sentence || "" : "";
+          if (view.phase === "preview") { askDraw(view); askShow("preview"); }
+          else if (view.phase === "asking") { ask.started = Date.now() - (view.elapsed || 0) * 1000; askBegin(); }
+          else askShow("open");
+          askNote(); askSay(el("dash-ask-changed").textContent);
+        }
+        function askNote() {
+          el("dash-ask-changed").hidden = !ask.changed;
+          el("dash-ask-changed").textContent = ask.changed ? UAKWorkspace.t(ask.changed.lead) + " " + UAKWorkspace.t(ask.changed.tail) : "";
+        }
+        function askQuiet() { ask.changed = null; askNote(); }
+        // A refusal that says this page's change is not the one waiting: read what waits now and show it (never apply it).
+        async function askStale(lead) {
+          try { askChanged(await api("dash/ask"), lead); } catch (e) { if (!e.gone) askFail(e.message); }
+        }
+        // The new card of this answer is said by its title, in quotes (the person never wrote its id); any other name the person wrote goes in as it is.
+        // In Spanish an existing card is quoted too («Costo por tarea»): a bare name there reads as part of the sentence.
+        function askName(key) {
+          var spec = ask.view && ask.view.spec, name = askWord(ASK_NAMES, key);
+          if (!Object.prototype.hasOwnProperty.call(ASK_NAMES, key) && spec && spec.name === key && spec.title) return UAKWorkspace.format("\u201c{text}\u201d", { text: spec.title });
+          return UAKWorkspace.language() === "es" ? UAKWorkspace.format("\u201c{text}\u201d", { text: name }) : name;
+        }
+        function askStep(w) {
+          var v = { name: askName(w[1]), size: askWord(ASK_WORDS, w[2]), part: w[0] === "title" ? w[2] : askWord(ASK_WORDS, w[2]), other: askName(w[3]) },
+            text = ASK_STEPS[w[0]];
+          if (w[0] === "place") text = w[2] ? "Show {name} on your dashboard, size {size}." : "Show {name} on your dashboard.";
+          if (w[0] === "move") text = w[2] === "before" ? "Move {name} before {other}." : "Move {name} after {other}.";
+          return text ? UAKWorkspace.format(text, v) : UAKWorkspace.format("Change: {words}", { words: w.join(" ") });
+        }
+        // What a new component would draw, as a sentence about its card: what it lists, as what, its columns by name, how many rows the project has today.
+        function askCard(spec) {
+          var cols = (spec.columns || []).map(function (c) { return UAKWorkspace.format("\u201c{text}\u201d", { text: askWord(ASK_COLUMNS, c) }); }).join(", "), n = spec.count || 0,
+            what = UAKWorkspace.format("It lists {list}, as {mark}, with the columns {columns}.", { list: askWord(ASK_LISTS, spec.source), mark: askWord(ASK_MARKS, spec.mark), columns: cols });
+          if (!spec.data) return what + " " + UAKWorkspace.t("Your project's data could not be read now, so it cannot be counted here.");
+          return what + " " + UAKWorkspace.format(n === 0 ? "Today your project has no rows for it." : n === 1 ? "Today your project has 1 row for it." : "Today your project has {n} rows for it.", { n: n });
+        }
+        function askDraw(view) {
+          ask.view = view;
+          el("dash-ask-steps").replaceChildren.apply(el("dash-ask-steps"), (view.steps || []).map(function (s) {
+            var li = document.createElement("li"); li.textContent = askStep(s.words || []); return li;
+          }));
+          // What else is under the columns, said plainly (each one with its size); said nowhere when nothing is.
+          var under = (view.after || []).map(function (t) { var p = String(t).split(" "); return askWord(ASK_NAMES, p[0]) + " (" + askWord(ASK_WORDS, p[1]) + ")"; });
+          el("dash-ask-layout").hidden = !under.length;
+          el("dash-ask-layout").textContent = under.length ? UAKWorkspace.format("Under the columns your dashboard will show: {list}.", { list: under.join(", ") }) : "";
+          var spec = view.spec;
+          el("dash-ask-spec").hidden = !spec;
+          if (spec) {
+            el("dash-ask-spec-title").textContent = UAKWorkspace.format("A new card: “{title}”", spec);
+            el("dash-ask-spec-what").textContent = askCard(spec); el("dash-ask-spec-note").hidden = false;
+            el("dash-ask-spec-lines").parentElement.hidden = !(spec.data && (spec.rows || []).length);
+            el("dash-ask-spec-lines").textContent = (spec.rows || []).map(function (r) { return r.join("  |  "); }).join("\n");
+          }
+          el("dash-ask-cost").textContent = view.tokens ? UAKWorkspace.format("Reading used {n} tokens.", { n: view.tokens }) : "";
+        }
+        function askFail(message) {
+          el("dash-ask-error").textContent = UAKWorkspace.t(message || "Nothing changed: the request could not run.");
+          askShow("refused"); askSay(el("dash-ask-error").textContent);
+        }
+        function askTick() {
+          var secs = Math.max(0, Math.floor((Date.now() - ask.started) / 1000)), clock = Math.floor(secs / 60) + ":" + (secs % 60 < 10 ? "0" : "") + (secs % 60);
+          el("dash-ask-elapsed").textContent = UAKWorkspace.format("{used} of {limit}", { used: clock, limit: "1:00" }); el("dash-ask-bar").style.width = Math.min(100, (secs / ASK_LIMIT) * 100 + 3) + "%";
+          el("dash-ask-barbox").setAttribute("aria-valuenow", String(Math.min(ASK_LIMIT, secs)));
+          return secs;
+        }
+        function askBegin() {
+          askShow("asking");
+          askTick();
+          if (ask.poll) clearInterval(ask.poll);
+          ask.poll = setInterval(async function () {
+            if (askTick() > ASK_BOUND) return askFail("Nothing changed: no answer came back in time.");
+            try { askApply(await api("dash/ask")); } catch (e) { if (e.gone) { clearInterval(ask.poll); ask.poll = null; } }
+          }, 1000);
+        }
+        function askApply(view) {
+          if (!view || ask.busy) return;
+          if (ask.phase === "asking" && view.id !== ask.id) return askChanged(view);   // another page ended this request and asked its own
+          if (ask.phase === "preview" && view.phase === "preview") return;
+          if (view.phase === "asking") {
+            if (ask.phase !== "asking") { ask.started = Date.now() - (view.elapsed || 0) * 1000; askBegin(); }
+          } else if (view.phase === "preview") {
+            askDraw(view); askShow("preview");
+            askSay(UAKWorkspace.format("The change is ready to look at: {n} steps. Nothing has changed yet.", { n: (view.steps || []).length }));
+            el("dash-ask-apply").focus();
+          } else if (view.phase === "refused" || view.phase === "failed") {
+            if (ask.phase === "asking") askFail(view.error);
+          } else if (ask.phase === "asking") { askShow("open"); el("dash-ask-sentence").focus(); }
+        }
+        // Once, when the screen first shows: a request that was running or waiting for a decision comes back.
+        async function askLoad() {
+          if (ask.checked) return;
+          ask.checked = true; try {
+            var view = await api("dash/ask");
+            if (view.phase === "asking" || view.phase === "preview") { el("dash-ask-sentence").value = view.sentence || ""; ask.id = view.id || ""; askApply(view); }
+          } catch (e) {}
+        }
+        // A check the page started may still be running (409): ask again every second, at most 30 times, with the wait already shown.
+        async function askSend() {
+          var sentence = el("dash-ask-sentence").value.trim();
+          if (!sentence || el("dash-ask-go").disabled) return;
+          askQuiet(); ask.started = Date.now(); askShow("asking"); askTick(); el("dash-ask-cancel").focus();
+          for (var tries = 0; tries < 30 && ask.phase === "asking"; tries++) {
+            try {
+              ask.id = (await api("dash/ask", { sentence: sentence })).id || "";
+              ask.started = Date.now();
+              askBegin();
+              return askSay(UAKWorkspace.t("Your coding tool is reading the sentence. It can be cancelled."));
+            } catch (e) {
+              if (e.gone) return;
+              if (e.body && e.body.stale) return askStale(e.message);   // a change waits for a decision (maybe from another page): show it
+              if (e.status !== 409) {
+                if (!/^No coding tool here/.test(e.message)) return askFail(e.message);
+                el("dash-ask-notool-why").textContent = UAKWorkspace.t(e.message);
+                askShow("notool");
+                return askSay(el("dash-ask-notool-why").textContent);
+              }
+              askTick();
+              await new Promise(function (done) { setTimeout(done, 1000); });
+            }
+          }
+          if (ask.phase === "asking") askFail("Nothing changed: no answer came back in time.");
+        }
+        async function askLeave() {
+          askQuiet();
+          if (this.id !== "dash-ask-again") {
+            ask.busy = true;
+            try { await api("dash/ask/discard", { id: ask.id }); } catch (e) { if (e.gone) return; if (e.body && e.body.stale) return askStale(); }
+            finally { ask.busy = false; }
+          }
+          askShow("open"); el("dash-ask-sentence").focus();
+        }
+        el("dash-ask-go").onclick = askSend;
+        ["cancel", "discard", "again"].forEach(function (n) { el("dash-ask-" + n).onclick = askLeave; });
+        el("dash-ask-sentence").addEventListener("keydown", function (ev) {
+          if (ev.key === "Enter" && !ev.isComposing) { ev.preventDefault(); askSend(); }
+        });
+        el("dash-ask-sentence").addEventListener("input", function () {
+          el("dash-ask-go").disabled = !el("dash-ask-sentence").value.trim();
+          if (ask.phase === "refused" || ask.phase === "notool") askShow("open");
+        });
+        el("dash-ask-apply").onclick = async function () {
+          el("dash-ask-apply").disabled = true; ask.busy = true; askQuiet();
+          try {
+            var n = (await api("dash/ask/apply", { id: ask.id })).applied || 0, what = el("dash-ask-applied-what");
+            what.textContent = UAKWorkspace.format(n === 1 ? "Applied 1 change to your dashboard." : "Applied {n} changes to your dashboard.", { n: n });
+            el("dash-ask-sentence").value = "";
+            askShow("applied"); askSay(what.textContent); what.tabIndex = -1; what.focus();
+            if (!dashboardLoading) loadDashboard();
+          } catch (e) {
+            if (e.gone) return;
+            if (e.body && e.body.stale) await askStale(); else askFail(e.message);   // a replaced or used change: nothing applied, the current one shown
+          } finally { ask.busy = false; el("dash-ask-apply").disabled = false; }
+        };
+        function askPlaceholder() {
+          el("dash-ask-sentence").placeholder = UAKWorkspace.format("For example: {example}", { example: UAKWorkspace.t(ASK_EXAMPLE) });
+          if (ask.phase === "preview" && ask.view) askDraw(ask.view);
+          askNote();
+        }
+        window.addEventListener("uak:language", askPlaceholder);
+        askPlaceholder();
         function drawPrepare(data) {
           var g = data.guidance || {},
             done = stepsDone(data),
@@ -4494,6 +5113,7 @@ function landing(data, saved, wanted) {
             setTimeout(refresh, 700);
           } else if (data.identity) identityTries = 0;
           drawScreens(data);
+          drawJoin(data);
           if (previous === "installing" && !isBusy(data.phase) && !data.error && data.installed) show(screenFor(data), true);
         }
         async function refresh() {
@@ -4513,6 +5133,118 @@ function landing(data, saved, wanted) {
             );
           }
         }
+        // ---- UAK-163: the join path. A person who clones a project whose base branch has the kit sees three screens, the
+        // terminal's names and order (The team, Your machine, Start); the server decides the path from the repository
+        // (state.path) and sends the facts (/api/join); the page only draws them, as text, and offers no act of the
+        // project's humans: where one is missing it names who can do it.
+        var JOIN = ["team", "machine", "start"], JOIN_NAME = { team: "The team", machine: "Your machine", start: "Start" },
+          joinAt = 0, joinView = null, joinFor = "", joinLoading = false, joinNodes = null;
+        function jt(text, values) { return values ? UAKWorkspace.format(text, values) : UAKWorkspace.t(text); }
+        function names(list, fallback) { return list && list.length ? list.join(", ") : UAKWorkspace.t(fallback); }
+        async function loadJoin(force) {
+          var key = state.target + ":" + state.inspect;
+          if (joinLoading || (joinView && !force && joinFor === key)) return;
+          joinLoading = true;
+          try {
+            joinView = await api("join");
+            joinFor = key;
+            el("join-error").textContent = "";
+          } catch (e) {
+            if (!e.gone) el("join-error").textContent = e.message;
+          }
+          joinLoading = false;
+          drawJoin(state);
+        }
+        function joinRail() {
+          var ol = el("journey").querySelector("ol");
+          if (!joinNodes) {
+            joinNodes = JOIN.map(function (name) {
+              var li = document.createElement("li"), i = document.createElement("i"), span = document.createElement("span");
+              li.dataset.step = "join-" + name; li.dataset.joinNode = name; span.textContent = JOIN_NAME[name];
+              li.append(i, span);
+              return li;
+            });
+          }
+          Array.from(ol.children).forEach(function (li) { li.hidden = !li.dataset.joinNode; });
+          joinNodes.forEach(function (li) { if (!li.parentNode) ol.append(li); });
+          joinNodes.forEach(function (li, at) {
+            li.hidden = false;
+            li.classList.toggle("done", at < joinAt);
+            if (at === joinAt) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
+            li.lastChild.textContent = UAKWorkspace.t(JOIN_NAME[JOIN[at]]);
+          });
+          el("journey").setAttribute("aria-label", UAKWorkspace.format("Step {n} of {total}", { n: joinAt + 1, total: 3 }));
+        }
+        function drawJoin(data) {
+          if (currentScreen !== "join") return;
+          if (!joinView) { loadJoin(false); return; }
+          var v = joinView, team = v.team, m = v.machine, s = v.start, rules = team.rules, plan = team.plan, name = JOIN[joinAt];
+          el("h-join").textContent = UAKWorkspace.t(JOIN_NAME[name]);
+          document.title = UAKWorkspace.t(JOIN_NAME[name]) + " · UPIIXIA";
+          JOIN.forEach(function (n) { el("join-" + n).hidden = n !== name; });
+          el("join-back").hidden = joinAt === 0;
+          setLabel(el("join-next"), UAKWorkspace.t(name === "start" ? "Open the dashboard" : "Continue"));
+          el("note-join").textContent = "";
+          var who = names(team.humans, "a human of the project");
+          el("join-says").textContent = UAKWorkspace.t(name === "team" ? "This project is already set up. Here is how it works and who is on it."
+            : name === "machine" ? "Your computer is not set up yet. Each problem has its one fix." : "Your agent starts here, then the dashboard follows.");
+          var list = el("join-" + name + "-list");
+          list.replaceChildren();
+          if (name === "team") {
+            list.append(
+              foundRow("Mode", UAKWorkspace.t(rules.Mode === "marathon" ? "Product with real users" : rules.Mode === "sprint" ? "Hackathon or prototype" : "not set"), false),
+              foundRow("Reviews", UAKWorkspace.t(rules["Review-Mode"] === "gh" ? "Reviews go through GitHub accounts" : "Agents review each other under their own names"), false),
+              foundRow("Humans", names(team.humans, "none registered yet"), false),
+              foundRow("Reviewers", names(team.reviewers, "none registered yet"), false),
+              foundRow("Plan", plan.approved ? jt("approved: {n} tasks, {done} integrated", { n: plan.tasks, done: plan.integrated })
+                : jt("not approved yet: {who} can approve it", { who: who }), false));
+          } else if (name === "machine") {
+            var id = m.identity, hookText = { set: "the kit's hooks run in this checkout", manager: "run through {path}, your hook manager",
+              missing: "not set in this checkout", broken: "set to a folder that does not exist" }[m.hooks.state];
+            list.append(
+              foundRow("Identity", (id.git_name || "?") + (id.git_email ? " <" + id.git_email + ">" : ""), true),
+              foundRow("You are", v.human || UAKWorkspace.t("unknown"), !!v.human),
+              foundRow("Hooks of this checkout", jt(hookText, { path: m.hooks.path || "" }), false),
+              foundRow("Coding tools", m.tools.map(function (x) { return x.tool + ": " + UAKWorkspace.t(x.installed ? "found" : "not found"); }).join(" · "), false));
+            var problems = el("join-problems");
+            problems.replaceChildren();
+            m.problems.forEach(function (p) {
+              var li = document.createElement("li"), what = document.createElement("span"), code = document.createElement("code");
+              what.textContent = UAKWorkspace.t({ identity: "Set your Git name and email, once", hooks: "The kit's hooks are not set in this checkout",
+                hooks_manager: "Your hook manager owns the hooks: add the kit's pre-commit to it", tools: "No coding tool found on this computer" }[p.code] || "Fix this first");
+              code.textContent = p.fix; code.dataset.noI18n = "";
+              li.append(what, code);
+              if (p.code === "hooks") {
+                var b = document.createElement("button");
+                b.type = "button"; b.className = "secondary-button"; b.textContent = UAKWorkspace.t("Prepare this checkout");
+                b.onclick = function () { action(b, async function () { joinView = await api("join/hooks", {}); joinFor = state.target + ":" + state.inspect; drawJoin(state); }); };
+                li.append(b);
+              }
+              problems.append(li);
+            });
+          } else {
+            list.append(
+              foundRow("Free tasks", names(s.claimable.map(function (x) { return x.id; }), "none free right now"), false),
+              foundRow("Reviews waiting", names(s.reviews.map(function (x) { return x.id; }), "none waiting"), false));
+            var cmd = s.claimable.length && s.agent ? "bash .uak/bin/wt new " + s.claimable[0].id + " --agent " + s.agent : "";
+            el("join-agent-command").textContent = cmd;
+            el("join-agent-box").hidden = !cmd;
+            el("join-agent-hint").textContent = cmd ? jt("Run this in a terminal of your own: it takes the task for {agent} and opens its folder.", { agent: s.agent }) : "";
+            var notes = el("join-notes");
+            notes.replaceChildren();
+            if (!plan.approved) notes.append(noteItem(jt("The plan is not approved yet: {who} can approve it.", { who: names(s.who_can.plan, "a human of the project") })));
+            if (!s.registered) notes.append(noteItem(jt("To review, {reviewer} must be registered: {who} can register it.", { reviewer: s.reviewer || "-", who: names(s.who_can.reviewer, "a human of the project") })));
+          }
+          setRows("win-join-body", [["ok", "reads", "the base branch"], ["ok", "writes", "your own Git settings"], ["no", "never touches", "the plan, the rules, PROJECT.md"]]);
+        }
+        function noteItem(text) {
+          var li = document.createElement("li");
+          li.textContent = text;
+          return li;
+        }
+        el("join-next").onclick = function () { if (joinAt < 2) { joinAt += 1; show("join", true, "replace"); } else show("dashboard", true); };
+        el("join-back").onclick = function () { if (joinAt > 0) { joinAt -= 1; show("join", true, "replace"); } };
+        el("join-copy-agent").onclick = function () { copyText(el("join-agent-command").textContent, "copy-status"); };
         // Apply a landing (UI-019): the panel, then the section; the dashboard loads when it is the one shown.
 function landOn(data, where, focus) {
           landedFor = data.target || "";

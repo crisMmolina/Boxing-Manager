@@ -260,6 +260,7 @@
 .uak/bin/lib/metrics.py
 .uak/bin/lib/plan.sh
 .uak/bin/lib/planning.py
+.uak/bin/lib/regions.py
 .uak/bin/lib/review-merge.sh
 .uak/bin/lib/security.sh
 .uak/bin/lib/setup.html
@@ -298,6 +299,7 @@
 .uak/installed-files.txt
 .uak/modes/marathon.md
 .uak/modes/sprint.md
+.uak/reminders.md
 .uak/settings/design-prior.json
 .uak/settings/external-skills.tsv
 .uak/settings/known-files.txt

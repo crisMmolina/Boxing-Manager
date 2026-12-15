@@ -9,9 +9,13 @@ set -u
 # Git Bash rewrites "rev:.path" arguments for native git unless told not to (the same list as uak).
 MSYS2_ARG_CONV_EXCL="refs/;origin/;${UAK_REMOTE:-origin}/;HEAD;FETCH_HEAD;:"; export MSYS2_ARG_CONV_EXCL
 LC_ALL=C; export LC_ALL
-fix=no steps=no wizard=no
-for a in "$@"; do case "$a" in --fix) fix=yes;; --steps) steps=yes;; --wizard) wizard=yes;; *) printf 'Usage: uak start [--fix | --steps | --wizard]\n' >&2; exit 2;; esac; done
+fix=no steps=no wizard=no from=
+while [ $# -gt 0 ]; do case "$1" in
+  --fix) fix=yes;; --steps) steps=yes;; --wizard) wizard=yes;;
+  --from) [ $# -ge 2 ] || { printf 'Usage: uak start --from FILE\n' >&2; exit 2; }; from=$2; shift;;
+  *) printf 'Usage: uak start [--fix | --steps | --wizard | --from FILE]\n' >&2; exit 2;; esac; shift; done
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+[ -z "$from" ] || [ ! -f "$from" ] || from=$(CDPATH= cd -- "$(dirname -- "$from")" && pwd)/$(basename -- "$from")  # before the cd to the root
 # A path inside a command we print: left bare when it is plain, else single-quoted with ' written as '\'' (a pasted
 # line is one word whatever the folder is called: $HOME, backticks, a quote, a newline).
 shw() { # PATH [always]: plain stays bare (or "double-quoted" with a space, or always); anything the shell would read is single-quoted
@@ -84,6 +88,12 @@ root=$(git rev-parse --show-toplevel 2>/dev/null) || {
   need "a Git repository" "git init -b main, then: bash ~/.uak-kit/install.sh --mode sprint|marathon ."; finish; }
 cd "$root" || exit 1
 
+# --from FILE (UAK-164): the idea's fields proposed from a document, as text; the file goes to lib/setup.py (the same
+# reading as the wizard's page: the coding tool gets the text on standard input, no tools, nothing saved unasked).
+if [ -n "$from" ]; then
+  py=$(command -v python3 || command -v python) || { printf 'Reading a document needs Python 3.\n' >&2; exit 1; }
+  exec "$py" "$here/lib/setup.py" intake "$from"
+fi
 # --wizard (UAK-161): the same steps in the browser. The wizard refuses an agent and a missing terminal by itself
 # (lib/setup.py); this only finds the kit clone that has install.sh and hands over, never working around it.
 if [ "$wizard" = yes ]; then
@@ -95,6 +105,12 @@ if [ "$wizard" = yes ]; then
   printf 'Or from a clone of the kit: bash <clone>/install.sh --wizard %s\n' "$(shw "$root")"
   exit 1
 fi
+# The join path (UAK-163) is decided here, from the repository (lib/setup.py join --path: join, dashboard or setup), but
+# drawn after what `start` always did: the kit-version and kit-remote checks and the doctor's repairs (--fix) run first,
+# for every checkout. A joiner's hooks are what doctor --fix sets, so the decision is taken before it runs.
+joining=
+if jpy=$(command -v python3 || command -v python); then joining=$("$jpy" "$here/lib/setup.py" join "$root" --path 2>/dev/null); fi
+if [ "$steps" = yes ] && [ "$joining" = join ]; then "$jpy" "$here/lib/setup.py" join "$root" --show; exit 0; fi
 # --steps (UAK-161): the journey in the wizard's order and names, read from the project's own files and the remote
 # branches already fetched (no network), so a step done in the browser or in the terminal is done in both. The one
 # next step comes last with its command.
@@ -237,6 +253,16 @@ if [ "$fix" = yes ] && printf '%s\n' "$doc" | grep -q 'only collaborator'; then
 fi
 fails=$(printf '%s\n' "$doc" | sed -n 's/^FAIL  //p')
 warns=$(printf '%s\n' "$doc" | grep -c '^WARN')
+# A joiner's checkout (UAK-163) gets the three join screens in place of the preflight, the remote checks above and the
+# repairs of --fix having run as for every checkout. What doctor still fails (the hooks are the join's third part, the
+# rest is doctor's) is named after the screens and never changes the exit code: the unprepared state is not a refusal.
+if [ "$joining" = join ]; then
+  printf '\n'
+  "$jpy" "$here/lib/setup.py" join "$root" --show $([ "$fix" = yes ] && printf -- --fix)
+  other=$(printf '%s\n' "$fails" | grep -v 'core.hooksPath is not set' | grep .)
+  [ -z "$other" ] || { printf '%s\n' "$other" | while IFS= read -r l; do printf 'NOTE  doctor: %s\n' "$l"; done; printf '      bash .uak/bin/doctor has the detail\n'; }
+  [ "$todo" -eq 0 ] && exit 0 || exit 1
+fi
 if [ -z "$fails" ]; then
   if [ "$warns" -gt 0 ]; then C preflight_warnings count="$warns"; ok "preflight: doctor has no failures ($warns warning(s): bash .uak/bin/doctor)"; else C preflight_clean; ok "preflight: doctor clean"; fi
 else
