@@ -21,15 +21,14 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="vertical">
 
+            <!-- Título y píldora apilados: en una fila, con texto al 200 % «Desempate» se partía. -->
             <TextView
                 android:id="@+id/tiebreak_title"
                 style="@style/Text.Sigebox.CardTitle"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
                 android:accessibilityHeading="true"
                 android:text="@string/tiebreak_title"
                 android:textColor="@color/on_arena" />
@@ -39,6 +38,7 @@
                 style="@style/Text.Sigebox.Pill"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
                 android:background="@drawable/pill_arena_chip"
                 android:text="@string/tiebreak_status"
                 android:textColor="@color/on_arena_2" />
