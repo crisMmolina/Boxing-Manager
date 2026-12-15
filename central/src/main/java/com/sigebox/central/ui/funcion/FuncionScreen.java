@@ -4,6 +4,7 @@ import com.sigebox.central.service.FuncionService;
 import com.sigebox.central.service.FuncionService.Esquinas;
 import com.sigebox.central.service.FuncionService.Fila;
 import com.sigebox.central.ui.Screens;
+import com.sigebox.central.ui.result.ReporteDelEvento;
 import com.sigebox.central.ui.theme.ActionMenu;
 import com.sigebox.central.ui.theme.Icons;
 import com.sigebox.central.ui.theme.Motion;
@@ -42,6 +43,7 @@ public final class FuncionScreen {
     private final FuncionFlow flow;
     private final Runnable onStarted;
     private final Ask ask;
+    private final ReporteDelEvento reporte;
 
     /** @param onStarted se llama al iniciar la siguiente pelea (lleva a emparejar jueces) */
     public FuncionScreen(FuncionFlow flow, Runnable onStarted) {
@@ -50,13 +52,28 @@ public final class FuncionScreen {
 
     /** Con {@code ask} para "Cambiar rounds y jueces" (las pruebas pasan una respuesta fija). */
     public FuncionScreen(FuncionFlow flow, Runnable onStarted, Ask ask) {
+        this(flow, onStarted, ask, null);
+    }
+
+    /**
+     * Con {@code reporte}: «Reporte del evento» es la acción principal cuando todas las peleas están cerradas o
+     * saltadas, y se puede volver a generar cuando haga falta; antes, deshabilitado con su motivo (DSK-070).
+     */
+    public FuncionScreen(FuncionFlow flow, Runnable onStarted, Ask ask, ReporteDelEvento reporte) {
         this.flow = flow;
         this.onStarted = onStarted;
         this.ask = ask;
+        this.reporte = reporte;
     }
 
     public static void register(Screens<Node> screens, FuncionFlow flow, Runnable onStarted) {
-        var screen = new FuncionScreen(flow, onStarted);
+        register(screens, flow, onStarted, null);
+    }
+
+    /** Con el reporte del evento (null: sin reporte). */
+    public static void register(Screens<Node> screens, FuncionFlow flow, Runnable onStarted,
+            ReporteDelEvento reporte) {
+        var screen = new FuncionScreen(flow, onStarted, DIALOGS, reporte);
         screens.register(ID, "Evento", screen::build);
     }
 
@@ -87,7 +104,7 @@ public final class FuncionScreen {
                 return; // sin cambios: no se redibuja (no se pierde el foco)
             }
             signature[0] = sig;
-            Ui.next(next, nextStep(id, rows));
+            Ui.next(next, nextStep(id, rows, reporte != null));
             if (id == null) {
                 header.context(null).action(null);
             }
@@ -157,6 +174,11 @@ public final class FuncionScreen {
         base.setSpacing(8);
         var startNext = FuncionView.siguiente(rows).map(n -> startButton(n, status, refresh, nextText)).orElse(null);
         header.action(startNext);
+        // DSK-070: con todas cerradas o saltadas el reporte es la acción principal; antes, deshabilitado con su motivo.
+        var accion = reporte == null || rows.isEmpty() ? null : reporte.accion(id, status);
+        if (accion != null && accion.listo()) {
+            header.action(accion.boton());
+        }
 
         var list = new VBox(8);
         for (var r : rows) {
@@ -165,8 +187,13 @@ public final class FuncionScreen {
         if (rows.isEmpty()) {
             list.getChildren().add(Ui.support("Todavía no hay peleas. Agrega la primera abajo."));
         }
-        var cartelera = Ui.card(new HBox(12, Ui.cardTitle("Cartelera"), Ui.grow(), Ui.support(FuncionView.resumen(rows))),
-                list, add(id, status, refresh));
+        var title = new HBox(12, Ui.cardTitle("Cartelera"), Ui.grow(), Ui.support(FuncionView.resumen(rows)));
+        title.setAlignment(Pos.CENTER_LEFT);
+        if (accion != null && !accion.listo()) {
+            // Arriba de la cartelera, junto a cuántas van cerradas: se ve sin desplazar.
+            title.getChildren().addAll(accion.motivo(), accion.boton());
+        }
+        var cartelera = Ui.card(title, list, add(id, status, refresh));
         cartelera.setSpacing(12);
         return new VBox(16, base, cartelera);
     }
@@ -279,14 +306,17 @@ public final class FuncionScreen {
         return box;
     }
 
-    private static String nextStep(String id, List<Fila> rows) {
+    private static String nextStep(String id, List<Fila> rows, boolean conReporte) {
         if (id == null) {
             return "Crea el evento.";
         }
         if (rows.isEmpty()) {
             return "Agrega la primera pelea.";
         }
-        return FuncionView.siguiente(rows).isPresent() ? "Revisa las esquinas e inicia la siguiente pelea."
+        if (FuncionView.siguiente(rows).isPresent()) {
+            return "Revisa las esquinas e inicia la siguiente pelea.";
+        }
+        return conReporte && ReporteDelEvento.motivo(rows).isEmpty() ? "Genera el reporte del evento."
                 : "No quedan peleas por iniciar.";
     }
 

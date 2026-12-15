@@ -25,6 +25,7 @@ import com.sigebox.central.ui.inicio.InicioScreen;
 import com.sigebox.central.ui.inicio.Nav;
 import com.sigebox.central.ui.log.LogQuery;
 import com.sigebox.central.ui.log.LogScreen;
+import com.sigebox.central.ui.result.ReporteDelEvento;
 import com.sigebox.central.ui.result.ResultScreen;
 import com.sigebox.central.ui.result.ResultStepScreen;
 import com.sigebox.central.ui.rounds.RoundShortcuts;
@@ -183,12 +184,15 @@ public final class App {
             var rounds = RoundService.forHub(db, hub);
             enVivo(screens, db, hub, rounds, fightId, () -> show(screens, root, content, ResultStepScreen.ID),
                     terminar);
-            FuncionScreen.register(screens, flow, () -> show(screens, root, content, JUECES));
+            // DSK-070: el reporte del evento es la exportación principal, en Evento y en Resultado.
+            var reporte = new ReporteDelEvento(service, results::sheet, export, flow::funcionId);
+            FuncionScreen.register(screens, flow, () -> show(screens, root, content, JUECES), reporte);
             ResultStepScreen.register(screens, results, export, fightId,
                     flow::peek, () -> {
                         flow.start();
                         show(screens, root, content, JUECES);
-                    }, ResultStepScreen.numero(() -> flow.funcionId().map(service::cartelera).orElse(List.of())));
+                    }, ResultStepScreen.numero(() -> flow.funcionId().map(service::cartelera).orElse(List.of())),
+                    reporte);
             LogScreen.register(screens, new LogQuery(db));
             var current = new String[1];
             screens.onChange(s -> {
