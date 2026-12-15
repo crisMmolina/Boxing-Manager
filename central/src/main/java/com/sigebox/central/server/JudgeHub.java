@@ -85,6 +85,8 @@ import java.util.function.Supplier;
  *   <li>DSK-067: en toda la central se consultan a lo más {@value #GLOBAL_LOOKUPS_PER_SECOND} búsquedas por segundo.
  *       La que no alcanza cupo espera su turno en orden de llegada, una por conexión, en vez de recibir
  *       {@code CODE_UNKNOWN}: una inundación de códigos inventados retrasa la búsqueda de un juez, no la hace fallar.
+ *       Límite: quien espera sigue sin autenticar, así que si tras la suya entran {@value #MAX_UNAUTHENTICATED}
+ *       conexiones nuevas se cierra como cualquier otra (el teléfono reconecta y vuelve a buscar).
  *   <li>El {@code ACK} sale después de persistir; un repetido (lugar, {@code id}) recibe el mismo.
  *   <li>Solo difunde: quien cambia el estado de rounds o pelea lo persiste antes de llamar a
  *       {@link #roundOpened}, {@link #roundClosed}, {@link #fightEnded} o {@link #fightClosed}.

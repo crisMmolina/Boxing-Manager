@@ -18,6 +18,7 @@ import com.sigebox.core.protocol.JoinPending;
 import com.sigebox.core.protocol.Message;
 import com.sigebox.core.protocol.Messages;
 import com.sigebox.core.protocol.Ping;
+import com.sigebox.core.protocol.Pong;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -304,11 +305,13 @@ class JudgeHubBusquedasTest {
         send(juez, new CodeLookup(inv.code())); // espera
         send(juez, new Phone("A-2").join(F, 2, inv.token(), juez.nonce())); // se une con el token del QR
         assertInstanceOf(JoinPending.class, juez.last());
+        send(juez, new Ping(7L));
+        assertInstanceOf(Pong.class, juez.last(), "ya unido, su latido se contesta aunque su búsqueda siga en la fila");
         long antes = hub.lookupsChecked();
 
         now.addAndGet(1_000);
         hub.drainWaitingLookups();
-        assertInstanceOf(JoinPending.class, juez.last(), "no llega CODE_INFO ni CODE_UNKNOWN");
+        assertEquals(0, cuantos(juez, CodeInfo.class) + cuantos(juez, CodeUnknown.class), "ya no se le contesta");
         assertEquals(antes, hub.lookupsChecked());
     }
 
