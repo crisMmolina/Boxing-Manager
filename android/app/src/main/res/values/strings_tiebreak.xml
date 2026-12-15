@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Desempate (AND-042, spec 010 §En el teléfono del juez): primero el motivo, después Roja o Azul, sin puntos. -->
+<resources>
+    <string name="tiebreak_title">Desempate</string>
+    <string name="tiebreak_status">Pelea empatada</string>
+    <string name="tiebreak_reason">La suma de los jueces quedó empatada. Las reglas no permiten empate: elige quién gana.</string>
+    <string name="tiebreak_red">Gana Roja</string>
+    <string name="tiebreak_blue">Gana Azul</string>
+    <!-- TalkBack: «Gana Roja, Juan Pérez». -->
+    <string name="tiebreak_option_a11y">%1$s, %2$s</string>
+    <string name="tiebreak_hint">Toca una esquina y mantén el botón para enviar.</string>
+    <string name="tiebreak_send">Mantén para enviar</string>
+    <string name="tiebreak_send_red">Mantén: gana Roja</string>
+    <string name="tiebreak_send_blue">Mantén: gana Azul</string>
+    <string name="tiebreak_send_a11y">Enviar elección</string>
+    <string name="tiebreak_sending">Enviando tu elección…</string>
+    <string name="tiebreak_sent">Elección enviada.</string>
+</resources>

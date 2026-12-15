@@ -27,6 +27,10 @@ import com.sigebox.juez.ui.ErrorText;
 import com.sigebox.juez.ui.Screen;
 import com.sigebox.juez.ui.TopBar;
 import java.util.Map;
+import com.sigebox.juez.tiebreak.TiebreakActivity;
+import com.sigebox.juez.tiebreak.TiebreakGate;
+import com.sigebox.juez.tiebreak.TiebreakStatus;
+
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -69,7 +73,11 @@ public class ScoreActivity extends AppCompatActivity {
             if (message instanceof State) {
                 runOnUiThread(() -> NotSeatedView.hide(ScoreActivity.this));
             }
-            runOnUiThread(() -> vm.onMessage(message));
+            runOnUiThread(() -> {
+                vm.onMessage(message);
+                // AND-042: aquí y no en render: con otra pantalla encima, LiveData no llama a render.
+                openTiebreakIfAsked();
+            });
         }
     };
 
@@ -143,6 +151,9 @@ public class ScoreActivity extends AppCompatActivity {
         super.onResume();
         // AND-040: el tardío pedido mientras otra pantalla de tardío estaba encima se abre al volver aquí.
         openLateIfAsked(vm.ui().getValue());
+        // AND-042: si el aviso no pudo abrir la pantalla (app en segundo plano), se abre al volver.
+        tiebreakLaunched = false;
+        openTiebreakIfAsked();
     }
 
     @Override
@@ -164,6 +175,8 @@ public class ScoreActivity extends AppCompatActivity {
             Map<Integer, OwnCards.Row> rows = OwnCards.load(database.getOpenHelper().getReadableDatabase(),
                     session.fightId);
             com.sigebox.juez.data.DraftEntity draft = database.draftDao().load();
+            TiebreakStatus tiebreak = TiebreakStatus.load(database.getOpenHelper().getReadableDatabase(),
+                    session.fightId);
             runOnUiThread(() -> {
                 currentFightId = session.fightId;
                 showNames(session.fightId);
@@ -172,6 +185,9 @@ public class ScoreActivity extends AppCompatActivity {
                 if (draft != null) {
                     vm.onDraft(draft.fightId, draft.seat, draft.round, draft.red, draft.blue);
                 }
+                // AND-042: tras un cierre forzado, una elección de desempate sin ACK vuelve a abrir su pantalla.
+                vm.onTiebreakStatus(tiebreak);
+                openTiebreakIfAsked();
             });
         });
     }
@@ -285,6 +301,36 @@ public class ScoreActivity extends AppCompatActivity {
 
     /** AND-040: el listener sigue puesto de {@code onStart} a {@code onDestroy}. */
     private boolean listening;
+
+    /** AND-042: ya se lanzó la pantalla de desempate; se vuelve a intentar al volver al frente. */
+    private boolean tiebreakLaunched;
+
+    /**
+     * AND-042: abre la pantalla de desempate pedida, aunque haya otra encima. Antes revisa la bandeja: con la elección
+     * ya confirmada, un {@code STATE} repetido con {@code tiebreakPending} no la reabre.
+     */
+    private void openTiebreakIfAsked() {
+        if (isFinishing() || io.isShutdown()
+                || !TiebreakGate.opens(getLifecycle().getCurrentState(), vm.tiebreakRequested(), tiebreakLaunched)) {
+            return;
+        }
+        tiebreakLaunched = true;
+        io.execute(() -> {
+            SessionEntity session = database.sessionDao().load();
+            if (session == null) {
+                return;
+            }
+            TiebreakStatus status = TiebreakStatus.load(database.getOpenHelper().getReadableDatabase(),
+                    session.fightId);
+            runOnUiThread(() -> {
+                if (!status.needsScreen()) {
+                    vm.onTiebreakStatus(status);
+                } else if (!isDestroyed()) {
+                    startActivity(new Intent(this, TiebreakActivity.class));
+                }
+            });
+        });
+    }
 
     /** AND-040: abre la pantalla de tardío pedida. */
     static boolean opensLate(androidx.lifecycle.Lifecycle.State state, ScoreUi ui) {

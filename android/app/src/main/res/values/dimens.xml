@@ -55,4 +55,6 @@
     <dimen name="corner_row_number">112sp</dimen>
     <dimen name="round_ring_size">136dp</dimen>
     <dimen name="round_ring_stroke">8dp</dimen>
+    <!-- AND-042: opción «Gana Roja»/«Gana Azul» del desempate, blanco grande en ringside. -->
+    <dimen name="tiebreak_option_min_height">112dp</dimen>
 </resources>
