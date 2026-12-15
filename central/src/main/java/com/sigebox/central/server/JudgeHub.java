@@ -82,6 +82,11 @@ import java.util.function.Supplier;
  *   <li>DSK-066: un {@code JOIN} equivocado no inutiliza la invitación del lugar. El token se compara siempre; el
  *       código, solo si esa conexión ya lo encontró con {@code CODE_LOOKUP} o hay cupo de comprobaciones por lugar y
  *       global. Los fallos se anotan a lo más una vez por minuto por lugar.
+ *   <li>DSK-067: en toda la central se consultan a lo más {@value #GLOBAL_LOOKUPS_PER_SECOND} búsquedas por segundo.
+ *       La que no alcanza cupo espera su turno en orden de llegada, una por conexión, en vez de recibir
+ *       {@code CODE_UNKNOWN}: una inundación de códigos inventados retrasa la búsqueda de un juez, no la hace fallar.
+ *       Límite: quien espera sigue sin autenticar, así que si tras la suya entran {@value #MAX_UNAUTHENTICATED}
+ *       conexiones nuevas se cierra como cualquier otra (el teléfono reconecta y vuelve a buscar).
  *   <li>El {@code ACK} sale después de persistir; un repetido (lugar, {@code id}) recibe el mismo.
  *   <li>Solo difunde: quien cambia el estado de rounds o pelea lo persiste antes de llamar a
  *       {@link #roundOpened}, {@link #roundClosed}, {@link #fightEnded} o {@link #fightClosed}.
@@ -98,13 +103,16 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
     static final Duration HANDOFF_GRACE = Duration.ofSeconds(15);
     public static final Duration DEFAULT_AUTH_TIMEOUT = Duration.ofSeconds(10);
 
-    /** Una búsqueda de código por segundo y conexión; la que llega antes no se consulta y cuenta como desconocida. */
+    /**
+     * Una búsqueda de código por segundo y conexión; la que llega antes, o mientras la anterior espera cupo, no se
+     * consulta y cuenta como desconocida.
+     */
     static final long LOOKUP_INTERVAL_MS = 1_000;
     /** {@code CODE_UNKNOWN} por conexión antes de cerrarla. */
     public static final int MAX_UNKNOWN_CODES = 5;
     /**
      * Búsquedas que se consultan por segundo en toda la central: abrir muchas conexiones no multiplica los intentos
-     * (revisión de seguridad de DSK-033). Las que sobran no se consultan y cuentan como desconocidas.
+     * (revisión de seguridad de DSK-033). Las que sobran esperan su turno en orden de llegada (DSK-067).
      */
     static final int GLOBAL_LOOKUPS_PER_SECOND = 5;
     /**
@@ -135,6 +143,8 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
         boolean handoff;
         int lookups;
         long lastLookupMs;
+        /** Su búsqueda está en {@link #waitingLookups}: aún no se consulta ni se contesta (DSK-067). */
+        boolean lookupWaiting;
         int unknownCodes;
         /** Código que esta conexión ya encontró con {@code CODE_INFO}: su {@code JOIN} no gasta cupo (DSK-066). */
         String foundCode;
@@ -190,6 +200,16 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
     private final ArrayDeque<Long> recentLookups = new ArrayDeque<>();
     private long lastLimitLogMs;
     private boolean limitLogged;
+    /** Búsquedas consultadas de verdad desde que se creó; para probar que la fuerza bruta está acotada (DSK-067). */
+    private long lookupsChecked;
+
+    /** Una búsqueda que espera cupo (DSK-067). */
+    private record WaitingLookup(Session session, CodeLookup lookup) {}
+
+    /** Búsquedas sin cupo, de la que más lleva esperando a la más nueva; a lo más una por conexión (DSK-067). */
+    private final ArrayDeque<WaitingLookup> waitingLookups = new ArrayDeque<>();
+    /** Ya hay una tarea del temporizador que atenderá {@link #waitingLookups}. */
+    private boolean lookupDrainScheduled;
 
     /** Cubo de fichas de comprobaciones de código por {@code JOIN} de un lugar (DSK-066). */
     private static final class CodeBudget {
@@ -275,7 +295,9 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
             case Hello m -> onHello(s, m);
             case CodeLookup m -> onCodeLookup(s, m);
             case Ping m -> {
-                if (requireAuth(s)) {
+                // DSK-067: el latido de un teléfono cuya búsqueda espera cupo no es una falta; se ignora.
+                boolean esperaTurno = s.lookupWaiting && !s.authenticated;
+                if (!esperaTurno && requireAuth(s)) {
                     send(s, new Pong(m.ts()));
                 }
             }
@@ -331,6 +353,9 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
     public synchronized void onClose(String connId) {
         var s = sessions.remove(connId);
         unauthenticated.remove(connId);
+        if (s != null) {
+            forgetLookup(s);
+        }
         if (s == null || s.fightId == null) {
             return;
         }
@@ -641,22 +666,45 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
             return;
         }
         long now = clock.getAsLong();
-        boolean tooSoon = s.lookups > 0 && now - s.lastLookupMs < LOOKUP_INTERVAL_MS;
+        serveWaitingLookups(now); // las que ya esperaban van primero
+        if (sessions.get(s.conn.id()) != s) {
+            return; // la búsqueda que esta conexión tenía en espera fue su último fallo: ya se cerró
+        }
+        boolean tooSoon = s.lookupWaiting || (s.lookups > 0 && now - s.lastLookupMs < LOOKUP_INTERVAL_MS);
         s.lookups++;
         s.lastLookupMs = now;
-        boolean overBudget = !tooSoon && !takeGlobalLookup(now);
-        var info = tooSoon || overBudget ? null : codeInfo(m.code());
-        if (info != null) {
-            s.foundCode = info.code();
-            s.foundFightId = info.fightId();
-            s.foundSeat = info.seat();
-            send(s, info);
+        if (tooSoon) {
+            unknown(s, m, now);
+        } else if (waitingLookups.isEmpty() && takeGlobalLookup(now)) {
+            consult(s, m, now);
+        } else {
+            // DSK-067: sin cupo no se contesta CODE_UNKNOWN (un intruso que gasta el cupo haría fallar el código de un
+            // juez): la búsqueda espera en la fila y se consulta cuando le toca.
+            s.lookupWaiting = true;
+            waitingLookups.addLast(new WaitingLookup(s, m));
+            scheduleLookupDrain(now);
+        }
+    }
+
+    /** Consulta de verdad el código de {@code m}, con cupo ya tomado, y contesta. */
+    private void consult(Session s, CodeLookup m, long now) {
+        lookupsChecked++;
+        var info = codeInfo(m.code());
+        if (info == null) {
+            unknown(s, m, now);
             return;
         }
-        // No dice si no existe, ya se usó o es de una pelea cerrada. Sin cupo global no se consultó nada, así que no
-        // cuenta para cerrar: un atacante que agota el cupo no hace que la central eche a los jueces legítimos.
+        s.foundCode = info.code();
+        s.foundFightId = info.fightId();
+        s.foundSeat = info.seat();
+        send(s, info);
+    }
+
+    /** Contesta {@code CODE_UNKNOWN} y lo cuenta: al {@value #MAX_UNKNOWN_CODES}.º la conexión se cierra. */
+    private void unknown(Session s, CodeLookup m, long now) {
+        // No dice si no existe, ya se usó o es de una pelea cerrada.
         send(s, new CodeUnknown(m.code()));
-        if (!overBudget && ++s.unknownCodes >= MAX_UNKNOWN_CODES) {
+        if (++s.unknownCodes >= MAX_UNKNOWN_CODES) {
             if (!limitLogged || now - lastLimitLogMs >= LIMIT_LOG_INTERVAL_MS) {
                 limitLogged = true;
                 lastLimitLogMs = now;
@@ -668,8 +716,55 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
         }
     }
 
+    /** Consulta las búsquedas en espera, en orden de llegada, mientras haya cupo (DSK-067). */
+    private void serveWaitingLookups(long now) {
+        while (!waitingLookups.isEmpty()) {
+            var s = waitingLookups.peekFirst().session();
+            if (!s.authenticated && !takeGlobalLookup(now)) {
+                return;
+            }
+            var waiting = waitingLookups.pollFirst();
+            s.lookupWaiting = false;
+            if (!s.authenticated) { // quien se unió mientras esperaba ya no busca lugar, y no gastó cupo
+                s.lastLookupMs = now;
+                consult(s, waiting.lookup(), now);
+            }
+        }
+    }
+
+    /** Pide al temporizador que atienda la fila en cuanto la búsqueda consultada más vieja salga de la ventana. */
+    private void scheduleLookupDrain(long now) {
+        if (lookupDrainScheduled || waitingLookups.isEmpty()) {
+            return;
+        }
+        lookupDrainScheduled = true;
+        long wait = recentLookups.isEmpty() ? 0 : recentLookups.peekFirst() + LOOKUP_INTERVAL_MS - now;
+        timer.schedule(this::drainWaitingLookups, Math.max(1, wait), TimeUnit.MILLISECONDS);
+    }
+
+    /** Atiende la fila de búsquedas; lo llama el temporizador (y las pruebas, que mueven el reloj a mano). */
+    synchronized void drainWaitingLookups() {
+        lookupDrainScheduled = false;
+        long now = clock.getAsLong();
+        serveWaitingLookups(now);
+        scheduleLookupDrain(now);
+    }
+
+    /** La búsqueda en espera de una conexión que se cierra sale de la fila: no gasta cupo ni recibe respuesta. */
+    private void forgetLookup(Session s) {
+        if (s.lookupWaiting) {
+            s.lookupWaiting = false;
+            waitingLookups.removeIf(w -> w.session() == s);
+        }
+    }
+
     private boolean takeGlobalLookup(long now) {
         return takeFromWindow(recentLookups, now);
+    }
+
+    /** Búsquedas consultadas (no las que llegaron antes de tiempo ni las que no tuvieron cupo) desde que se creó. */
+    synchronized long lookupsChecked() {
+        return lookupsChecked;
     }
 
     /** Toma un lugar de la ventana de un segundo con {@link #GLOBAL_LOOKUPS_PER_SECOND}; {@code false} si está llena. */
@@ -1129,6 +1224,7 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
     private void drop(Session s, int code, String reason) {
         sessions.remove(s.conn.id());
         unauthenticated.remove(s.conn.id());
+        forgetLookup(s);
         if (s.fightId != null) {
             holders.remove(new SeatKey(s.fightId, s.seat), s);
             var key = new SeatKey(s.fightId, s.seat);

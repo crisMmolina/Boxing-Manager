@@ -207,12 +207,14 @@ class JudgeHubCodeTest {
             assertInstanceOf(CodeUnknown.class, c.last());
         }
         var late = open();
-        send(late, new CodeLookup(code)); // mismo segundo: ya no se consulta aunque sea bueno
-        assertInstanceOf(CodeUnknown.class, late.last());
+        send(late, new CodeLookup(code)); // mismo segundo: ya no se consulta aunque sea bueno; espera (DSK-067)
+        assertEquals(1, late.sent.size(), "sin respuesta todavía: ni CODE_INFO ni CODE_UNKNOWN");
+        assertEquals(JudgeHub.GLOBAL_LOOKUPS_PER_SECOND, hub.lookupsChecked());
 
         now.addAndGet(1_000);
         var next = open();
         send(next, new CodeLookup(code));
+        assertInstanceOf(CodeInfo.class, late.last(), "la que esperaba se consulta primero, sin reenviar");
         assertInstanceOf(CodeInfo.class, next.last());
     }
 
@@ -258,9 +260,13 @@ class JudgeHubCodeTest {
             send(open(), new CodeLookup("99999" + i));
         }
         var juez = open();
-        lookup(juez, "888888"); // sin cupo: CODE_UNKNOWN, pero no cuenta
+        send(juez, new CodeLookup("888888")); // sin cupo: espera su turno, sin CODE_UNKNOWN y sin contar (DSK-067)
+        assertEquals(1, juez.sent.size());
+        now.addAndGet(1_000);
+        hub.drainWaitingLookups(); // ya con cupo se consulta: su primer fallo
         assertInstanceOf(CodeUnknown.class, juez.last());
-        for (int i = 1; i < JudgeHub.MAX_UNKNOWN_CODES; i++) {
+        now.addAndGet(1_000);
+        for (int i = 2; i < JudgeHub.MAX_UNKNOWN_CODES; i++) {
             lookup(juez, "77777" + i);
         }
         assertNull(juez.closedWith, "4 consultados: aún no se cierra");
