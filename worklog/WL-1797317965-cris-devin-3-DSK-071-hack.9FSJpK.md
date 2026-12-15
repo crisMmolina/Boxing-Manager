@@ -14,3 +14,4 @@
 - 1797319398 | BLOCKED | cris-devin-3 | Verify verde (226) pero la suite de central da 4 fallos fuera de Paths: EventoTest:268 y FuncionUiFlowTest/JudgeSimRig:94 usan peleas empatadas que ahora exigen desempate (spec 010; cambiar esas pruebas necesita decisión humana); LabelsTest:73 pide etiquetas en ui/Labels.EVENTOS; ScreensTourTest revienta en ResultStepScreen:238/:295 (archivo que retiene DSK-070 en REVIEW) | Harness: unknown | Model: unknown
 - 1797320537 | BLOCKED | cris-devin-3 | heartbeat; lease until 1797334937 | Harness: unknown | Model: unknown
 - 1797321635 | BLOCKED | cris-devin-3 | heartbeat; lease until 1797336035 | Harness: unknown | Model: unknown
+- 1797322737 | BLOCKED | cris-devin-3 | heartbeat; lease until 1797337137 | Harness: unknown | Model: unknown
