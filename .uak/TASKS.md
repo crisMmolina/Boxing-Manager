@@ -2410,10 +2410,11 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 1 d
 - **Rubric / Spec:** docs/specs/010-desempate/spec.md, ADR 0006
 - **Depends on:** CORE-010
-- **Paths:** central/src/main/java/com/sigebox/central/server/JudgeHub.java, central/src/main/java/com/sigebox/central/db/, central/src/main/java/com/sigebox/central/service/ResultService.java, central/src/test/java/com/sigebox/central/server/, central/src/test/java/com/sigebox/central/db/, central/src/test/java/com/sigebox/central/service/, central/src/main/resources/db/V4__desempate.sql, central/src/main/java/com/sigebox/central/ui/Labels.java, central/src/main/java/com/sigebox/central/ui/result/ResultStepScreen.java
+- **Paths:** central/src/main/java/com/sigebox/central/server/JudgeHub.java, central/src/main/java/com/sigebox/central/db/, central/src/main/java/com/sigebox/central/service/ResultService.java, central/src/test/java/com/sigebox/central/server/, central/src/test/java/com/sigebox/central/db/, central/src/test/java/com/sigebox/central/service/, central/src/main/resources/db/V4__desempate.sql, central/src/main/java/com/sigebox/central/ui/Labels.java, central/src/main/java/com/sigebox/central/ui/result/ResultStepScreen.java, central/src/main/java/com/sigebox/central/ui/Labels.java, central/src/main/java/com/sigebox/central/ui/result/ResultStepScreen.java, central/src/test/java/com/sigebox/central/it/EventoTest.java, central/src/test/java/com/sigebox/central/ui/JudgeSimRig.java, central/src/test/java/com/sigebox/central/ui/LabelsTest.java
 - **Reads:** core/src/main/java/com/sigebox/core/protocol/, central/src/main/java/com/sigebox/central/db/ProcessedMessages.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
+  - La suite completa de central pasa: etiquetas de los eventos nuevos en `ui/Labels`; `ResultStepScreen` no se rompe con el estado de desempate (después de DSK-070); `EventoTest` y `JudgeSimRig` usan tarjetas cuya suma no empata (autorizado por cris con `uak allow --tests`)
   - `ResultService.pedirDesempate(f)` solo con la pelea terminada, todas las tarjetas finales y la suma total empatada según `core`; manda `TIEBREAK_REQUEST` a los jueces aprobados y lo registra en la bitácora (prueba)
   - `SUBMIT_TIEBREAK` se guarda en la tabla `desempate` (migración solo de expansión) antes del `ACK`; un reenvío con el mismo `id` recibe el mismo `ACK`; `seat` y `fightId` salen de la sesión, no del mensaje; firma inválida se rechaza (prueba)
   - Un juez que vuelve con `HELLO` recibe `STATE` con `tiebreakPending` mientras no haya elegido (prueba)
