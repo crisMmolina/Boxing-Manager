@@ -55,7 +55,9 @@ public final class ExportService {
         line(out, "esquina roja", p.esquinaRoja());
         line(out, "esquina azul", p.esquinaAzul());
         line(out, "resultado", sheet.headline());
-        if (sheet.resultado().tipo() != null) {
+        if (sheet.porDesempate()) {
+            line(out, "decision", DESEMPATE);
+        } else if (sheet.resultado().tipo() != null) {
             line(out, "decision", Labels.of(sheet.resultado().tipo()));
         }
         if (sheet.terminacion() != null) {
@@ -65,6 +67,9 @@ public final class ExportService {
         }
         for (var d : sheet.descuentos()) {
             line(out, "descuento", "round " + d.round(), Labels.of(d.esquina()), String.valueOf(d.puntos()));
+        }
+        for (var f : desempate(sheet)) {
+            line(out, f[0].toLowerCase(java.util.Locale.ROOT).replace("elección", "eleccion"), f[1]);
         }
         out.append("\r\n");
 
@@ -124,8 +129,8 @@ public final class ExportService {
         rows.add(new String[] {"Fecha", p.fecha()});
         rows.add(new String[] {"Esquina roja", p.esquinaRoja()});
         rows.add(new String[] {"Esquina azul", p.esquinaAzul()});
-        rows.add(new String[] {"Ganador", r.ganador() == null ? "" : Labels.of(r.ganador())});
-        rows.add(new String[] {"Método", r.tipo() == null ? "" : Labels.of(r.tipo())});
+        rows.add(new String[] {"Ganador", ganador(sheet)});
+        rows.add(new String[] {"Método", sheet.porDesempate() ? DESEMPATE : r.tipo() == null ? "" : Labels.of(r.tipo())});
         rows.add(new String[] {"Resultado", sheet.headline()});
         if (sheet.terminacion() != null) {
             var t = sheet.terminacion();
@@ -137,6 +142,7 @@ public final class ExportService {
             rows.add(new String[] {"Descuento", "round " + d.round() + " · " + Labels.of(d.esquina())
                     + " -" + d.puntos()});
         }
+        rows.addAll(desempate(sheet));
         for (int i = 0; i < rows.size(); i++) {
             ws.value(i, 0, rows.get(i)[0]);
             ws.value(i, 1, rows.get(i)[1] == null ? "" : rows.get(i)[1]);
@@ -246,7 +252,8 @@ public final class ExportService {
         headline.setSpacingAfter(4);
         doc.add(headline);
         var meta = para(p.rounds() + " rounds · " + p.jueces() + " jueces"
-                + (sheet.resultado().tipo() == null ? "" : " · " + Labels.of(sheet.resultado().tipo())),
+                + (sheet.porDesempate() ? " · " + DESEMPATE
+                        : sheet.resultado().tipo() == null ? "" : " · " + Labels.of(sheet.resultado().tipo())),
                 FontFactory.getFont(FontFactory.HELVETICA, 11, MUTED));
         meta.setAlignment(Element.ALIGN_CENTER);
         meta.setSpacingAfter(8);
@@ -282,6 +289,9 @@ public final class ExportService {
             }
         }
         doc.add(table);
+        if (sheet.porDesempate()) {
+            desempate(doc, sheet, normal, bold);
+        }
         if (!sheet.descuentos().isEmpty()) {
             doc.add(para("Descuentos: " + sheet.descuentos().stream()
                     .map(d -> "round " + d.round() + " " + Labels.of(d.esquina()) + " -" + d.puntos())
@@ -291,6 +301,79 @@ public final class ExportService {
         if (c != null) {
             doc.add(para("Tarjetas: " + c.enviadas() + " enviadas, " + c.tardias() + " tardías, "
                     + c.capturadas() + " capturadas desde papel, " + c.corregidas() + " corregidas", normal));
+        }
+    }
+
+    // ---- DSK-073: desempate (spec 010) ----
+
+    private static final String DESEMPATE = "Desempate";
+    private static final String CAPTURADA = " · capturada por el supervisor";
+    private static final String POR_CENTRAL = "Desempate decidido por la central";
+
+    /** El ganador de la pelea: con desempate, el del veredicto de {@code core}. */
+    private static String ganador(ResultSheet sheet) {
+        var g = sheet.porDesempate() ? sheet.desempate().ganador() : sheet.resultado().ganador();
+        return g == null ? "" : Labels.of(g);
+    }
+
+    /** «Roja 2 · Azul 1»: los votos del desempate que contó {@code core}. */
+    private static String votos(ResultSheet sheet) {
+        return "Roja " + sheet.desempate().votosRoja() + " · Azul " + sheet.desempate().votosAzul();
+    }
+
+    /** La elección de un juez («Roja», «Azul · capturada por el supervisor») o «Sin elección». */
+    private static String eleccion(ResultSheet sheet, int seat) {
+        return sheet.desempate().elecciones().stream().filter(e -> e.juez() == seat).findFirst()
+                .map(e -> Labels.of(e.esquina()) + (e.capturada() ? CAPTURADA : "")).orElse("Sin elección");
+    }
+
+    /**
+     * Las filas del desempate para el CSV y el Excel, iguales en los dos: votos, la elección de cada juez y, si
+     * quedaron divididas, quién decidió la central. Vacío sin desempate.
+     */
+    private static List<String[]> desempate(ResultSheet sheet) {
+        var out = new ArrayList<String[]>();
+        if (!sheet.porDesempate()) {
+            return out;
+        }
+        out.add(new String[] {DESEMPATE, votos(sheet)});
+        for (var row : sheet.rows()) {
+            out.add(new String[] {"Elección juez " + row.seat(), eleccion(sheet, row.seat())});
+        }
+        if (sheet.desempate().porCentral()) {
+            out.add(new String[] {POR_CENTRAL, Labels.of(sheet.desempate().ganador())});
+        }
+        return out;
+    }
+
+    /**
+     * En el PDF: los votos y, para que quepa en la misma hoja, una tabla horizontal con la elección de cada juez
+     * (una columna por juez); si quedaron divididas, la decisión de la central.
+     */
+    private static void desempate(Document doc, ResultSheet sheet, Font normal, Font bold) {
+        var titulo = para(DESEMPATE + ": " + votos(sheet), bold);
+        titulo.setSpacingBefore(8);
+        doc.add(titulo);
+        var table = new PdfPTable(sheet.rows().size());
+        table.setWidthPercentage(100);
+        table.setSpacingBefore(4);
+        for (var row : sheet.rows()) {
+            cell(table, "Juez " + row.seat() + (row.name() == null ? "" : " · " + row.name()), bold);
+        }
+        for (var row : sheet.rows()) {
+            var e = eleccion(sheet, row.seat());
+            var c = new PdfPCell(new Phrase(pdfText(e), normal));
+            c.setHorizontalAlignment(Element.ALIGN_CENTER);
+            c.setPadding(5);
+            var t = tint(e.startsWith("Roja") ? "Roja" : e.startsWith("Azul") ? "Azul" : "");
+            if (t != null) {
+                c.setBackgroundColor(t);
+            }
+            table.addCell(c);
+        }
+        doc.add(table);
+        if (sheet.desempate().porCentral()) {
+            doc.add(para(POR_CENTRAL + ": " + Labels.of(sheet.desempate().ganador()), bold));
         }
     }
 
@@ -472,9 +555,8 @@ public final class ExportService {
                 return new FilaResumen(String.valueOf(e.orden()), e.roja(), e.azul(), ExportService.estado(e.estado()), "", "",
                         "", "");
             }
-            var r = h.resultado();
             return new FilaResumen(String.valueOf(e.orden()), e.roja(), e.azul(), ExportService.estado(e.estado()),
-                    r.ganador() == null ? "" : Labels.of(r.ganador()), h.headline(), ExportService.decision(h), ExportService.descuentos(h));
+                    ExportService.ganador(h), h.headline(), ExportService.decision(h), ExportService.descuentos(h));
         }
 
         List<String> valores() {
@@ -502,6 +584,9 @@ public final class ExportService {
             return Labels.of(t.motivo()) + " · R" + t.round() + (t.tiempo() == null ? "" : " " + t.tiempo());
         }
         var r = h.resultado();
+        if (h.porDesempate()) {
+            return DESEMPATE;
+        }
         if (r.tipo() != null) {
             return Labels.of(r.tipo());
         }
