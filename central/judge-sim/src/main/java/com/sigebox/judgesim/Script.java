@@ -1,6 +1,7 @@
 package com.sigebox.judgesim;
 
 import com.google.gson.Gson;
+import com.sigebox.core.model.Esquina;
 import com.sigebox.core.model.EstadoTarjeta;
 import com.sigebox.core.model.LugarJuez;
 import com.sigebox.core.model.Pelea;
@@ -13,8 +14,20 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
-/** Guion de una pelea ({@code demo_data/pelea_referencia.json}): qué califica cada juez y cuándo. */
-public record Script(Pelea pelea, List<LugarJuez> lugares, List<TarjetaRound> tarjetas) {
+/**
+ * Guion de una pelea ({@code demo_data/pelea_referencia.json}): qué califica cada juez y cuándo.
+ *
+ * <p>{@code desempate} (opcional) es la elección de cada juez si la central pide desempate (spec 010): un objeto con
+ * el lugar como clave y {@code "ROJA"} o {@code "AZUL"} como valor, p. ej. {@code "desempate": {"1": "ROJA", "2":
+ * "ROJA", "3": "AZUL"}}. Un juez sin elección no contesta el {@code TIEBREAK_REQUEST}.
+ */
+public record Script(Pelea pelea, List<LugarJuez> lugares, List<TarjetaRound> tarjetas,
+        Map<Integer, Esquina> desempate) {
+
+    /** Guion sin elecciones de desempate. */
+    public Script(Pelea pelea, List<LugarJuez> lugares, List<TarjetaRound> tarjetas) {
+        this(pelea, lugares, tarjetas, null);
+    }
 
     /** Una calificación del guion; {@code late} = se envía después de que el round cierra. */
     public record Plan(int round, int red, int blue, boolean late) {}
@@ -40,6 +53,11 @@ public record Script(Pelea pelea, List<LugarJuez> lugares, List<TarjetaRound> ta
             }
         }
         return out;
+    }
+
+    /** Elección de desempate del juez {@code seat}, o {@code null} si el guion no la trae. */
+    public Esquina desempateFor(int seat) {
+        return desempate == null ? null : desempate.get(seat);
     }
 
     /** Nombre del juez en el guion, o "Sim N". */

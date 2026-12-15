@@ -49,6 +49,7 @@ public final class JudgeSim {
                             stats, System::currentTimeMillis, JudgeSim::log)
                     : new SimJudge(fightId, seat, args.tokens().get(seat - 1), script.nameFor(seat),
                             script.plansFor(seat), stats, System::currentTimeMillis, JudgeSim::log));
+            judges.get(seat - 1).desempate(script.desempateFor(seat));
         }
         log((byCode ? "por código" : "pelea " + fightId) + " · " + args.judges() + " jueces · " + uri);
 

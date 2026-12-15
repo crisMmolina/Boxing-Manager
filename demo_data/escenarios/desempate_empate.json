@@ -1,0 +1,127 @@
+{
+  "demo_data": true,
+  "descripcion": "QA-011 (spec 010): la suma total empata (85-85: juez 1 gana Roja 29-28, juez 2 gana Azul 28-29, juez 3 empata 28-28). La mesa pide desempate con el juez 1 desconectado; el juez 2 elige Roja y el 3 Azul, el 1 elige Roja al volver (STATE con tiebreakPending). Gana Roja por desempate y la pelea se cierra.",
+  "pelea": {
+    "id": "esc-desempate",
+    "esquinaRoja": "Roja",
+    "esquinaAzul": "Azul",
+    "rounds": 3,
+    "jueces": 3,
+    "estado": "CREADA",
+    "fecha": "2026-12-15"
+  },
+  "lugares": [
+    {
+      "peleaId": "esc-desempate",
+      "numero": 1,
+      "nombre": "Ana Torres"
+    },
+    {
+      "peleaId": "esc-desempate",
+      "numero": 2,
+      "nombre": "María López"
+    },
+    {
+      "peleaId": "esc-desempate",
+      "numero": 3,
+      "nombre": "Luis Ramírez"
+    }
+  ],
+  "tarjetas": [
+    {
+      "peleaId": "esc-desempate",
+      "juez": 1,
+      "round": 1,
+      "rojo": 10,
+      "azul": 9,
+      "estado": "ENVIADA",
+      "origen": "JUEZ",
+      "horaMs": 0
+    },
+    {
+      "peleaId": "esc-desempate",
+      "juez": 1,
+      "round": 2,
+      "rojo": 10,
+      "azul": 9,
+      "estado": "ENVIADA",
+      "origen": "JUEZ",
+      "horaMs": 0
+    },
+    {
+      "peleaId": "esc-desempate",
+      "juez": 1,
+      "round": 3,
+      "rojo": 9,
+      "azul": 10,
+      "estado": "ENVIADA",
+      "origen": "JUEZ",
+      "horaMs": 0
+    },
+    {
+      "peleaId": "esc-desempate",
+      "juez": 2,
+      "round": 1,
+      "rojo": 9,
+      "azul": 10,
+      "estado": "ENVIADA",
+      "origen": "JUEZ",
+      "horaMs": 0
+    },
+    {
+      "peleaId": "esc-desempate",
+      "juez": 2,
+      "round": 2,
+      "rojo": 9,
+      "azul": 10,
+      "estado": "ENVIADA",
+      "origen": "JUEZ",
+      "horaMs": 0
+    },
+    {
+      "peleaId": "esc-desempate",
+      "juez": 2,
+      "round": 3,
+      "rojo": 10,
+      "azul": 9,
+      "estado": "ENVIADA",
+      "origen": "JUEZ",
+      "horaMs": 0
+    },
+    {
+      "peleaId": "esc-desempate",
+      "juez": 3,
+      "round": 1,
+      "rojo": 10,
+      "azul": 8,
+      "estado": "ENVIADA",
+      "origen": "JUEZ",
+      "horaMs": 0
+    },
+    {
+      "peleaId": "esc-desempate",
+      "juez": 3,
+      "round": 2,
+      "rojo": 9,
+      "azul": 10,
+      "estado": "ENVIADA",
+      "origen": "JUEZ",
+      "horaMs": 0
+    },
+    {
+      "peleaId": "esc-desempate",
+      "juez": 3,
+      "round": 3,
+      "rojo": 9,
+      "azul": 10,
+      "estado": "ENVIADA",
+      "origen": "JUEZ",
+      "horaMs": 0
+    }
+  ],
+  "desempate": {
+    "1": "ROJA",
+    "2": "ROJA",
+    "3": "AZUL"
+  }
+}
