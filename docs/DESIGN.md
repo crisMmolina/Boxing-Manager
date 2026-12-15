@@ -551,7 +551,9 @@ Como en la v3 (tarjeta doble, hoja "¿Enviar este round?", "Round 4 enviado", "C
 - **Sin "Ver resumen parcial", sin puntos, totales ni ganador.**
 
 ### 7.4 Resultado
-Tabla por juez: rounds en filas, Roja y Azul en columnas con sus colores numerales, descuentos y suma; fila final con la suma por juez. Sin ganador ni tipo de decisión en pantalla y sin botón "Actualizar". "Exportar PDF" (principal), "Exportar CSV" (secundario).
+Tabla por juez: rounds en filas, Roja y Azul en columnas con sus colores numerales, descuentos y suma; fila final con la suma por juez. Sin ganador ni tipo de decisión en pantalla y sin botón "Actualizar".
+- **Exportar (DSK-070):** la exportación principal es **"Reporte del evento"** (PDF, CSV o Excel en un menú). Con todas las peleas cerradas o saltadas es el botón principal del encabezado en Resultado y en Evento, y se puede volver a generar desde Evento cuando haga falta. Antes se ve deshabilitado con su motivo ("Faltan 2 peleas por cerrar" / "Falta 1 pelea por cerrar"): en Evento junto al resumen de la cartelera y en Resultado debajo de la tarjeta. Una pelea suelta (fuera de la cartelera del evento) no lo muestra.
+- La ventana de resultado de una pelea ya no tiene acción principal: sus exportaciones van en un solo botón secundario **"Exportar esta pelea"** (PDF, CSV, Excel), junto a "Cerrar ventana". Guardar abre el diálogo de archivo con el nombre sugerido ("resultado-<pelea>.pdf", "reporte-<evento>-<fecha>.pdf").
 
 ### 7.5 Terminación y bitácora
 Formularios con campos de §5.4. Terminación se confirma escribiendo **TERMINAR**. Bitácora: tabla con cabecera Inter 600 y filas de 36 px; se actualiza sola.

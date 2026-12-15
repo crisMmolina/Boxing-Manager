@@ -4,24 +4,19 @@ import com.sigebox.central.export.ExportService;
 import com.sigebox.central.export.ResultSheet;
 import com.sigebox.central.ui.theme.Theme;
 import com.sigebox.central.ui.theme.Ui;
-import java.io.IOException;
-import java.nio.file.Files;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
-import javafx.scene.control.Button;
-import javafx.scene.control.Label;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
-import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 
 /**
  * Resultado a pantalla completa, solo en la laptop del operador: los puntos de cada juez con sus
- * descuentos y su suma, y los botones de exportar (DESIGN v3 §7.4, sin logotipos). El ganador y la
+ * descuentos y su suma, y «Exportar esta pelea» (PDF, CSV o Excel) (DESIGN v3 §7.4, sin logotipos). El ganador y la
  * decisión solo van en el PDF y el CSV. Esc la cierra.
  */
 public final class ResultScreen {
@@ -59,16 +54,21 @@ public final class ResultScreen {
 
     /** Lo que muestra la ventana {@code stage}, que no hace falta que esté abierta. */
     public static BorderPane content(Stage stage, ResultSheet sheet, ExportService export) {
+        return content(stage, sheet, export, Exportar.DIALOGO);
+    }
+
+    /**
+     * Con {@code guardar} para los archivos (las pruebas no abren diálogos). Exportar la pelea es secundario: lo
+     * principal es el reporte del evento (DSK-070); PDF, CSV y Excel van en el menú de «Exportar esta pelea».
+     */
+    public static BorderPane content(Stage stage, ResultSheet sheet, ExportService export, Exportar.Guardar guardar) {
         var status = Ui.support("");
-        var pdf = Ui.primary("Exportar PDF");
-        pdf.setOnAction(e -> save(stage, status, "pdf", export.pdf(sheet), sheet));
-        var csv = Ui.secondary("Exportar CSV");
-        csv.setOnAction(e -> save(stage, status, "csv", export.csvBytes(sheet), sheet));
-        var xlsx = Ui.secondary("Exportar Excel");
-        xlsx.setOnAction(e -> save(stage, status, "xlsx", export.xlsx(sheet), sheet));
+        var exportar = Exportar.menu(Ui.secondary("Exportar esta pelea"), () -> "resultado-" + sheet.pelea().id(),
+                () -> export.pdf(sheet), () -> export.csvBytes(sheet), () -> export.xlsx(sheet), status, guardar);
+        exportar.setId("exportar-pelea");
         var close = Ui.secondary("Cerrar ventana"); // "Cerrar pelea" y "Cerrar round" son otra cosa
         close.setOnAction(e -> stage.close());
-        var actions = new HBox(12, pdf, csv, xlsx, close, status);
+        var actions = new HBox(12, exportar, close, status);
         actions.setAlignment(Pos.CENTER_LEFT);
 
         var body = body(sheet);
@@ -110,21 +110,5 @@ public final class ResultScreen {
             judges.getChildren().add(card);
         }
         return new HBox(24, main, judges);
-    }
-
-    private static void save(Stage stage, Label status, String ext, byte[] data, ResultSheet sheet) {
-        var chooser = new FileChooser();
-        chooser.setInitialFileName("resultado-" + sheet.pelea().id() + "." + ext);
-        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter(ext.toUpperCase(), "*." + ext));
-        var file = chooser.showSaveDialog(stage);
-        if (file == null) {
-            return;
-        }
-        try {
-            Files.write(file.toPath(), data);
-            status.setText("Guardado: " + file.getName());
-        } catch (IOException ex) {
-            status.setText("No se pudo guardar: " + ex.getMessage());
-        }
     }
 }
