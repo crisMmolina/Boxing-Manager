@@ -2363,3 +2363,130 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
   - `docs/DESIGN.md` §7.4 describe el cambio; capturas revisadas por design-critic
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.result.*' --tests 'com.sigebox.central.ui.funcion.*'`
 - **Next step:** prueba: con la última pelea cerrada, Resultado muestra «Reporte del evento» como botón principal
+
+## CORE-009 · Mensajes de desempate en el protocolo v1
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/010-desempate/spec.md, ADR 0006
+- **Depends on:** None
+- **Paths:** core/src/main/java/com/sigebox/core/protocol/, core/schemas/, demo_data/mensajes/, core/src/test/java/com/sigebox/core/protocol/
+- **Reads:** docs/adr/0006-desempate.md, core/schemas/README.md
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Antes de empezar: ADR 0006 en `accepted` por cris, con las preguntas abiertas de la spec 010 contestadas
+  - `TIEBREAK_REQUEST` y `SUBMIT_TIEBREAK` con schema, record y fixture juntos (core/schemas/README.md); `ProtocolSchemaTest` los cubre y `Messages.decode` rechaza `winner` distinto de ROJA/AZUL (prueba)
+  - `STATE` acepta el campo opcional `tiebreakPending`; un `STATE` viejo sin él se sigue decodificando (prueba)
+  - `DeviceProof.tiebreakText` canónico; una elección con firma de otra llave no verifica (prueba)
+  - Mensaje de contrato a impact:CORE-009 antes de empujar
+- **Verify:** `core/gradlew -p core build`
+- **Next step:** prueba: `Messages.decode` del fixture `SUBMIT_TIEBREAK` da el record con winner ROJA
+
+## CORE-010 · El ganador sale de las elecciones de desempate de los jueces
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/010-desempate/spec.md §Resultado y acta, ADR 0006
+- **Depends on:** CORE-009
+- **Paths:** core/src/main/java/com/sigebox/core/scoring/, core/src/main/java/com/sigebox/core/model/, core/src/test/java/com/sigebox/core/scoring/
+- **Reads:** core/src/main/java/com/sigebox/core/protocol/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - `ResultCalculator` con resultado `EMPATE` y mayoría de elecciones da esa esquina con `TipoDecision.DESEMPATE` (prueba con casos calculados a mano)
+  - Sin mayoría (elección dividida con jueces pares) sigue `EMPATE`, según lo que cris decida en la pregunta abierta 1 (prueba)
+  - Sin empate, las elecciones no cambian nada y los casos de referencia existentes dan lo mismo (prueba)
+  - Mensaje de contrato a impact:CORE-010 antes de empujar
+- **Verify:** `core/gradlew -p core build`
+- **Next step:** prueba: la pelea de referencia empatada con elecciones 2 Roja / 1 Azul da ROJA por DESEMPATE
+
+## DSK-071 · La central pide el desempate y guarda las elecciones antes del ACK
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/010-desempate/spec.md, ADR 0006
+- **Depends on:** CORE-010
+- **Paths:** central/src/main/java/com/sigebox/central/server/JudgeHub.java, central/src/main/java/com/sigebox/central/db/, central/src/main/java/com/sigebox/central/service/ResultService.java, central/src/test/java/com/sigebox/central/server/, central/src/test/java/com/sigebox/central/db/, central/src/test/java/com/sigebox/central/service/
+- **Reads:** core/src/main/java/com/sigebox/core/protocol/, central/src/main/java/com/sigebox/central/db/ProcessedMessages.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - `ResultService.pedirDesempate(f)` solo con la pelea terminada, todas las tarjetas finales y resultado `EMPATE`; manda `TIEBREAK_REQUEST` a los jueces aprobados y lo registra en la bitácora (prueba)
+  - `SUBMIT_TIEBREAK` se guarda en la tabla `desempate` (migración solo de expansión) antes del `ACK`; un reenvío con el mismo `id` recibe el mismo `ACK`; `seat` y `fightId` salen de la sesión, no del mensaje; firma inválida se rechaza (prueba)
+  - Un juez que vuelve con `HELLO` recibe `STATE` con `tiebreakPending` mientras no haya elegido (prueba)
+  - `ResultService` pasa las elecciones a `core` y `canClose` es falso mientras el resultado siga en `EMPATE` (prueba)
+  - `RecoveryService` restaura las elecciones tras un cierre forzado (prueba)
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.server.*' --tests 'com.sigebox.central.db.*' --tests 'com.sigebox.central.service.*'`
+- **Next step:** prueba en JudgeHub: SUBMIT_TIEBREAK firmado de un juez aprobado → ACK ok y fila en desempate
+
+## DSK-072 · Resultado avisa el empate y pide el desempate con un clic
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/010-desempate/spec.md §Aviso en la central
+- **Depends on:** DSK-071
+- **Paths:** central/src/main/java/com/sigebox/central/ui/result/, central/src/test/java/com/sigebox/central/ui/result/
+- **Reads:** central/src/main/java/com/sigebox/central/service/ResultService.java, central/src/main/java/com/sigebox/central/ui/rounds/Confirmacion.java, docs/DESIGN.md
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Con la pelea terminada en `EMPATE`, Resultado muestra un aviso fijo «Empate: los jueces deben elegir ganador» con el botón «Pedir desempate a los jueces» y sin «Cerrar pelea» (prueba)
+  - El clic pide confirmación con `Confirmacion.of` («Pedir desempate» / «Volver») y llama a `pedirDesempate` (prueba)
+  - Mientras faltan elecciones muestra «2 de 3 jueces eligieron», nunca qué eligió cada uno; con mayoría aparece «Cerrar pelea» (prueba)
+  - Capturas claro y oscuro del aviso y del progreso revisadas por design-critic
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.result.*'`
+- **Next step:** prueba: hoja con resultado EMPATE → existe el botón «Pedir desempate a los jueces» y no «Cerrar pelea»
+
+## DSK-073 · El acta y el reporte del evento muestran el desempate
+
+- **Type:** feature
+- **Priority:** P2
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/010-desempate/spec.md §Resultado y acta
+- **Depends on:** DSK-071
+- **Paths:** central/src/main/java/com/sigebox/central/export/, central/src/test/java/com/sigebox/central/export/
+- **Reads:** core/src/main/java/com/sigebox/core/scoring/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Con desempate, el PDF dice «Gana Roja por desempate (2–1)» y lista la elección de cada juez; CSV y Excel traen las mismas filas (prueba)
+  - El reporte del evento (DSK-069) muestra «Desempate» en la columna de decisión (prueba)
+  - Sin desempate el acta no cambia: las pruebas de exportación existentes pasan
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.export.*'`
+- **Next step:** prueba: hoja con DESEMPATE → el PDF contiene «por desempate» y una fila por juez
+
+## AND-042 · El juez elige ganador cuando la pelea queda empatada
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/010-desempate/spec.md §En el teléfono del juez
+- **Depends on:** CORE-009
+- **Paths:** android/app/src/main/java/com/sigebox/juez/tiebreak/, android/app/src/main/java/com/sigebox/juez/score/ScoreActivity.java, android/app/src/main/java/com/sigebox/juez/score/ScoreViewModel.java, android/app/src/main/AndroidManifest.xml, android/app/src/main/res/layout/, android/app/src/main/res/values/, android/app/src/test/java/com/sigebox/juez/tiebreak/, android/app/src/test/java/com/sigebox/juez/shots/
+- **Reads:** android/app/src/main/java/com/sigebox/juez/late/, android/app/src/main/java/com/sigebox/juez/net/JudgeConnection.java, android/app/src/main/java/com/sigebox/juez/data/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Al llegar `TIEBREAK_REQUEST` (o un `STATE` con `tiebreakPending`), el teléfono vibra y abre la pantalla de desempate aunque haya otra encima (lección de AND-040: escuchar también en segundo plano) (prueba)
+  - Primero dice por qué se le pregunta; después «Gana Roja» y «Gana Azul», sin puntos; se confirma manteniendo para enviar y no se puede salir sin elegir (prueba)
+  - La elección va firmada a la Outbox y se reenvía hasta el `ACK`; tras un cierre forzado la pantalla vuelve si aún no hay `ACK` (prueba)
+  - Va en una sola tarea porque es una pantalla de punta a punta (recibir, avisar, elegir, enviar): partirla dejaría una pantalla sin datos o datos sin pantalla
+  - TalkBack lee el motivo y las dos opciones; capturas claro, oscuro y texto al 200 % revisadas por design-critic
+- **Verify:** `android/gradlew -p android :app:testDebugUnitTest`
+- **Next step:** prueba: ScoreViewModel recibe TIEBREAK_REQUEST con la tardía abierta → pide la pantalla de desempate
+
+## QA-011 · Escenario judge-sim: pelea empatada que se resuelve por desempate
+
+- **Type:** test
+- **Priority:** P2
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/010-desempate/spec.md, docs/specs/escenarios.md
+- **Depends on:** DSK-071
+- **Paths:** central/judge-sim/, central/src/test/java/com/sigebox/central/it/, demo_data/escenarios/, docs/specs/escenarios.md
+- **Reads:** core/src/main/java/com/sigebox/core/protocol/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - judge-sim contesta `TIEBREAK_REQUEST` con la elección del guion (`desempate` por juez) firmada
+  - Prueba contra la central real: pelea empatada, la mesa pide desempate, 2 jueces eligen Roja y 1 Azul, gana Roja por DESEMPATE y la pelea se cierra; un juez desconectado elige al volver (prueba)
+  - Fila nueva en `docs/specs/escenarios.md`
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.it.*'`
+- **Next step:** guion: copiar demo_data/escenarios/tardio_ultimo_round.json con tarjetas que sumen empate
