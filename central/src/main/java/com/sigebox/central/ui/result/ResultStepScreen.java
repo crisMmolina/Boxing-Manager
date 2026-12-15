@@ -171,6 +171,13 @@ public final class ResultStepScreen {
     static Node build(ResultService service, Supplier<String> fightId, Supplier<Optional<Fila>> next,
             Runnable startNext, BiConsumer<Node, ResultSheet> show, Function<String, Integer> numero, Ask ask,
             ReporteDelEvento reporte) {
+        return build(service, fightId, next, startNext, show, numero, ask, reporte, DesempatePanel.DIALOGO);
+    }
+
+    /** Con {@code confirma} para las acciones del desempate (DSK-072); las pruebas pasan una respuesta fija. */
+    static Node build(ResultService service, Supplier<String> fightId, Supplier<Optional<Fila>> next,
+            Runnable startNext, BiConsumer<Node, ResultSheet> show, Function<String, Integer> numero, Ask ask,
+            ReporteDelEvento reporte, DesempatePanel.Confirma confirma) {
         var status = Ui.support("");
         var card = Ui.card();
         card.setMaxWidth(860);
