@@ -1,6 +1,7 @@
 package com.sigebox.central.server;
 
 import com.sigebox.central.db.Database;
+import com.sigebox.central.db.DesempateRepository;
 import com.sigebox.central.db.EventLog;
 import com.sigebox.central.db.FuncionRepository;
 import com.sigebox.central.db.LugarJuezRepository;
@@ -50,6 +51,8 @@ import com.sigebox.core.protocol.RoundOpened;
 import com.sigebox.core.protocol.State;
 import com.sigebox.core.protocol.SubmitFinalCard;
 import com.sigebox.core.protocol.SubmitRound;
+import com.sigebox.core.protocol.SubmitTiebreak;
+import com.sigebox.core.protocol.TiebreakRequest;
 import com.sigebox.core.validation.ScoreValidator;
 import java.security.SecureRandom;
 import java.time.Duration;
@@ -88,6 +91,8 @@ import java.util.function.Supplier;
  *       Límite: quien espera sigue sin autenticar, así que si tras la suya entran {@value #MAX_UNAUTHENTICATED}
  *       conexiones nuevas se cierra como cualquier otra (el teléfono reconecta y vuelve a buscar).
  *   <li>El {@code ACK} sale después de persistir; un repetido (lugar, {@code id}) recibe el mismo.
+ *   <li>DSK-071: con el desempate pedido, {@code SUBMIT_TIEBREAK} firmado se guarda antes del {@code ACK} y el
+ *       {@code STATE} dice con {@code tiebreakPending} si el juez aún debe elegir.
  *   <li>Solo difunde: quien cambia el estado de rounds o pelea lo persiste antes de llamar a
  *       {@link #roundOpened}, {@link #roundClosed}, {@link #fightEnded} o {@link #fightClosed}.
  * </ul>
@@ -191,6 +196,7 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
     private final TarjetaFinalRepository finales;
     private final TerminacionRepository terminaciones;
     private final ProcessedMessages processed;
+    private final DesempateRepository desempates;
     private final EventLog log;
 
     private final Map<String, Session> sessions = new HashMap<>();
@@ -251,6 +257,7 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
         this.finales = new TarjetaFinalRepository(db);
         this.terminaciones = new TerminacionRepository(db);
         this.processed = new ProcessedMessages(db);
+        this.desempates = new DesempateRepository(db);
         this.log = new EventLog(db);
     }
 
@@ -317,6 +324,11 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
             case SubmitFinalCard m -> {
                 if (requireAuth(s)) {
                     onSubmitFinalCard(s, m);
+                }
+            }
+            case SubmitTiebreak m -> {
+                if (requireAuth(s)) {
+                    onSubmitTiebreak(s, m);
                 }
             }
             default -> {
@@ -487,6 +499,22 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
     public synchronized void fightEnded(String fightId, MotivoTerminacion reason) {
         for (var s : approvedSessions(fightId)) {
             send(s, new FightEnded(fightId, reason));
+        }
+    }
+
+    /** Texto que el teléfono muestra antes de pedir la elección (spec 010). */
+    public static final String TIEBREAK_REASON =
+            "La suma de los jueces quedó empatada. Las reglas no permiten empate: elige quién gana.";
+
+    /**
+     * Difunde {@code TIEBREAK_REQUEST} a los jueces aprobados conectados que aún no eligieron. Quien lo persiste
+     * ({@code ResultService.pedirDesempate}) lo hace antes; el mensaje no lleva totales ni ganador (principio 3).
+     */
+    public synchronized void tiebreakRequested(String fightId) {
+        for (var s : approvedSessions(fightId)) {
+            if (desempates.find(fightId, s.seat).isEmpty()) {
+                send(s, new TiebreakRequest(fightId, TIEBREAK_REASON));
+            }
         }
     }
 
@@ -1171,6 +1199,47 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
         events.onFinalCard(s.fightId, s.seat);
     }
 
+    /** Elección de desempate (DSK-071): como la tarjeta final, firmada, de la sesión y guardada antes del ACK. */
+    private void onSubmitTiebreak(Session s, SubmitTiebreak m) {
+        if (!s.approved) {
+            send(s, new Ack(m.id(), false, null, Ack.Error.NOT_APPROVED));
+            return;
+        }
+        if (processed.seen(s.fightId, s.seat, m.id())) {
+            send(s, new Ack(m.id(), true, null, null));
+            return;
+        }
+        if (!s.fightId.equals(m.fightId()) || s.seat != m.seat()) {
+            send(s, new Ack(m.id(), false, null, Ack.Error.WRONG_SESSION));
+            return;
+        }
+        var pelea = peleas.find(s.fightId).orElseThrow();
+        if (pelea.estado() != EstadoPelea.TERMINADA || !desempates.pedido(s.fightId)) {
+            send(s, new Ack(m.id(), false, null, Ack.Error.FIGHT_NOT_ACTIVE));
+            return;
+        }
+        if (desempates.find(s.fightId, s.seat).isPresent()) {
+            send(s, new Ack(m.id(), false, null, Ack.Error.ALREADY_FINAL));
+            return;
+        }
+        // El texto firmado se arma con el lugar y la pelea de la sesión.
+        var key = lugares.publicKey(s.fightId, s.seat).orElse(null);
+        if (key == null || !verify(key, DeviceProof.tiebreakText(s.fightId, s.seat, m.winner()), m.sig())) {
+            log.append(s.fightId, "TIEBREAK_REJECTED", "lugar " + s.seat);
+            send(s, new Ack(m.id(), false, null, Ack.Error.BAD_SIGNATURE));
+            return;
+        }
+        long now = clock.getAsLong();
+        db.inTransaction(c -> {
+            processed.markIfNew(s.fightId, s.seat, m.id());
+            desempates.guardar(s.fightId, s.seat, m.winner(), false, m.sig(), now);
+            // Sin la esquina: nadie ve qué eligió cada juez mientras falten votos (principio 3).
+            log.append(s.fightId, "SUBMIT_TIEBREAK", "lugar " + s.seat);
+            return null;
+        });
+        send(s, new Ack(m.id(), true, null, null));
+    }
+
     // ---- STATE ----
 
     private State state(Session s) {
@@ -1178,9 +1247,12 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
         var lugar = lugares.find(s.fightId, s.seat).orElseThrow();
         var current = currentRound(rounds.byPelea(s.fightId));
         boolean finalSent = finales.byPelea(s.fightId).stream().anyMatch(f -> f.juez() == s.seat);
+        // Sin desempate pedido el campo se omite, como en un STATE de antes del desempate.
+        Boolean tiebreakPending = pelea.estado() == EstadoPelea.TERMINADA && desempates.pedido(s.fightId)
+                ? desempates.find(s.fightId, s.seat).isEmpty() : null;
         return new State(s.fightId, s.seat, lugar.nombre(), pelea.esquinaRoja(), pelea.esquinaAzul(), pelea.rounds(),
                 pelea.estado(), current.map(Round::numero).orElse(0), current.map(Round::estado).orElse(null),
-                ownCards(s.fightId, s.seat), finalSent);
+                ownCards(s.fightId, s.seat), finalSent, tiebreakPending);
     }
 
     /** Solo las tarjetas del juez {@code seat}: un juez nunca ve las de otro ni totales. */
