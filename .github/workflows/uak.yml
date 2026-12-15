@@ -35,6 +35,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      # Caché de dependencias y wrappers de Gradle: sin ella cada corrida baja todo de Maven Central y, con varias
+      # a la vez, Maven responde 429 (QA-012).
+      - uses: gradle/actions/setup-gradle@v4
       - name: Product smoke
         run: |
           if [ -f .uak/bin/smoke-project ]; then bash .uak/bin/smoke-project

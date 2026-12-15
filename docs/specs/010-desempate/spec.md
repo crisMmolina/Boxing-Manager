@@ -17,7 +17,7 @@ Hoy, si al terminar la pelea el cálculo de `core` da `EMPATE` (por ejemplo 1–
 - La elección se confirma con el mismo gesto que una tarjeta (mantener para enviar), se guarda en la Outbox y se reenvía hasta el `ACK` (principio 1). No se puede salir sin elegir, igual que un round tardío.
 
 ### Resultado y acta
-- El ganador por desempate DEBERÁ salir de `core` (principio 2): gana la esquina que elige la mayoría de los jueces; el tipo de decisión queda como `DESEMPATE` y el acta (PDF, CSV, Excel) lista la elección de cada juez.
+- El ganador por desempate DEBERÁ salir de `core` (principio 2): gana la esquina que elige la mayoría de los jueces; el resultado dice «por desempate» (`Desempate.Veredicto`; el tipo de decisión de `core` no cambia) y el acta (PDF, CSV, Excel) lista la elección de cada juez.
 - Las tarjetas de puntos y las tarjetas finales firmadas no cambian.
 
 ## Out of scope
