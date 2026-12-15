@@ -168,3 +168,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1797359980 | DSK-072 | DesempatePanel va en lugar de «Cerrar pelea» mientras falte el ganador del desempate; confirmaciones por la interfaz Confirma | Why: Panel aparte, probado solo; ResultStepScreen solo gana una sobrecarga
 - 1797360064 | DSK-072 | DesempatePanel va en lugar de «Cerrar pelea» mientras falte el ganador del desempate | Why: Panel aparte, probado solo
 - 1797360366 | DSK-073 | el veredicto llega a la hoja como 6º componente nullable; ResultService.sheet aún no lo pasa (fuera de Paths) | Why: Paths solo export/; sin tocar ResultService
+- 1797360580 | QA-011 | campo desempate del guion = objeto lugar→ROJA/AZUL; SimJudge.desempate(Esquina) fluido sin cambiar constructores | Why: no tocar JudgeSimRig ni pruebas existentes; LugarJuez es de core
