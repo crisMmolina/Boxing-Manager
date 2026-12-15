@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1797356159
+Updated: 1797356348
 AVAILABLE: DSK-072 DSK-073 QA-011 
 CLAIMED: -
 BLOCKED: DSK-071 
@@ -10,15 +10,15 @@ INTEGRATED: (143; last 12) ... DSN-008 QA-001 QA-002 QA-003 QA-004 QA-005 QA-006
 CANCELLED: -
 
 Claims (first 24; status --task ID shows detail):
-DSK-071 | BLOCKED | cris-devin-3 | until 1797369308
+DSK-071 | BLOCKED | cris-devin-3 | until 1797370748
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
-- 1797304972 | allow | zoe | test change: DSK-067 | Why: Cambiar JudgeHubCodeTest.java:202 (elLimiteEsDeTodaLaCentralNoSoloDeCadaConexion) y :255 (sinCupoGlobalNoSeCuentaComoIntent
 - 1797306587 | DSK-067 | Fila de espera FIFO para las búsquedas sin cupo dentro de JudgeHub; tope igual (5 consultadas por segundo); PING ignorado mientras la búsqueda espera | W
 - 1797319347 | DSK-071 | V4 tablas desempate_pedido+desempate; Veredicto de core aparte (sin TipoDecision.DESEMPATE); desempate solo sin terminación | Why: core no cambia Resultad
 - 1797354797 | allow | zoe | test change: DSK-071 | Why: Cambiar los datos de EventoTest:268 y de FuncionUiFlowTest (JudgeSimRig:94): sus peleas suman empate y con la regla de dese
 - 1797354908 | DSK-071 | con todas las finales y sin poder cerrar, Resultado dice Falta el desempate; sin flujo de pedirlo (DSK-072) | Why: ResultStepScreen asumía que !canClose i
+- 1797356348 | DSK-071 | EventoTest no se tocó: sus aserciones exigen el empate | Why: EventoTest:140-143 afirma totales 29-27/28-28/27-29 (84-84), Ganador.EMPATE y DIVIDIDA
 
 Global next step: available P0; else review PRs, tests, demo, rehearsal.
 Why: bounded snapshot to resume without rereading history.
