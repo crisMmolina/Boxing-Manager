@@ -1,0 +1,276 @@
+package com.sigebox.central.ui.torneo;
+
+import static com.sigebox.central.ui.torneo.ConcentradoScreenTest.all;
+import static com.sigebox.central.ui.torneo.ConcentradoScreenTest.textos;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.sigebox.central.service.TorneoService.Division;
+import com.sigebox.central.service.TorneoService.Inscrito;
+import com.sigebox.central.ui.theme.FxTest;
+import com.sigebox.central.ui.theme.Theme;
+import com.sigebox.central.ui.torneo.TorneoQuery.EstadoDivision;
+import com.sigebox.central.ui.torneo.TorneoQuery.VistaDivision;
+import com.sigebox.core.torneo.Llave;
+import java.awt.image.BufferedImage;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.Labeled;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.image.WritableImage;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.scene.text.Text;
+import javax.imageio.ImageIO;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+
+/** DSK-077: la llave de una división antes del sorteo (spec 011 §B, DESIGN §7.9). Datos inventados. */
+class LlaveViewTest {
+
+    @BeforeAll
+    static void fx() throws Exception {
+        FxTest.start();
+    }
+
+    // ------------------------------------------------------------------ rondas y descansos
+
+    @Test
+    void dibujaLasRondasDeLaLlaveParaCualquierN() throws Exception {
+        assertRondas(1, List.of());
+        assertRondas(3, List.of("Semifinal", "Final"));
+        assertRondas(6, List.of("Cuartos", "Semifinal", "Final"));
+        assertRondas(17, List.of("Dieciseisavos", "Octavos", "Cuartos", "Semifinal", "Final"));
+        assertRondas(33, List.of("Ronda de 64", "Dieciseisavos", "Octavos", "Cuartos", "Semifinal", "Final"));
+    }
+
+    @Test
+    void n6TieneTresRondasYDosDescansosMarcados() throws Exception {
+        FxTest.onFx(() -> {
+            var root = montar(new LlaveView(Llave.para(6), List.of(), false));
+            assertEquals(3, rondas(root).size());
+            assertEquals(2, nodos(root, "llave-descanso").size());
+            return null;
+        });
+    }
+
+    // ------------------------------------------------------------------ antes del sorteo
+
+    @Test
+    void antesDelSorteoLosLugaresDicenLugarN() throws Exception {
+        FxTest.onFx(() -> {
+            var root = montar(new LlaveView(Llave.para(6), List.of(), false));
+            var textos = textos(root);
+            for (int lugar = 1; lugar <= 6; lugar++) {
+                assertTrue(textos.contains("Lugar " + lugar), "falta «Lugar " + lugar + "» en " + textos);
+            }
+            assertTrue(textos.contains("En curso"), "falta «En curso» en la tarjeta del campeón: " + textos);
+            return null;
+        });
+    }
+
+    @Test
+    void conNombresCadaLugarMuestraSuInscrito() throws Exception {
+        FxTest.onFx(() -> {
+            var root = montar(new LlaveView(Llave.para(3), List.of("Ana Ficticia", "Berta Ficticia", "Carla Ficticia"),
+                    false));
+            var textos = textos(root);
+            assertTrue(textos.containsAll(List.of("Ana Ficticia", "Berta Ficticia", "Carla Ficticia")), textos.toString());
+            assertFalse(textos.contains("Lugar 1"), textos.toString());
+            return null;
+        });
+    }
+
+    @Test
+    void conUnSoloInscritoEseEsElCampeonSinCombates() throws Exception {
+        FxTest.onFx(() -> {
+            var root = montar(new LlaveView(Llave.para(1), List.of("Ana Ficticia Uno"), false));
+            var campeon = nodos(root, "llave-campeon");
+            assertEquals(1, campeon.size());
+            assertTrue(textos(root).contains("Ana Ficticia Uno"), textos(root).toString());
+            assertTrue(textos(root).contains("Campeón"), textos(root).toString());
+            assertTrue(textos(root).contains("Único inscrito: campeón sin combates."), textos(root).toString());
+            assertEquals(0, nodos(root, "llave-caja").size());
+            return null;
+        });
+    }
+
+    // ------------------------------------------------------------------ zoom, desplazamiento, sin cortes
+
+    @Test
+    void unaLlaveDe64CabeConDesplazamientoYZoomSinCortarNombres() throws Exception {
+        var nombres = new ArrayList<String>();
+        for (int i = 1; i <= 64; i++) {
+            nombres.add("Maximiliano Hernández de la Cruz Ficticio " + i);
+        }
+        FxTest.onFx(() -> {
+            var sola = montar(new LlaveView(Llave.para(64), nombres, false));
+            assertEquals(List.of(), cortados(sola), "hay nombres cortados en la llave de 64");
+            return null;
+        });
+        FxTest.onFx(() -> {
+            var root = montar(new LlaveScreen(division(nombres), x -> { }).build());
+            assertEquals(List.of(), cortados(root), "hay nombres cortados en la pantalla a 100 %");
+            assertEquals(1, all(root).stream().filter(n -> n instanceof ScrollPane).count(), "falta el desplazamiento");
+            var acercar = boton(root, "Acercar la llave");
+            assertTrue(acercar != null, "falta el control «Acercar la llave»");
+            acercar.fire();
+            var view = all(root).stream().filter(n -> n instanceof LlaveView).map(LlaveView.class::cast).findFirst();
+            assertTrue(view.isPresent(), "falta la llave");
+            assertTrue(view.get().getScaleX() > 1.0, "el zoom no cambió");
+            root.applyCss();
+            root.layout();
+            assertEquals(List.of(), cortados(root), "hay textos cortados con zoom acercado");
+            return null;
+        });
+    }
+
+    @Test
+    void laListaDeInscritosVaSinAcomodar() throws Exception {
+        FxTest.onFx(() -> {
+            var root = montar(new LlaveScreen(division(List.of("Zoe Ficticia", "Ana Ficticia", "Luz Ficticia")),
+                    x -> { }).build());
+            var textos = textos(root);
+            int z = textos.indexOf("Zoe Ficticia");
+            int a = textos.indexOf("Ana Ficticia");
+            int l = textos.indexOf("Luz Ficticia");
+            assertTrue(z >= 0 && a > z && l > a, "la lista no conserva el orden de inscripción: " + textos);
+            return null;
+        });
+    }
+
+    // ------------------------------------------------------------------ capturas (solo con SIGEBOX_SCREENSHOTS)
+
+    @Test
+    @EnabledIfEnvironmentVariable(named = "SIGEBOX_SCREENSHOTS", matches = ".+")
+    void capturaLasLlavesN3N6N23EnLosDosTemas() throws Exception {
+        var out = Path.of(System.getenv("SIGEBOX_SCREENSHOTS"));
+        Files.createDirectories(out);
+        FxTest.onFx(() -> {
+            Theme.loadFonts();
+            Theme.setReducedMotion(true);
+            return null;
+        });
+        for (int n : List.of(3, 6, 23)) {
+            for (var mode : Theme.Mode.values()) {
+                String suffix = mode == Theme.Mode.LIGHT ? "claro" : "oscuro";
+                FxTest.onFx(() -> {
+                    if (Theme.mode() != mode) {
+                        Theme.toggle();
+                    }
+                    return null;
+                });
+                var img = FxTest.onFx(() -> {
+                    return captura(new LlaveScreen(division(nombresFicticios(n)), x -> { }).build());
+                });
+                write(out.resolve("llave-n" + n + "-" + suffix + ".png"), img);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ auxiliares
+
+    private static void assertRondas(int n, List<String> esperadas) throws Exception {
+        FxTest.onFx(() -> {
+            var root = montar(new LlaveView(Llave.para(n), List.of(), false));
+            assertEquals(esperadas, rondas(root), "rondas de N = " + n);
+            int cajas = nodos(root, "llave-caja").size();
+            assertEquals(Math.max(0, Llave.para(n).tamano() - 1), cajas, "combates de N = " + n);
+            return null;
+        });
+    }
+
+    private static List<String> rondas(Node root) {
+        return nodos(root, "llave-ronda-nombre").stream().map(n -> ((Labeled) n).getText()).toList();
+    }
+
+    static List<Node> nodos(Node root, String clase) {
+        return all(root).stream().filter(n -> n.getStyleClass().contains(clase)).toList();
+    }
+
+    /** Textos con «…» en la pantalla: un nombre cortado por el ancho de su caja. */
+    static List<String> cortados(Node root) {
+        var out = new ArrayList<String>();
+        for (var n : all(root)) {
+            if (n instanceof Labeled l && l.getText() != null && !l.getText().isEmpty()
+                    && n.lookup(".text") instanceof Text t && !t.getText().equals(l.getText())) {
+                out.add(l.getText() + " -> " + t.getText());
+            }
+        }
+        return out;
+    }
+
+    static Button boton(Node root, String accesible) {
+        return all(root).stream()
+                .filter(n -> n instanceof Button b && accesible.equals(b.getAccessibleText()))
+                .map(Button.class::cast).findFirst().orElse(null);
+    }
+
+    /** La pantalla como la muestra la app: dentro del fondo de la ventana y de un desplazamiento de página. */
+    private static WritableImage captura(Node nodo) {
+        var page = new VBox(nodo);
+        page.getStyleClass().add("content");
+        var scroll = new ScrollPane(page);
+        scroll.setFitToWidth(true);
+        var root = new BorderPane(scroll);
+        root.getStyleClass().add("app-root");
+        var scene = new Scene(root, 1280, 800);
+        Theme.apply(scene);
+        root.applyCss();
+        root.layout();
+        return scene.snapshot(null);
+    }
+
+    private static Parent montar(Node nodo) {
+        return montar(nodo, 1280, 800);
+    }
+
+    private static Parent montar(Node nodo, double ancho, double alto) {
+        var root = new StackPane(nodo);
+        root.getStyleClass().add("app-root");
+        var scene = new Scene(root, ancho, alto);
+        Theme.apply(scene);
+        root.applyCss();
+        root.layout();
+        return root;
+    }
+
+    private static VistaDivision division(List<String> nombres) {
+        var inscritos = new ArrayList<Inscrito>();
+        for (int i = 0; i < nombres.size(); i++) {
+            inscritos.add(new Inscrito(i + 1, 1, nombres.get(i), "Club Ficticio", false));
+        }
+        var d = new Division(1, "femenil", "sub15", "54", null, 1, nombres.size(), false);
+        return new VistaDivision(d, EstadoDivision.SIN_SORTEAR, inscritos);
+    }
+
+    private static List<String> nombresFicticios(int n) {
+        var out = new ArrayList<String>();
+        for (int i = 1; i <= n; i++) {
+            out.add("Inscrito Ficticio " + i);
+        }
+        return out;
+    }
+
+    private static void write(Path file, WritableImage img) throws Exception {
+        int w = (int) img.getWidth();
+        int h = (int) img.getHeight();
+        var buf = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+        var px = img.getPixelReader();
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                buf.setRGB(x, y, px.getArgb(x, y));
+            }
+        }
+        ImageIO.write(buf, "png", file.toFile());
+    }
+}
