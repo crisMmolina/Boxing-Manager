@@ -15,3 +15,4 @@
 - 1797653049 | REVIEW | cris-v6 | checkpoint; next: Wait for review of SHA 004dd0e9 | Harness: unknown | Model: unknown
 - 1797653672 | REVIEW | cris-2 | review; approve; SHA 004dd0e91a46fef33ed61a5a316e24c9f513e2b0; reviewer cris-2 (checks green) | Harness: claude-code | Model: claude-opus-5-5
 - 1797654765 | REVIEW | cris-v6 | pending decision CORE-012-1797654765; option: Se mantiene Llave.para con la regla de mitades; las hojas 14 y 22 se tratan como error de plantilla; Why: cris respondió en chat: «La regla, mitad y mitad» (relayado por la sesión que lo pidió; cris-2 aprobó el SHA 004dd0e9) | Harness: unknown | Model: unknown
+- 1797654770 | REVIEW | cris-v6 | heartbeat; lease until 1797741170 | Harness: unknown | Model: unknown
