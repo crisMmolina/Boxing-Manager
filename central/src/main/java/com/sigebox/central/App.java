@@ -32,6 +32,8 @@ import com.sigebox.central.ui.rounds.RoundShortcuts;
 import com.sigebox.central.ui.rounds.RoundsScreen;
 import com.sigebox.central.ui.setup.SetupScreen;
 import com.sigebox.central.ui.splash.Splash;
+import com.sigebox.central.ui.torneo.ConcentradoScreen;
+import com.sigebox.central.ui.torneo.TorneoQuery;
 import com.sigebox.central.ui.termination.TerminarEnVivo;
 import com.sigebox.central.ui.terms.TermsGate;
 import com.sigebox.central.ui.terms.TermsScreen;
@@ -154,7 +156,7 @@ public final class App {
             var root = new BorderPane();
             root.getStyleClass().add("app-root");
             var screens = new Screens<Node>();
-            var bar = new SideNav(Nav.STEPS, Nav.LINKS, RoundsScreen.ID, id -> show(screens, root, content, id));
+            var bar = new SideNav(Nav.STEPS_CON_TORNEO, Nav.LINKS, RoundsScreen.ID, id -> show(screens, root, content, id));
             root.setLeft(bar);
             root.setCenter(content);
 
@@ -194,6 +196,8 @@ public final class App {
                     }, ResultStepScreen.numero(() -> flow.funcionId().map(service::cartelera).orElse(List.of())),
                     reporte);
             LogScreen.register(screens, new LogQuery(db));
+            ConcentradoScreen.register(screens, new TorneoQuery(db, flow::funcionId),
+                    id -> show(screens, root, content, id));
             var current = new String[1];
             screens.onChange(s -> {
                 current[0] = s.id();
