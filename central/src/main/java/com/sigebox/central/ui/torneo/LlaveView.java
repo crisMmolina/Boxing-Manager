@@ -58,7 +58,11 @@ public final class LlaveView extends Pane {
     private enum Tipo { NOMBRE, LUGAR, POR_DEFINIR, DESCANSO }
 
     /** Un renglón de una caja: su texto, su tipo y, si es un lugar, cuál. */
-    private record Renglon(String texto, Tipo tipo) {
+    private record Renglon(String texto, Tipo tipo, int lugar) {
+
+        Renglon(String texto, Tipo tipo) {
+            this(texto, tipo, 0);
+        }
     }
 
     /** Un combate: su ronda, su número dentro de la ronda (desde 1) y sus dos renglones. */
@@ -71,6 +75,12 @@ public final class LlaveView extends Pane {
     private final Llave llave;
     private final List<String> nombres;
     private final boolean femenil;
+    /** Para la animación del sorteo: el texto de cada lugar de la primera ronda, por lugar (índice = lugar − 1). */
+    private final List<Node> porLugar = new ArrayList<>();
+    /** Las cajas de la primera ronda, de arriba abajo. */
+    private final List<Node> cruces = new ArrayList<>();
+    /** Por cada caja de la primera ronda, el renglón de la segunda al que pasa su descanso, o {@code null}. */
+    private final List<Node> pasan = new ArrayList<>();
 
     /**
      * La llave de {@code llave}; {@code nombres} puede ir vacío (antes del sorteo) o traer el inscrito de cada lugar.
@@ -82,6 +92,21 @@ public final class LlaveView extends Pane {
         this.nombres = nombres == null ? List.of() : List.copyOf(nombres);
         this.femenil = femenil;
         construir();
+    }
+
+    /** Los textos de los lugares de la primera ronda, en el orden de los lugares (lugar 1 primero). */
+    List<Node> nombresPorLugar() {
+        return porLugar.stream().filter(java.util.Objects::nonNull).toList();
+    }
+
+    /** Las cajas de la primera ronda, de arriba abajo. */
+    List<Node> cruces() {
+        return List.copyOf(cruces);
+    }
+
+    /** Por cada caja de {@link #cruces()}, el renglón al que pasa su inscrito con descanso, o {@code null}. */
+    List<Node> pasan() {
+        return java.util.Collections.unmodifiableList(new ArrayList<>(pasan));
     }
 
     /** La llave que se dibuja. */
@@ -100,7 +125,7 @@ public final class LlaveView extends Pane {
     }
 
     private Renglon lugar(int lugar) {
-        return new Renglon(nombreDe(lugar), tieneNombre(lugar) ? Tipo.NOMBRE : Tipo.LUGAR);
+        return new Renglon(nombreDe(lugar), tieneNombre(lugar) ? Tipo.NOMBRE : Tipo.LUGAR, lugar);
     }
 
     /** Las rondas de la llave, de la primera a la final, con sus combates de arriba abajo. */
@@ -164,7 +189,29 @@ public final class LlaveView extends Pane {
             nombre.setLayoutY(TOP / 4);
             piezas.add(nombre);
             for (var c : rondas.get(k)) {
-                piezas.add(caja(c, x[k], centro(k, c.numero() - 1) - BOX_H / 2, anchos[k]));
+                var caja = caja(c, x[k], centro(k, c.numero() - 1) - BOX_H / 2, anchos[k]);
+                piezas.add(caja);
+                if (k == 0) {
+                    cruces.add(caja);
+                    pasan.add(null);
+                    for (int i = 0; i < 2; i++) {
+                        var r0 = i == 0 ? c.arriba() : c.abajo();
+                        if (r0.lugar() > 0) {
+                            while (porLugar.size() < r0.lugar()) {
+                                porLugar.add(null);
+                            }
+                            porLugar.set(r0.lugar() - 1, texto(caja, i));
+                        }
+                    }
+                } else if (k == 1) {
+                    var previa = rondas.get(0);
+                    for (int i = 0; i < 2; i++) {
+                        int origen = 2 * (c.numero() - 1) + i;
+                        if (previa.get(origen).descanso()) {
+                            pasan.set(origen, ((HBox) caja.getChildren().get(i)));
+                        }
+                    }
+                }
             }
         }
         for (int k = 0; k + 1 < r; k++) {
@@ -198,6 +245,12 @@ public final class LlaveView extends Pane {
     }
 
     /** Centro vertical del combate {@code j} (desde 0) de la ronda {@code k} (desde 0). */
+    /** El texto del renglón {@code i} (0 = Roja) de una caja. */
+    private static Node texto(VBox caja, int i) {
+        var fila = (HBox) caja.getChildren().get(i);
+        return fila.getChildren().get(fila.getChildren().size() - 1);
+    }
+
     private static double centro(int k, int j) {
         return TOP + PITCH * Math.pow(2, k) * (j + 0.5);
     }
@@ -237,6 +290,9 @@ public final class LlaveView extends Pane {
         }
         var texto = new Label(r.texto());
         texto.setStyle(r.tipo() == Tipo.NOMBRE ? ESTILO_NOMBRE : ESTILO_APOYO);
+        if (r.tipo() == Tipo.NOMBRE) {
+            texto.getStyleClass().add("llave-nombre");
+        }
         texto.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(texto, Priority.ALWAYS);
         fila.getChildren().add(texto);
