@@ -3,6 +3,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797390714	hook-digest	-	0	-	3000	-	other
 1797390719	hook-digest	-	0	-	5000	-	other
 1797390741	hook-digest	-	0	-	28000	-	other
@@ -102,3 +103,35 @@
 1797654275	red	DSK-075	0	-	5000	cris-devin-3	other
 1797654046	checkpoint	DSK-075	0	-	5000	cris-devin-3	other
 1797654055	wait	DSN-009	4	-	540000	cris-devin-2	other
+1797654275	inbox	-	0	-	1000	cris-devin-3	other
+1797654332	msg	-	0	-	5000	cris-devin-3	other
+1797654346	done	DSK-075	0	-	5000	cris-devin-3	other
+1797654352	status	-	0	-	3000	-	other
+1797654749	status	CORE-012	0	-	3000	cris-v6	claude-code
+1797654752	inbox	-	0	-	1000	cris-v6	claude-code
+1797654756	inbox	-	0	-	1000	cris-v6	claude-code
+1797654759	inbox	-	0	-	1000	cris-v6	claude-code
+1797654765	decision	CORE-012	0	-	5000	cris-v6	claude-code
+1797654770	heartbeat	CORE-012	0	-	5000	cris-v6	claude-code
+1797654918	status	-	0	-	2000	-	other
+1797655034	merge	CORE-012	0	-	267000	cris-v6	claude-code
+1797655041	merge	CORE-012	0	-	119000	cris-devin-3	other
+1797655046	status	CORE-012	0	-	2000	cris-v6	claude-code
+1797655063	status	CORE-013	0	-	1000	cris-devin-1	other
+1797655065	claim	CORE-013	0	-	5000	cris-devin-1	other
+1797655070	inbox	-	0	-	1000	cris-devin-1	other
+1797655817	red	CORE-013	0	-	2000	cris-devin-1	other
+1797655122	checkpoint	CORE-013	0	-	2000	cris-devin-1	other
+1797655126	wait	DSN-009	4	-	541000	cris-devin-2	other
+1797655126	wait	DSK-075	4	-	541000	cris-devin-3	other
+1797655649	inbox	-	0	-	1000	cris-devin-1	other
+1797655710	status	-	0	-	6000	cris-2	claude-code
+1797655721	status	-	0	-	1000	cris-2	claude-code
+1797655722	status	DSK-075	0	-	2000	cris-2	claude-code
+1797655724	status	DSN-009	0	-	2000	cris-2	claude-code
+1797655732	review	DSN-009	0	-	7000	cris-2	claude-code
+1797655740	review	DSK-075	0	-	7000	cris-2	claude-code
+1797655786	review	DSK-075	0	-	8000	cris-2	claude-code
+1797655794	review	DSN-009	0	-	9000	cris-2	claude-code
+1797655811	status	-	0	-	1000	cris-2	claude-code
+1797655812	status	-	2	-	1000	cris-2	claude-code
