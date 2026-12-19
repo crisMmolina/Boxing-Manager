@@ -32,6 +32,8 @@ public final class LlaveScreen {
     /** Alto del área donde se ve la llave; la llave se desplaza dentro de ella. */
     static final double ALTO_LLAVE = 520;
     static final double[] ZOOM = {0.5, 0.75, 1.0, 1.25, 1.5};
+    /** Lo mínimo al ajustar a lo ancho: más chico, el texto de las cajas no se lee; lo demás se desplaza. */
+    static final double ZOOM_AJUSTE_MIN = 0.85;
 
     private final VistaDivision vista;
     private final Consumer<String> go;
@@ -115,7 +117,7 @@ public final class LlaveScreen {
         desplazable.setPannable(true);
         desplazable.setPrefViewportHeight(ALTO_LLAVE);
         HBox.setHgrow(desplazable, Priority.ALWAYS);
-        // Mientras no se toque el zoom, la llave cabe a lo ancho (entre 75 % y 100 %; lo demás se desplaza).
+        // Mientras no se toque el zoom, la llave cabe a lo ancho (entre 85 % y 100 %; lo demás se desplaza).
         desplazable.widthProperty().addListener((o, viejo, nuevo) -> {
             if (ajuste) {
                 ajustar(llave, zoomLabel, nuevo.doubleValue() - MARGEN_BARRA);
@@ -138,7 +140,7 @@ public final class LlaveScreen {
     }
 
     private static void ajustar(LlaveView llave, Label etiqueta, double ancho) {
-        double z = Math.max(ZOOM[1], Math.min(ZOOM[2], ancho / llave.getPrefWidth()));
+        double z = Math.max(ZOOM_AJUSTE_MIN, Math.min(ZOOM[2], ancho / llave.getPrefWidth()));
         poner(llave, etiqueta, z);
     }
 

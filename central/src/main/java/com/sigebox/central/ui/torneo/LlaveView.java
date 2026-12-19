@@ -1,6 +1,5 @@
 package com.sigebox.central.ui.torneo;
 
-import com.sigebox.central.ui.theme.Icons;
 import com.sigebox.central.ui.theme.Ui;
 import com.sigebox.core.torneo.Llave;
 import com.sigebox.core.torneo.Ronda;
@@ -13,6 +12,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.Circle;
 import javafx.scene.shape.Line;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
@@ -39,7 +39,8 @@ public final class LlaveView extends Pane {
     /** Espacio arriba de la primera ronda para su nombre. */
     static final double TOP = 40;
     static final double CHAMP_W = 232;
-    static final double CHAMP_H = 112;
+    /** Alto del área de una llave sin combates (N = 1): cabe la tarjeta del campeón con su contenido. */
+    static final double ALTO_SIN_COMBATE = 200;
     /** Espacio horizontal que una caja necesita además del texto: márgenes, punto de esquina y aire. */
     private static final double PAD_TEXTO = 56;
     private static final double FACTOR_TEXTO = 1.15;
@@ -47,7 +48,9 @@ public final class LlaveView extends Pane {
     private static final String ESTILO_NOMBRE = "-fx-font-size: 14px; -fx-text-fill: -sg-ink;";
     private static final String ESTILO_APOYO = "-fx-font-size: 14px; -fx-text-fill: -sg-ink-2;";
     private static final String ESTILO_RONDA = "-fx-font-size: 13px; -fx-font-weight: 600; -fx-text-fill: -sg-ink-2;";
-    private static final String ESTILO_LINEA = "-fx-stroke: -sg-line; -fx-stroke-width: 1px;";
+    private static final String ESTILO_LINEA = "-fx-stroke: -sg-ink-3; -fx-stroke-width: 1.5px;";
+    private static final String ESTILO_CAMPEON = "-fx-font-family: 'Barlow Condensed'; -fx-font-size: 24px;"
+            + " -fx-font-weight: 800; -fx-text-fill: -sg-ink;";
     private static final String ESTILO_CAJA = "-fx-background-color: -sg-surface; -fx-background-radius: 12px;"
             + " -fx-border-color: -sg-line; -fx-border-radius: 12px; -fx-border-width: 1px;";
 
@@ -140,12 +143,12 @@ public final class LlaveView extends Pane {
         for (int k = 0; k < r; k++) {
             double ancho = BOX_MIN_W;
             for (var c : rondas.get(k)) {
-                ancho = Math.max(ancho, anchoDe(c.arriba().texto(), 14, false) + PAD_TEXTO);
-                ancho = Math.max(ancho, anchoDe(c.abajo().texto(), 14, false) + PAD_TEXTO);
+                ancho = Math.max(ancho, anchoDe(c.arriba().texto(), "Inter", 14, FontWeight.NORMAL) + PAD_TEXTO);
+                ancho = Math.max(ancho, anchoDe(c.abajo().texto(), "Inter", 14, FontWeight.NORMAL) + PAD_TEXTO);
             }
             anchos[k] = ancho;
         }
-        anchos[r] = llave.n() == 1 ? Math.max(CHAMP_W, anchoDe(nombreDe(1), 18, true) + 48) : CHAMP_W;
+        anchos[r] = anchoCampeon();
         var x = new double[r + 1];
         for (int k = 1; k <= r; k++) {
             x[k] = x[k - 1] + anchos[k - 1] + COL_GAP;
@@ -177,7 +180,7 @@ public final class LlaveView extends Pane {
                 lineas.add(linea(xm, yc, x[k + 1], yc));
             }
         }
-        double cyCampeon = TOP + CHAMP_H / 2;
+        double cyCampeon = Double.NaN;
         if (r > 0) {
             double yFinal = centro(r - 1, 0);
             lineas.add(linea(x[r - 1] + anchos[r - 1], yFinal, x[r], yFinal));
@@ -188,7 +191,7 @@ public final class LlaveView extends Pane {
         getChildren().addAll(lineas);
         getChildren().addAll(piezas);
         double ancho = x[r] + anchos[r];
-        double alto = r == 0 ? TOP + CHAMP_H : TOP + PITCH * (llave.tamano() / 2);
+        double alto = r == 0 ? TOP + ALTO_SIN_COMBATE : TOP + PITCH * (llave.tamano() / 2);
         setPrefSize(ancho, alto);
         setMinSize(ancho, alto);
         setMaxSize(ancho, alto);
@@ -240,18 +243,20 @@ public final class LlaveView extends Pane {
         return fila;
     }
 
+    /**
+     * Tarjeta del campeón (DESIGN §7.9): medalla de 24 px en acento, «Campeón» o «Campeona» en Inter 600 13, el nombre
+     * en Barlow 800 24. Su alto es el de su contenido y queda centrada en la última ronda.
+     */
     private VBox campeon(double x, double ancho, double cy) {
         var tarjeta = new VBox(4);
         tarjeta.getStyleClass().add("llave-campeon");
         tarjeta.setStyle("-fx-background-color: -sg-surface-2; -fx-background-radius: 24px; -fx-padding: 16px;");
         var titulo = new Label(femenil ? "Campeona" : "Campeón");
         titulo.setStyle(ESTILO_RONDA);
-        titulo.setGraphic(icono("trophy"));
-        titulo.setGraphicTextGap(6);
-        tarjeta.getChildren().add(titulo);
+        tarjeta.getChildren().addAll(medalla(), titulo);
         if (llave.n() == 1) {
             var nombre = new Label(nombreDe(1));
-            nombre.setStyle("-fx-font-size: 18px; -fx-font-weight: 800; -fx-text-fill: -sg-ink;");
+            nombre.setStyle(ESTILO_CAMPEON);
             var apoyo = new Label("Único inscrito: campeón sin combates.");
             apoyo.setStyle(ESTILO_APOYO);
             tarjeta.getChildren().addAll(nombre, apoyo);
@@ -261,23 +266,53 @@ public final class LlaveView extends Pane {
             tarjeta.getChildren().add(espera);
         }
         tarjeta.setLayoutX(x);
-        tarjeta.setLayoutY(cy - CHAMP_H / 2);
-        tarjeta.setPrefSize(ancho, CHAMP_H);
-        tarjeta.setMinSize(ancho, CHAMP_H);
-        tarjeta.setMaxSize(ancho, CHAMP_H);
+        tarjeta.setPrefWidth(ancho);
+        tarjeta.setMinWidth(ancho);
+        tarjeta.setMaxWidth(ancho);
+        if (Double.isNaN(cy)) {
+            // Sin combate (N = 1): arriba de todo.
+            tarjeta.setLayoutY(TOP);
+        } else {
+            tarjeta.setLayoutY(cy - tarjeta.prefHeight(-1) / 2);
+            // Al tener su alto real (tras el CSS y el primer diseño), se vuelve a centrar en su combate.
+            tarjeta.heightProperty().addListener((o, viejo, nuevo) -> tarjeta.setLayoutY(cy - nuevo.doubleValue() / 2));
+        }
         return tarjeta;
     }
 
-    private static javafx.scene.Node icono(String nombre) {
-        var icono = Icons.icon(nombre, 16);
-        icono.getStyleClass().add("accent");
-        return icono;
+    /** Medalla de 24 px dibujada con formas: un aro, dos cintas y un punto, en el color de acento. */
+    private static Pane medalla() {
+        var cinta1 = new Line(8, 1, 10, 9);
+        var cinta2 = new Line(16, 1, 14, 9);
+        cinta1.setStyle("-fx-stroke: -sg-accent; -fx-stroke-width: 2px;");
+        cinta2.setStyle("-fx-stroke: -sg-accent; -fx-stroke-width: 2px;");
+        var aro = new Circle(12, 16, 7);
+        aro.setStyle("-fx-fill: transparent; -fx-stroke: -sg-accent; -fx-stroke-width: 2px;");
+        var punto = new Circle(12, 16, 2.5);
+        punto.setStyle("-fx-fill: -sg-accent;");
+        var medalla = new Pane(cinta1, cinta2, aro, punto);
+        medalla.getStyleClass().add("llave-medalla");
+        medalla.setPrefSize(24, 24);
+        medalla.setMinSize(24, 24);
+        medalla.setMaxSize(24, 24);
+        return medalla;
     }
 
-    /** Ancho de {@code texto} en la fuente dada, con margen para que el texto no se corte al pintarlo. */
-    private static double anchoDe(String texto, double tamano, boolean negrita) {
+    /** Ancho del texto {@code texto} en la fuente dada, con margen para que el texto no se corte al pintarlo. */
+    private static double anchoDe(String texto, String familia, double tamano, FontWeight peso) {
         var t = new Text(texto);
-        t.setFont(Font.font("Inter", negrita ? FontWeight.EXTRA_BOLD : FontWeight.NORMAL, tamano));
+        t.setFont(Font.font(familia, peso, tamano));
         return t.getLayoutBounds().getWidth() * FACTOR_TEXTO;
+    }
+
+    /** Ancho de la tarjeta del campeón: la línea más ancha de su contenido más el relleno. */
+    private double anchoCampeon() {
+        double ancho = CHAMP_W;
+        if (llave.n() == 1) {
+            ancho = Math.max(ancho, anchoDe(nombreDe(1), "Barlow Condensed", 24, FontWeight.EXTRA_BOLD) + 40);
+            ancho = Math.max(ancho, anchoDe("Único inscrito: campeón sin combates.", "Inter", 14,
+                    FontWeight.NORMAL) + 40);
+        }
+        return ancho;
     }
 }

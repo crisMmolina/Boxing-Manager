@@ -148,6 +148,70 @@ class LlaveViewTest {
         });
     }
 
+    // ------------------------------------------------------------------ campeón, zoom y migas (DSK-077 revisión)
+
+    @Test
+    void elCampeonLlevaSuMedallaYSuNombreEnBarlow24() throws Exception {
+        FxTest.onFx(() -> {
+            var root = montar(new LlaveView(Llave.para(1), List.of("Ana Ficticia Uno"), false));
+            assertEquals(1, nodos(root, "llave-medalla").size(), "falta la medalla del campeón");
+            var nombre = all(root).stream()
+                    .filter(n -> n instanceof Labeled l && "Ana Ficticia Uno".equals(l.getText()))
+                    .map(Labeled.class::cast).findFirst();
+            assertTrue(nombre.isPresent(), "falta el nombre del campeón");
+            assertEquals(24.0, nombre.get().getFont().getSize(), 0.01, "el nombre del campeón no mide 24 px");
+            return null;
+        });
+    }
+
+    @Test
+    void laTarjetaDelCampeonTieneSuAltoDeContenido() throws Exception {
+        FxTest.onFx(() -> {
+            var root = montar(new LlaveView(Llave.para(3), List.of(), false));
+            var tarjeta = nodos(root, "llave-campeon");
+            assertEquals(1, tarjeta.size(), "falta la tarjeta del campeón");
+            var caja = (VBox) tarjeta.get(0);
+            double contenido = 32 + 2; // relleno de 16 px arriba y abajo, más el borde
+            for (Node hijo : caja.getChildren()) {
+                contenido += hijo.prefHeight(-1);
+            }
+            contenido += 4 * (caja.getChildren().size() - 1);
+            assertTrue(caja.getHeight() <= contenido + 2,
+                    "la tarjeta mide " + caja.getHeight() + " y su contenido " + contenido);
+            return null;
+        });
+    }
+
+    @Test
+    void alAjustarNoBajaDeOchentaYCincoPorCiento() throws Exception {
+        var nombres = nombresFicticios(23);
+        FxTest.onFx(() -> {
+            var root = montar(new LlaveScreen(division(nombres), x -> { }).build());
+            var view = all(root).stream().filter(n -> n instanceof LlaveView).map(LlaveView.class::cast).findFirst();
+            assertTrue(view.isPresent(), "falta la llave");
+            assertEquals(LlaveScreen.ZOOM_AJUSTE_MIN, view.get().getScaleX(), 1e-6,
+                    "una llave de 23 que no cabe debe quedar en el mínimo del ajuste");
+            return null;
+        });
+        FxTest.onFx(() -> {
+            var root = montar(new LlaveScreen(division(List.of("Ana Ficticia", "Berta Ficticia")), x -> { }).build());
+            var view = all(root).stream().filter(n -> n instanceof LlaveView).map(LlaveView.class::cast).findFirst();
+            assertTrue(view.isPresent(), "falta la llave");
+            assertTrue(view.get().getScaleX() >= LlaveScreen.ZOOM_AJUSTE_MIN && view.get().getScaleX() <= 1.0,
+                    "el ajuste de una llave chica queda entre 85 % y 100 %: " + view.get().getScaleX());
+            return null;
+        });
+    }
+
+    @Test
+    void laMigaDePanEscribeSubConEspacio() throws Exception {
+        FxTest.onFx(() -> {
+            var root = montar(new LlaveScreen(division(List.of("Ana Ficticia", "Berta Ficticia")), x -> { }).build());
+            assertTrue(textos(root).contains("Divisiones › Femenil · Sub 15 · 54 kg"), textos(root).toString());
+            return null;
+        });
+    }
+
     // ------------------------------------------------------------------ capturas (solo con SIGEBOX_SCREENSHOTS)
 
     @Test
@@ -249,7 +313,7 @@ class LlaveViewTest {
         for (int i = 0; i < nombres.size(); i++) {
             inscritos.add(new Inscrito(i + 1, 1, nombres.get(i), "Club Ficticio", false));
         }
-        var d = new Division(1, "femenil", "sub15", "54", null, 1, nombres.size(), false);
+        var d = new Division(1, "femenil", "SUB 15", "54", null, 1, nombres.size(), false);
         return new VistaDivision(d, EstadoDivision.SIN_SORTEAR, inscritos);
     }
 
