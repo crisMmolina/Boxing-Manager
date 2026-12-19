@@ -1,10 +1,10 @@
 # cris-standby-1
 Agent: cris-standby-1
 Started: 1797664581
-Events: 1
-Events-Since-Checkpoint: 1
+Events: 2
+Events-Since-Checkpoint: 2
 Checkpoints: 0
 Sessions: 1
 Last-Checkpoint: 0
 Last-Session: stable
-Updated: 1797664581
+Updated: 1797670782
