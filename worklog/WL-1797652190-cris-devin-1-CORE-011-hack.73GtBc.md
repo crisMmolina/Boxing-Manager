@@ -12,3 +12,4 @@
 - 1797652190 | CLAIMED | cris-devin-1 | claim; next: prueba: tres filas con NBSP y variantes de categoría dan una sola `ClaveDivision`; lessons shown #20,#13,#11 | Harness: unknown | Model: unknown
 - 1797652304 | CLAIMED | cris-devin-1 | checkpoint; next: contrato + push + PR + done (lider) | Harness: unknown | Model: unknown
 - 1797652542 | REVIEW | cris-devin-1 | done; PR https://github.com/crisMmolina/Boxing-Manager/pull/230; evidence: core/gradlew -p core build exit 0; cobertura torneo 98,8 %; smoke exit 0; rojo en ConcentradoTest.java:170 · red at 7de3ab4:     org.opentest4j.AssertionFailedError at ConcentradoTest.java:170; reviewer: - | Harness: unknown | Model: unknown
+- 1797652830 | REVIEW | cris-v6 | review; approve; SHA faa965c83af71544f9e2d1484ca63919a8e09ed7; reviewer cris-v6 (checks running) | Harness: claude-code | Model: claude-opus-5-5
