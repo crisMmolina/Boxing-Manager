@@ -1,0 +1,357 @@
+package com.sigebox.central.ui.torneo;
+
+import static com.sigebox.central.ui.torneo.ConcentradoScreenTest.all;
+import static com.sigebox.central.ui.torneo.ConcentradoScreenTest.boton;
+import static com.sigebox.central.ui.torneo.ConcentradoScreenTest.elegir;
+import static com.sigebox.central.ui.torneo.ConcentradoScreenTest.menu;
+import static com.sigebox.central.ui.torneo.ConcentradoScreenTest.textos;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.sigebox.central.db.CombateRepository;
+import com.sigebox.central.db.Database;
+import com.sigebox.central.db.FuncionRepository;
+import com.sigebox.central.db.LlaveRepository;
+import com.sigebox.central.db.ResultadoPapelRepository;
+import com.sigebox.central.service.TorneoService;
+import com.sigebox.central.service.TorneoService.Division;
+import com.sigebox.central.ui.Screens;
+import com.sigebox.central.ui.torneo.TorneoQuery.EstadoDivision;
+import com.sigebox.central.ui.theme.FxTest;
+import com.sigebox.core.torneo.FilaConcentrado;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.layout.StackPane;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/** DSK-076: Divisiones (spec 011 §A, DESIGN §7.8): lista, estados y cambios a mano. Datos inventados. */
+class DivisionesScreenTest {
+
+    private static final String EVENTO = "ev-divisiones";
+
+    @TempDir
+    Path dir;
+
+    private Database db;
+    private TorneoQuery query;
+    private TorneoService torneo;
+    private final List<String> fueA = new ArrayList<>();
+    private final List<Scene> scenes = new ArrayList<>();
+    private final Dialogos dialogos = new Dialogos();
+
+    @BeforeAll
+    static void fx() throws Exception {
+        FxTest.start();
+    }
+
+    @BeforeEach
+    void setUp() {
+        db = Database.open(dir.resolve("sigebox.db"));
+        new FuncionRepository(db).save(new FuncionRepository.FuncionRow(EVENTO, "Copa Inventada", "2026-12-20", 3, 3));
+        query = new TorneoQuery(db, () -> Optional.of(EVENTO));
+        torneo = query.torneo();
+    }
+
+    @AfterEach
+    void tearDown() throws Exception {
+        FxTest.onFx(() -> {
+            scenes.forEach(s -> s.setRoot(new StackPane()));
+            return null;
+        });
+        db.close();
+    }
+
+    /** Respuestas fijas; anota lo que se pidió confirmar. */
+    static final class Dialogos implements TorneoQuery.Dialogos {
+        String[] inscrito;
+        String[] division;
+        String nombre;
+        Long destino;
+        boolean confirma = true;
+        final List<String> confirmaciones = new ArrayList<>();
+
+        @Override
+        public Optional<Path> archivo(javafx.stage.Window owner) {
+            return Optional.empty();
+        }
+
+        @Override
+        public boolean confirmar(String titulo, String texto, String accion) {
+            confirmaciones.add(accion);
+            return confirma;
+        }
+
+        @Override
+        public Optional<String[]> inscrito(String titulo, String nombre, String club) {
+            return Optional.ofNullable(inscrito);
+        }
+
+        @Override
+        public Optional<String[]> division() {
+            return Optional.ofNullable(division);
+        }
+
+        @Override
+        public Optional<String> nombre(String actual) {
+            return Optional.ofNullable(nombre);
+        }
+
+        @Override
+        public Optional<Long> elegirDivision(String titulo, List<Division> opciones) {
+            return Optional.ofNullable(destino);
+        }
+    }
+
+    /** Tres divisiones: Femenil Sub 15 54 kg (2), Femenil Sub 17 60 kg (1) y Varonil Sub 17 +90 kg (2). */
+    private List<Division> tres() {
+        torneo.revisar(EVENTO, List.of(
+                FilaConcentrado.cruda(3, "Ana Ficticia Uno", "Club Norte", "Femenil", "SUB 15", "54"),
+                FilaConcentrado.cruda(4, "Berta Ficticia Dos", "Club Sur", "Femenil", "SUB 15", "54"),
+                FilaConcentrado.cruda(5, "Carla Ficticia Tres", "Club Este", "Femenil", "SUB 17", "60"),
+                FilaConcentrado.cruda(6, "Diego Ficticio Cuatro", "Club Este", "Varonil", "SUB 17", "MAS 90 KG"),
+                FilaConcentrado.cruda(7, "Elias Ficticio Cinco", "Club Oeste", "Varonil", "SUB 17", "+90")));
+        return torneo.confirmar(EVENTO);
+    }
+
+    private Division division(String peso) {
+        return torneo.divisiones(EVENTO).stream().filter(d -> d.peso().equals(peso)).findFirst().orElseThrow();
+    }
+
+    private Node open() throws Exception {
+        var screens = new Screens<Node>();
+        DivisionesScreen.register(screens, query, fueA::add, dialogos);
+        return FxTest.onFx(() -> {
+            var node = screens.show(DivisionesScreen.ID);
+            var root = new StackPane(node);
+            scenes.add(new Scene(root, 1280, 800));
+            root.applyCss();
+            root.layout();
+            return root;
+        });
+    }
+
+    private static final String SUB15 = "Femenil · Sub 15 · 54 kg";
+    private static final String SUB17 = "Femenil · Sub 17 · 60 kg";
+    private static final String VARONIL = "Varonil · Sub 17 · +90 kg";
+
+    // ------------------------------------------------------------ criterio 3
+
+    @Test
+    void cadaDivisionMuestraRamaCategoriaPesoInscritosYEstadoAunConUnSoloInscrito() throws Exception {
+        tres();
+        var root = open();
+        FxTest.onFx(() -> {
+            var t = textos(root);
+            assertTrue(t.contains("Divisiones"), t.toString());
+            assertTrue(t.contains("Copa Inventada · 3 divisiones · 5 inscritos"), t.toString());
+            assertTrue(t.containsAll(List.of(SUB15, SUB17, VARONIL)), t.toString());
+            assertTrue(t.contains("Femenil · Sub 15"), "título de grupo: " + t);
+            assertTrue(t.contains("2 inscritos") && t.contains("1 inscrito"), t.toString());
+            assertTrue(t.contains("Sin sortear"), t.toString());
+            assertTrue(t.contains("Campeona sin combates"), "la división de un inscrito aparece igual: " + t);
+            return null;
+        });
+    }
+
+    @Test
+    void elEstadoSaleDeLaLlaveYDeSusCombates() throws Exception {
+        tres();
+        var llaves = new LlaveRepository(db);
+        var sub15 = division("54");
+        var varonil = division("+90");
+        assertEquals(EstadoDivision.SIN_SORTEAR, estado(sub15));
+        llaves.guardar(sub15.id(), 2);
+        llaves.registrarSorteo(sub15.id(), 42L, List.of(), 1L);
+        assertEquals(EstadoDivision.SORTEADA, estado(sub15));
+        llaves.bloquear(sub15.id(), 2L, "boton");
+        assertEquals(EstadoDivision.BLOQUEADA, estado(sub15));
+        llaves.guardar(varonil.id(), 2);
+        llaves.bloquear(varonil.id(), 2L, "boton");
+        var combate = new CombateRepository(db).save(
+                new CombateRepository.CombateRow(0, varonil.id(), 1, 1, null, null, null, null, false));
+        new ResultadoPapelRepository(db).save(new ResultadoPapelRepository.ResultadoPapelRow(0, combate, "ROJA", "WO",
+                null, null, null, null, 3L, false, null, null));
+        assertEquals(EstadoDivision.EN_CURSO, estado(varonil));
+        assertEquals(EstadoDivision.CON_CAMPEON, estado(division("60")));
+        var root = open();
+        FxTest.onFx(() -> {
+            var t = textos(root);
+            assertTrue(t.contains("Bloqueada") && t.contains("En curso"), t.toString());
+            return null;
+        });
+    }
+
+    private EstadoDivision estado(Division d) {
+        return query.divisiones(EVENTO).stream().filter(v -> v.division().id() == d.id()).findFirst().orElseThrow()
+                .estado();
+    }
+
+    // ------------------------------------------------------------ criterio 4
+
+    @Test
+    void agregarEditarMoverYDarDeBajaUnInscritoDesdeLaPantalla() throws Exception {
+        tres();
+        var sub15 = division("54");
+        var sub17 = division("60");
+        var root = open();
+        dialogos.inscrito = new String[] {"Fernanda Ficticia Seis", "Club Centro"};
+        FxTest.onFx(() -> {
+            elegir(menu(root, "Más acciones de la división " + SUB15), "Agregar inscrito");
+            return null;
+        });
+        assertEquals(3, division("54").inscritos());
+
+        var ana = torneo.inscritos(EVENTO).stream().filter(i -> i.nombre().equals("ANA FICTICIA UNO")).findFirst()
+                .orElseThrow();
+        dialogos.inscrito = new String[] {"Ana Ficticia Corregida", "Club Norte"};
+        FxTest.onFx(() -> {
+            elegir(menu(root, "Más acciones de la división " + SUB15), "Ver inscritos");
+            assertTrue(textos(root).contains("Ana Ficticia Uno"), textos(root).toString());
+            elegir(menu(root, "Más acciones de Ana Ficticia Uno"), "Editar");
+            return null;
+        });
+        assertEquals("ANA FICTICIA CORREGIDA", torneo.inscritos(EVENTO).stream().filter(i -> i.id() == ana.id())
+                .findFirst().orElseThrow().nombre());
+
+        dialogos.destino = sub17.id();
+        FxTest.onFx(() -> {
+            elegir(menu(root, "Más acciones de Ana Ficticia Corregida"), "Mover a otra división");
+            return null;
+        });
+        assertEquals(sub17.id(), torneo.inscritos(EVENTO).stream().filter(i -> i.id() == ana.id()).findFirst()
+                .orElseThrow().divisionId());
+
+        var berta = torneo.inscritos(EVENTO).stream().filter(i -> i.nombre().equals("BERTA FICTICIA DOS"))
+                .findFirst().orElseThrow();
+        FxTest.onFx(() -> {
+            elegir(menu(root, "Más acciones de Berta Ficticia Dos"), "Dar de baja");
+            return null;
+        });
+        assertTrue(dialogos.confirmaciones.contains("Dar de baja"), "pide confirmación");
+        assertTrue(torneo.inscritos(EVENTO).stream().filter(i -> i.id() == berta.id()).findFirst().orElseThrow()
+                .baja());
+        assertEquals(sub15.id(), division("54").id());
+    }
+
+    @Test
+    void sinConfirmarNoSeDaDeBaja() throws Exception {
+        tres();
+        var root = open();
+        dialogos.confirma = false;
+        FxTest.onFx(() -> {
+            elegir(menu(root, "Más acciones de la división " + SUB15), "Ver inscritos");
+            elegir(menu(root, "Más acciones de Berta Ficticia Dos"), "Dar de baja");
+            return null;
+        });
+        assertTrue(torneo.inscritos(EVENTO).stream().noneMatch(TorneoService.Inscrito::baja));
+    }
+
+    @Test
+    void crearRenombrarYUnirDivisionesDesdeLaPantalla() throws Exception {
+        tres();
+        var root = open();
+        dialogos.division = new String[] {"femenil", "Sub 15", "57"};
+        FxTest.onFx(() -> {
+            boton(root, "Nueva división").orElseThrow().fire();
+            assertTrue(textos(root).contains("Femenil · Sub 15 · 57 kg"), textos(root).toString());
+            return null;
+        });
+        assertEquals(4, torneo.divisiones(EVENTO).size());
+
+        dialogos.nombre = "Femenil Sub 15 ligeras";
+        FxTest.onFx(() -> {
+            elegir(menu(root, "Más acciones de la división Femenil · Sub 15 · 57 kg"), "Renombrar");
+            return null;
+        });
+        assertEquals("Femenil Sub 15 ligeras", division("57").nombre());
+
+        var destino = division("54");
+        dialogos.destino = destino.id();
+        FxTest.onFx(() -> {
+            elegir(menu(root, "Más acciones de la división Femenil Sub 15 ligeras"), "Unir con otra división");
+            return null;
+        });
+        assertTrue(dialogos.confirmaciones.contains("Unir"), "pide confirmación");
+        assertEquals(3, torneo.divisiones(EVENTO).size());
+    }
+
+    @Test
+    void conLaLlaveBloqueadaMoverYUnirQuedanDeshabilitadosConSuMotivo() throws Exception {
+        tres();
+        var sub15 = division("54");
+        var llaves = new LlaveRepository(db);
+        llaves.guardar(sub15.id(), 2);
+        llaves.bloquear(sub15.id(), 1L, "boton");
+        var root = open();
+        FxTest.onFx(() -> {
+            var m = menu(root, "Más acciones de la división " + SUB15);
+            assertTrue(m.getItems().stream().filter(i -> "Unir con otra división".equals(i.getText())).findFirst()
+                    .orElseThrow().isDisable());
+            elegir(m, "Ver inscritos");
+            var mi = menu(root, "Más acciones de Ana Ficticia Uno");
+            assertTrue(mi.getItems().stream().filter(i -> "Mover a otra división".equals(i.getText())).findFirst()
+                    .orElseThrow().isDisable());
+            assertTrue(textos(root).contains(
+                    "La llave ya está bloqueada: desbloquéala para cambiar sus inscritos."), textos(root).toString());
+            return null;
+        });
+    }
+
+    // ------------------------------------------------------------ criterio 5
+
+    @Test
+    void sinDivisionesInvitaASubirElConcentrado() throws Exception {
+        var root = open();
+        FxTest.onFx(() -> {
+            assertTrue(textos(root).contains("Aún no hay divisiones. Salen del concentrado."), textos(root).toString());
+            boton(root, "Subir concentrado").orElseThrow().fire();
+            return null;
+        });
+        assertEquals(List.of(ConcentradoScreen.ID), fueA);
+    }
+
+    @Test
+    void unFiltroSinResultadosLoDiceYDejaVerTodas() throws Exception {
+        tres();
+        var root = open();
+        FxTest.onFx(() -> {
+            all(root).stream().filter(n -> n instanceof javafx.scene.control.Button b
+                    && b.getText().startsWith("En curso")).map(javafx.scene.control.Button.class::cast).findFirst()
+                    .orElseThrow().fire();
+            assertTrue(textos(root).contains("Ninguna división en curso."), textos(root).toString());
+            assertFalse(textos(root).contains(SUB15));
+            boton(root, "Ver todas").orElseThrow().fire();
+            assertTrue(textos(root).contains(SUB15));
+            return null;
+        });
+    }
+
+    @Test
+    void siNoSePuedenLeerLoDiceYDejaReintentar() throws Exception {
+        tres();
+        var veces = new AtomicInteger();
+        query = new TorneoQuery(db, () -> {
+            if (veces.getAndIncrement() == 0) {
+                throw new IllegalStateException("base ocupada");
+            }
+            return Optional.of(EVENTO);
+        });
+        var root = open();
+        FxTest.onFx(() -> {
+            assertTrue(textos(root).contains("No se pudieron leer las divisiones."), textos(root).toString());
+            boton(root, "Reintentar").orElseThrow().fire();
+            assertTrue(textos(root).contains(SUB15), textos(root).toString());
+            return null;
+        });
+    }
+}
