@@ -1,5 +1,5 @@
 ID: CORE-012
-State: MERGING
-Owner: cris-v6
-Queued: 1797654775
+State: WAITING
+Owner: cris-devin-3
+Queued: 1797654923
 Reason: Waiting for queue
