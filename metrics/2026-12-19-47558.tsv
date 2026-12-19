@@ -9,6 +9,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797390714	hook-digest	-	0	-	3000	-	other
 1797390719	hook-digest	-	0	-	5000	-	other
 1797390741	hook-digest	-	0	-	28000	-	other
@@ -288,3 +289,9 @@
 1797660728	status	-	0	-	5000	cris-2	claude-code
 1797660733	status	-	0	-	2000	-	other
 1797660738	next	-	0	-	1000	cris-devin-1	other
+1797660739	next	-	0	-	3000	cris-devin-2	other
+1797660742	next	-	0	-	4000	cris-devin-3	other
+1797660739	review	DSK-080	0	-	9000	cris-2	claude-code
+1797660749	review	DSK-080	3	review-locked	2000	cris-devin-1	other
+1797660748	status	DSK-080	0	-	5000	cris-2	claude-code
+1797660752	status	DSK-080	0	-	2000	-	other
