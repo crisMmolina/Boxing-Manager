@@ -5,6 +5,7 @@ import com.sigebox.central.ui.log.LogScreen;
 import com.sigebox.central.ui.result.ResultStepScreen;
 import com.sigebox.central.ui.rounds.RoundsScreen;
 import com.sigebox.central.ui.terms.TermsScreen;
+import com.sigebox.central.ui.torneo.ConcentradoScreen;
 import com.sigebox.central.ui.theme.PageHeader.NavBar;
 import com.sigebox.central.ui.theme.StepsBar;
 import com.sigebox.central.service.FuncionService;
@@ -27,6 +28,16 @@ public final class Nav {
             new StepsBar.Item(JUECES, "Jueces"),
             new StepsBar.Item(RoundsScreen.ID, "En vivo"),
             new StepsBar.Item(ResultStepScreen.ID, "Resultado"));
+
+    /**
+     * DSK-076 (spec 011 §A): la entrada «Torneo» del evento. Sin concentrado invita a subirlo; con divisiones, las
+     * muestra. Va debajo de Resultado; los cuatro pasos de {@link #STEPS} no cambian.
+     */
+    public static final StepsBar.Item TORNEO = new StepsBar.Item(ConcentradoScreen.TORNEO, "Torneo");
+
+    /** Los pasos del evento con la entrada «Torneo» al final: la barra lateral de la app. */
+    public static final List<StepsBar.Item> STEPS_CON_TORNEO = java.util.stream.Stream
+            .concat(STEPS.stream(), java.util.stream.Stream.of(TORNEO)).toList();
 
     /** Enlaces a la derecha: Inicio primero, para volver desde cualquier pantalla. */
     public static final List<StepsBar.Item> LINKS = List.of(
