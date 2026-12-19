@@ -52,6 +52,7 @@ public final class Labels {
             Map.entry("JOIN_REQUESTED", "Solicitud de juez"),
             Map.entry("JUDGE_CONNECTED", "Juez conectado"),
             Map.entry("JUDGE_DISCONNECTED", "Juez desconectado"),
+            Map.entry("LUGAR_MOVIDO", "Lugar movido a mano"),
             Map.entry("MALFORMED", "Mensaje mal formado"),
             Map.entry("NEXT_FIGHT_REJECTED", "Siguiente pelea rechazada"),
             Map.entry("NEXT_FIGHT_SENT", "Siguiente pelea enviada"),
@@ -61,6 +62,9 @@ public final class Labels {
             Map.entry("ROUND_CLOSED_FORCED", "Round cerrado a la fuerza"),
             Map.entry("ROUND_OPENED", "Round abierto"),
             Map.entry("SIGUIENTE_PELEA", "Siguiente pelea"),
+            Map.entry("SORTEO", "Sorteo"),
+            Map.entry("SORTEO_BLOQUEADO", "Sorteo bloqueado"),
+            Map.entry("SORTEO_DESBLOQUEADO", "Sorteo desbloqueado"),
             Map.entry("SUBMIT_FINAL_CARD", "Tarjeta final"),
             Map.entry("SUBMIT_ROUND", "Tarjeta de round"),
             Map.entry("SUBMIT_TIEBREAK", "Elección de desempate"),
@@ -178,7 +182,8 @@ public final class Labels {
             case "FIGHT_TERMINATED" -> t -> enumLabel(MotivoTerminacion.class, t, Labels::of);
             case "DESCUENTO", "DESCUENTO_ANULADO" -> t -> lower(enumLabel(Esquina.class, t, Labels::of));
             case "FIGHT_CLOSED", "SIGUIENTE_PELEA", "FUNCION_CREADA", "CARTELERA_CAMBIADA", "PELEA_SALTADA",
-                    "TIEBREAK_REQUESTED", "TIEBREAK_DECIDED" -> null;
+                    "TIEBREAK_REQUESTED", "TIEBREAK_DECIDED", "SORTEO", "SORTEO_BLOQUEADO", "SORTEO_DESBLOQUEADO",
+                    "LUGAR_MOVIDO" -> null;
             default -> t -> null;
         };
         if (code == null) {

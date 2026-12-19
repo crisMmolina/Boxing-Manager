@@ -1,5 +1,6 @@
 package com.sigebox.central.service;
 
+import com.sigebox.central.db.CombateRepository;
 import com.sigebox.central.db.ConcentradoRepository;
 import com.sigebox.central.db.ConcentradoRepository.FilaRow;
 import com.sigebox.central.db.Database;
@@ -7,13 +8,18 @@ import com.sigebox.central.db.DivisionRepository;
 import com.sigebox.central.db.DivisionRepository.DivisionRow;
 import com.sigebox.central.db.FuncionRepository;
 import com.sigebox.central.db.LlaveRepository;
+import com.sigebox.central.db.LlaveRepository.LugarRow;
 import com.sigebox.central.db.PeleadorRepository;
 import com.sigebox.central.db.PeleadorRepository.PeleadorRow;
+import com.sigebox.central.db.ResultadoPapelRepository;
 import com.sigebox.core.torneo.ClaveDivision;
 import com.sigebox.core.torneo.Concentrado;
 import com.sigebox.core.torneo.FilaConcentrado;
+import com.sigebox.core.torneo.Llave;
 import com.sigebox.core.torneo.Observacion;
+import com.sigebox.core.torneo.Sorteo;
 import java.nio.file.Path;
+import java.security.SecureRandom;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.ArrayList;
@@ -22,7 +28,9 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import java.util.function.LongSupplier;
 import java.util.stream.Collectors;
 
 /**
@@ -64,9 +72,20 @@ public final class TorneoService {
     private final DivisionRepository divisiones;
     private final LlaveRepository llaves;
     private final FuncionRepository funciones;
+    private final CombateRepository combates;
+    private final ResultadoPapelRepository resultados;
+    private final LongSupplier semillas;
 
     public TorneoService(Database db) {
+        this(db, new SecureRandom()::nextLong);
+    }
+
+    /** {@code semillas}: la fuente de semillas del sorteo (en las pruebas, una fija). */
+    public TorneoService(Database db, LongSupplier semillas) {
         this.db = db;
+        this.semillas = semillas;
+        this.combates = new CombateRepository(db);
+        this.resultados = new ResultadoPapelRepository(db);
         this.concentrado = new ConcentradoRepository(db);
         this.peleadores = new PeleadorRepository(db);
         this.divisiones = new DivisionRepository(db);
@@ -315,6 +334,217 @@ public final class TorneoService {
             funciones.log(evento, "DIVISIONES_UNIDAS", "división " + origen.id() + " → división " + destino.id());
             return null;
         });
+    }
+
+    // ---------------------------------------------------------------- sorteo, bloqueo y movimientos (§C)
+
+    /** Motivo de bloqueo cuando la mesa pulsa «Bloquear sorteo». */
+    public static final String MOTIVO_BOTON = "Bloquear sorteo";
+
+    /** Motivo de bloqueo cuando se crea la pelea del primer combate de la división. */
+    public static final String MOTIVO_PRIMER_COMBATE = "primer combate";
+
+    /** Qué inscrito ocupa un lugar de la llave (lugar 1 = el primero de la llave de {@code core}). */
+    public record Lugar(int lugar, long inscritoId) {}
+
+    /** Un sorteo hecho: su número (1, 2, ...), su semilla y cuándo. */
+    public record SorteoHecho(int numero, long semilla, long timeMs) {}
+
+    /**
+     * La llave de una división: {@code tamano} es la potencia de 2 de {@code core} ({@link Llave#tamano()}),
+     * {@code semilla} la del último sorteo (nula sin sorteo) y {@code lugares} el acomodo vigente, por lugar.
+     */
+    public record EstadoLlave(long divisionId, int tamano, Long semilla, int numeroSorteo, boolean bloqueada,
+            String motivoBloqueo, List<Lugar> lugares) {
+
+        public EstadoLlave {
+            lugares = List.copyOf(lugares);
+        }
+    }
+
+    /**
+     * Sortea la división con {@code core} ({@link Sorteo#sortear}) y una semilla nueva: los inscritos activos van en
+     * su orden guardado (por id), así que la semilla guardada reproduce el acomodo. Guarda el acomodo, la semilla y
+     * el número de sorteo en {@code sorteo_log} y deja {@code SORTEO} en la bitácora. Se repite mientras no esté
+     * bloqueada.
+     *
+     * @throws IllegalStateException si la llave está bloqueada o la división no tiene inscritos
+     */
+    public synchronized EstadoLlave sortear(String evento, long divisionId) {
+        var d = division(evento, divisionId);
+        noBloqueada(d);
+        var ids = idsActivos(evento, d);
+        if (ids.isEmpty()) {
+            throw new IllegalStateException("la división " + d.id() + " no tiene inscritos que sortear");
+        }
+        var usadas = llaves.sorteos(d.id()).stream().map(LlaveRepository.SorteoRow::semilla)
+                .collect(Collectors.toSet());
+        long semilla = semillas.getAsLong();
+        for (int i = 0; usadas.contains(semilla); i++) {
+            if (i >= 100) {
+                throw new IllegalStateException("la fuente de semillas no da una semilla nueva");
+            }
+            semilla = semillas.getAsLong();
+        }
+        var acomodo = Sorteo.sortear(ids, semilla);
+        var lugares = new ArrayList<LugarRow>(acomodo.n());
+        for (int i = 0; i < acomodo.n(); i++) {
+            lugares.add(new LugarRow(i + 1, acomodo.lugares().get(i)));
+        }
+        long s = semilla;
+        db.inTransaction(c -> {
+            noBloqueada(d);
+            llaves.guardar(d.id(), acomodo.llave().tamano());
+            int numero = llaves.registrarSorteo(d.id(), s, lugares, System.currentTimeMillis());
+            funciones.log(evento, "SORTEO", "división " + d.id() + " · sorteo " + numero + " · semilla " + s
+                    + " · " + ids.size() + " inscritos");
+            return null;
+        });
+        return llave(evento, d.id()).orElseThrow();
+    }
+
+    /** La llave de la división, o vacío si todavía no se ha sorteado nunca. */
+    public synchronized Optional<EstadoLlave> llave(String evento, long divisionId) {
+        var d = division(evento, divisionId);
+        return llaves.find(d.id()).map(l -> new EstadoLlave(l.divisionId(), l.tamano(), l.semilla(),
+                l.numeroSorteo(), l.bloqueada(), l.motivoBloqueo(),
+                llaves.lugares(d.id()).stream().map(x -> new Lugar(x.lugar(), x.peleadorId())).toList()));
+    }
+
+    /** Los sorteos de la división en orden, con su semilla. */
+    public synchronized List<SorteoHecho> sorteos(String evento, long divisionId) {
+        var d = division(evento, divisionId);
+        return llaves.sorteos(d.id()).stream().map(x -> new SorteoHecho(x.numero(), x.semilla(), x.timeMs())).toList();
+    }
+
+    /**
+     * La mesa pulsa «Bloquear sorteo»: la división ya no se sortea de nuevo. Deja {@code SORTEO_BLOQUEADO} en la
+     * bitácora.
+     *
+     * @throws IllegalStateException si no se ha sorteado o ya está bloqueada
+     */
+    public synchronized void bloquear(String evento, long divisionId) {
+        var d = division(evento, divisionId);
+        noBloqueada(d);
+        bloquearSorteada(evento, d, MOTIVO_BOTON);
+    }
+
+    /**
+     * Gancho para DSK-080: llamarlo al crear la pelea de un combate de la división. La primera vez bloquea el sorteo
+     * con el motivo {@link #MOTIVO_PRIMER_COMBATE} y devuelve {@code true}; si ya estaba bloqueada no hace nada y
+     * devuelve {@code false}. Puede llamarse dentro de la transacción de quien crea la pelea.
+     *
+     * @throws IllegalStateException si la división no se ha sorteado
+     */
+    public synchronized boolean bloquearPorPrimerCombate(String evento, long divisionId) {
+        var d = division(evento, divisionId);
+        if (bloqueada(d.id())) {
+            return false;
+        }
+        bloquearSorteada(evento, d, MOTIVO_PRIMER_COMBATE);
+        return true;
+    }
+
+    /**
+     * Intercambia a mano dos lugares de una llave bloqueada (spec 011 §C), con motivo obligatorio, solo si ninguno de
+     * los combates por los que pasan los dos lugares tiene un resultado vigente. Deja {@code LUGAR_MOVIDO} en la
+     * bitácora con el motivo. El combate {@code posicion} de la ronda 1 es el cruce {@code posicion} de
+     * {@link Llave#primeraRonda()}; en la ronda r, el lugar pasa por la posición ⌈p / 2^(r−1)⌉.
+     *
+     * @throws IllegalArgumentException sin motivo, con lugares iguales o fuera de la llave
+     * @throws IllegalStateException si la llave no está bloqueada o un combate afectado tiene resultado
+     */
+    public synchronized void mover(String evento, long divisionId, int a, int b, String motivo) {
+        var d = division(evento, divisionId);
+        var m = motivo(motivo);
+        if (!bloqueada(d.id())) {
+            throw new IllegalStateException("la llave de la división " + d.id() + " no está bloqueada: se vuelve a sortear");
+        }
+        int n = llaves.lugares(d.id()).stream().mapToInt(LugarRow::lugar).max().orElse(0);
+        if (a == b || a < 1 || b < 1 || a > n || b > n) {
+            throw new IllegalArgumentException("lugares inválidos: " + a + " y " + b);
+        }
+        var llave = Llave.para(n);
+        var conResultado = combatesConResultado(d.id());
+        for (int lugar : List.of(a, b)) {
+            int p = posicionInicial(llave, lugar);
+            for (var c : conResultado) {
+                if (c.posicion() == (p - 1) / (1 << (c.ronda() - 1)) + 1) {
+                    throw new IllegalStateException("el lugar " + lugar + " ya peleó un combate con resultado");
+                }
+            }
+        }
+        db.inTransaction(c -> {
+            llaves.intercambiar(d.id(), a, b);
+            funciones.log(evento, "LUGAR_MOVIDO", "división " + d.id() + " · lugar " + a + " ↔ lugar " + b
+                    + " · motivo: " + m);
+            return null;
+        });
+    }
+
+    /**
+     * Quita el bloqueo con motivo obligatorio, solo si ningún combate de la división tiene resultado vigente. Deja
+     * {@code SORTEO_DESBLOQUEADO} en la bitácora con el motivo.
+     *
+     * @throws IllegalArgumentException sin motivo
+     * @throws IllegalStateException si no está bloqueada o algún combate tiene resultado
+     */
+    public synchronized void desbloquear(String evento, long divisionId, String motivo) {
+        var d = division(evento, divisionId);
+        var m = motivo(motivo);
+        if (!bloqueada(d.id())) {
+            throw new IllegalStateException("la llave de la división " + d.id() + " no está bloqueada");
+        }
+        if (!combatesConResultado(d.id()).isEmpty()) {
+            throw new IllegalStateException("la división " + d.id() + " ya tiene combates con resultado");
+        }
+        db.inTransaction(c -> {
+            llaves.desbloquear(d.id());
+            funciones.log(evento, "SORTEO_DESBLOQUEADO", "división " + d.id() + " · motivo: " + m);
+            return null;
+        });
+    }
+
+    private void bloquearSorteada(String evento, DivisionRow d, String motivo) {
+        var l = llaves.find(d.id()).filter(x -> x.semilla() != null)
+                .orElseThrow(() -> new IllegalStateException("la división " + d.id() + " no se ha sorteado"));
+        db.inTransaction(c -> {
+            llaves.bloquear(d.id(), System.currentTimeMillis(), motivo);
+            funciones.log(evento, "SORTEO_BLOQUEADO", "división " + d.id() + " · sorteo " + l.numeroSorteo()
+                    + " · " + motivo);
+            return null;
+        });
+    }
+
+    /** Ids de los inscritos activos de la división, en su orden guardado. */
+    private List<Long> idsActivos(String evento, DivisionRow d) {
+        var k = clave(d);
+        return peleadores.byFuncion(evento).stream().filter(p -> !p.baja() && clave(p).equals(k))
+                .map(PeleadorRow::id).sorted().toList();
+    }
+
+    private List<CombateRepository.CombateRow> combatesConResultado(long divisionId) {
+        return combates.byDivision(divisionId).stream().filter(c -> resultados.vigente(c.id()).isPresent()).toList();
+    }
+
+    /** Posición (1, 2, ...) del cruce de la primera ronda donde está el lugar. */
+    private static int posicionInicial(Llave llave, int lugar) {
+        var cruces = llave.primeraRonda();
+        for (int i = 0; i < cruces.size(); i++) {
+            var x = cruces.get(i);
+            if (x.primero() == lugar || (x.segundo() != null && x.segundo() == lugar)) {
+                return i + 1;
+            }
+        }
+        return 1;
+    }
+
+    private static String motivo(String motivo) {
+        var m = motivo == null ? "" : motivo.strip();
+        if (m.isEmpty()) {
+            throw new IllegalArgumentException("falta el motivo");
+        }
+        return m;
     }
 
     // ---------------------------------------------------------------- apoyo
