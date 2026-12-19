@@ -13,6 +13,16 @@ import com.sigebox.central.service.TorneoService;
 import com.sigebox.central.ui.LiveRefresh;
 import com.sigebox.central.ui.Screens;
 import com.sigebox.central.ui.theme.FxTest;
+import com.sigebox.central.ui.inicio.Nav;
+import com.sigebox.central.ui.rounds.RoundsScreen;
+import com.sigebox.central.ui.theme.SideNav;
+import java.awt.image.BufferedImage;
+import javafx.geometry.Pos;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.Region;
+import javax.imageio.ImageIO;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import com.sigebox.central.ui.theme.Theme;
 import com.sigebox.core.torneo.FilaConcentrado;
 import java.nio.file.Files;
@@ -149,6 +159,8 @@ class DivisionesLlaveTest {
         FxTest.onFx(() -> {
             var f = fila(SUB15);
             assertTrue(f.isFocusTraversable(), "la fila se alcanza con Tab");
+            f.requestFocus();
+            assertTrue(f.getStyle().contains("-sg-accent"), "la fila con foco lleva el anillo: " + f.getStyle());
             Event.fireEvent(f, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ENTER, false, false, false, false));
             enLaLlaveDe(SUB15);
             return null;
@@ -222,5 +234,93 @@ class DivisionesLlaveTest {
                 s.all().toString());
         var app = Files.readString(Path.of("src/main/java/com/sigebox/central/App.java"));
         assertTrue(app.contains("LlaveScreen.register(screens"), "App.java registra la Llave");
+    }
+
+    // ------------------------------------------------------------ criterio 4
+
+    /** Capturas Divisiones → Llave a 1280 × 800 en los dos temas. Solo con {@code SIGEBOX_SCREENSHOTS=<carpeta>}. */
+    @Test
+    @EnabledIfEnvironmentVariable(named = "SIGEBOX_SCREENSHOTS", matches = ".+")
+    void capturaDivisionesALlaveEnLosDosTemas() throws Exception {
+        var out = Path.of(System.getenv("SIGEBOX_SCREENSHOTS"));
+        Files.createDirectories(out);
+        FxTest.onFx(() -> {
+            Theme.loadFonts();
+            return null;
+        });
+        for (var mode : Theme.Mode.values()) {
+            String sufijo = mode == Theme.Mode.LIGHT ? "claro" : "oscuro";
+            FxTest.onFx(() -> {
+                if (Theme.mode() != mode) {
+                    Theme.toggle();
+                }
+                return null;
+            });
+            captura(out.resolve("divisiones-lista-" + sufijo + ".png"), DivisionesScreen.ID, null);
+            captura(out.resolve("divisiones-foco-" + sufijo + ".png"), DivisionesScreen.ID,
+                    () -> {
+                        fila(SUB15).requestFocus();
+                        assertTrue(fila(SUB15).getStyle().contains("-sg-accent"), "la fila con foco lleva el anillo");
+                    });
+            captura(out.resolve("llave-desde-divisiones-" + sufijo + ".png"), DivisionesScreen.ID,
+                    () -> clic(fila(SUB15)));
+            query = new TorneoQuery(db, () -> Optional.of(EVENTO)); // ventana nueva: sin división elegida
+            captura(out.resolve("llave-sin-division-" + sufijo + ".png"), LlaveScreen.ID, null);
+        }
+        FxTest.onFx(() -> {
+            if (Theme.mode() != Theme.Mode.LIGHT) {
+                Theme.toggle();
+            }
+            return null;
+        });
+    }
+
+    /** La pantalla dentro de la ventana principal, como la arma {@code App}, con «Torneo» en la barra. */
+    private void captura(Path archivo, String id, Runnable antes) throws Exception {
+        screens = new Screens<Node>();
+        ConcentradoScreen.register(screens, query, this::ir, dialogos, LiveRefresh.DIRECT);
+        LlaveScreen.register(screens, query, db, this::ir, dialogos);
+        var img = FxTest.onFx(() -> {
+            var root = new BorderPane();
+            root.getStyleClass().add("app-root");
+            var bar = new SideNav(Nav.STEPS_CON_TORNEO, Nav.LINKS, RoundsScreen.ID, x -> { });
+            Nav.apply(bar, ConcentradoScreen.TORNEO);
+            bar.showProgress("Copa Inventada", 0, 0);
+            root.setLeft(bar);
+            ventana = new StackPane();
+            ventana.setAlignment(Pos.TOP_CENTER);
+            ventana.getStyleClass().add("content");
+            var scroll = new ScrollPane(ventana);
+            scroll.setFitToWidth(true);
+            root.setCenter(new StackPane(scroll));
+            var scene = new Scene(root, 1280, 800);
+            scenes.add(scene);
+            Theme.apply(scene);
+            ir(id);
+            root.applyCss(); // la piel del desplazamiento mete la pantalla en la escena
+            root.layout();
+            if (antes != null) {
+                antes.run();
+            }
+            for (var n : ventana.getChildren()) {
+                n.getStyleClass().add("screen");
+                if (n instanceof Region r) {
+                    r.setMaxWidth(1100);
+                }
+            }
+            root.applyCss();
+            root.layout();
+            return scene.snapshot(null);
+        });
+        int w = (int) img.getWidth();
+        int h = (int) img.getHeight();
+        var buf = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+        var px = img.getPixelReader();
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                buf.setRGB(x, y, px.getArgb(x, y));
+            }
+        }
+        ImageIO.write(buf, "png", archivo.toFile());
     }
 }

@@ -19,6 +19,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import javafx.beans.value.ChangeListener;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Cursor;
@@ -41,6 +42,9 @@ public final class DivisionesScreen {
     public static final String ID = "divisiones";
 
     static final String BLOQUEADA = "La llave ya está bloqueada: desbloquéala para cambiar sus inscritos.";
+
+    private static final String FOCO = "-fx-border-color: -sg-accent; -fx-border-width: 2px; -fx-border-radius: 16px;"
+            + " -fx-padding: 8px 12px 8px 12px;"; // el borde ocupa 2 px: el contenido no se mueve
 
     private enum Filtro { TODAS, SIN_SORTEAR, EN_CURSO, TERMINADAS }
 
@@ -254,6 +258,17 @@ public final class DivisionesScreen {
         box.setCursor(Cursor.HAND);
         box.setAccessibleHelp("Enter abre su llave.");
         box.setFocusTraversable(true);
+        // Foco visible (DESIGN §7.9): anillo de 2 px `accent`, como el de los botones. Sigue al dueño del foco de la
+        // escena (no a la ventana activa) y suelta la escena cuando la fila sale de ella.
+        ChangeListener<Node> foco = (o, a, dueno) -> box.setStyle(dueno == box ? FOCO : "");
+        box.sceneProperty().addListener((o, antes, ahora) -> {
+            if (antes != null) {
+                antes.focusOwnerProperty().removeListener(foco);
+            }
+            if (ahora != null) {
+                ahora.focusOwnerProperty().addListener(foco);
+            }
+        });
         box.setOnMouseClicked(e -> {
             if (!(e.getTarget() instanceof Node n && (esMenu(n) || n != box && enInscrito(n, box)))) {
                 LlaveScreen.abrir(query, d.id(), go);
