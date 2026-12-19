@@ -2860,3 +2860,21 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
   - Tras un cierre forzado a mitad de la sesión, todo se recupera igual (prueba)
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.it.TorneoTest'`
 - **Next step:** prueba: generar el `.xlsx` inventado y comprobar el número de divisiones
+
+## DSK-085 · Mover o desbloquear la llave también se niega si un combate en vivo ya tiene resultado
+
+- **Type:** bug
+- **Priority:** P1
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/011-torneos/spec.md §C; revisión de DSK-080 (cris-2): `TorneoService.combatesConResultado` solo mira `resultado_papel`
+- **Depends on:** DSK-080
+- **Paths:** central/src/main/java/com/sigebox/central/service/TorneoService.java, central/src/test/java/com/sigebox/central/service/TorneoMoverEnVivoTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/service/CombateService.java, central/src/main/java/com/sigebox/central/service/ResultService.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Con un combate peleado en vivo y su pelea cerrada (sin resultado de papel), `TorneoService.mover` que toca uno de sus lugares se rechaza con «el lugar N ya peleó un combate con resultado» (prueba)
+  - `TorneoService.desbloquear` se rechaza si algún combate de la división tiene resultado en vivo o de papel (prueba)
+  - Un combate en vivo cuya pelea sigue abierta no cuenta como resultado: mover sus lugares se rechaza igual porque el sorteo ya se bloqueó, pero desbloquear se permite solo sin peleas creadas (prueba)
+  - Las pruebas existentes de `TorneoSorteoTest` siguen pasando sin tocarlas
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.service.*'`
+- **Next step:** prueba: pelearEnVivo + cerrar con KO, luego mover el lugar del ganador → IllegalStateException
