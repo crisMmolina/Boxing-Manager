@@ -1,5 +1,6 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797390714	hook-digest	-	0	-	3000	-	other
 1797390719	hook-digest	-	0	-	5000	-	other
 1797390741	hook-digest	-	0	-	28000	-	other
@@ -9,3 +10,45 @@
 1797652002	graph	-	0	-	3000	-	claude-code
 1797651935	lint	-	0	-	25000	-	claude-code
 1797652002	graph	-	0	-	2000	-	claude-code
+1797652099	hook-digest	-	0	-	3000	-	other
+1797652113	hook-digest	-	0	-	2000	-	claude-code
+1797652116	status	-	0	-	4000	-	other
+1797652131	hook-digest	-	0	-	2000	-	claude-code
+1797652171	status	CORE-011	2	-	3000	-	claude-code
+1797652182	status	-	0	-	2000	-	other
+1797652190	claim	CORE-011	0	-	5000	cris-devin-1	other
+1797652195	inbox	-	0	-	1000	cris-devin-1	other
+1797652194	status	CORE-011	0	-	4000	-	claude-code
+1797652193	claim	CORE-012	0	-	7000	cris-v6	claude-code
+1797652200	inbox	-	0	-	3000	cris-v6	claude-code
+1797652203	status	CORE-011	0	-	1000	-	claude-code
+1797652204	claim	DSK-074	0	-	5000	cris-devin-3	other
+1797652210	inbox	-	0	-	1000	cris-devin-3	other
+1797652213	status	-	0	-	1000	-	other
+1797652222	claim	DSN-009	0	-	5000	cris-devin-2	other
+1797652228	inbox	-	0	-	1000	cris-devin-2	other
+1797652245	status	DSK-074	0	-	2000	cris-devin-3	other
+1797652743	red	CORE-011	0	-	6000	cris-devin-1	other
+1797652304	checkpoint	CORE-011	0	-	3000	cris-devin-1	other
+1797652743	red	DSK-074	0	-	10000	cris-devin-3	other
+1797652318	inbox	-	0	-	1000	cris-devin-1	other
+1797652743	red	CORE-012	0	-	1000	cris-v6	claude-code
+1797652529	checkpoint	DSK-074	0	-	3000	cris-devin-3	other
+1797652534	msg	-	0	-	3000	cris-devin-1	other
+1797652743	red	CORE-012	0	-	1000	cris-v6	claude-code
+1797652542	done	CORE-011	0	-	6000	cris-devin-1	other
+1797652557	inbox	-	0	-	1000	cris-devin-3	other
+1797652602	msg	-	0	-	5000	cris-v6	claude-code
+1797652611	msg	-	0	-	5000	cris-v6	claude-code
+1797652616	msg	-	0	-	4000	cris-v6	claude-code
+1797652619	msg	-	0	-	5000	cris-devin-3	other
+1797652628	inbox	-	0	-	2000	cris-v6	claude-code
+1797652628	done	DSK-074	0	-	6000	cris-devin-3	other
+1797652715	checkpoint	DSN-009	0	-	3000	cris-devin-2	other
+1797652717	status	CORE-011	0	-	11000	cris-2	claude-code
+1797652743
+1797652728	status	CORE-012	1	-	2000	cris-2	claude-code
+1797652743
+1797652730	status	DSK-074	1	-	2000	cris-2	claude-code
+1797652743
+1797652732	status	DSN-009	1	-	2000	cris-2	claude-code
