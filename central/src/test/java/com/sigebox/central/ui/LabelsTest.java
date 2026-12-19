@@ -13,6 +13,8 @@ import com.sigebox.core.model.Ganador;
 import com.sigebox.core.model.MotivoTerminacion;
 import com.sigebox.core.model.OrigenTarjeta;
 import com.sigebox.core.model.TipoDecision;
+import com.sigebox.core.torneo.Metodo;
+import com.sigebox.core.torneo.ResultadoCombate;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -136,6 +138,26 @@ class LabelsTest {
                 Labels.linea("SORTEO_BLOQUEADO", "división 3 · sorteo 2 · Bloquear sorteo"));
         assertEquals("Sorteo desbloqueado · división 3 · motivo: se bloqueó por error",
                 Labels.linea("SORTEO_DESBLOQUEADO", "división 3 · motivo: se bloqueó por error"));
+    }
+
+    /** DSK-080: la bitácora de combates y resultados de papel tiene etiqueta y su detalle no se reescribe. */
+    @Test
+    void losTiposDeCombatesYResultadosDePapelTienenEtiqueta() {
+        for (var tipo : List.of("COMBATE_EN_VIVO", "RESULTADO_PAPEL", "RESULTADO_ANULADO", "AVANCE_WO")) {
+            assertNotEquals(tipo, Labels.evento(tipo), tipo);
+        }
+        assertEquals("Resultado capturado desde papel · combate 4 · WP ROJA",
+                Labels.linea("RESULTADO_PAPEL", "combate 4 · WP ROJA"));
+    }
+
+    /** DSK-080: método, ganador y origen de un combate del torneo se muestran en español. */
+    @Test
+    void losEnumsDeLaLlaveTienenEtiqueta() {
+        assertLabels(Metodo.values(), Labels::of);
+        assertLabels(ResultadoCombate.Ganador.values(), Labels::of);
+        assertLabels(ResultadoCombate.Origen.values(), Labels::of);
+        assertEquals("Decisión por puntos", Labels.of(Metodo.WP));
+        assertEquals("Papel", Labels.of(ResultadoCombate.Origen.PAPEL));
     }
 
     private static <E extends Enum<E>> void assertLabels(E[] values, Function<E, String> label) {

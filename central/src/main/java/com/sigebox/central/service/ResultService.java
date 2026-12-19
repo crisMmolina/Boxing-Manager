@@ -27,6 +27,7 @@ import com.sigebox.core.model.Terminacion;
 import com.sigebox.core.model.TipoDecision;
 import com.sigebox.core.scoring.Desempate;
 import com.sigebox.core.scoring.ResultCalculator;
+import com.sigebox.core.torneo.ResultadoCombate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -316,6 +317,20 @@ public final class ResultService {
             throw new IllegalStateException("la pelea no está terminada");
         }
         return pelea;
+    }
+
+    /**
+     * Resultado de combate (ADR 0007) de una pelea en vivo ya cerrada: lo traduce {@link ResultadoCombate#desde} con
+     * el mismo veredicto que usa {@link #close}. Vacío mientras la pelea no esté cerrada.
+     */
+    public synchronized Optional<ResultadoCombate> resultadoDeCombate(String fightId) {
+        if (pelea(fightId).estado() != EstadoPelea.CERRADA) {
+            return Optional.empty();
+        }
+        var resultado = resultados.find(fightId).orElseThrow();
+        var terminacion = terminaciones.find(fightId).orElse(null);
+        var veredicto = terminacion == null ? desempate(fightId) : null;
+        return Optional.of(ResultadoCombate.desde(resultado, terminacion, veredicto));
     }
 
     /** Resultado guardado de una pelea cerrada. */
