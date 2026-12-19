@@ -9,14 +9,14 @@ Priority: P1
 Paths: core/src/main/java/com/sigebox/core/torneo/Avance.java, core/src/main/java/com/sigebox/core/torneo/ResultadoCombate.java, core/src/main/java/com/sigebox/core/torneo/Metodo.java, core/src/test/java/com/sigebox/core/torneo/AvanceTest.java, core/src/test/java/com/sigebox/core/torneo/ResultadoCombateTest.java
 Depends: CORE-013
 Verify: `core/gradlew -p core build`
-Lease-Until: 1797671019
-Updated: 1797656619
+Lease-Until: 1797671189
+Updated: 1797656789
 Task-Base: 00b0b57c5c4d0933f04b161216bb49f888b27ad7
-Next: prueba: llave de 5 (un combate preliminar) con WP en el preliminar y DWO en una semifinal da la final con un WO
+Next: contrato + push + PR + done (líder)
 PR: -
 Evidence: -
 Participants: author cris-devin-1 (unknown)
-Events: 1
-Checkpoints: 0
+Events: 2
+Checkpoints: 1
 Sessions: 1
-Last-Checkpoint: 0
+Last-Checkpoint: 1797656789
