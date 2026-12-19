@@ -5,6 +5,7 @@ import com.sigebox.central.db.LlaveRepository;
 import com.sigebox.central.service.TorneoService;
 import com.sigebox.central.service.TorneoService.EstadoLlave;
 import com.sigebox.central.service.TorneoService.Inscrito;
+import com.sigebox.central.ui.Screens;
 import com.sigebox.central.ui.theme.ActionMenu;
 import com.sigebox.central.ui.theme.Icons;
 import com.sigebox.central.ui.theme.PageHeader;
@@ -15,10 +16,12 @@ import com.sigebox.core.torneo.Llave;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.WeakHashMap;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import javafx.geometry.Pos;
@@ -64,6 +67,7 @@ public final class LlaveScreen {
     static final double MARGEN_BARRA = 16;
 
     static final String ERROR_SORTEO = "No se guardó el sorteo. La llave quedó como estaba.";
+    static final String SIN_DIVISION = "Elige una división en Divisiones para ver su llave.";
     static final String CON_RESULTADO = "Ese combate ya tiene resultado";
 
     private static final String[] MESES = {"ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct",
@@ -118,6 +122,61 @@ public final class LlaveScreen {
                 e.consume();
             }
         });
+    }
+
+    /**
+     * La división que se abrió desde Divisiones, por consulta (una por ventana). Débil: una consulta que ya no se usa
+     * no queda retenida aquí.
+     */
+    private static final Map<TorneoQuery, Long> ELEGIDA = Collections.synchronizedMap(new WeakHashMap<>());
+
+    /** Registra la Llave con los diálogos de la app; muestra la división que se abrió desde Divisiones. */
+    public static void register(Screens<Node> screens, TorneoQuery query, Database db, Consumer<String> go) {
+        register(screens, query, db, go, TorneoQuery.DIALOGOS);
+    }
+
+    /** Como el anterior, con {@code dialogos} ({@link TorneoQuery#DIALOGOS} en la app). */
+    public static void register(Screens<Node> screens, TorneoQuery query, Database db, Consumer<String> go,
+            TorneoQuery.Dialogos dialogos) {
+        screens.register(ID, "Llave", () -> {
+            Optional<VistaDivision> vista;
+            try {
+                vista = elegida(query);
+            } catch (RuntimeException ex) {
+                return sinDivision(go, "No se pudo leer la división. Vuelve a Divisiones y ábrela otra vez.");
+            }
+            return vista.map(v -> new LlaveScreen(query, db, v, go, dialogos).build())
+                    .orElseGet(() -> sinDivision(go, SIN_DIVISION));
+        });
+    }
+
+    /** Abre la Llave de {@code divisionId} (desde una fila de Divisiones o desde ⋯ › «Ver llave»). */
+    static void abrir(TorneoQuery query, long divisionId, Consumer<String> go) {
+        ELEGIDA.put(query, divisionId);
+        go.accept(ID);
+    }
+
+    /** La división elegida, leída de nuevo (sus inscritos pudieron cambiar); vacía si ya no existe. */
+    private static Optional<VistaDivision> elegida(TorneoQuery query) {
+        var id = ELEGIDA.get(query);
+        var evento = query.evento();
+        if (id == null || evento.isEmpty()) {
+            return Optional.empty();
+        }
+        return query.divisiones(evento.get()).stream().filter(v -> v.division().id() == id).findFirst();
+    }
+
+    /** Sin división elegida (o ya unida a otra): la Llave invita a volver a Divisiones. */
+    private static Node sinDivision(Consumer<String> go, String texto) {
+        var header = new PageHeader("Llave");
+        header.context("Divisiones");
+        var volver = Ui.primary("Volver a Divisiones");
+        volver.setOnAction(x -> go.accept(DivisionesScreen.ID));
+        header.action(volver);
+        var raiz = new VBox(16, header, Ui.next("Abre una división para ver su llave."),
+                Ui.card(Ui.cardTitle(texto), Ui.support("Cada división tiene su llave: ábrela con un clic en su fila.")));
+        raiz.getStyleClass().add("torneo-llave");
+        return raiz;
     }
 
     public Node build() {

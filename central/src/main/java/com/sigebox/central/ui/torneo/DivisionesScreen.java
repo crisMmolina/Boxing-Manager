@@ -21,10 +21,12 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Cursor;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
+import javafx.scene.input.KeyCode;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
@@ -47,7 +49,7 @@ public final class DivisionesScreen {
     private final TorneoQuery.Dialogos dialogos;
 
     private final PageHeader header = new PageHeader("Divisiones");
-    private final Label next = Ui.next("Revisa las divisiones y sus inscritos.");
+    private final Label next = Ui.next("Abre una división para sortear su llave.");
     private final VBox body = new VBox(16);
     private final Label status = Ui.support("");
     private final VBox lista = new VBox(4);
@@ -123,7 +125,7 @@ public final class DivisionesScreen {
         var acciones = new HBox(8, concentrado, nueva);
         acciones.setAlignment(Pos.CENTER_RIGHT);
         header.action(acciones);
-        Ui.next(next, "Revisa las divisiones y sus inscritos.");
+        Ui.next(next, "Abre una división para sortear su llave.");
 
         var filtros = new HBox(8, chip(Filtro.TODAS, "Todas", vistas), chip(Filtro.SIN_SORTEAR, "Sin sortear", vistas),
                 chip(Filtro.EN_CURSO, "En curso", vistas), chip(Filtro.TERMINADAS, "Terminadas", vistas));
@@ -231,6 +233,7 @@ public final class DivisionesScreen {
         var menu = new ActionMenu("Más acciones de la división " + v.titulo());
         boolean abierta = abiertas.contains(d.id());
         menu.add(abierta ? "Ocultar inscritos" : "Ver inscritos", () -> alternar(d.id()));
+        menu.add("Ver llave", () -> LlaveScreen.abrir(query, d.id(), go));
         menu.add("Renombrar", () -> dialogos.nombre(v.titulo()).ifPresent(n -> act(() -> {
             query.torneo().renombrarDivision(evento, d.id(), n);
             return "División renombrada: " + n.strip() + ".";
@@ -247,9 +250,19 @@ public final class DivisionesScreen {
         box.getStyleClass().add("cartelera-row");
         box.setAccessibleText(v.titulo() + ", " + TorneoQuery.inscritos(v.inscritos().size()) + ", "
                 + chip.getText());
+        // DSK-086 (DESIGN §7.8): la fila entera abre su Llave con clic o Enter; ⋯ › «Ver inscritos» la expande.
+        box.setCursor(Cursor.HAND);
+        box.setAccessibleHelp("Enter abre su llave.");
+        box.setFocusTraversable(true);
         box.setOnMouseClicked(e -> {
-            if (!(e.getTarget() instanceof Node n && esMenu(n))) {
-                alternar(d.id());
+            if (!(e.getTarget() instanceof Node n && (esMenu(n) || n != box && enInscrito(n, box)))) {
+                LlaveScreen.abrir(query, d.id(), go);
+            }
+        });
+        box.setOnKeyPressed(e -> {
+            if (e.getCode() == KeyCode.ENTER && !(e.getTarget() instanceof Node n && esMenu(n))) {
+                e.consume();
+                LlaveScreen.abrir(query, d.id(), go);
             }
         });
         if (bloqueada) {
@@ -302,6 +315,8 @@ public final class DivisionesScreen {
         linea.setAlignment(Pos.CENTER_LEFT);
         linea.setPadding(new Insets(0, 0, 0, 56));
         linea.setMinHeight(44);
+        linea.getStyleClass().add("division-inscrito");
+        linea.setCursor(Cursor.DEFAULT);
         return linea;
     }
 
@@ -353,6 +368,16 @@ public final class DivisionesScreen {
             case CON_CAMPEON -> Ui.chip(v.femenil() ? "Campeona sin combates" : "Campeón sin combates", "success",
                     "trophy");
         };
+    }
+
+    /** Verdadero si {@code n} está en un renglón de inscrito expandido (no en la línea de la división). */
+    private static boolean enInscrito(Node n, Node box) {
+        for (var x = n; x != null && x != box; x = x.getParent()) {
+            if (x.getStyleClass().contains("division-inscrito")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean esMenu(Node n) {

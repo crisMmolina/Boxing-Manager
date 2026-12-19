@@ -33,6 +33,7 @@ import com.sigebox.central.ui.rounds.RoundsScreen;
 import com.sigebox.central.ui.setup.SetupScreen;
 import com.sigebox.central.ui.splash.Splash;
 import com.sigebox.central.ui.torneo.ConcentradoScreen;
+import com.sigebox.central.ui.torneo.LlaveScreen;
 import com.sigebox.central.ui.torneo.TorneoQuery;
 import com.sigebox.central.ui.termination.TerminarEnVivo;
 import com.sigebox.central.ui.terms.TermsGate;
@@ -196,8 +197,10 @@ public final class App {
                     }, ResultStepScreen.numero(() -> flow.funcionId().map(service::cartelera).orElse(List.of())),
                     reporte);
             LogScreen.register(screens, new LogQuery(db));
-            ConcentradoScreen.register(screens, new TorneoQuery(db, flow::funcionId),
-                    id -> show(screens, root, content, id));
+            var torneo = new TorneoQuery(db, flow::funcionId);
+            ConcentradoScreen.register(screens, torneo, id -> show(screens, root, content, id));
+            // DSK-086: la Llave de una división se abre desde Divisiones (clic en la fila o ⋯ › «Ver llave»).
+            LlaveScreen.register(screens, torneo, db, id -> show(screens, root, content, id));
             var current = new String[1];
             screens.onChange(s -> {
                 current[0] = s.id();
