@@ -110,6 +110,18 @@ class LabelsTest {
         assertEquals("", Labels.mensaje("FIGHT_ENDED", null));
     }
 
+    /** DSK-075: los tipos de la bitácora del concentrado y de los cambios a mano tienen etiqueta en español. */
+    @Test
+    void losTiposDelConcentradoYDeLasDivisionesTienenEtiqueta() {
+        for (var tipo : List.of("CONCENTRADO_REVISADO", "CONCENTRADO_CONFIRMADO", "CONCENTRADO_FILA_CORREGIDA",
+                "CONCENTRADO_FILA_DESCARTADA", "DIVISION_CREADA", "DIVISION_RENOMBRADA", "DIVISIONES_UNIDAS",
+                "INSCRITO_AGREGADO", "INSCRITO_EDITADO", "INSCRITO_MOVIDO", "INSCRITO_BAJA")) {
+            assertNotEquals(tipo, Labels.evento(tipo), tipo);
+        }
+        assertEquals("Inscrito movido de división · inscrito 4 · división 1 → división 2",
+                Labels.linea("INSCRITO_MOVIDO", "inscrito 4 · división 1 → división 2"));
+    }
+
     private static <E extends Enum<E>> void assertLabels(E[] values, Function<E, String> label) {
         Set<String> seen = new HashSet<>();
         for (var v : values) {

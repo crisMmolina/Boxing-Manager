@@ -1,0 +1,466 @@
+package com.sigebox.central.service;
+
+import com.sigebox.central.db.ConcentradoRepository;
+import com.sigebox.central.db.ConcentradoRepository.FilaRow;
+import com.sigebox.central.db.Database;
+import com.sigebox.central.db.DivisionRepository;
+import com.sigebox.central.db.DivisionRepository.DivisionRow;
+import com.sigebox.central.db.FuncionRepository;
+import com.sigebox.central.db.LlaveRepository;
+import com.sigebox.central.db.PeleadorRepository;
+import com.sigebox.central.db.PeleadorRepository.PeleadorRow;
+import com.sigebox.core.torneo.ClaveDivision;
+import com.sigebox.core.torneo.Concentrado;
+import com.sigebox.core.torneo.FilaConcentrado;
+import com.sigebox.core.torneo.Observacion;
+import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+/**
+ * Torneos del evento (spec 011 §A): el concentrado de inscritos, su revisión y las divisiones. Orquesta y guarda;
+ * normalizar, marcar y agrupar lo decide {@code core} ({@link Concentrado}). Cada cambio queda en la bitácora del
+ * evento ({@code funcion_log}); los detalles llevan números de fila, de inscrito y de división, nunca nombres.
+ *
+ * <p>Un evento tiene un solo concentrado. Volver a subirlo (y volver a confirmarlo) reemplaza el anterior solo
+ * mientras ninguna división esté bloqueada; después, los cambios son a mano.
+ */
+public final class TorneoService {
+
+    /**
+     * Estado de una fila del concentrado. {@code OK}: entra en su división al confirmar (aunque esté repetida o no
+     * reconocida). {@code APARTADA}: incompleta, visible pero fuera de las divisiones. {@code DESCARTADA}: la mesa la
+     * quitó a mano.
+     */
+    public enum EstadoFila { OK, APARTADA, DESCARTADA }
+
+    /** Una fila del concentrado ya revisada, con su estado y sus observaciones de {@code core}. */
+    public record Fila(int fila, String nombre, String club, String rama, String categoria, String peso,
+            EstadoFila estado, Set<Observacion> observaciones) {
+
+        public Fila {
+            observaciones = observaciones.isEmpty() ? Set.of() : Set.copyOf(EnumSet.copyOf(observaciones));
+        }
+    }
+
+    /** Una división del evento; {@code inscritos} cuenta solo a los que no están dados de baja. */
+    public record Division(long id, String rama, String categoria, String peso, String nombre, int orden,
+            int inscritos, boolean bloqueada) {}
+
+    /** Un inscrito; {@code divisionId} es 0 si su rama + categoría + peso ya no tiene división. */
+    public record Inscrito(long id, long divisionId, String nombre, String club, boolean baja) {}
+
+    private final Database db;
+    private final ConcentradoRepository concentrado;
+    private final PeleadorRepository peleadores;
+    private final DivisionRepository divisiones;
+    private final LlaveRepository llaves;
+    private final FuncionRepository funciones;
+
+    public TorneoService(Database db) {
+        this.db = db;
+        this.concentrado = new ConcentradoRepository(db);
+        this.peleadores = new PeleadorRepository(db);
+        this.divisiones = new DivisionRepository(db);
+        this.llaves = new LlaveRepository(db);
+        this.funciones = new FuncionRepository(db);
+    }
+
+    // ---------------------------------------------------------------- concentrado
+
+    /**
+     * Lee el {@code .xlsx} con {@link ConcentradoImport} y lo revisa. Si el archivo se rechaza no cambia nada.
+     *
+     * @throws ConcentradoImport.Rechazo si el archivo no sirve
+     * @throws IllegalStateException si alguna división del evento ya está bloqueada
+     */
+    public synchronized List<Fila> subir(String evento, Path archivo) {
+        evento(evento);
+        sinBloqueadas(evento);
+        return revisar(evento, ConcentradoImport.leer(archivo));
+    }
+
+    /**
+     * Revisa las filas con {@code core} y las guarda con sus observaciones, en lugar del concentrado anterior. No
+     * crea divisiones: eso lo hace {@link #confirmar}.
+     *
+     * @throws IllegalStateException si alguna división del evento ya está bloqueada
+     */
+    public synchronized List<Fila> revisar(String evento, List<FilaConcentrado> filas) {
+        evento(evento);
+        var revisadas = revisadas(filas, Set.of());
+        db.inTransaction(c -> {
+            sinBloqueadas(evento);
+            concentrado.reemplazar(evento, revisadas.stream().map(f -> row(evento, f)).toList());
+            funciones.log(evento, "CONCENTRADO_REVISADO", resumen(revisadas));
+            return null;
+        });
+        return filas(evento);
+    }
+
+    /** Las filas del concentrado en el orden del archivo, apartadas y descartadas incluidas. */
+    public synchronized List<Fila> filas(String evento) {
+        return concentrado.filas(evento).stream().map(TorneoService::fila).toList();
+    }
+
+    /**
+     * Corrige a mano una fila (la que tiene el mismo número) y vuelve a revisar todo el concentrado, porque las
+     * repeticiones dependen de las demás filas. Una fila descartada se queda descartada.
+     */
+    public synchronized Fila corregir(String evento, FilaConcentrado corregida) {
+        var actuales = filas(evento);
+        if (actuales.stream().noneMatch(f -> f.fila() == corregida.fila())) {
+            throw new IllegalArgumentException("el concentrado no tiene la fila " + corregida.fila());
+        }
+        var crudas = new ArrayList<FilaConcentrado>();
+        var descartadas = new HashSet<Integer>();
+        for (var f : actuales) {
+            crudas.add(f.fila() == corregida.fila() ? corregida
+                    : FilaConcentrado.cruda(f.fila(), f.nombre(), f.club(), f.rama(), f.categoria(), f.peso()));
+            if (f.estado() == EstadoFila.DESCARTADA) {
+                descartadas.add(f.fila());
+            }
+        }
+        var revisadas = revisadas(crudas, descartadas);
+        db.inTransaction(c -> {
+            concentrado.reemplazar(evento, revisadas.stream().map(f -> row(evento, f)).toList());
+            funciones.log(evento, "CONCENTRADO_FILA_CORREGIDA", "fila " + corregida.fila());
+            return null;
+        });
+        return revisadas.stream().filter(f -> f.fila() == corregida.fila()).findFirst().orElseThrow();
+    }
+
+    /** Descarta a mano una fila: sigue visible, pero no entra en ninguna división. */
+    public synchronized void descartar(String evento, int fila) {
+        var f = filas(evento).stream().filter(x -> x.fila() == fila).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("el concentrado no tiene la fila " + fila));
+        db.inTransaction(c -> {
+            concentrado.cambiarEstado(evento, fila, EstadoFila.DESCARTADA.name(), observaciones(f.observaciones()));
+            funciones.log(evento, "CONCENTRADO_FILA_DESCARTADA", "fila " + fila);
+            return null;
+        });
+    }
+
+    /**
+     * Crea una división por cada rama + categoría + peso con las filas {@code OK} (agrupadas por {@code core}), y sus
+     * inscritos en el orden del archivo. Reemplaza las divisiones e inscritos que hubiera.
+     *
+     * @throws IllegalStateException si alguna división del evento ya está bloqueada
+     */
+    public synchronized List<Division> confirmar(String evento) {
+        evento(evento);
+        var ok = filas(evento).stream().filter(f -> f.estado() == EstadoFila.OK)
+                .map(f -> FilaConcentrado.cruda(f.fila(), f.nombre(), f.club(), f.rama(), f.categoria(), f.peso()))
+                .toList();
+        var grupos = Concentrado.agrupar(ok);
+        db.inTransaction(c -> {
+            sinBloqueadas(evento);
+            borrarDivisiones(c, evento);
+            int orden = 0;
+            int inscritos = 0;
+            for (var e : grupos.entrySet()) {
+                var k = e.getKey();
+                divisiones.save(new DivisionRow(0, evento, k.rama(), k.categoria(), k.peso(), nombreDe(k), ++orden));
+                for (var f : e.getValue()) {
+                    peleadores.save(new PeleadorRow(0, evento, f.nombre(), vacioANulo(f.club()), k.rama(),
+                            k.categoria(), k.peso(), false));
+                    inscritos++;
+                }
+            }
+            funciones.log(evento, "CONCENTRADO_CONFIRMADO", orden + " divisiones, " + inscritos + " inscritos");
+            return null;
+        });
+        return divisiones(evento);
+    }
+
+    // ---------------------------------------------------------------- divisiones e inscritos
+
+    /** Las divisiones del evento por orden, con cuántos inscritos activos tienen y si su llave está bloqueada. */
+    public synchronized List<Division> divisiones(String evento) {
+        var activos = new HashMap<ClaveDivision, Integer>();
+        for (var p : peleadores.byFuncion(evento)) {
+            if (!p.baja()) {
+                activos.merge(clave(p), 1, Integer::sum);
+            }
+        }
+        return divisiones.byFuncion(evento).stream()
+                .map(d -> new Division(d.id(), d.rama(), d.categoria(), d.peso(), d.nombre(), d.orden(),
+                        activos.getOrDefault(clave(d), 0), bloqueada(d.id())))
+                .toList();
+    }
+
+    /** Los inscritos del evento en el orden en que se guardaron, bajas incluidas. */
+    public synchronized List<Inscrito> inscritos(String evento) {
+        Map<ClaveDivision, Long> ids = divisiones.byFuncion(evento).stream()
+                .collect(Collectors.toMap(TorneoService::clave, DivisionRow::id, (a, b) -> a));
+        return peleadores.byFuncion(evento).stream()
+                .map(p -> new Inscrito(p.id(), ids.getOrDefault(clave(p), 0L), p.nombre(), p.club(), p.baja()))
+                .toList();
+    }
+
+    /** Agrega a mano un inscrito a una división no bloqueada; devuelve su id. */
+    public synchronized long agregarInscrito(String evento, long divisionId, String nombre, String club) {
+        var d = division(evento, divisionId);
+        noBloqueada(d);
+        var n = obligatorio(nombre, "el nombre");
+        return db.inTransaction(c -> {
+            long id = peleadores.save(new PeleadorRow(0, evento, n, vacioANulo(Concentrado.normalizar(club)),
+                    d.rama(), d.categoria(), d.peso(), false));
+            funciones.log(evento, "INSCRITO_AGREGADO", "inscrito " + id + " · división " + d.id());
+            return id;
+        });
+    }
+
+    /** Corrige a mano el nombre y el club de un inscrito (su división no cambia). */
+    public synchronized void editarInscrito(String evento, long id, String nombre, String club) {
+        var p = peleador(evento, id);
+        var n = obligatorio(nombre, "el nombre");
+        db.inTransaction(c -> {
+            peleadores.update(new PeleadorRow(p.id(), evento, n, vacioANulo(Concentrado.normalizar(club)), p.rama(),
+                    p.categoria(), p.peso(), p.baja()));
+            funciones.log(evento, "INSCRITO_EDITADO", "inscrito " + id);
+            return null;
+        });
+    }
+
+    /** Mueve a mano un inscrito a otra división; ni la de origen ni la de destino pueden estar bloqueadas. */
+    public synchronized void moverInscrito(String evento, long id, long divisionId) {
+        var p = peleador(evento, id);
+        var destino = division(evento, divisionId);
+        noBloqueada(destino);
+        var origen = divisionDe(evento, clave(p));
+        if (origen != null) {
+            noBloqueada(origen);
+        }
+        db.inTransaction(c -> {
+            peleadores.update(new PeleadorRow(p.id(), evento, p.nombre(), p.club(), destino.rama(),
+                    destino.categoria(), destino.peso(), p.baja()));
+            funciones.log(evento, "INSCRITO_MOVIDO", "inscrito " + id + " · división "
+                    + (origen == null ? "ninguna" : origen.id()) + " → división " + destino.id());
+            return null;
+        });
+    }
+
+    /** Da de baja a mano a un inscrito: se marca, nunca se borra. */
+    public synchronized void darDeBaja(String evento, long id) {
+        peleador(evento, id);
+        db.inTransaction(c -> {
+            peleadores.darDeBaja(id);
+            funciones.log(evento, "INSCRITO_BAJA", "inscrito " + id);
+            return null;
+        });
+    }
+
+    /** Crea a mano una división vacía (normalizada como el concentrado), al final del orden; devuelve su id. */
+    public synchronized long crearDivision(String evento, String rama, String categoria, String peso) {
+        evento(evento);
+        var k = new ClaveDivision(obligatorio(rama, "la rama"),
+                obligatorio(Concentrado.normalizarCategoria(categoria), "la categoría"),
+                obligatorio(Concentrado.normalizarPeso(peso), "el peso"));
+        if (divisionDe(evento, k) != null) {
+            throw new IllegalArgumentException("esa división ya existe en el evento");
+        }
+        int orden = divisiones.byFuncion(evento).stream().mapToInt(DivisionRow::orden).max().orElse(0) + 1;
+        return db.inTransaction(c -> {
+            long id = divisiones.save(new DivisionRow(0, evento, k.rama(), k.categoria(), k.peso(), nombreDe(k),
+                    orden));
+            funciones.log(evento, "DIVISION_CREADA", "división " + id);
+            return id;
+        });
+    }
+
+    /** Cambia a mano el nombre que se muestra de una división (su rama, categoría y peso no cambian). */
+    public synchronized void renombrarDivision(String evento, long id, String nombre) {
+        var d = division(evento, id);
+        var n = nombre == null ? "" : nombre.strip();
+        if (n.isEmpty()) {
+            throw new IllegalArgumentException("falta el nombre de la división");
+        }
+        db.inTransaction(c -> {
+            divisiones.update(new DivisionRow(d.id(), evento, d.rama(), d.categoria(), d.peso(), n, d.orden()));
+            funciones.log(evento, "DIVISION_RENOMBRADA", "división " + id + " · " + n);
+            return null;
+        });
+    }
+
+    /**
+     * Une a mano la división {@code origenId} con {@code destinoId}: sus inscritos (bajas incluidas) pasan al destino y
+     * la división de origen desaparece. Ninguna de las dos puede estar bloqueada.
+     */
+    public synchronized void unirDivisiones(String evento, long destinoId, long origenId) {
+        if (destinoId == origenId) {
+            throw new IllegalArgumentException("una división no se une consigo misma");
+        }
+        var destino = division(evento, destinoId);
+        var origen = division(evento, origenId);
+        noBloqueada(destino);
+        noBloqueada(origen);
+        var claveOrigen = clave(origen);
+        db.inTransaction(c -> {
+            for (var p : peleadores.byFuncion(evento)) {
+                if (clave(p).equals(claveOrigen)) {
+                    peleadores.update(new PeleadorRow(p.id(), evento, p.nombre(), p.club(), destino.rama(),
+                            destino.categoria(), destino.peso(), p.baja()));
+                }
+            }
+            borrarDivision(c, origen.id());
+            funciones.log(evento, "DIVISIONES_UNIDAS", "división " + origen.id() + " → división " + destino.id());
+            return null;
+        });
+    }
+
+    // ---------------------------------------------------------------- apoyo
+
+    private static List<Fila> revisadas(List<FilaConcentrado> crudas, Set<Integer> descartadas) {
+        var vivas = crudas.stream().filter(f -> !descartadas.contains(f.fila())).toList();
+        Map<Integer, FilaConcentrado> porFila = new HashMap<>();
+        for (var f : Concentrado.revisar(vivas)) {
+            porFila.put(f.fila(), f);
+        }
+        var out = new ArrayList<Fila>(crudas.size());
+        var vistas = new HashSet<Integer>();
+        for (var cruda : crudas) {
+            if (!vistas.add(cruda.fila())) {
+                throw new IllegalArgumentException("la fila " + cruda.fila() + " viene dos veces");
+            }
+            if (cruda.fila() < 1) {
+                throw new IllegalArgumentException("número de fila inválido: " + cruda.fila());
+            }
+            var r = porFila.get(cruda.fila());
+            if (r == null) {
+                var n = Concentrado.revisar(List.of(cruda)).get(0);
+                out.add(new Fila(n.fila(), n.nombre(), n.club(), n.rama(), n.categoria(), n.peso(),
+                        EstadoFila.DESCARTADA, Set.of()));
+            } else {
+                out.add(new Fila(r.fila(), r.nombre(), r.club(), r.rama(), r.categoria(), r.peso(),
+                        r.apartada() ? EstadoFila.APARTADA : EstadoFila.OK, r.observaciones()));
+            }
+        }
+        return out;
+    }
+
+    private static String resumen(List<Fila> filas) {
+        long ok = filas.stream().filter(f -> f.estado() == EstadoFila.OK).count();
+        long apartadas = filas.stream().filter(f -> f.estado() == EstadoFila.APARTADA).count();
+        return filas.size() + " filas, " + ok + " bien, " + apartadas + " apartadas";
+    }
+
+    private static FilaRow row(String evento, Fila f) {
+        return new FilaRow(evento, f.fila(), vacioANulo(f.nombre()), vacioANulo(f.club()), vacioANulo(f.rama()),
+                vacioANulo(f.categoria()), vacioANulo(f.peso()), f.estado().name(), observaciones(f.observaciones()));
+    }
+
+    private static Fila fila(FilaRow r) {
+        var obs = EnumSet.noneOf(Observacion.class);
+        if (r.observaciones() != null && !r.observaciones().isBlank()) {
+            for (var o : r.observaciones().split(",")) {
+                obs.add(Observacion.valueOf(o.strip()));
+            }
+        }
+        return new Fila(r.fila(), nuloAVacio(r.nombre()), nuloAVacio(r.club()), nuloAVacio(r.rama()),
+                nuloAVacio(r.categoria()), nuloAVacio(r.peso()), EstadoFila.valueOf(r.estado()), obs);
+    }
+
+    private static String observaciones(Set<Observacion> obs) {
+        return obs.isEmpty() ? null
+                : EnumSet.copyOf(obs).stream().map(Enum::name).collect(Collectors.joining(","));
+    }
+
+    private static String nombreDe(ClaveDivision k) {
+        return k.rama() + " · " + k.categoria() + " · " + k.peso() + " kg";
+    }
+
+    private static ClaveDivision clave(PeleadorRow p) {
+        return new ClaveDivision(p.rama(), p.categoria(), p.peso());
+    }
+
+    private static ClaveDivision clave(DivisionRow d) {
+        return new ClaveDivision(d.rama(), d.categoria(), d.peso());
+    }
+
+    private void evento(String evento) {
+        if (evento == null || funciones.find(evento).isEmpty()) {
+            throw new IllegalArgumentException("evento desconocido");
+        }
+    }
+
+    private DivisionRow division(String evento, long id) {
+        return divisiones.find(id).filter(d -> d.funcionId().equals(evento))
+                .orElseThrow(() -> new IllegalArgumentException("división desconocida"));
+    }
+
+    private DivisionRow divisionDe(String evento, ClaveDivision k) {
+        return divisiones.byFuncion(evento).stream().filter(d -> clave(d).equals(k)).findFirst().orElse(null);
+    }
+
+    private PeleadorRow peleador(String evento, long id) {
+        return peleadores.find(id).filter(p -> p.funcionId().equals(evento))
+                .orElseThrow(() -> new IllegalArgumentException("inscrito desconocido"));
+    }
+
+    private boolean bloqueada(long divisionId) {
+        return llaves.find(divisionId).map(LlaveRepository.LlaveRow::bloqueada).orElse(false);
+    }
+
+    private void noBloqueada(DivisionRow d) {
+        if (bloqueada(d.id())) {
+            throw new IllegalStateException("la división " + d.id() + " tiene la llave bloqueada");
+        }
+    }
+
+    private void sinBloqueadas(String evento) {
+        for (var d : divisiones.byFuncion(evento)) {
+            if (bloqueada(d.id())) {
+                throw new IllegalStateException(
+                        "hay divisiones con la llave bloqueada: el concentrado ya no se reemplaza, los cambios son a mano");
+            }
+        }
+    }
+
+    /** Borra las divisiones e inscritos del evento (ninguna bloqueada) para volver a crearlos. */
+    private void borrarDivisiones(Connection c, String evento) throws SQLException {
+        for (var d : divisiones.byFuncion(evento)) {
+            borrarDivision(c, d.id());
+        }
+        try (var ps = c.prepareStatement("DELETE FROM peleador WHERE funcion_id = ?")) {
+            ps.setString(1, evento);
+            ps.executeUpdate();
+        }
+    }
+
+    /** Borra una división sin bloquear con su llave sin sortear o sorteada (sin combates con resultado). */
+    private static void borrarDivision(Connection c, long divisionId) throws SQLException {
+        for (var sql : List.of("DELETE FROM combate WHERE division_id = ?", "DELETE FROM llave_lugar WHERE division_id = ?",
+                "DELETE FROM sorteo_log WHERE division_id = ?", "DELETE FROM llave WHERE division_id = ?",
+                "DELETE FROM division WHERE id = ?")) {
+            try (var ps = c.prepareStatement(sql)) {
+                ps.setLong(1, divisionId);
+                ps.executeUpdate();
+            }
+        }
+    }
+
+    private static String obligatorio(String texto, String que) {
+        var n = Concentrado.normalizar(texto);
+        if (n.isEmpty()) {
+            throw new IllegalArgumentException("falta " + que);
+        }
+        return n;
+    }
+
+    private static String vacioANulo(String s) {
+        return s == null || s.isEmpty() ? null : s;
+    }
+
+    private static String nuloAVacio(String s) {
+        return s == null ? "" : s;
+    }
+}
