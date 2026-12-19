@@ -9,8 +9,8 @@ Priority: P1
 Paths: core/src/main/java/com/sigebox/core/torneo/Concentrado.java, core/src/main/java/com/sigebox/core/torneo/FilaConcentrado.java, core/src/main/java/com/sigebox/core/torneo/ClaveDivision.java, core/src/main/java/com/sigebox/core/torneo/Observacion.java, core/src/main/java/com/sigebox/core/torneo/package-info.java, core/src/test/java/com/sigebox/core/torneo/ConcentradoTest.java
 Depends: —
 Verify: `core/gradlew -p core build`
-Lease-Until: 1797738942
-Updated: 1797652542
+Lease-Until: 1797739865
+Updated: 1797653465
 Task-Base: 7de3ab49de9afd7c37331df80c7ce1ba3b2efaca
 Next: Another agent reviews https://github.com/crisMmolina/Boxing-Manager/pull/230; run .uak/bin/smoke
 PR: https://github.com/crisMmolina/Boxing-Manager/pull/230

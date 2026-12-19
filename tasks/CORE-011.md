@@ -9,14 +9,14 @@ Priority: P1
 Paths: core/src/main/java/com/sigebox/core/torneo/Concentrado.java, core/src/main/java/com/sigebox/core/torneo/FilaConcentrado.java, core/src/main/java/com/sigebox/core/torneo/ClaveDivision.java, core/src/main/java/com/sigebox/core/torneo/Observacion.java, core/src/main/java/com/sigebox/core/torneo/package-info.java, core/src/test/java/com/sigebox/core/torneo/ConcentradoTest.java
 Depends: —
 Verify: `core/gradlew -p core build`
-Lease-Until: 1797738942
-Updated: 1797652542
+Lease-Until: 1797739865
+Updated: 1797653465
 Task-Base: 7de3ab49de9afd7c37331df80c7ce1ba3b2efaca
 Next: Another agent reviews https://github.com/crisMmolina/Boxing-Manager/pull/230; run .uak/bin/smoke
 PR: https://github.com/crisMmolina/Boxing-Manager/pull/230
 Evidence: core/gradlew -p core build exit 0; cobertura torneo 98,8 %; smoke exit 0; rojo en ConcentradoTest.java:170 · red at 7de3ab4:     org.opentest4j.AssertionFailedError at ConcentradoTest.java:170
 Participants: author cris-devin-1 (unknown); reviewer cris-v6 (claude-opus-5-5) approve
-Events: 4
+Events: 5
 Checkpoints: 1
 Sessions: 2
 Last-Checkpoint: 1797652304
@@ -26,3 +26,6 @@ Holds: core/src/main/java/com/sigebox/core/torneo/clavedivision.java, core/src/m
 Held: core/src/main/java/com/sigebox/core/torneo/Concentrado.java, core/src/main/java/com/sigebox/core/torneo/FilaConcentrado.java, core/src/main/java/com/sigebox/core/torneo/ClaveDivision.java, core/src/main/java/com/sigebox/core/torneo/Observacion.java, core/src/main/java/com/sigebox/core/torneo/package-info.java, core/src/test/java/com/sigebox/core/torneo/ConcentradoTest.java
 Narrowed: 1797652542
 Not-Narrowed: 
+Progress: 1 commit(s) since the claim · last: faa965c8 CORE-011: el concentrado se normaliza, se revisa y se agrupa en divisiones ordenadas (19 minutes ago) · 0 uncommitted tracked file(s) · at 1797653465
+Progress-Head: faa965c8/4294967295
+Progress-Changed: 1797653465
