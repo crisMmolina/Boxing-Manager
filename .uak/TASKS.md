@@ -2878,3 +2878,21 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
   - Las pruebas existentes de `TorneoSorteoTest` siguen pasando sin tocarlas
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.service.*'`
 - **Next step:** prueba: pelearEnVivo + cerrar con KO, luego mover el lugar del ganador → IllegalStateException
+
+## DSK-086 · La llave se abre desde Divisiones
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/011-torneos/spec.md §B–§C, DESIGN §7.8–§7.9; hueco que dejaron DSK-077 y DSK-079: `LlaveScreen` no se alcanza desde la app
+- **Depends on:** DSK-079
+- **Paths:** central/src/main/java/com/sigebox/central/ui/torneo/DivisionesScreen.java, central/src/main/java/com/sigebox/central/ui/torneo/LlaveScreen.java, central/src/main/java/com/sigebox/central/App.java, central/src/test/java/com/sigebox/central/ui/torneo/DivisionesLlaveTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/ui/torneo/, central/src/main/java/com/sigebox/central/service/TorneoService.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Desde Divisiones, abrir una división (clic en su fila o ⋯ › «Ver llave») lleva a su Llave; la acción de expandir inscritos sigue disponible (prueba)
+  - La Llave tiene «Volver a Divisiones» y conserva el contexto de la división en el encabezado (prueba)
+  - `App.java` registra la Llave para que se alcance en la app real (prueba de registro en `Screens`)
+  - Capturas de Divisiones → Llave en claro y oscuro, revisadas por design-critic
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.torneo.*'`
+- **Next step:** prueba: en Divisiones, «Ver llave» de una división muestra la pantalla Llave con su título
