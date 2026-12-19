@@ -321,7 +321,8 @@ public final class ResultService {
 
     /**
      * Resultado de combate (ADR 0007) de una pelea en vivo ya cerrada: lo traduce {@link ResultadoCombate#desde} con
-     * el mismo veredicto que usa {@link #close}. Vacío mientras la pelea no esté cerrada.
+     * el mismo veredicto que usa {@link #close}. Vacío mientras la pelea no esté cerrada, y también si la pelea cerró
+     * sin ganador (sin decisión, otro motivo): el combate queda listo para capturarse en papel.
      */
     public synchronized Optional<ResultadoCombate> resultadoDeCombate(String fightId) {
         if (pelea(fightId).estado() != EstadoPelea.CERRADA) {
@@ -329,8 +330,20 @@ public final class ResultService {
         }
         var resultado = resultados.find(fightId).orElseThrow();
         var terminacion = terminaciones.find(fightId).orElse(null);
+        if (sinGanadorParaLaLlave(resultado, terminacion)) {
+            return Optional.empty();
+        }
         var veredicto = terminacion == null ? desempate(fightId) : null;
         return Optional.of(ResultadoCombate.desde(resultado, terminacion, veredicto));
+    }
+
+    /** Sin decisión u otro motivo, o sin esquina ganadora: la llave no tiene ganador que avance. */
+    private static boolean sinGanadorParaLaLlave(Resultado resultado, Terminacion terminacion) {
+        boolean motivoSinGanador = terminacion != null
+                && (terminacion.motivo() == MotivoTerminacion.SIN_DECISION
+                || terminacion.motivo() == MotivoTerminacion.OTRO);
+        boolean sinEsquina = resultado.ganador() != Ganador.ROJA && resultado.ganador() != Ganador.AZUL;
+        return motivoSinGanador || sinEsquina;
     }
 
     /** Resultado guardado de una pelea cerrada. */

@@ -8,8 +8,10 @@ import com.sigebox.central.db.DivisionRepository.DivisionRow;
 import com.sigebox.central.db.FuncionRepository;
 import com.sigebox.central.db.FuncionRepository.FuncionRow;
 import com.sigebox.central.db.PeleadorRepository;
+import com.sigebox.central.db.PeleaRepository;
 import com.sigebox.central.db.ResultadoPapelRepository;
 import com.sigebox.central.db.ResultadoPapelRepository.ResultadoPapelRow;
+import com.sigebox.core.model.EstadoPelea;
 import com.sigebox.core.model.Pelea;
 import com.sigebox.core.torneo.Acomodo;
 import com.sigebox.core.torneo.Avance;
@@ -54,6 +56,7 @@ public final class CombateService {
     private final DivisionRepository divisiones;
     private final PeleadorRepository peleadores;
     private final FuncionRepository funciones;
+    private final PeleaRepository peleas;
 
     public CombateService(Database db, TorneoService torneo, FightService fights, ResultService resultados) {
         this.db = db;
@@ -65,6 +68,7 @@ public final class CombateService {
         this.divisiones = new DivisionRepository(db);
         this.peleadores = new PeleadorRepository(db);
         this.funciones = new FuncionRepository(db);
+        this.peleas = new PeleaRepository(db);
     }
 
     /**
@@ -166,8 +170,8 @@ public final class CombateService {
         if (vista.combate().estado() != Avance.Estado.LISTO) {
             throw new IllegalStateException("el combate no está listo: solo se captura un combate con sus dos esquinas");
         }
-        if (vista.peleaId() != null) {
-            throw new IllegalStateException("el combate tiene una pelea en vivo: no se captura papel");
+        if (vista.peleaId() != null && peleaAbierta(vista.peleaId())) {
+            throw new IllegalStateException("el combate tiene una pelea en vivo sin cerrar: no se captura papel");
         }
         var resultado = new ResultadoCombate(ganador, metodo, round, votos, Origen.PAPEL);
         return db.inTransaction(c -> {
@@ -226,6 +230,11 @@ public final class CombateService {
             return resultados.resultadoDeCombate(f.peleaId());
         }
         return Optional.empty();
+    }
+
+    /** Una pelea sin cerrar, o que no existe: en cualquiera de los dos casos el combate sigue en curso. */
+    private boolean peleaAbierta(String peleaId) {
+        return peleas.find(peleaId).map(p -> p.estado() != EstadoPelea.CERRADA).orElse(true);
     }
 
     private static ResultadoCombate desde(ResultadoPapelRow r) {

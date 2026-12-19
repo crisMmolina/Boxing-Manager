@@ -116,6 +116,15 @@ class CombateServiceTest {
 
     /** Pelea en vivo llevada a su cierre por KO (la central la cierra como en la operación real). */
     private void cerrarConKo(String peleaId, Esquina ganadora) {
+        cerrar(peleaId, new TerminationService.Input(MotivoTerminacion.KO, null, ganadora, 2, "1:42", null));
+    }
+
+    /** Pelea cerrada sin ganador (sin decisión u otro motivo): la llave no tiene ganador que avance. */
+    private void cerrarSinGanador(String peleaId, MotivoTerminacion motivo, String textoOtro) {
+        cerrar(peleaId, new TerminationService.Input(motivo, textoOtro, null, 2, "1:42", null));
+    }
+
+    private void cerrar(String peleaId, TerminationService.Input entrada) {
         new PeleaRepository(db).updateEstado(peleaId, EstadoPelea.EN_CURSO);
         var rounds = new RoundRepository(db);
         rounds.save(new Round(peleaId, 1, EstadoRound.CERRADO, 1L, 2L, false));
@@ -127,9 +136,7 @@ class CombateServiceTest {
             }
         }
         new TerminationService(db, (f, m) -> {
-        }, () -> 9L).terminate(peleaId,
-                new TerminationService.Input(MotivoTerminacion.KO, null, ganadora, 2, "1:42", null),
-                TerminationService.CONFIRM_WORD);
+        }, () -> 9L).terminate(peleaId, entrada, TerminationService.CONFIRM_WORD);
         resultados.close(peleaId);
     }
 
@@ -170,6 +177,33 @@ class CombateServiceTest {
         var enVivo = assertThrows(IllegalStateException.class,
                 () -> combates.anular(EVENTO, c.id(), "error de captura"));
         assertTrue(enVivo.getMessage().contains("en vivo"), enVivo.getMessage());
+    }
+
+    /**
+     * Una pelea en vivo cerrada sin ganador (SIN_DECISION u OTRO) no rompe la llave: el combate queda listo y se
+     * captura en papel.
+     */
+    @Test
+    void unaPeleaCerradaSinGanadorNoRompeLaLlaveYElCombateSeCapturaEnPapel() {
+        var sinDecision = combates.pelearEnVivo(EVENTO, vista(1, 1).id());
+        cerrarSinGanador(sinDecision.id(), MotivoTerminacion.SIN_DECISION, null);
+
+        var uno = vista(1, 1);
+        assertEquals(Avance.Estado.LISTO, uno.combate().estado());
+        assertEquals(sinDecision.id(), uno.peleaId());
+        assertFalse(uno.papel());
+        assertNull(uno.combate().resultado());
+
+        var otro = combates.pelearEnVivo(EVENTO, vista(1, 2).id());
+        cerrarSinGanador(otro.id(), MotivoTerminacion.OTRO, "Corte de luz en la sede");
+        assertEquals(Avance.Estado.LISTO, vista(1, 2).combate().estado());
+        assertEquals(otro.id(), vista(1, 2).peleaId());
+
+        combates.capturarPapel(EVENTO, vista(1, 1).id(), Ganador.AZUL, Metodo.WP, null, new Votos(3, 2), null, null);
+        combates.capturarPapel(EVENTO, vista(1, 2).id(), Ganador.ROJA, Metodo.WP, null, new Votos(3, 2), null, null);
+        assertTrue(vista(1, 1).papel());
+        assertEquals(lugarId(2), vista(2, 1).combate().roja(), "el ganador en papel avanza");
+        assertEquals(lugarId(3), vista(2, 1).combate().azul(), "el ganador en papel avanza");
     }
 
     @Test
