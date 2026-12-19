@@ -9,10 +9,10 @@ Priority: P1
 Paths: core/src/main/java/com/sigebox/core/torneo/Concentrado.java, core/src/main/java/com/sigebox/core/torneo/FilaConcentrado.java, core/src/main/java/com/sigebox/core/torneo/ClaveDivision.java, core/src/main/java/com/sigebox/core/torneo/Observacion.java, core/src/main/java/com/sigebox/core/torneo/package-info.java, core/src/test/java/com/sigebox/core/torneo/ConcentradoTest.java
 Depends: —
 Verify: `core/gradlew -p core build`
-Lease-Until: 1797666590
-Updated: 1797652190
+Lease-Until: 1797666704
+Updated: 1797652304
 Task-Base: 7de3ab49de9afd7c37331df80c7ce1ba3b2efaca
-Next: prueba: tres filas con NBSP y variantes de categoría dan una sola `ClaveDivision`
+Next: contrato + push + PR + done (lider)
 PR: -
 Evidence: -
 Thread-Read: 0
