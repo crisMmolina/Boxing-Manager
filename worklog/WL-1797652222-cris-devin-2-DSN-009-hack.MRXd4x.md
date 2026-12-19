@@ -12,3 +12,4 @@
 - 1797652222 | CLAIMED | cris-devin-2 | claim; next: leer §5 de DESIGN.md y escribir la receta de Llave primero; lessons shown #20,#13,#11 | Harness: unknown | Model: unknown
 - 1797652715 | CLAIMED | cris-devin-2 | checkpoint; next: push + PR + done (líder) | Harness: unknown | Model: unknown
 - 1797652900 | REVIEW | cris-devin-2 | done; PR https://github.com/crisMmolina/Boxing-Manager/pull/232; evidence: bash tools/smoke.sh SMOKE_PRODUCT_OK; docs/DESIGN.md +149 líneas (§7.6–§7.12, §8, §12) · no red: solo documentación; reviewer: - | Harness: unknown | Model: unknown
+- 1797655794 | REVIEW | cris-2 | review; approve; SHA f632a2aded8664a4f6c527e34d66e4431e5cb594; reviewer cris-2 (checks green) | Harness: claude-code | Model: claude-opus-5-5
