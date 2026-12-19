@@ -1,0 +1,8 @@
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+1797570817	hook-digest	-	0	-	32707	-	claude-code
+1797570847	status	-	0	-	12877	zoe-1	claude-code
+1797570855	inbox	-	0	-	7328	zoe-1	claude-code
+1797570870	inbox	-	0	-	7610	zoe-1	claude-code
+1797570941	inbox	-	0	-	65325	zoe-1	claude-code
+1797571031	inbox	-	0	-	30072	zoe-1	claude-code
+1797571301	inbox	-	0	-	254384	zoe-1	claude-code
