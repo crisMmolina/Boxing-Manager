@@ -2,6 +2,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797390714	hook-digest	-	0	-	3000	-	other
 1797390719	hook-digest	-	0	-	5000	-	other
 1797390741	hook-digest	-	0	-	28000	-	other
@@ -79,3 +80,25 @@
 1797652917	wait	CORE-011	0	-	2000	cris-devin-1	other
 1797652983	decision	CORE-012	0	-	3000	cris-v6	claude-code
 1797652986	review	CORE-011	0	-	2000	cris-v6	claude-code
+1797654275	bb	-	0	-	2000	cris-v6	claude-code
+1797652990	learn	-	0	-	3000	cris-v6	claude-code
+1797654275
+1797652997	status	CORE-011	1	-	1000	cris-v6	claude-code
+1797653037	done	CORE-012	0	-	6000	cris-v6	claude-code
+1797653049	checkpoint	CORE-012	0	-	3000	cris-v6	claude-code
+1797653058	wait	DSN-009	4	-	541000	cris-devin-2	other
+1797653460	inbox	-	0	-	4000	cris-devin-1	other
+1797653465	heartbeat	CORE-011	0	-	2000	cris-devin-1	other
+1797653486	wait	CORE-012	4	-	540000	cris-v6	claude-code
+1797653596	status	CORE-012	0	-	2000	cris-v6	claude-code
+1797653599	inbox	-	0	-	1000	cris-v6	claude-code
+1797653632	review	CORE-012	0	-	15000	cris-2	claude-code
+1797653672	review	CORE-012	0	-	8000	cris-2	claude-code
+1797653700	merge	CORE-011	0	-	236000	cris-devin-1	other
+1797653711	status	DSK-075	0	-	1000	cris-devin-3	other
+1797653714	claim	DSK-075	0	-	4000	cris-devin-3	other
+1797653719	inbox	-	0	-	1000	cris-devin-3	other
+1797653766	decision	DSK-075	0	-	5000	cris-devin-3	other
+1797654275	red	DSK-075	0	-	5000	cris-devin-3	other
+1797654046	checkpoint	DSK-075	0	-	5000	cris-devin-3	other
+1797654055	wait	DSN-009	4	-	540000	cris-devin-2	other
