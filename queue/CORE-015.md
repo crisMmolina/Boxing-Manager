@@ -1,7 +1,5 @@
-# Integration queue
-Task: CORE-015
-State: PENDING
-Owner: zoe-1
-Task-Tip: 7f2c680468e4fd3b68b28e9d83ea55ac3de4d905
-PR: https://github.com/crisMmolina/Boxing-Manager/pull/241
-Updated: 1797661175
+ID: CORE-015
+State: WAITING
+Owner: cris-devin-2
+Queued: 1797662601
+Reason: Waiting for queue
