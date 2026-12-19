@@ -12,7 +12,7 @@ Verify: `core/gradlew -p core build`
 Lease-Until: 1797747347
 Updated: 1797660947
 Task-Base: 45066ccb55a1c49c8a09efb58ea8e80d0beaa7a5
-Next: Another agent reviews https://github.com/crisMmolina/Boxing-Manager/pull/241; run .uak/bin/smoke
+Next: Humano: Smoke red or product unverified: PRODUCT_FAIL: adapter exit=1 (log: /Users/cristophermmolina/Documents/Projects/box/Boxing-Manager/.git/uak-out/gate-CORE-015-smoke-1797662606.log)
 PR: https://github.com/crisMmolina/Boxing-Manager/pull/241
 Evidence: -
 Thread-Read: 0
