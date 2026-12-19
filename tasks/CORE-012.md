@@ -16,7 +16,7 @@ Next: Wait for review of SHA 004dd0e9
 PR: https://github.com/crisMmolina/Boxing-Manager/pull/233
 Evidence: core/gradlew -p core build exit 0 (GRADLE_OPTS=-Dorg.gradle.daemon=false); smoke exit 0. Rojo real con stubs: core/gradlew -p core test --no-daemon --tests LlaveTest, 30 de 31 fallan por aserción (la que pasa, conMasDeUnoNoHayCampeon, ya devolvía vacío); el RED_OK de uak red fue falso (Gradle no arrancó). Decisión 14/22 registrada (reversible, pendiente de cris). Criterios: tamaño y descansos; fixture 26 hojas (24 coinciden, 14 y 22 documentadas); N=1 campeón; N=2 final; nombres de ronda; mitades ±1 y lugares 1..N para N 1..128 · red at 7de3ab4: exit 1 (no assertion line recognized: the reviewer reads the log)
 Participants: author cris-v6 (unknown); reviewer cris-2 (claude-opus-5-5) approve
-Events: 5
+Events: 6
 Checkpoints: 1
 Sessions: 2
 Last-Checkpoint: 1797653049
