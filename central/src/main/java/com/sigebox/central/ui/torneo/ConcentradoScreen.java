@@ -64,6 +64,7 @@ public final class ConcentradoScreen {
     private boolean leyendo;
     private Integer editando;
     private Filtro filtro = Filtro.TODAS;
+    private boolean compacto;
 
     public ConcentradoScreen(TorneoQuery query, Consumer<String> go, TorneoQuery.Dialogos dialogos,
             Executor lecturas) {
@@ -198,8 +199,18 @@ public final class ConcentradoScreen {
         filtros.getChildren().addAll(chip(Filtro.TODAS, "Todas " + filas.size()),
                 chip(Filtro.POR_REVISAR, "Por revisar " + revisar), chip(Filtro.APARTADAS, "Apartadas " + apartadas),
                 chip(Filtro.DESCARTADAS, "Descartadas " + descartadas));
-        var barra = new HBox(12, filtros, Ui.grow(), busca);
-        barra.setAlignment(Pos.BOTTOM_LEFT);
+        filtros.getChildren().forEach(c -> ((Region) c).setMinWidth(Region.USE_PREF_SIZE));
+        // Con el panel de la fila abierto la tabla cede ancho: el buscador baja y se ocultan club, rama y categoría.
+        compacto = editando != null && !bloqueadas
+                && filas.stream().anyMatch(f -> f.fila() == editando);
+        Node barra;
+        if (compacto) {
+            barra = new VBox(8, filtros, busca);
+        } else {
+            var b = new HBox(12, filtros, Ui.grow(), busca);
+            b.setAlignment(Pos.BOTTOM_LEFT);
+            barra = b;
+        }
 
         rehacerTabla = () -> filas(evento, filas, bloqueadas);
         rehacerTabla.run();
@@ -253,6 +264,7 @@ public final class ConcentradoScreen {
         slot.setMinWidth(36);
         h.getChildren().add(slot);
         h.setMinHeight(32);
+        h.setPadding(new javafx.geometry.Insets(0, 14, 0, 14)); // como el relleno de las filas (.cartelera-row)
         return h;
     }
 
@@ -306,7 +318,7 @@ public final class ConcentradoScreen {
     }
 
     /** Una línea de la tabla: número, nombre (crece), club, rama, categoría, peso y estado. */
-    private static HBox linea(Node numero, Label nombre, Label club, Label rama, Label categoria, Label peso,
+    private HBox linea(Node numero, Label nombre, Label club, Label rama, Label categoria, Label peso,
             Node estado) {
         ancho(numero, 40);
         ancho(club, 150);
@@ -314,6 +326,13 @@ public final class ConcentradoScreen {
         ancho(categoria, 150);
         ancho(peso, 56);
         ancho(estado, 120);
+        if (estado instanceof Region r) {
+            r.setMinWidth(120);
+        }
+        for (var n : List.of(club, rama, categoria)) {
+            n.setVisible(!compacto);
+            n.setManaged(!compacto);
+        }
         nombre.setMinWidth(60);
         nombre.setPrefWidth(200);
         nombre.setMaxWidth(Double.MAX_VALUE);
