@@ -16,7 +16,7 @@ Next: sacar de `GRAFICA BOX 2.2.xlsm` (cris lo tiene) los lugares de cada hoja a
 PR: -
 Evidence: -
 Participants: author cris-v6 (unknown)
-Events: 1
+Events: 2
 Checkpoints: 0
 Sessions: 1
 Last-Checkpoint: 0
