@@ -1,15 +1,16 @@
 # STATE
 
 Phase: execution
-Updated: 1797658984
-AVAILABLE: CORE-015 DSK-077 DSK-079 DSK-080 DSK-081 DSK-082 DSK-083 DSK-084 QA-013 
-CLAIMED: -
+Updated: 1797659119
+AVAILABLE: CORE-015 DSK-077 DSK-079 DSK-081 DSK-082 DSK-083 DSK-084 QA-013 
+CLAIMED: DSK-080 
 BLOCKED: -
 REVIEW: -
 INTEGRATED: (156; last 12) ... QA-001 QA-002 QA-003 QA-004 QA-005 QA-006 QA-007 QA-008 QA-009 QA-010 QA-011 QA-012 
 CANCELLED: -
 
 Claims (first 24; status --task ID shows detail):
+DSK-080 | CLAIMED | zoe-3 | until 1797673519
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
