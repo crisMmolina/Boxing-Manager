@@ -1,5 +1,5 @@
 Task: CORE-011
-Events: 2
+Events: 3
 Checkpoints: 1
 Sessions: 1
 Last-Checkpoint: 1797652304

@@ -1,6 +1,6 @@
 # CORE-011
 ID: CORE-011
-State: CLAIMED
+State: REVIEW
 Owner: cris-devin-1
 Branch: feat/core-011
 Worktree: /Users/cristophermmolina/Documents/Projects/box/Boxing-Manager-wt/core-011
@@ -9,14 +9,20 @@ Priority: P1
 Paths: core/src/main/java/com/sigebox/core/torneo/Concentrado.java, core/src/main/java/com/sigebox/core/torneo/FilaConcentrado.java, core/src/main/java/com/sigebox/core/torneo/ClaveDivision.java, core/src/main/java/com/sigebox/core/torneo/Observacion.java, core/src/main/java/com/sigebox/core/torneo/package-info.java, core/src/test/java/com/sigebox/core/torneo/ConcentradoTest.java
 Depends: —
 Verify: `core/gradlew -p core build`
-Lease-Until: 1797666704
-Updated: 1797652304
+Lease-Until: 1797738942
+Updated: 1797652542
 Task-Base: 7de3ab49de9afd7c37331df80c7ce1ba3b2efaca
-Next: contrato + push + PR + done (lider)
-PR: -
-Evidence: -
+Next: Another agent reviews https://github.com/crisMmolina/Boxing-Manager/pull/230; run .uak/bin/smoke
+PR: https://github.com/crisMmolina/Boxing-Manager/pull/230
+Evidence: core/gradlew -p core build exit 0; cobertura torneo 98,8 %; smoke exit 0; rojo en ConcentradoTest.java:170 · red at 7de3ab4:     org.opentest4j.AssertionFailedError at ConcentradoTest.java:170
 Participants: author cris-devin-1 (unknown)
-Events: 2
+Events: 3
 Checkpoints: 1
 Sessions: 1
 Last-Checkpoint: 1797652304
+Task-Tip: faa965c83af71544f9e2d1484ca63919a8e09ed7
+Reads-Changed-Since-Claim: none
+Holds: core/src/main/java/com/sigebox/core/torneo/clavedivision.java, core/src/main/java/com/sigebox/core/torneo/concentrado.java, core/src/main/java/com/sigebox/core/torneo/filaconcentrado.java, core/src/main/java/com/sigebox/core/torneo/observacion.java, core/src/main/java/com/sigebox/core/torneo/package-info.java, core/src/test/java/com/sigebox/core/torneo/concentradotest.java
+Held: core/src/main/java/com/sigebox/core/torneo/Concentrado.java, core/src/main/java/com/sigebox/core/torneo/FilaConcentrado.java, core/src/main/java/com/sigebox/core/torneo/ClaveDivision.java, core/src/main/java/com/sigebox/core/torneo/Observacion.java, core/src/main/java/com/sigebox/core/torneo/package-info.java, core/src/test/java/com/sigebox/core/torneo/ConcentradoTest.java
+Narrowed: 1797652542
+Not-Narrowed: 
