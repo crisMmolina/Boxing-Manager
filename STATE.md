@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1797670797
+Updated: 1797670805
 AVAILABLE: DSK-081 DSK-082 DSK-083 DSK-084 QA-013 DSK-085 
 CLAIMED: -
 BLOCKED: -
@@ -11,7 +11,7 @@ CANCELLED: -
 
 Claims (first 24; status --task ID shows detail):
 DSK-080 | REVIEW | zoe-3 | until 1797747829
-DSK-086 | REVIEW | cris-devin-2 | until 1797757114
+DSK-086 | REVIEW | cris-devin-2 | until 1797757205
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
