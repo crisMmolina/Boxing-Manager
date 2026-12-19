@@ -260,6 +260,46 @@ class CombateServiceTest {
         }
     }
 
+    /**
+     * Pelea cerrada por decisión técnica con la suma empatada y mayoría 3-2 a la roja: no pide desempate (hay
+     * terminación), así que el combate no tiene ganador que avance y queda listo para papel, sin romper la llave.
+     */
+    @Test
+    void unaDecisionTecnicaConSumaEmpatadaNoRompeLaLlaveYQuedaListaParaPapel() {
+        var pelea = combates.pelearEnVivo(EVENTO, vista(1, 1).id());
+        cerrarDecisionTecnicaEmpatada(pelea.id());
+
+        var uno = vista(1, 1);
+        assertEquals(Avance.Estado.LISTO, uno.combate().estado());
+        assertEquals(pelea.id(), uno.peleaId());
+        assertNull(uno.combate().resultado());
+        assertFalse(uno.papel());
+    }
+
+    /**
+     * Como {@link #cerrar}, con la decisión técnica y las tarjetas del round 1: tres 10-9, un 9-10 y un 8-10 (47-47),
+     * repetidas en el round 2 para que el empate también sea de los dos rounds.
+     */
+    private void cerrarDecisionTecnicaEmpatada(String peleaId) {
+        new PeleaRepository(db).updateEstado(peleaId, EstadoPelea.EN_CURSO);
+        var rounds = new RoundRepository(db);
+        rounds.save(new Round(peleaId, 1, EstadoRound.CERRADO, 1L, 2L, false));
+        rounds.save(new Round(peleaId, 2, EstadoRound.ABIERTO, 3L, null, false));
+        int[][] cartas = {{10, 9}, {10, 9}, {10, 9}, {9, 10}, {8, 10}};
+        var tarjetas = new TarjetaRoundRepository(db);
+        for (int juez = 1; juez <= 5; juez++) {
+            for (int round = 1; round <= 2; round++) {
+                tarjetas.save(new TarjetaRound(peleaId, juez, round, cartas[juez - 1][0], cartas[juez - 1][1],
+                        EstadoTarjeta.ENVIADA, OrigenTarjeta.JUEZ, 2L));
+            }
+        }
+        new TerminationService(db, (f, m) -> {
+        }, () -> 9L).terminate(peleaId,
+                new TerminationService.Input(MotivoTerminacion.DECISION_TECNICA, null, null, 2, "1:42", null),
+                TerminationService.CONFIRM_WORD);
+        resultados.close(peleaId);
+    }
+
     @Test
     void capturarPapelGuardaLaVotacionComoSeEscribioYLaMarcaComoPapel() {
         long id = combates.capturarPapel(EVENTO, vista(1, 1).id(), Ganador.ROJA, Metodo.WP, null,

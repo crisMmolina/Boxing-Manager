@@ -333,8 +333,13 @@ public final class ResultService {
         if (sinGanadorParaLaLlave(resultado, terminacion)) {
             return Optional.empty();
         }
+        // Con terminación y la suma empatada no hay desempate que resolver (la spec solo lo pide sin terminación):
+        // el combate no tiene ganador que avance y queda listo para papel.
+        if (terminacion != null && Desempate.requerido(resultado)) {
+            return Optional.empty();
+        }
         var veredicto = terminacion == null ? desempate(fightId) : null;
-        // Un empate sin desempate listo (p. ej. con terminación) no tiene ganador: queda listo para papel.
+        // Un empate sin desempate listo no tiene ganador: queda listo para papel.
         if (resultado.ganador() == Ganador.EMPATE && (veredicto == null || !veredicto.listo())) {
             return Optional.empty();
         }
