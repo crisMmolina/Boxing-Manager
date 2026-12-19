@@ -218,10 +218,8 @@ public final class LlaveScreen {
 
         var next = Ui.next(siguiente.substring(0, 1).toUpperCase() + siguiente.substring(1));
         var hijos = new ArrayList<Node>();
-        hijos.add(header);
-        if (contexto != null) {
-            hijos.add(contexto);
-        }
+        // El contexto (sorteo y semilla, o la hora y el motivo del bloqueo) va pegado al encabezado.
+        hijos.add(contexto == null ? header : new VBox(4, header, contexto));
         hijos.add(next);
         if (aviso != null) {
             hijos.add(aviso());
@@ -261,6 +259,8 @@ public final class LlaveScreen {
                 boton("Bloquear sorteo").ifPresent(Button::requestFocus);
             }).desde(porLugar, capa, desplazable[0]);
             saltar.setOnAction(x -> animacion.saltar());
+            Ui.next(next, "Así queda el sorteo " + e.orElseThrow().numeroSorteo()
+                    + ". «Saltar» o Esc lo deja listo.");
             saltar.requestFocus();
             animacion.play();
         }
@@ -294,9 +294,11 @@ public final class LlaveScreen {
         texto.setWrapText(true);
         texto.setStyle("-fx-font-size: 14px; -fx-text-fill: -sg-ink;");
         var icono = Icons.icon("circle-alert", 18);
+        icono.getStyleClass().add("pending");
         var fila = new HBox(10, icono, texto);
         fila.setAlignment(Pos.CENTER_LEFT);
-        fila.getStyleClass().addAll("llave-aviso", "callout");
+        fila.getStyleClass().add("llave-aviso");
+        fila.setStyle("-fx-background-color: -sg-surface-2; -fx-background-radius: 12px; -fx-padding: 12px 16px;");
         if (avisoReintentar) {
             var reintentar = Ui.secondary("Reintentar");
             reintentar.setOnAction(x -> sortear());
@@ -397,7 +399,8 @@ public final class LlaveScreen {
             torneo.mover(evento, divisionId(), m.get().a(), m.get().b(), m.get().motivo());
             aviso = null;
         } catch (IllegalStateException ex) {
-            aviso = CON_RESULTADO + ": " + ex.getMessage() + ". Nada cambió.";
+            // El servicio rechaza si un combate por el que pasa alguno de los dos lugares ya tiene resultado.
+            aviso = CON_RESULTADO + ". Elige lugares cuyos combates no tengan resultado; nada cambió.";
         } catch (IllegalArgumentException ex) {
             aviso = "No se movió: " + ex.getMessage() + ".";
         }
