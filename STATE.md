@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1797661373
+Updated: 1797661429
 AVAILABLE: DSK-079 DSK-081 DSK-082 DSK-083 DSK-084 QA-013 DSK-085 
 CLAIMED: DSK-077 
 BLOCKED: -
@@ -12,7 +12,7 @@ CANCELLED: -
 Claims (first 24; status --task ID shows detail):
 CORE-015 | REVIEW | zoe-1 | until 1797747347
 DSK-077 | CLAIMED | zoe-2 | until 1797673549
-DSK-080 | REVIEW | zoe-3 | until 1797746632
+DSK-080 | REVIEW | zoe-3 | until 1797747829
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
