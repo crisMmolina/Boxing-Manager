@@ -2679,7 +2679,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 1 d
 - **Rubric / Spec:** docs/specs/011-torneos/spec.md §A, docs/DESIGN.md (receta de DSN-009)
 - **Depends on:** DSK-075, DSN-009
-- **Paths:** central/src/main/java/com/sigebox/central/ui/torneo/ConcentradoScreen.java, central/src/main/java/com/sigebox/central/ui/torneo/DivisionesScreen.java, central/src/main/java/com/sigebox/central/ui/torneo/TorneoQuery.java, central/src/main/java/com/sigebox/central/ui/inicio/Nav.java, central/src/main/java/com/sigebox/central/ui/Screens.java, central/src/test/java/com/sigebox/central/ui/torneo/ConcentradoScreenTest.java, central/src/test/java/com/sigebox/central/ui/torneo/DivisionesScreenTest.java
+- **Paths:** central/src/main/java/com/sigebox/central/ui/torneo/ConcentradoScreen.java, central/src/main/java/com/sigebox/central/ui/torneo/DivisionesScreen.java, central/src/main/java/com/sigebox/central/ui/torneo/TorneoQuery.java, central/src/main/java/com/sigebox/central/ui/inicio/Nav.java, central/src/main/java/com/sigebox/central/ui/Screens.java, central/src/test/java/com/sigebox/central/ui/torneo/ConcentradoScreenTest.java, central/src/test/java/com/sigebox/central/ui/torneo/DivisionesScreenTest.java, central/src/main/java/com/sigebox/central/App.java, central/src/test/java/com/sigebox/central/ui/torneo/TorneoScreenshots.java
 - **Reads:** central/src/main/java/com/sigebox/central/service/TorneoService.java, central/src/main/java/com/sigebox/central/ui/theme/
 - **Freeze-Allowed:** no
 - **Acceptance:**
