@@ -558,6 +558,151 @@ Tabla por juez: rounds en filas, Roja y Azul en columnas con sus colores numeral
 ### 7.5 Terminación y bitácora
 Formularios con campos de §5.4. Terminación se confirma escribiendo **TERMINAR**. Bitácora: tabla con cabecera Inter 600 y filas de 36 px; se actualiza sola.
 
+### 7.6 Torneo: dónde vive y qué comparte (spec 011)
+Aditiva: las pantallas de §7.1 a §7.5 no cambian. Un evento sin concentrado se ve igual que hoy (spec 011 §Rollout).
+- **Navegación.** Al subir el concentrado, la barra lateral (§5.11) suma tres pasos debajo de Resultado: **Concentrado**, **Divisiones** y **Sesiones**. La **Llave** no es un paso: se abre desde una división, y su encabezado lleva la miga de pan «Divisiones › Femenil · Sub 15 · 50 kg». Sin concentrado, la única entrada es el botón secundario «Subir concentrado» en el encabezado de Evento (§7.2).
+- **Íconos nuevos** (Lucide, mismas reglas de §3.9): `file-spreadsheet` Concentrado · `layers` Divisiones · `list-ordered` Sesiones · `upload` subir concentrado · `shuffle` sortear · `lock` / `lock-open` bloquear y desbloquear · `arrow-left-right` mover de lugar · `clipboard-pen` resultado de papel · `medal` campeón · `search` buscar.
+- **Esquinas en la llave y en las listas.** Cada esquina lleva tres señales, como en §14.1: punto de color de 10 px (`Ui.cornerDot`), lugar fijo (**Roja arriba, Azul abajo**) y, para el lector de pantalla, «Esquina roja, Ana López». El nombre va en `ink`, nunca en rojo ni en azul. Ni franjas de color ni rellenos de esquina en filas o cajas: el rojo y el azul ocupan solo el punto.
+- **Resultado explícito.** Donde haya un combate con resultado (llave, sesión, división), el ganador se lee sin deducirlo: su nombre en Inter **700** `ink` con el ícono `check` de 16 px, el perdedor en Inter 400 `ink_2` (sin tachar), y debajo una línea Inter 500 13 `ink_2` con el método y la decisión: «Gana Roja · WP 4:1», «Gana Azul · RSC R2», «Gana Roja · WO», «DWO · nadie avanza». Un resultado capturado desde papel suma el chip neutro «Papel».
+- **Siglas.** WP decisión por puntos · RSC el réferi detiene el combate · KO nocaut · WO no se presentó el rival · DWO no se presentó ninguno · DSQ descalificación · ABD abandono. En pantalla van con su nombre completo la primera vez (en el diálogo de §7.11 y en la leyenda de las exportaciones) y como siglas en la llave y las listas, con el nombre completo en el texto accesible.
+- **Principio 3 sigue igual.** Un combate que se pelea en vivo muestra el chip «En vivo» (`pending`, punto que late) y ningún total, ganador ni votación hasta que la pelea se cierre.
+- **Estados de un combate** (chips de §5.16): «Por definir» (falta una esquina; neutro) · «Por pelear» (neutro) · «En vivo» (`pending`) · resultado (sin chip: la línea de método lo dice) · «Papel» (neutro, junto al resultado) · «Anulado» (neutro, solo en la bitácora y en el historial del combate).
+- **Cada cambio deja rastro.** Lo que pide motivo (mover de lugar, desbloquear, corregir un resultado) usa un campo de §5.4 «Motivo» obligatorio; la acción que confirma queda deshabilitada con su motivo («Escribe el motivo.») hasta llenarlo.
+
+### 7.7 Concentrado (subir y revisar)
+Receta: **flujo** (un paso a la vez: subir → revisar → crear divisiones).
+```
+Copa Delegación · Concentrado                                  ink_2 13
+Concentrado                        [ Subir otro archivo ] [ Crear 71 divisiones ]
+ⓘ Qué sigue: revisa las filas marcadas y crea las divisiones.
+┌──────────────────────────────────────────────────────────────┐
+│ 468              6                  3                       │  Barlow 800 56 · 32 · 32
+│ filas listas     por revisar        apartadas               │  ink_2 13
+└──────────────────────────────────────────────────────────────┘
+ [Todas 477] [Por revisar 6] [Apartadas 3] [Descartadas 0]   ⌕ Buscar  Ej. Ana López
+ #   Nombre            Club          Rama     Categoría  Peso   Estado
+ 12  Ana López Ruiz    Iztapalapa    Femenil  Sub 15     50     ✓ Lista                 ⋯
+ 41  Sofía Ruiz        Coyoacán      Femenil  Sub 17     +80    ✓ Lista                 ⋯
+                                                         decía «MAS 80 KG»
+ 88  Diego Pérez       Tlalpan       Varonil  Sub 19     —      ⓘ Falta el peso.        ⋯
+```
+- **Jerarquía.** El encabezado (§5.12) con «Crear 71 divisiones» como acción principal (el número es el de divisiones que se van a crear). Debajo, una sola tarjeta con tres cifras: «filas listas» es la grande (Barlow 800 56); «por revisar» y «apartadas» van en 32. Luego los filtros (chips) y la tabla en filas de 44 px (§5.5), no en tarjetas.
+- **Lo normalizado se ve.** Si la revisión cambió un valor (peso, categoría, espacios), la celda muestra el valor nuevo y debajo, en `ink_2` 13, «decía «MAS 80 KG»». Las variantes unidas de una categoría se ven igual.
+- **Observaciones** con el ícono `circle-alert` y texto en `ink`, nunca en rojo: «Falta el peso.», «Nombre repetido (fila 212).», «Peso no reconocido: «ochenta».». Una fila incompleta queda **apartada**: chip neutro «Apartada» y no entra a ninguna división.
+- **Corregir una fila:** clic en la fila o «Editar» en ⋯ abre un panel lateral de 420 px (como la ayuda, §5.8) con campos de §5.4: Nombre, Alcaldía o club, Rama (Femenil / Varonil), Categoría, Peso (ej. «+80»). «Guardar fila» es su principal; «Descartar fila» va en ⋯.
+- **Acción principal.** «Crear 71 divisiones». Con filas apartadas sigue habilitada, con la línea de apoyo «3 filas apartadas no entran hasta corregirlas.». Con cero filas listas queda deshabilitada: «No hay filas listas.».
+- **Vacío:** «Aún no hay concentrado.» + apoyo «Un .xlsx con NOMBRE COMPLETO, ALCALDIA/CLUB, RAMA, CATEGORIA y DIVISION, de hasta 5 MB y 5 000 filas.» + principal «Subir concentrado» (ícono `upload`).
+- **Leyendo:** skeleton de la tarjeta de cifras y de 8 filas (§5.6), con «Leyendo el archivo…» como apoyo; nunca una pantalla vacía.
+- **Con error** (archivo rechazado; nada cambió): aviso con `circle-alert` sobre `surface_2`, radio `r_md`, que dice el arreglo: «Ese archivo no se pudo leer. Sube un .xlsx.» · «Pesa 7,2 MB; el límite es 5 MB.» · «Tiene 6 120 filas; el límite es 5 000.» · «Falta la columna RAMA.». La acción principal pasa a «Subir otro archivo».
+- **Bloqueado** (ya hay una llave bloqueada; spec 011 §A): la tabla se ve pero no se edita, «Subir otro archivo» queda deshabilitado con «Ya hay llaves bloqueadas: los cambios van a mano en Divisiones.» y la acción principal es «Ir a Divisiones».
+
+### 7.8 Divisiones
+Receta: **lista** (filas, no tarjetas: un evento lleva decenas).
+```
+Copa Delegación · Divisiones                                     ink_2 13
+Divisiones   71 divisiones · 465 inscritos               [ Nueva división ]
+ⓘ Qué sigue: abre una división para sortear su llave.
+[Todas 71] [Sin sortear 52] [En curso 8] [Terminadas 11]     ⌕ Buscar  Ej. Ana López
+Femenil · Sub 15                                                  Inter 600 15, ink
+  8   Femenil · Sub 15 · 50 kg      8 inscritos · Cuartos     [En curso]          ⋯
+  1   Femenil · Sub 15 · 54 kg      1 inscrito               [(medal) Campeona sin combates] ⋯
+ 12   Femenil · Sub 15 · 57 kg      12 inscritos             [Sin sortear]        ⋯
+```
+- **Jerarquía.** Encabezado con el total de divisiones e inscritos como contexto; la lista agrupada por rama y categoría (título de grupo Inter 600 15 `ink`, sin mayúsculas sostenidas). Cada fila (§5.15, sin agarradera): número de inscritos en Barlow 800 24 como visual de entrada, el nombre de la división en Inter 600 16, apoyo en `ink_2` (inscritos y ronda actual), chip de estado y ⋯.
+- **Chips de estado:** «Sin sortear» (neutro) · «Sorteada» (`pending`) · «Bloqueada» (neutro, `lock`) · «En curso» (`pending`) · «Campeón: Diego Pérez» / «Campeona: Ana López» (`success`, `medal`). Con un solo inscrito: «Campeón sin combates» / «Campeona sin combates».
+- **Acción principal.** De la pantalla: «Nueva división». De cada fila: la fila entera abre su Llave (§7.9) con clic o Enter. El menú ⋯ reúne Abrir llave, Renombrar, Agregar inscrito, Unir con otra división y Mover inscrito.
+- **Vacío:** «Aún no hay divisiones. Salen del concentrado.» + principal «Subir concentrado». Con un filtro sin resultados: «Ninguna división en curso.» y el enlace «Ver todas».
+- **Cargando:** skeleton de 6 filas.
+- **Con error:** «No se pudieron leer las divisiones.» con `circle-alert` y el botón «Reintentar»; la lista no se vacía si ya estaba a la vista.
+- **Bloqueado:** en una división con la llave bloqueada, «Mover inscrito» y «Unir con otra división» quedan deshabilitados en ⋯ con «La llave ya está bloqueada: desbloquéala para cambiar sus inscritos.».
+
+### 7.9 Llave (gráfica de una división)
+Receta: **lienzo + controles**. La gráfica es el héroe: va sin tarjeta alrededor, a todo el ancho del contenido; la lista de inscritos es un solo panel de 280 px a la izquierda.
+```
+Divisiones › Femenil · Sub 15 · 50 kg                       ink_2 13
+Llave   [(lock) Bloqueada]                              [ Exportar llave ▾ ] ⋯
+ⓘ Qué sigue: pelea o captura los cuartos de final.
+Inscritos (7)  │ Cuartos             Semifinal           Final            Campeona
+Ana López      │ ┌───────────────┐
+Sofía Ruiz     │ │● Ana López ✓  │──┐ ┌──────────────┐
+Diego…         │ │● Sofía Ruiz   │  └─│● Ana López   │──┐
+               │ └───────────────┘    │● Por definir │  │ ┌────────────┐   ┌──────────────────┐
+               │  Gana Roja · WP 4:1  └──────────────┘  └─│            │───│ (medal)          │
+               │ ┌───────────────┐                         │            │   │ Campeona         │
+               │ │● Luz Ortega   │──── (descanso)          └────────────┘   │ En curso         │
+               │ │  Descanso     │                                          │                  │
+               │ └───────────────┘                                          └──────────────────┘
+```
+- **Columnas** de 208 px separadas 40 px, una por ronda con su nombre arriba (Inter 600 13 `ink_2`: Cuartos, Semifinal, Final, contados desde la final como dice spec 011 §B), y al final la columna del campeón. Se dibuja con nodos JavaFX; si no cabe a lo ancho o a lo alto se desplaza dentro de la gráfica, nunca la página entera.
+- **Caja de combate:** fondo `surface`, borde 1 px `line`, radio `r_md`, dos renglones de 32 px (**Roja arriba**, Azul abajo) con el punto de la esquina, el nombre y el club en `ink_2` 13 si cabe; debajo de la caja, la línea de resultado de §7.6. Hover: fondo `surface_2`. Foco: anillo de 2 px `accent`.
+- **Ganador explícito:** nombre en negrita con `check`, perdedor en `ink_2`, y la línea «Gana Roja · WP 4:1» (o RSC con su round, KO, WO, DWO, DSQ, ABD); con el chip «Papel» si se capturó de papel. El conector del ganador hacia la ronda siguiente es de 2 px `ink`; los demás, de 1 px `line`. Sin dorado en los conectores ni junto a los puntos de esquina (§10).
+- **Descanso:** el renglón dice «Descanso» en `ink_2`, sin punto de esquina, con borde punteado de 1 px `line`; el inscrito sin rival pasa solo a la ronda siguiente y su caja no lleva línea de resultado.
+- **Lugar sin conocer:** «Por definir» en `ink_2`. **DWO:** los dos nombres en `ink_2`, línea «DWO · nadie avanza», y el lugar de arriba muestra al rival que espera con «Gana por WO».
+- **Campeón:** tarjeta de `surface_2`, radio `r_xl`, con `medal` 24 en `accent`, «Campeón» o «Campeona» en Inter 600 13 `ink_2`, el nombre en Barlow 800 24 y el club en `ink_2`. Mientras no hay: «En curso» en `ink_2`. Con un solo inscrito, la gráfica es solo esta tarjeta y el apoyo «Único inscrito: campeón sin combates.».
+- **Teclado y lector:** Tab recorre los combates por ronda y de arriba abajo; Enter abre su menú (Pelear en vivo, Capturar resultado de papel, Corregir resultado). Cada caja se anuncia completa: «Cuartos, combate 1. Esquina roja, Ana López, Iztapalapa. Esquina azul, Sofía Ruiz, Coyoacán. Ganó Ana López, esquina roja, por decisión por puntos 4 a 1, capturado de papel.».
+- **Acción principal según el estado** (una sola a la vez, a la derecha del encabezado):
+  - **Sin sortear:** los lugares de la primera ronda dicen «Lugar 1», «Lugar 2»… y los descansos ya se ven; los nombres esperan en el panel de inscritos. Principal: «Sortear» (`shuffle`).
+  - **Sorteada:** contexto «Sorteo 3 · semilla 5F3A9C21» en `ink_2` con cifras tabulares. Principal: «Bloquear sorteo» (`lock`); secundaria: «Volver a sortear».
+  - **Bloqueada:** ver abajo. Principal: «Exportar llave» (menú PDF, Excel, como «Reporte del evento» en §7.4).
+- **Bloqueada** (al pulsar «Bloquear sorteo» o al crear la pelea del primer combate): chip neutro «Bloqueada» con `lock` junto al título y el contexto «Bloqueada el 18 dic, 10:42 · sorteo 3». No hay «Sortear» ni «Volver a sortear» en ningún lugar. La gráfica se ve igual (mismos colores y cajas): lo bloqueado se nota por el chip y porque los lugares ya no aceptan arrastre. En ⋯: «Mover de lugar» (`arrow-left-right`) y «Desbloquear» (`lock-open`).
+  - **Mover de lugar:** se eligen dos lugares de la primera ronda (anillo `accent` en cada uno) y se confirma con «Intercambiar» tras escribir el motivo. Un lugar cuyo combate ya tiene resultado no se puede elegir: «Ese combate ya tiene resultado.».
+  - **Desbloquear:** confirmación con motivo; deshabilitado con «Ya hay combates con resultado.» en cuanto exista uno.
+- **Vacío:** una división sin inscritos dice «Esta división no tiene inscritos.» + principal «Agregar inscrito».
+- **Cargando:** skeleton con la forma de las columnas y las cajas.
+- **Con error:** «No se guardó el sorteo. La llave quedó como estaba.» con `circle-alert` y «Reintentar»; nunca se muestra un acomodo que no esté guardado.
+
+### 7.10 Animación del sorteo
+El acomodo se guarda (con su número y su semilla) **antes** de animar: la animación solo lo muestra. Cerrar la pantalla o saltar deja la llave en su estado final.
+- **Orden.** (1) Cada nombre viaja del panel de inscritos a su lugar, en el orden de los lugares (Lugar 1 primero, de arriba abajo), con un desplazamiento de 400 ms y la curva de §3.7. (2) Una pausa de 200 ms. (3) Los cruces se forman uno por uno de arriba abajo: el borde de cada caja y su conector se dibujan en `motion_fast` (120 ms), y el inscrito con descanso se desliza a la ronda siguiente en `motion_enter` (220 ms).
+- **Duración ≤ 4 s para cualquier N.** Los nombres arrancan escalonados cada min(60 ms, 2 000 ms ÷ (N − 1)), así la fase 1 dura a lo más 2,4 s; los cruces, cada min(40 ms, 1 080 ms ÷ (combates − 1)), a lo más 1,2 s. Con 32 inscritos: 31 × 60 + 400 = 2,26 s de nombres + 0,2 s + 15 × 40 + 120 = 0,72 s de cruces ≈ **3,2 s**. Con 64 o 128 los escalones se acortan y el total queda en ≤ 3,8 s.
+- **Lugares fuera de la vista** (llaves grandes): el nombre no viaja; aparece en su lugar con un fundido de `motion_base`. La gráfica no se desplaza sola.
+- **«Saltar».** Mientras se anima, «Sortear» se cambia en el mismo lugar por el botón secundario «Saltar» (`skip-forward`), que recibe el foco; Esc hace lo mismo. Salta al estado final en un fundido de 150 ms. Durante la animación no hay otra acción habilitada.
+- **Volver a sortear.** Los nombres regresan al panel con un fundido de `motion_base` y la animación empieza de nuevo con el sorteo nuevo.
+- **Al terminar:** el foco pasa a «Bloquear sorteo» y el lector de pantalla anuncia «Sorteo 3 listo. 4 combates y ningún descanso.».
+- **Movimiento reducido** (§3.7): **sin animación**. Ni viajes, ni dibujos, ni fundido: la llave sorteada aparece de una vez, «Saltar» no se muestra y el anuncio es el mismo.
+
+### 7.11 Diálogo «Resultado de papel»
+Receta: **formulario** en un diálogo de 560 px (`surface_2`, radio 28 arriba, como las confirmaciones de §5.10), un grupo a la vez de arriba abajo.
+```
+Pelea 34 · Femenil · Sub 15 · 50 kg · Cuartos                  ink_2 13
+Resultado de papel                                             Barlow 800 24
+Ganador     ( ● Roja · Ana López ) ( ● Azul · Sofía Ruiz ) ( Ninguno )
+Método      ○ Decisión por puntos (WP)   ○ RSC   ○ KO   ○ WO   ○ DWO   ○ DSQ   ○ ABD
+Votación    [5:0] [4:1] [3:2]                        (solo con WP)
+Round       [ − ] 2 [ + ]                            (obligatorio con RSC; opcional con KO, DSQ y ABD)
+› Totales por juez (opcional)   › Réferi y jueces (opcional)
+────────────────────────────────────────────────────────────
+Gana Ana López (Roja) por WP 4:1.                              Inter 700 15, ink
+                                    [ Cancelar ] [ Guardar resultado ]
+```
+- **Jerarquía.** Título y contexto; los tres grupos obligatorios (ganador, método y su detalle); los opcionales plegados; y al pie la frase que repite el resultado completo con el nombre en negrita, para leerlo antes de guardar.
+- **Ganador:** tres botones de selección del mismo ancho con el punto de su esquina y el nombre (§7.6); «Ninguno» sin punto. **Método:** radios con el nombre completo y la sigla. **Votación:** chips con las votaciones posibles según los jueces del evento (5 jueces: 5:0, 4:1, 3:2; 3 jueces: 3:0, 2:1), leídas a favor del ganador. **Round:** stepper de §5.14, de 1 al número de rounds del evento. **Totales por juez:** por cada juez, Roja y Azul con stepper o campo numérico.
+- **Reglas que se ven:** DWO elige «Ninguno» y deshabilita las esquinas («Con DWO no gana nadie.»); «Ninguno» solo se permite con DWO.
+- **Acción principal:** «Guardar resultado». Deshabilitada con su motivo mientras falte algo: «Elige el ganador.», «Elige el método.», «Elige la votación.», «Elige el round.».
+- **Vacío:** el diálogo abre sin nada elegido (principio 2: sin valor por defecto) y la frase del pie dice «Elige el ganador y el método.».
+- **Con error:** «No se guardó el resultado. Nada cambió.» con `circle-alert` sobre el pie y el botón «Reintentar»; lo escrito se conserva.
+- **Corregir** (el combate ya tiene resultado): el diálogo muestra el resultado vigente arriba en `ink_2`, pide «Motivo de la corrección» y su principal es «Anular y guardar». El anterior queda anulado, nunca borrado.
+- **Bloqueado:** si el ganador ya peleó la ronda siguiente, todo queda deshabilitado con el aviso «Ana López ya peleó la semifinal. Anula primero ese resultado.» y la única acción es «Cerrar». Si el combate tiene una pelea en vivo abierta: «Este combate se está peleando en vivo.».
+
+### 7.12 Sesiones
+Receta: **lista** ordenada, una sesión a la vez.
+```
+Copa Delegación · Sesiones                                       ink_2 13
+Sesiones                                               [ Exportar sesión ▾ ]
+ⓘ Qué sigue: pelea o captura la pelea 37.
+[Sesión 1 ✓] [Sesión 2] [Sesión 3]                       segmentos de §5.14
+Sesión 2   16 combates · 9 con resultado                  Barlow 800 34 · ink_2
+ ⠿ 33  Femenil · Sub 15 · 50 kg   ● Ana López ✓ / ● Sofía Ruiz   Gana Roja · WP 4:1 [Papel] ⋯
+ ⠿ 37  Varonil · Sub 17 · 60 kg   ● Diego Pérez / ● Luis Mora     [Por pelear]              ⋯
+3 combates esperan a sus dos esquinas.                    ink_2 13
+```
+- **Jerarquía.** El selector de sesión (chips, ✓ en las que tienen todo resuelto); el título de la sesión con su avance; la lista de combates en el orden de la sesión, en filas de 56 px (§5.15): agarradera, número de pelea en Barlow 800 24, división, Roja arriba y Azul abajo con punto y nombre (club en `ink_2`), y a la derecha el resultado explícito de §7.6 o el chip de estado.
+- **Acción principal.** De la pantalla: «Exportar sesión» (menú PDF, Excel; spec 011 §F1). De cada fila, en ⋯: Pelear en vivo, Capturar resultado de papel (§7.11), Subir, Bajar y Mover a otra sesión. El orden también cambia arrastrando por la agarradera o con Alt+↑/↓; cada cambio queda en la bitácora.
+- **Vacío:** «Aún no hay sesiones. Aparecen cuando una llave tiene su sorteo.» + principal «Ir a Divisiones».
+- **Cargando:** skeleton de 8 filas.
+- **Con error:** «No se guardó el nuevo orden. Quedó como estaba.» con `circle-alert` y «Reintentar».
+- **Bloqueado:** un combate en vivo o con resultado no se arrastra ni cambia de sesión; su agarradera se apaga y ⋯ lo explica: «Ese combate ya tiene resultado.» o «Ese combate se está peleando.». Con una pelea en vivo en curso, «Pelear en vivo» de las demás filas queda deshabilitado con «Ya hay una pelea en vivo.».
+
 ## 8. Textos
 
 Frase en minúscula con mayúscula inicial, verbos claros, sin signos de exclamación ni disculpas. Una acción conserva su nombre en todo el flujo. Se dice **evento**.
@@ -568,7 +713,9 @@ Frase en minúscula con mayúscula inicial, verbos claros, sin signos de exclama
 | Conexión | Conectado · Sin conexión · Reconectando… · Esperando aprobación · Cómo reconectar · Recuperar la conexión |
 | Juez | Unirme a la pelea · Escanear QR · Unirme · Nombre · Código · IP de la central · Espera la siguiente pelea · El evento terminó |
 | Central | Eventos · Nuevo evento · Crear evento · Evento · Jueces · En vivo · Resultado · Terminación · Bitácora · Inicio · −1 roja · −1 azul |
+| Torneo (spec 011) | Concentrado · Subir concentrado · Subir otro archivo · Crear 71 divisiones · Divisiones · Nueva división · Llave · Sortear · Volver a sortear · Saltar · Bloquear sorteo · Desbloquear · Mover de lugar · Intercambiar · Campeón · Campeona · Descanso · Por definir · Por pelear · En vivo · Papel · Resultado de papel · Guardar resultado · Anular y guardar · Sesiones · Exportar sesión · Exportar llave |
 | Errores | Ese código no es válido. Pídele a la mesa el código de tu lugar. · Esto está tardando más de lo normal. |
+| Errores del torneo | Ese archivo no se pudo leer. Sube un .xlsx. · Pesa 7,2 MB; el límite es 5 MB. · Falta la columna RAMA. · No se guardó el sorteo. La llave quedó como estaba. · No se guardó el resultado. Nada cambió. · Ese combate ya tiene resultado. |
 
 ## 9. Accesibilidad
 
@@ -609,6 +756,8 @@ Guinda `#9F2241` (Pantone 7420 C), azul `#266CB4` (285 C), verde `#027A35` (356 
 - [ ] Al abrir un round el teléfono muestra «—», no 10–10, y no deja enviar hasta tocar + o − en las dos esquinas.
 - [ ] Un juez nunca ve tarjetas de otro ni su total; la central no muestra totales ni ganador durante la pelea.
 - [ ] La central se opera con teclado y el foco es visible en los dos temas.
+- [ ] Torneo (§7.6–§7.12): cada combate con resultado dice quién ganó (nombre en negrita, método y decisión); Roja arriba y Azul abajo, con punto y nombre; ninguna franja ni relleno de esquina.
+- [ ] La llave bloqueada no muestra «Sortear» en ningún lugar; el sorteo dura ≤ 4 s con 32, se salta con «Saltar» o Esc y no se anima con movimiento reducido.
 
 ## 13. v6 «Esquina» (app del juez)
 
