@@ -27,6 +27,7 @@ import com.sigebox.core.model.Terminacion;
 import com.sigebox.core.model.TipoDecision;
 import com.sigebox.core.scoring.Desempate;
 import com.sigebox.core.scoring.ResultCalculator;
+import com.sigebox.core.torneo.ResultadoCombate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -316,6 +317,44 @@ public final class ResultService {
             throw new IllegalStateException("la pelea no está terminada");
         }
         return pelea;
+    }
+
+    /**
+     * Resultado de combate (ADR 0007) de una pelea en vivo ya cerrada: lo traduce {@link ResultadoCombate#desde} con
+     * el mismo veredicto que usa {@link #close}. Vacío mientras la pelea no esté cerrada, y también si la pelea cerró
+     * sin ganador (sin decisión, otro motivo): el combate queda listo para capturarse en papel.
+     */
+    public synchronized Optional<ResultadoCombate> resultadoDeCombate(String fightId) {
+        if (pelea(fightId).estado() != EstadoPelea.CERRADA) {
+            return Optional.empty();
+        }
+        var resultado = resultados.find(fightId).orElseThrow();
+        var terminacion = terminaciones.find(fightId).orElse(null);
+        if (sinGanadorParaLaLlave(resultado, terminacion)) {
+            return Optional.empty();
+        }
+        // Con terminación y la suma empatada no hay desempate que resolver (la spec solo lo pide sin terminación):
+        // el combate no tiene ganador que avance y queda listo para papel.
+        if (terminacion != null && Desempate.requerido(resultado)) {
+            return Optional.empty();
+        }
+        var veredicto = terminacion == null ? desempate(fightId) : null;
+        // Un empate sin desempate listo no tiene ganador: queda listo para papel.
+        if (resultado.ganador() == Ganador.EMPATE && (veredicto == null || !veredicto.listo())) {
+            return Optional.empty();
+        }
+        return Optional.of(ResultadoCombate.desde(resultado, terminacion, veredicto));
+    }
+
+    /**
+     * Sin decisión u otro motivo, o un resultado sin decisión: la llave no tiene ganador que avance. Un empate no
+     * entra aquí: el desempate (spec 010) lo resuelve en {@link #resultadoDeCombate}.
+     */
+    private static boolean sinGanadorParaLaLlave(Resultado resultado, Terminacion terminacion) {
+        boolean motivoSinGanador = terminacion != null
+                && (terminacion.motivo() == MotivoTerminacion.SIN_DECISION
+                || terminacion.motivo() == MotivoTerminacion.OTRO);
+        return motivoSinGanador || resultado.ganador() == Ganador.SIN_DECISION;
     }
 
     /** Resultado guardado de una pelea cerrada. */
