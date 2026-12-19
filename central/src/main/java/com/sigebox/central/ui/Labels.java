@@ -9,6 +9,8 @@ import com.sigebox.core.model.Ganador;
 import com.sigebox.core.model.MotivoTerminacion;
 import com.sigebox.core.model.OrigenTarjeta;
 import com.sigebox.core.model.TipoDecision;
+import com.sigebox.core.torneo.Metodo;
+import com.sigebox.core.torneo.ResultadoCombate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Map;
@@ -22,6 +24,7 @@ public final class Labels {
 
     /** Tipo de evento de {@code event_log} y {@code funcion_log} → etiqueta. */
     public static final Map<String, String> EVENTOS = Map.ofEntries(
+            Map.entry("AVANCE_WO", "Gana por WO en la llave"),
             Map.entry("CARD_CAPTURED", "Tarjeta capturada desde papel"),
             Map.entry("CARD_CORRECTED", "Tarjeta corregida"),
             Map.entry("CARD_OVER_CAPTURE", "Tarjeta del juez sobre una captura"),
@@ -29,6 +32,7 @@ public final class Labels {
             Map.entry("CONCENTRADO_CONFIRMADO", "Divisiones creadas del concentrado"),
             Map.entry("CONCENTRADO_FILA_CORREGIDA", "Fila del concentrado corregida"),
             Map.entry("CONCENTRADO_FILA_DESCARTADA", "Fila del concentrado descartada"),
+            Map.entry("COMBATE_EN_VIVO", "Pelea en vivo creada para un combate"),
             Map.entry("CONCENTRADO_REVISADO", "Concentrado subido y revisado"),
             Map.entry("CONTROL_REJECTED", "Mensaje de control rechazado"),
             Map.entry("DESCUENTO", "Punto descontado"),
@@ -58,6 +62,8 @@ public final class Labels {
             Map.entry("NEXT_FIGHT_SENT", "Siguiente pelea enviada"),
             Map.entry("PARTIAL_SUMMARY_VIEWED", "Resumen parcial consultado"),
             Map.entry("PELEA_SALTADA", "Pelea saltada"),
+            Map.entry("RESULTADO_ANULADO", "Resultado anulado"),
+            Map.entry("RESULTADO_PAPEL", "Resultado capturado desde papel"),
             Map.entry("ROUND_CLOSED", "Round cerrado"),
             Map.entry("ROUND_CLOSED_FORCED", "Round cerrado a la fuerza"),
             Map.entry("ROUND_OPENED", "Round abierto"),
@@ -144,6 +150,36 @@ public final class Labels {
             case AZUL -> "Azul";
             case EMPATE -> "Empate";
             case SIN_DECISION -> "Sin decisión";
+        };
+    }
+
+    /** Método de un combate de la llave (ADR 0007). */
+    public static String of(Metodo e) {
+        return switch (e) {
+            case WP -> "Decisión por puntos";
+            case RSC -> "RSC";
+            case KO -> "KO";
+            case WO -> "WO";
+            case DWO -> "DWO";
+            case DSQ -> "Descalificación";
+            case ABD -> "Abandono";
+        };
+    }
+
+    /** Ganador de un combate de la llave: la esquina, o ninguna con DWO. */
+    public static String of(ResultadoCombate.Ganador e) {
+        return switch (e) {
+            case ROJA -> "Roja";
+            case AZUL -> "Azul";
+            case NINGUNO -> "Ninguno";
+        };
+    }
+
+    /** Origen de un resultado de combate: de una pelea en vivo o capturado desde papel. */
+    public static String of(ResultadoCombate.Origen e) {
+        return switch (e) {
+            case SISTEMA -> "En vivo";
+            case PAPEL -> "Papel";
         };
     }
 
