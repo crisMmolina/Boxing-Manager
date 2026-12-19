@@ -2516,3 +2516,347 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
   - Un humano revisa y mezcla el cambio del workflow (principio 5)
 - **Verify:** dos corridas seguidas del job `gates` en el PR, la segunda con «Cache hit» en el paso de setup-gradle
 - **Next step:** copiar de ci.yml el paso `uses: gradle/actions/setup-gradle@v4` y ponerlo tras «Java 21» en el job gates de uak.yml
+
+## CORE-011 · El concentrado se normaliza y se agrupa en divisiones para cualquier número de inscritos
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/011-torneos/spec.md §A, ADR 0007
+- **Depends on:** —
+- **Paths:** core/src/main/java/com/sigebox/core/torneo/Concentrado.java, core/src/main/java/com/sigebox/core/torneo/FilaConcentrado.java, core/src/main/java/com/sigebox/core/torneo/ClaveDivision.java, core/src/main/java/com/sigebox/core/torneo/Observacion.java, core/src/main/java/com/sigebox/core/torneo/package-info.java, core/src/test/java/com/sigebox/core/torneo/ConcentradoTest.java
+- **Reads:** core/src/main/java/com/sigebox/core/model/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - `Concentrado.normalizar` quita espacios duros (NBSP), espacios dobles y espacios al inicio o al final, y pasa a mayúsculas sin perder acentos ni Ñ (prueba con datos inventados; ningún nombre real del concentrado de cris en el repo)
+  - Une las variantes de una categoría («SUB 15 (2012-2013)», « SUB 15 (2012 - 2013)») en una sola, y convierte los pesos completos («MAS 80 KG», «mas 81 kg», «mas de 90 kg») en «+80», «+81», «+90»; un peso numérico queda igual (prueba)
+  - Una fila sin nombre, rama, categoría o peso sale con `Observacion.INCOMPLETA` y no entra en ninguna división; un nombre repetido en el evento sale con `Observacion.REPETIDA`; una rama que no es Femenil ni Varonil o un peso que no es número ni «+N» sale con `Observacion.NO_RECONOCIDA` (prueba)
+  - `Concentrado.agrupar` da una `ClaveDivision(rama, categoria, peso)` por combinación, con sus inscritos en el orden del archivo; funciona con 0, 1 y 5 000 filas y con divisiones de un solo inscrito (prueba); 500 filas se agrupan en ≤ 2 s (prueba)
+  - Las divisiones salen ordenadas por rama, categoría y peso, con el peso como número (48 antes de 100; «+90» al final) (prueba)
+  - Es una sola tarea porque las cinco clases son la misma unidad (fila, observación, clave y el agrupador con su `package-info`) y ninguna se usa sin las otras
+  - Mensaje de contrato a impact:CORE-011 antes de empujar
+- **Verify:** `core/gradlew -p core build`
+- **Next step:** prueba: tres filas con NBSP y variantes de categoría dan una sola `ClaveDivision`
+
+## CORE-012 · La llave de N peleadores tiene sus descansos donde los pone GRAFICA BOX, para cualquier N
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/011-torneos/spec.md §B, ADR 0007
+- **Depends on:** —
+- **Paths:** core/src/main/java/com/sigebox/core/torneo/Llave.java, core/src/main/java/com/sigebox/core/torneo/Ronda.java, core/src/test/java/com/sigebox/core/torneo/LlaveTest.java, core/src/test/resources/torneo/grafica-box-lugares.json
+- **Reads:** docs/specs/011-torneos/plan.md, .uak/bin/lib/messages.sh
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - `Llave.para(n)` da tamaño = la potencia de 2 que sigue (o N si ya lo es), descansos = tamaño − N y los cruces de la primera ronda por lugar del sorteo (prueba para N = 1, 2, 3, 5, 6, 7, 8, 9, 16, 17, 23, 31, 33, 64, 100, 128)
+  - Un fixture `grafica-box-lugares.json` (solo números de lugar, sin nombres) trae los cruces y descansos de la primera ronda de cada hoja de `GRAFICA BOX 2.2` (2 a 25, 32 y 64), sacados con cuidado de cada plantilla, incluido el lugar 1. `Llave.para(n)` coincide con todas; si una hoja contradice la regla general, la prueba lo dice y se avisa a cris (read: `uak msg human`) antes de elegir (prueba)
+  - Con N = 1 no hay combates y el único lugar es campeón; con N = 2 hay un solo combate, la final (prueba)
+  - `Ronda.nombre` cuenta desde la final: Final, Semifinal, Cuartos, Octavos, Dieciseisavos, «Ronda de 64», «Ronda de 128» (prueba)
+  - Los descansos de la mitad de arriba y de la de abajo difieren a lo más en uno, y nunca hay dos descansos en el mismo combate (prueba de propiedad para N de 1 a 128)
+  - Mensaje de contrato a impact:CORE-012 antes de empujar
+- **Verify:** `core/gradlew -p core build`
+- **Next step:** sacar de `GRAFICA BOX 2.2.xlsm` (cris lo tiene) los lugares de cada hoja al fixture y escribir la prueba de N = 6 (descansos en 3 y 6)
+
+## CORE-013 · El sorteo acomoda al azar con una semilla que lo reproduce, y se puede mover a mano
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/011-torneos/spec.md §C, ADR 0007
+- **Depends on:** CORE-012
+- **Paths:** core/src/main/java/com/sigebox/core/torneo/Sorteo.java, core/src/main/java/com/sigebox/core/torneo/Acomodo.java, core/src/test/java/com/sigebox/core/torneo/SorteoTest.java
+- **Reads:** core/src/main/java/com/sigebox/core/torneo/Llave.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - `Sorteo.sortear(inscritos, semilla)` pone a cada inscrito en un lugar de `Llave.para(n)` sin repetir ni dejar huecos; misma lista y misma semilla dan el mismo `Acomodo` (prueba)
+  - Semillas distintas dan acomodos distintos; en 10 000 sorteos de 8 inscritos cada inscrito cae en cada lugar con frecuencia de 1/8 ± 2 % (prueba)
+  - No separa por club: dos del mismo club pueden quedar en el mismo combate (prueba)
+  - `Sorteo.intercambiar(acomodo, a, b)` cambia dos lugares y deja el resto igual; un lugar fuera de la llave lanza `IllegalArgumentException` (prueba)
+  - Un sorteo de 128 inscritos tarda ≤ 100 ms (prueba)
+  - Mensaje de contrato a impact:CORE-013 antes de empujar
+- **Verify:** `core/gradlew -p core build`
+- **Next step:** prueba: 5 inscritos con semilla 42 dos veces dan el mismo `Acomodo`
+
+## CORE-014 · El avance de la llave sale de los resultados: descansos, WO, DWO y campeón
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/011-torneos/spec.md §D, ADR 0007
+- **Depends on:** CORE-013
+- **Paths:** core/src/main/java/com/sigebox/core/torneo/Avance.java, core/src/main/java/com/sigebox/core/torneo/ResultadoCombate.java, core/src/main/java/com/sigebox/core/torneo/Metodo.java, core/src/test/java/com/sigebox/core/torneo/AvanceTest.java, core/src/test/java/com/sigebox/core/torneo/ResultadoCombateTest.java
+- **Reads:** core/src/main/java/com/sigebox/core/model/, core/src/main/java/com/sigebox/core/scoring/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - `ResultadoCombate(ganador ROJA|AZUL|NINGUNO, metodo, round, votos, origen SISTEMA|PAPEL)` valida: WP exige votación (5:0 … 3:2, 2:1, 1:0) y ganador; RSC y KO exigen round; DWO exige ganador NINGUNO; WO, DSQ y ABD exigen ganador (prueba)
+  - `ResultadoCombate.desde(Resultado, Terminacion)` traduce una pelea en vivo: por tarjetas → WP con la votación de `core`; KO/KOT → KO; MEDICO/DECISION_TECNICA → RSC con su round; DESCALIFICACION → DSQ; ABANDONO → ABD; el desempate (ADR 0006) da el ganador del veredicto (prueba)
+  - `Avance.calcular(llave, acomodo, resultados)` pasa al ganador a la ronda siguiente; un descanso avanza solo; con DWO no avanza nadie y el rival que espera gana por WO; dos lugares vacíos dan un combate sin ganador y la regla sigue hacia arriba (prueba con llaves de 3, 5, 8 y 23)
+  - Da el campeón de la final, los perdedores de semifinal (para un tercer lugar futuro) y qué combates están listos para pelearse (prueba)
+  - Un resultado para un combate que aún no tiene sus dos esquinas lanza `IllegalArgumentException`; calcular dos veces con lo mismo da lo mismo (prueba)
+  - Mensaje de contrato a impact:CORE-014 antes de empujar
+- **Verify:** `core/gradlew -p core build`
+- **Next step:** prueba: llave de 5 (un combate preliminar) con WP en el preliminar y DWO en una semifinal da la final con un WO
+
+## CORE-015 · Las sesiones se proponen por ronda en todo el evento, con número de pelea corrido
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/011-torneos/spec.md §E, ADR 0007
+- **Depends on:** CORE-014, CORE-011
+- **Paths:** core/src/main/java/com/sigebox/core/torneo/Sesiones.java, core/src/test/java/com/sigebox/core/torneo/SesionesTest.java
+- **Reads:** core/src/main/java/com/sigebox/core/torneo/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - `Sesiones.proponer(divisiones)` pone en la sesión k los combates de la ronda k de todas las divisiones, ordenados por rama, categoría y peso, con número de pelea corrido en todo el evento (prueba con 3 divisiones de 3, 8 y 23)
+  - Un combate cuyo rival viene de un descanso entra en la sesión de su ronda; un combate sin sus dos esquinas no entra todavía; los descansos no son combates (prueba)
+  - Los cambios a mano (sesión u orden fijados) se respetan y los números se recorren alrededor de ellos (prueba)
+  - Mensaje de contrato a impact:CORE-015 antes de empujar
+- **Verify:** `core/gradlew -p core build`
+- **Next step:** prueba: dos divisiones de 4 dan sesión 1 con 4 combates numerados 1–4 y sesión 2 con las 2 finales
+
+## DSK-074 · La central guarda torneos: migración V5 y repositorios
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/011-torneos/plan.md §Data and migrations, ADR 0007
+- **Depends on:** —
+- **Paths:** central/src/main/resources/db/V5__torneos.sql, central/src/main/java/com/sigebox/central/db/Database.java, central/src/main/java/com/sigebox/central/db/ConcentradoRepository.java, central/src/main/java/com/sigebox/central/db/PeleadorRepository.java, central/src/main/java/com/sigebox/central/db/DivisionRepository.java, central/src/main/java/com/sigebox/central/db/LlaveRepository.java, central/src/main/java/com/sigebox/central/db/CombateRepository.java, central/src/main/java/com/sigebox/central/db/ResultadoPapelRepository.java, central/src/test/java/com/sigebox/central/db/TorneoRepositoriesTest.java
+- **Reads:** central/src/main/resources/db/, central/src/main/java/com/sigebox/central/db/FuncionRepository.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - `V5__torneos.sql` solo agrega las tablas del plan (`concentrado_fila`, `peleador`, `division`, `llave`, `llave_lugar`, `sorteo_log`, `combate`, `resultado_papel`); una base con V1–V4 y datos de una cartelera plana migra sin perder nada (prueba)
+  - Un repositorio por tabla guarda y lee cada fila; `combate.fight_id` apunta a `fight`; un resultado de papel se anula con motivo y nunca se borra (prueba)
+  - Después de cerrar y abrir la base, todo se lee igual (prueba)
+  - Es una sola tarea porque la migración y sus seis repositorios (uno por tabla, como pide CLAUDE.md) solo se prueban juntos contra la misma base
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.db.*'`
+- **Next step:** prueba: abrir una base V4 con una función y migrarla a V5 conserva la función y sus peleas
+
+## DSK-075 · La central lee el concentrado .xlsx y crea las divisiones después de la revisión
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/011-torneos/spec.md §A, ADR 0007 (dependencia aprobada por cris el 2026-12-18)
+- **Depends on:** CORE-011, DSK-074
+- **Paths:** central/build.gradle.kts, central/src/main/java/com/sigebox/central/service/ConcentradoImport.java, central/src/main/java/com/sigebox/central/service/TorneoService.java, central/src/main/java/com/sigebox/central/ui/Labels.java, central/src/test/java/com/sigebox/central/service/ConcentradoImportTest.java, central/src/test/java/com/sigebox/central/service/TorneoServiceTest.java, central/src/test/java/com/sigebox/central/ui/LabelsTest.java
+- **Reads:** core/src/main/java/com/sigebox/core/torneo/, central/src/main/java/com/sigebox/central/db/, .uak/bin/uak-coordination
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - `org.dhatim:fastexcel-reader` pasa de `testImplementation` a `implementation`, con una decisión registrada (read: `uak decision`) que cita la aprobación de cris (prueba: el build compila con la clase en el código principal)
+  - `ConcentradoImport` lee las cinco columnas por encabezado, sin importar el orden, las mayúsculas, los acentos ni los espacios, de un `.xlsx` generado en la prueba con datos inventados; un archivo de más de 5 MB, de más de 5 000 filas o que no es `.xlsx` se rechaza sin cambiar nada (prueba)
+  - `TorneoService.revisar(evento, filas)` guarda las filas con sus observaciones de `core`; `confirmar(evento)` crea divisiones e inscritos solo con las filas OK; las apartadas siguen visibles (prueba)
+  - Volver a subir un concentrado reemplaza el anterior solo si ninguna división está bloqueada; si alguna lo está, se rechaza (prueba)
+  - Agregar, editar, mover de división y dar de baja un inscrito, y crear, renombrar o unir divisiones, a mano; cada cambio queda en `funcion_log` con su etiqueta en `ui/Labels` (prueba)
+  - Ningún nombre del concentrado se imprime en la consola (prueba sobre el log)
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.service.*' --tests 'com.sigebox.central.ui.LabelsTest'`
+- **Next step:** prueba: un `.xlsx` de 6 filas inventadas (una sin peso) da 2 divisiones y 1 fila apartada
+
+## DSN-009 · DESIGN.md trae las recetas de Concentrado, Divisiones, Llave, Sorteo y Sesiones
+
+- **Type:** docs
+- **Priority:** P1
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/011-torneos/spec.md §A–§F
+- **Depends on:** —
+- **Paths:** docs/DESIGN.md
+- **Reads:** docs/specs/006-rediseno-v5/, central/src/main/java/com/sigebox/central/ui/theme/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Una receta por pantalla nueva (Concentrado con revisión, Divisiones, Llave, Sesiones, diálogo de resultado de papel) con los tokens existentes: jerarquía, estados vacío, con error y bloqueado, y la acción principal de cada una
+  - La gráfica de la llave: esquinas roja y azul, descanso, ganador explícito (nombre en negrita, método y decisión), campeón, y cómo se ve una llave bloqueada
+  - La animación del sorteo: duración ≤ 4 s para 32, orden (nombres al lugar, luego los cruces), botón «Saltar» y el comportamiento con movimiento reducido (sin animación)
+  - Ninguna sección existente cambia de sentido
+- **Verify:** `bash tools/smoke.sh`
+- **Next step:** leer §5 de DESIGN.md y escribir la receta de Llave primero
+
+## DSK-076 · Pantallas Concentrado y Divisiones: subir, revisar, corregir y generar
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/011-torneos/spec.md §A, docs/DESIGN.md (receta de DSN-009)
+- **Depends on:** DSK-075, DSN-009
+- **Paths:** central/src/main/java/com/sigebox/central/ui/torneo/ConcentradoScreen.java, central/src/main/java/com/sigebox/central/ui/torneo/DivisionesScreen.java, central/src/main/java/com/sigebox/central/ui/torneo/TorneoQuery.java, central/src/main/java/com/sigebox/central/ui/inicio/Nav.java, central/src/main/java/com/sigebox/central/ui/Screens.java, central/src/test/java/com/sigebox/central/ui/torneo/ConcentradoScreenTest.java, central/src/test/java/com/sigebox/central/ui/torneo/DivisionesScreenTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/service/TorneoService.java, central/src/main/java/com/sigebox/central/ui/theme/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Dentro de un evento hay una entrada «Torneo». Sin concentrado, invita a subirlo; con concentrado, muestra las divisiones (prueba TestFX)
+  - La revisión lista las filas con sus observaciones (incompleta, repetida, no reconocida), deja corregir una fila en su lugar o descartarla, y «Generar divisiones» solo crea con las filas OK (prueba)
+  - Divisiones muestra cada división con rama, categoría, peso, número de inscritos y estado (sin sortear, sorteada, bloqueada, en curso, con campeón); una división de un solo inscrito aparece igual (prueba)
+  - Agregar, editar, mover y dar de baja un inscrito, y crear o unir divisiones, desde la pantalla (prueba)
+  - Es una sola tarea porque Concentrado y Divisiones son un mismo flujo (generar lleva directo a Divisiones) y la entrada en `Nav`/`Screens` es una línea cada una
+  - Capturas en `.uak-shots/DSK-076/` y design-critic SHIP
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.torneo.*'`
+- **Next step:** prueba TestFX: un evento sin concentrado muestra «Subir concentrado»
+
+## DSK-077 · La gráfica de cada división se dibuja antes del sorteo, para cualquier N
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/011-torneos/spec.md §B, docs/DESIGN.md (receta de DSN-009)
+- **Depends on:** CORE-012, DSK-076
+- **Paths:** central/src/main/java/com/sigebox/central/ui/torneo/LlaveScreen.java, central/src/main/java/com/sigebox/central/ui/torneo/LlaveView.java, central/src/test/java/com/sigebox/central/ui/torneo/LlaveViewTest.java
+- **Reads:** core/src/main/java/com/sigebox/core/torneo/Llave.java, central/src/main/java/com/sigebox/central/ui/theme/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - `LlaveView` dibuja con nodos JavaFX las rondas de `Llave.para(n)`, con su nombre, los lugares numerados, los descansos marcados y las líneas a la ronda siguiente (prueba con N = 1, 3, 6, 17 y 33)
+  - Antes del sorteo los lugares muestran «Lugar n» y la lista de inscritos sin acomodar; con N = 1, el inscrito aparece como campeón (prueba)
+  - Una llave de 64 cabe con desplazamiento y zoom sin cortar nombres (prueba de que ningún texto queda truncado)
+  - Capturas en `.uak-shots/DSK-077/` (N = 3, 6, 23) y design-critic SHIP
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.torneo.*'`
+- **Next step:** prueba: `LlaveView` de N = 6 tiene 3 rondas y 2 descansos marcados
+
+## DSK-078 · Sorteo, bloqueo y movimientos a mano en la central, con bitácora
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/011-torneos/spec.md §C, ADR 0007
+- **Depends on:** CORE-013, DSK-075
+- **Paths:** central/src/main/java/com/sigebox/central/service/TorneoService.java, central/src/main/java/com/sigebox/central/ui/Labels.java, central/src/test/java/com/sigebox/central/service/TorneoSorteoTest.java, central/src/test/java/com/sigebox/central/ui/LabelsTest.java
+- **Reads:** core/src/main/java/com/sigebox/core/torneo/, central/src/main/java/com/sigebox/central/db/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - `TorneoService.sortear(division)` usa `core` con una semilla nueva, guarda el acomodo, la semilla y el número de sorteo en `sorteo_log`, y deja una entrada `SORTEO` en la bitácora; se puede repetir mientras no esté bloqueada (prueba)
+  - `bloquear(division)` impide sortear de nuevo; crear la pelea del primer combate de la división también bloquea (lo llama DSK-080) (prueba)
+  - `mover(division, a, b, motivo)` intercambia dos lugares con la llave bloqueada, solo si ningún combate afectado tiene resultado; sin motivo se rechaza; queda `LUGAR_MOVIDO` en la bitácora (prueba)
+  - `desbloquear(division, motivo)` solo sin resultados en la división, con bitácora (prueba)
+  - Reproducir: el acomodo guardado es igual a `Sorteo.sortear` con la semilla guardada (prueba)
+  - `RecoveryService` no se rompe con divisiones sorteadas tras un cierre forzado (prueba)
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.service.*' --tests 'com.sigebox.central.ui.LabelsTest'`
+- **Next step:** prueba: sortear dos veces guarda dos filas en `sorteo_log` con semillas distintas; tras `bloquear`, sortear lanza
+
+## DSK-079 · El sorteo se ve: animación, volver a sortear y botón Bloquear sorteo
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/011-torneos/spec.md §C, docs/DESIGN.md (receta de DSN-009)
+- **Depends on:** DSK-077, DSK-078
+- **Paths:** central/src/main/java/com/sigebox/central/ui/torneo/LlaveScreen.java, central/src/main/java/com/sigebox/central/ui/torneo/LlaveView.java, central/src/main/java/com/sigebox/central/ui/torneo/SorteoAnimacion.java, central/src/main/java/com/sigebox/central/ui/torneo/MoverLugarDialog.java, central/src/test/java/com/sigebox/central/ui/torneo/SorteoAnimacionTest.java, central/src/test/java/com/sigebox/central/ui/torneo/LlaveScreenTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/ui/theme/Motion.java, central/src/main/java/com/sigebox/central/service/TorneoService.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - «Sortear» anima: cada nombre viaja de la lista a su lugar y los cruces se forman uno por uno; dura ≤ 4 s para 32 y tiene «Saltar»; con movimiento reducido el acomodo aparece sin animación (prueba)
+  - Con la llave sin bloquear, «Volver a sortear» repite; con la llave bloqueada, no hay botón de sortear y se ve el candado con hora y motivo (prueba)
+  - «Bloquear sorteo» pide confirmación (DESIGN §5.10) y llama a `TorneoService.bloquear` (prueba)
+  - «Mover» con la llave bloqueada abre `MoverLugarDialog` (dos lugares y motivo obligatorio) y llama a `TorneoService.mover`; el rechazo por resultado existente se explica en pantalla (prueba)
+  - Capturas en `.uak-shots/DSK-079/` (antes, durante y después del sorteo, bloqueada) y design-critic SHIP
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.torneo.*'`
+- **Next step:** prueba: con movimiento reducido, `SorteoAnimacion` termina en 0 ms con todos los nombres en su lugar
+
+## DSK-080 · Un combate se pelea en vivo o se captura desde papel, y la llave avanza
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/011-torneos/spec.md §D, ADR 0007
+- **Depends on:** CORE-014, DSK-078
+- **Paths:** central/src/main/java/com/sigebox/central/service/CombateService.java, central/src/main/java/com/sigebox/central/service/ResultService.java, central/src/main/java/com/sigebox/central/ui/Labels.java, central/src/test/java/com/sigebox/central/service/CombateServiceTest.java, central/src/test/java/com/sigebox/central/ui/LabelsTest.java
+- **Reads:** core/src/main/java/com/sigebox/core/torneo/, central/src/main/java/com/sigebox/central/service/FightService.java, central/src/main/java/com/sigebox/central/db/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - `CombateService.pelearEnVivo(combate)` crea una pelea de SIGEBOX con los nombres de las esquinas y la configuración del evento, la liga en `combate.fight_id` y bloquea el sorteo de la división (prueba)
+  - Al cerrarse esa pelea, su resultado (`ResultadoCombate.desde`) alimenta la llave, y el ganador aparece en su lugar de la ronda siguiente (prueba)
+  - `capturarPapel(combate, resultado)` guarda ganador, método, round, votación y, si se quiere, totales y árbitros, marcado `PAPEL`, con bitácora; un resultado que `core` no acepta (WP sin votación, DWO con ganador) se rechaza (prueba)
+  - WO y DWO avanzan según `core`: con DWO el rival de la ronda siguiente gana por WO y la bitácora lo dice (prueba)
+  - `anular(combate, motivo)` anula sin borrar y rehace el avance; se rechaza si el ganador ya tiene un resultado posterior (prueba)
+  - Los combates en vivo y de papel conviven en la misma división (prueba)
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.service.*' --tests 'com.sigebox.central.ui.LabelsTest'`
+- **Next step:** prueba: capturar WP 3:2 Roja en papel pone a la Roja en la ronda siguiente
+
+## DSK-081 · El ganador de cada combate se ve explícito, y el resultado de papel se captura en un diálogo
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/011-torneos/spec.md §D, docs/DESIGN.md (receta de DSN-009)
+- **Depends on:** DSK-079, DSK-080
+- **Paths:** central/src/main/java/com/sigebox/central/ui/torneo/ResultadoPapelDialog.java, central/src/main/java/com/sigebox/central/ui/torneo/LlaveView.java, central/src/main/java/com/sigebox/central/ui/torneo/LlaveScreen.java, central/src/test/java/com/sigebox/central/ui/torneo/ResultadoPapelDialogTest.java, central/src/test/java/com/sigebox/central/ui/torneo/LlaveViewTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/service/CombateService.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - En la llave, cada combate con resultado muestra al ganador en negrita con su esquina, el método y la decisión (5:0, RSC R3, WO, DWO); el campeón se marca al final (prueba)
+  - Un combate listo ofrece «Pelear en vivo» y «Capturar resultado de papel» (prueba)
+  - `ResultadoPapelDialog` pide ganador, método y lo que el método exija (round, votación); los totales y los árbitros son opcionales; no deja guardar un resultado incompleto (prueba)
+  - «Anular resultado» pide motivo (prueba)
+  - Capturas en `.uak-shots/DSK-081/` y design-critic SHIP
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.torneo.*'`
+- **Next step:** prueba: el diálogo con método WP no habilita Guardar sin votación
+
+## DSK-082 · Sesiones: la ronda de todo el evento en orden, reacomodable a mano
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/011-torneos/spec.md §E
+- **Depends on:** CORE-015, DSK-080
+- **Paths:** central/src/main/java/com/sigebox/central/service/SesionService.java, central/src/main/java/com/sigebox/central/ui/torneo/SesionesScreen.java, central/src/main/java/com/sigebox/central/ui/Labels.java, central/src/test/java/com/sigebox/central/service/SesionServiceTest.java, central/src/test/java/com/sigebox/central/ui/torneo/SesionesScreenTest.java, central/src/test/java/com/sigebox/central/ui/LabelsTest.java
+- **Reads:** core/src/main/java/com/sigebox/core/torneo/Sesiones.java, central/src/main/java/com/sigebox/central/service/CombateService.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - `SesionService` guarda la propuesta de `core` (sesión, orden, número de pelea) y la actualiza cuando aparecen combates nuevos, sin tocar los fijados a mano (prueba)
+  - Mover un combate a otra sesión o cambiar su orden lo fija a mano y queda en la bitácora (prueba)
+  - `SesionesScreen` muestra cada sesión con sus combates en orden: número, división, Roja, Azul, estado y ganador explícito; desde ahí se pelea en vivo o se captura papel (prueba)
+  - Capturas en `.uak-shots/DSK-082/` y design-critic SHIP
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.service.*' --tests 'com.sigebox.central.ui.torneo.*' --tests 'com.sigebox.central.ui.LabelsTest'`
+- **Next step:** prueba: dos divisiones de 4 dan una sesión 1 de 4 combates; mover el 3 al lugar 1 lo deja fijado
+
+## DSK-083 · Reporte de una sesión, compacto, en PDF y Excel
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/011-torneos/spec.md §F.1 (referencia: «Resultados sesión 5», sin copiar su formato)
+- **Depends on:** DSK-082
+- **Paths:** central/src/main/java/com/sigebox/central/export/ReporteSesion.java, central/src/main/java/com/sigebox/central/ui/torneo/SesionesScreen.java, central/src/test/java/com/sigebox/central/export/ReporteSesionTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/export/HojaMembretada.java, central/src/main/java/com/sigebox/central/export/ExportService.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - El PDF, con hoja membretada, trae encabezado (evento, sesión, fecha y hora) y una fila por combate: orden, pelea, división, Roja (nombre y club), Azul (nombre y club), ganador, método y decisión; los totales de los jueces caben en una línea corta o se omiten (prueba)
+  - Una sesión de 16 combates como la de referencia (8 WO/DWO, 7 WP, 1 RSC; datos inventados) cabe en ≤ 2 hojas carta (prueba)
+  - Leyenda de siglas (WP, RSC, KO, WO, DWO, DSQ, ABD, Rn) y marca «papel» en los resultados capturados (prueba)
+  - El Excel trae los mismos datos en una hoja con encabezados (prueba)
+  - Botón «Descargar sesión (PDF / Excel)» en Sesiones (prueba)
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.export.*'`
+- **Next step:** prueba: una sesión de 16 combates inventados da un PDF de ≤ 2 páginas
+
+## DSK-084 · Exportar la llave, el avance de una división y el avance del evento
+
+- **Type:** feature
+- **Priority:** P2
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/011-torneos/spec.md §F.2–§F.4
+- **Depends on:** DSK-081, DSK-083
+- **Paths:** central/src/main/java/com/sigebox/central/export/ReporteLlave.java, central/src/main/java/com/sigebox/central/export/ReporteAvance.java, central/src/main/java/com/sigebox/central/ui/torneo/DivisionesScreen.java, central/src/test/java/com/sigebox/central/export/ReporteLlaveTest.java, central/src/test/java/com/sigebox/central/export/ReporteAvanceTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/export/HojaMembretada.java, core/src/main/java/com/sigebox/core/torneo/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - La llave de una división, sorteada o no, sale en PDF (una hoja horizontal hasta 32 y dos para 64) y en Excel, con resultados y campeón si los hay (prueba)
+  - El avance de una división lista sus combates por ronda con ganador explícito, método y decisión, y el campeón o «en curso» (prueba)
+  - El avance del evento lista por división la ronda en la que va y el campeón, con totales de combates jugados, en vivo, en papel, WO y DWO (prueba)
+  - Botones de descarga en Divisiones (prueba)
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.export.*'`
+- **Next step:** prueba: el avance de un evento de 2 divisiones (una con campeón) da 2 filas con su ronda
+
+## QA-013 · Escenario de extremo a extremo: concentrado inventado → sorteo → resultados mezclados → reporte de sesión
+
+- **Type:** test
+- **Priority:** P1
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/011-torneos/plan.md §Rollout
+- **Depends on:** DSK-083, DSK-084
+- **Paths:** central/src/test/java/com/sigebox/central/it/TorneoTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/service/, central/judge-sim/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Un concentrado `.xlsx` inventado de más de 200 inscritos (generado en la prueba, con filas sucias: NBSP, variantes de categoría, «mas de 90 kg», una fila sin peso) da las divisiones esperadas, incluida una de un solo inscrito (prueba)
+  - Se sortean y bloquean todas las divisiones; la sesión 1 se juega con combates en vivo (`judge-sim` contra la central real), en papel, WO y DWO; la llave avanza sola y la sesión 2 se arma (prueba)
+  - El reporte de la sesión 1 y el avance del evento cuadran con los resultados jugados (prueba)
+  - Tras un cierre forzado a mitad de la sesión, todo se recupera igual (prueba)
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.it.TorneoTest'`
+- **Next step:** prueba: generar el `.xlsx` inventado y comprobar el número de divisiones
