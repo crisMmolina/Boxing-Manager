@@ -1,6 +1,6 @@
 # CORE-015
 ID: CORE-015
-State: CLAIMED
+State: REVIEW
 Owner: zoe-1
 Branch: feat/core-015
 Worktree: /c/Users/zm180/OneDrive/Desktop/BoxingJugde/Boxing-Manager-wt/core-015
@@ -9,10 +9,14 @@ Priority: P1
 Paths: core/src/main/java/com/sigebox/core/torneo/Sesiones.java, core/src/test/java/com/sigebox/core/torneo/SesionesTest.java
 Depends: CORE-014, CORE-011
 Verify: `core/gradlew -p core build`
-Lease-Until: 1797673579
-Updated: 1797659179
+Lease-Until: 1797747347
+Updated: 1797660947
 Task-Base: 45066ccb55a1c49c8a09efb58ea8e80d0beaa7a5
-Next: prueba: dos divisiones de 4 dan sesión 1 con 4 combates numerados 1–4 y sesión 2 con las 2 finales
-PR: -
+Next: Another agent reviews https://github.com/crisMmolina/Boxing-Manager/pull/241; run .uak/bin/smoke
+PR: https://github.com/crisMmolina/Boxing-Manager/pull/241
 Evidence: -
 Thread-Read: 0
+Holds: core/src/main/java/com/sigebox/core/torneo/sesiones.java, core/src/test/java/com/sigebox/core/torneo/sesionestest.java
+Held: core/src/main/java/com/sigebox/core/torneo/Sesiones.java, core/src/test/java/com/sigebox/core/torneo/SesionesTest.java
+Narrowed: 1797660947
+Not-Narrowed: 
