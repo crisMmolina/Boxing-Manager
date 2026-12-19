@@ -1,0 +1,604 @@
+package com.sigebox.central.ui.torneo;
+
+import com.sigebox.central.db.Database;
+import com.sigebox.central.db.LlaveRepository;
+import com.sigebox.central.service.TorneoService;
+import com.sigebox.central.service.TorneoService.EstadoLlave;
+import com.sigebox.central.service.TorneoService.Inscrito;
+import com.sigebox.central.ui.Screens;
+import com.sigebox.central.ui.theme.ActionMenu;
+import com.sigebox.central.ui.theme.Icons;
+import com.sigebox.central.ui.theme.PageHeader;
+import com.sigebox.central.ui.theme.Ui;
+import com.sigebox.central.ui.torneo.MoverLugarDialog.Movimiento;
+import com.sigebox.central.ui.torneo.TorneoQuery.VistaDivision;
+import com.sigebox.core.torneo.Llave;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.WeakHashMap;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import javafx.geometry.Pos;
+import javafx.scene.Group;
+import javafx.scene.Node;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.scene.shape.Rectangle;
+import javafx.scene.shape.SVGPath;
+import javafx.scene.shape.Shape;
+import javafx.scene.shape.StrokeLineCap;
+import javafx.scene.shape.StrokeLineJoin;
+
+/**
+ * Llave de una división (spec 011 §B–§C, DESIGN §7.9–§7.10): el lienzo de la llave a la derecha, con desplazamiento y
+ * zoom, y el panel de inscritos a la izquierda. La acción principal cambia con el estado: «Sortear» sin sorteo;
+ * «Bloquear sorteo» (y «Volver a sortear») con sorteo; con la llave bloqueada no hay sorteo, se ve el candado con la
+ * hora y el motivo, y ⋯ ofrece «Mover de lugar».
+ *
+ * <p>El acomodo lo hace y lo guarda {@link TorneoService#sortear} <b>antes</b> de animar: la pantalla solo lo muestra
+ * ({@link SorteoAnimacion}). Sin {@link TorneoService} (vista previa) la llave se ve sin acciones.
+ */
+public final class LlaveScreen {
+
+    public static final String ID = "llave";
+
+    static final double ANCHO_PANEL = 280;
+    /** Alto del área donde se ve la llave; la llave se desplaza dentro de ella. */
+    static final double ALTO_LLAVE = 520;
+    static final double[] ZOOM = {0.5, 0.75, 1.0, 1.25, 1.5};
+    /** Lo mínimo al ajustar a lo ancho: más chico, el texto de las cajas no se lee; lo demás se desplaza. */
+    static final double ZOOM_AJUSTE_MIN = 0.85;
+    /** Ancho que se resta al ajustar: la barra vertical del desplazamiento. */
+    static final double MARGEN_BARRA = 16;
+
+    static final String ERROR_SORTEO = "No se guardó el sorteo. La llave quedó como estaba.";
+    static final String SIN_DIVISION = "Elige una división en Divisiones para ver su llave.";
+    static final String CON_RESULTADO = "Ese combate ya tiene resultado";
+
+    private static final String[] MESES = {"ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct",
+        "nov", "dic"};
+
+    private final VistaDivision vista;
+    private final Consumer<String> go;
+    private final TorneoService torneo;
+    private final String evento;
+    private final LlaveRepository llaves;
+    private final TorneoQuery.Dialogos dialogos;
+    private final Function<MoverLugarDialog, Optional<Movimiento>> abrirMover;
+
+    private final VBox raiz = new VBox(16);
+    private int zoom = 2;
+    /** Verdadero hasta que la mesa toca el zoom: entonces la llave se ajusta al ancho de la pantalla. */
+    private boolean ajuste = true;
+    private String aviso;
+    private boolean avisoReintentar;
+    private SorteoAnimacion animacion;
+
+    /** Vista previa sin acciones (antes de tener mesa): la llave sin sortear y los inscritos. */
+    public LlaveScreen(VistaDivision vista, Consumer<String> go) {
+        this(vista, go, null, null, null, null, null);
+    }
+
+    /** La llave con sus acciones: sortear, bloquear y mover, por {@link TorneoService}. */
+    public LlaveScreen(TorneoQuery query, Database db, VistaDivision vista, Consumer<String> go,
+            TorneoQuery.Dialogos dialogos) {
+        this(query, db, vista, go, dialogos, MoverLugarDialog::mostrar);
+    }
+
+    /** Como el público; las pruebas pasan el diálogo de «Mover de lugar». */
+    LlaveScreen(TorneoQuery query, Database db, VistaDivision vista, Consumer<String> go,
+            TorneoQuery.Dialogos dialogos, Function<MoverLugarDialog, Optional<Movimiento>> abrirMover) {
+        this(vista, go, query.torneo(), query.evento().orElseThrow(), new LlaveRepository(db), dialogos, abrirMover);
+    }
+
+    private LlaveScreen(VistaDivision vista, Consumer<String> go, TorneoService torneo, String evento,
+            LlaveRepository llaves, TorneoQuery.Dialogos dialogos,
+            Function<MoverLugarDialog, Optional<Movimiento>> abrirMover) {
+        this.vista = vista;
+        this.go = go;
+        this.torneo = torneo;
+        this.evento = evento;
+        this.llaves = llaves;
+        this.dialogos = dialogos;
+        this.abrirMover = abrirMover;
+        raiz.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
+            if (e.getCode() == KeyCode.ESCAPE && animacion != null && animacion.corriendo()) {
+                animacion.saltar();
+                e.consume();
+            }
+        });
+    }
+
+    /**
+     * La división que se abrió desde Divisiones, por consulta (una por ventana). Débil: una consulta que ya no se usa
+     * no queda retenida aquí.
+     */
+    private static final Map<TorneoQuery, Long> ELEGIDA = Collections.synchronizedMap(new WeakHashMap<>());
+
+    /** Registra la Llave con los diálogos de la app; muestra la división que se abrió desde Divisiones. */
+    public static void register(Screens<Node> screens, TorneoQuery query, Database db, Consumer<String> go) {
+        register(screens, query, db, go, TorneoQuery.DIALOGOS);
+    }
+
+    /** Como el anterior, con {@code dialogos} ({@link TorneoQuery#DIALOGOS} en la app). */
+    public static void register(Screens<Node> screens, TorneoQuery query, Database db, Consumer<String> go,
+            TorneoQuery.Dialogos dialogos) {
+        screens.register(ID, "Llave", () -> {
+            Optional<VistaDivision> vista;
+            try {
+                vista = elegida(query);
+            } catch (RuntimeException ex) {
+                return sinDivision(go, "No se pudo leer la división. Vuelve a Divisiones y ábrela otra vez.");
+            }
+            return vista.map(v -> new LlaveScreen(query, db, v, go, dialogos).build())
+                    .orElseGet(() -> sinDivision(go, SIN_DIVISION));
+        });
+    }
+
+    /** Abre la Llave de {@code divisionId} (desde una fila de Divisiones o desde ⋯ › «Ver llave»). */
+    static void abrir(TorneoQuery query, long divisionId, Consumer<String> go) {
+        ELEGIDA.put(query, divisionId);
+        go.accept(ID);
+    }
+
+    /** La división elegida, leída de nuevo (sus inscritos pudieron cambiar); vacía si ya no existe. */
+    private static Optional<VistaDivision> elegida(TorneoQuery query) {
+        var id = ELEGIDA.get(query);
+        var evento = query.evento();
+        if (id == null || evento.isEmpty()) {
+            return Optional.empty();
+        }
+        return query.divisiones(evento.get()).stream().filter(v -> v.division().id() == id).findFirst();
+    }
+
+    /** Sin división elegida (o ya unida a otra): la Llave invita a volver a Divisiones. */
+    private static Node sinDivision(Consumer<String> go, String texto) {
+        var header = new PageHeader("Llave");
+        header.context("Divisiones");
+        var volver = Ui.primary("Volver a Divisiones");
+        volver.setOnAction(x -> go.accept(DivisionesScreen.ID));
+        header.action(volver);
+        var raiz = new VBox(16, header, Ui.next("Abre una división para ver su llave."),
+                Ui.card(Ui.cardTitle(texto), Ui.support("Cada división tiene su llave: ábrela con un clic en su fila.")));
+        raiz.getStyleClass().add("torneo-llave");
+        return raiz;
+    }
+
+    public Node build() {
+        pintar(false);
+        return raiz;
+    }
+
+    // ------------------------------------------------------------------ estado
+
+    private long divisionId() {
+        return vista.division().id();
+    }
+
+    private Optional<EstadoLlave> estado() {
+        return torneo == null ? Optional.empty() : torneo.llave(evento, divisionId());
+    }
+
+    private static boolean sorteada(Optional<EstadoLlave> e) {
+        return e.map(x -> x.semilla() != null).orElse(false);
+    }
+
+    /** El nombre de cada lugar (índice = lugar − 1) según el acomodo guardado; vacío sin sorteo. */
+    private List<String> nombres(Optional<EstadoLlave> e) {
+        int n = vista.inscritos().size();
+        if (!sorteada(e)) {
+            return n == 1 ? List.of(vista.inscritos().get(0).nombre()) : List.of();
+        }
+        Map<Long, String> porId = new HashMap<>();
+        for (Inscrito i : vista.inscritos()) {
+            porId.put(i.id(), i.nombre());
+        }
+        var lugares = e.orElseThrow().lugares();
+        int max = lugares.stream().mapToInt(TorneoService.Lugar::lugar).max().orElse(0);
+        var out = new ArrayList<String>();
+        for (int i = 0; i < max; i++) {
+            out.add(null);
+        }
+        for (var l : lugares) {
+            out.set(l.lugar() - 1, porId.get(l.inscritoId()));
+        }
+        return out;
+    }
+
+    // ------------------------------------------------------------------ pintar
+
+    /** Vuelve a armar la pantalla con el estado guardado; con {@code animar}, el sorteo recién hecho se anima. */
+    private void pintar(boolean animar) {
+        var e = estado();
+        boolean sorteada = sorteada(e);
+        boolean bloqueada = e.map(EstadoLlave::bloqueada).orElse(false);
+        int n = vista.inscritos().size();
+        boolean conMesa = torneo != null && n >= 2;
+
+        var header = new PageHeader("Llave");
+        header.context("Divisiones › " + vista.titulo());
+        var volver = Ui.secondary("Volver a Divisiones");
+        volver.setOnAction(x -> go.accept(DivisionesScreen.ID));
+        var acciones = new HBox(8);
+        acciones.setAlignment(Pos.CENTER_RIGHT);
+        header.action(acciones);
+
+        String siguiente;
+        Label contexto = null;
+        Button principal = null;
+        if (bloqueada) {
+            acciones.getChildren().add(chipBloqueada());
+            contexto = contexto(textoBloqueo(e.orElseThrow()));
+            siguiente = "pelea o captura los combates de la primera ronda.";
+        } else if (sorteada) {
+            acciones.getChildren().add(Ui.chip("Sorteada", "neutral", null));
+            contexto = contexto(textoSorteo(e.orElseThrow()));
+            siguiente = listo(e.orElseThrow());
+        } else {
+            acciones.getChildren().add(Ui.chip("Sin sortear", "neutral", "clock"));
+            siguiente = conMesa ? "sortea la llave para acomodar a los inscritos." : "Revisa los inscritos antes de sortear.";
+        }
+        acciones.getChildren().add(volver);
+        if (conMesa && !bloqueada && !sorteada) {
+            principal = Ui.primary("Sortear");
+            principal.setGraphic(icono("on-primary", "P:m18 14 4 4-4 4", "P:m18 2 4 4-4 4",
+                    "P:M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22",
+                    "P:M2 6h1.972a4 4 0 0 1 3.27 1.7l.53.76", "P:M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.36-.45"));
+            principal.setOnAction(x -> sortear());
+            acciones.getChildren().add(principal);
+        } else if (conMesa && sorteada && !bloqueada) {
+            var otra = Ui.secondary("Volver a sortear");
+            otra.setGraphic(Icons.icon("rotate-ccw", 16));
+            otra.setOnAction(x -> sortear());
+            principal = Ui.primary("Bloquear sorteo");
+            principal.setGraphic(candado("on-primary"));
+            principal.setOnAction(x -> bloquear());
+            acciones.getChildren().addAll(otra, principal);
+        } else if (conMesa && bloqueada) {
+            var mas = new ActionMenu("Más acciones de la llave");
+            mas.add("Mover de lugar", this::mover);
+            acciones.getChildren().add(mas);
+        }
+
+        var next = Ui.next(siguiente.substring(0, 1).toUpperCase() + siguiente.substring(1));
+        var hijos = new ArrayList<Node>();
+        // El contexto (sorteo y semilla, o la hora y el motivo del bloqueo) va pegado al encabezado.
+        hijos.add(contexto == null ? header : new VBox(4, header, contexto));
+        hijos.add(next);
+        if (aviso != null) {
+            hijos.add(aviso());
+        }
+
+        var origenes = new HashMap<Long, Label>();
+        var panel = panelInscritos(origenes);
+        var capa = new Pane();
+        capa.setMouseTransparent(true);
+        capa.setPickOnBounds(false);
+        capa.setManaged(false);
+        var nombres = nombres(e);
+        LlaveView llave = n == 0 ? null : new LlaveView(Llave.para(n), nombres, vista.femenil());
+        var zoomBotones = new ArrayList<Button>();
+        ScrollPane[] desplazable = new ScrollPane[1];
+        var cuerpo = new HBox(16, panel, lienzo(llave, zoomBotones, desplazable));
+        cuerpo.setAlignment(Pos.TOP_LEFT);
+        var capas = new StackPane(cuerpo, capa);
+        capas.setAlignment(Pos.TOP_LEFT);
+        hijos.add(capas);
+        raiz.getChildren().setAll(hijos);
+
+        if (animar && llave != null && sorteada) {
+            // Durante la animación, «Saltar» ocupa el lugar de la principal y no hay otra acción habilitada.
+            var saltar = Ui.secondary("Saltar");
+            saltar.setGraphic(Icons.icon("skip-forward", 16));
+            acciones.getChildren().removeIf(x -> x instanceof Button b && b != volver);
+            acciones.getChildren().add(saltar);
+            volver.setDisable(true);
+            zoomBotones.forEach(b -> b.setDisable(true));
+            var porLugar = new ArrayList<Node>();
+            e.orElseThrow().lugares().stream().sorted((a, b) -> Integer.compare(a.lugar(), b.lugar()))
+                    .forEach(l -> porLugar.add(origenes.get(l.inscritoId())));
+            animacion = new SorteoAnimacion(llave.nombresPorLugar(), llave.cruces(), llave.pasan(), () -> {
+                // Al terminar: vuelven las acciones y el foco pasa a «Bloquear sorteo» (DESIGN §7.10).
+                pintar(false);
+                boton("Bloquear sorteo").ifPresent(Button::requestFocus);
+            }).desde(porLugar, capa, desplazable[0]);
+            saltar.setOnAction(x -> animacion.saltar());
+            Ui.next(next, "Así queda el sorteo " + e.orElseThrow().numeroSorteo()
+                    + ". «Saltar» o Esc lo deja listo.");
+            saltar.requestFocus();
+            animacion.play();
+        }
+    }
+
+    private Optional<Button> boton(String texto) {
+        return todos(raiz).stream().filter(x -> x instanceof Button b && texto.equals(b.getText()))
+                .map(Button.class::cast).findFirst();
+    }
+
+    private static List<Node> todos(Node n) {
+        var out = new ArrayList<Node>();
+        out.add(n);
+        if (n instanceof javafx.scene.Parent p) {
+            for (var h : p.getChildrenUnmodifiable()) {
+                out.addAll(todos(h));
+            }
+        }
+        return out;
+    }
+
+    private static Label contexto(String texto) {
+        var l = new Label(texto);
+        l.getStyleClass().add("llave-contexto");
+        l.setStyle("-fx-font-size: 13px; -fx-text-fill: -sg-ink-2;");
+        return l;
+    }
+
+    private Node aviso() {
+        var texto = new Label(aviso);
+        texto.setWrapText(true);
+        texto.setStyle("-fx-font-size: 14px; -fx-text-fill: -sg-ink;");
+        var icono = Icons.icon("circle-alert", 18);
+        icono.getStyleClass().add("pending");
+        var fila = new HBox(10, icono, texto);
+        fila.setAlignment(Pos.CENTER_LEFT);
+        fila.getStyleClass().add("llave-aviso");
+        fila.setStyle("-fx-background-color: -sg-surface-2; -fx-background-radius: 12px; -fx-padding: 12px 16px;");
+        if (avisoReintentar) {
+            var reintentar = Ui.secondary("Reintentar");
+            reintentar.setOnAction(x -> sortear());
+            fila.getChildren().addAll(Ui.grow(), reintentar);
+        }
+        return fila;
+    }
+
+    /** «Sorteo 3 listo. 4 combates y ningún descanso.» */
+    private static String listo(EstadoLlave e) {
+        int n = e.lugares().size();
+        var llave = Llave.para(n);
+        long combates = llave.primeraRonda().stream().filter(c -> c.segundo() != null).count();
+        int descansos = llave.tamano() - n;
+        return "Sorteo " + e.numeroSorteo() + " listo. " + combates + (combates == 1 ? " combate" : " combates")
+                + " y " + (descansos == 0 ? "ningún descanso" : descansos == 1 ? "1 descanso" : descansos + " descansos")
+                + ".";
+    }
+
+    /** «Sorteo 3 · semilla 5F3A9C21». */
+    private static String textoSorteo(EstadoLlave e) {
+        return "Sorteo " + e.numeroSorteo() + " · semilla " + Long.toHexString(e.semilla()).toUpperCase();
+    }
+
+    /** «Bloqueada el 18 dic, 10:42 · sorteo 3 · la mesa pulsó «Bloquear sorteo»». */
+    private String textoBloqueo(EstadoLlave e) {
+        var ms = llaves.find(divisionId()).map(LlaveRepository.LlaveRow::bloqueadaMs).orElse(null);
+        var texto = new StringBuilder("Bloqueada");
+        if (ms != null) {
+            var t = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault());
+            texto.append(" el ").append(t.getDayOfMonth()).append(' ').append(MESES[t.getMonthValue() - 1])
+                    .append(", ").append(String.format("%02d:%02d", t.getHour(), t.getMinute()));
+        }
+        texto.append(" · sorteo ").append(e.numeroSorteo());
+        String motivo = e.motivoBloqueo();
+        if (TorneoService.MOTIVO_BOTON.equals(motivo)) {
+            texto.append(" · la mesa pulsó «Bloquear sorteo»");
+        } else if (TorneoService.MOTIVO_PRIMER_COMBATE.equals(motivo)) {
+            texto.append(" · empezó el primer combate");
+        } else if (motivo != null && !motivo.isBlank()) {
+            texto.append(" · ").append(motivo);
+        }
+        return texto.toString();
+    }
+
+    private static Label chipBloqueada() {
+        var chip = Ui.chip("Bloqueada", "neutral", null);
+        chip.setGraphic(candado(null));
+        chip.setGraphicTextGap(6);
+        return chip;
+    }
+
+    // ------------------------------------------------------------------ acciones
+
+    private void sortear() {
+        if (animacion != null && animacion.corriendo()) {
+            return;
+        }
+        try {
+            torneo.sortear(evento, divisionId());
+        } catch (RuntimeException ex) {
+            aviso = ERROR_SORTEO;
+            avisoReintentar = true;
+            pintar(false);
+            return;
+        }
+        aviso = null;
+        avisoReintentar = false;
+        pintar(true);
+    }
+
+    private void bloquear() {
+        if (!dialogos.confirmar("Bloquear sorteo", "Ya no se podrá volver a sortear " + vista.titulo()
+                + ". Para cambiar a alguien de lugar quedará «Mover de lugar», con motivo.", "Bloquear sorteo")) {
+            return;
+        }
+        try {
+            torneo.bloquear(evento, divisionId());
+            aviso = null;
+        } catch (IllegalStateException ex) {
+            aviso = "No se bloqueó el sorteo: " + ex.getMessage() + ".";
+        }
+        avisoReintentar = false;
+        pintar(false);
+    }
+
+    private void mover() {
+        var nombres = nombres(estado());
+        var etiquetas = new ArrayList<String>();
+        for (int i = 0; i < nombres.size(); i++) {
+            etiquetas.add("Lugar " + (i + 1) + (nombres.get(i) == null ? "" : " · " + nombres.get(i)));
+        }
+        var m = abrirMover.apply(new MoverLugarDialog(etiquetas));
+        if (m.isEmpty()) {
+            return;
+        }
+        try {
+            torneo.mover(evento, divisionId(), m.get().a(), m.get().b(), m.get().motivo());
+            aviso = null;
+        } catch (IllegalStateException ex) {
+            // El servicio rechaza si un combate por el que pasa alguno de los dos lugares ya tiene resultado.
+            aviso = CON_RESULTADO + ". Elige lugares cuyos combates no tengan resultado; nada cambió.";
+        } catch (IllegalArgumentException ex) {
+            aviso = "No se movió: " + ex.getMessage() + ".";
+        }
+        avisoReintentar = false;
+        pintar(false);
+    }
+
+    // ------------------------------------------------------------------ panel y lienzo
+
+    private VBox panelInscritos(Map<Long, Label> origenes) {
+        var lista = new VBox(10);
+        if (vista.inscritos().isEmpty()) {
+            lista.getChildren().add(Ui.support("Esta división no tiene inscritos."));
+        }
+        for (Inscrito i : vista.inscritos()) {
+            var nombre = new Label(i.nombre());
+            nombre.setStyle("-fx-font-size: 14px; -fx-text-fill: -sg-ink;");
+            nombre.setWrapText(true);
+            nombre.setMaxWidth(Double.MAX_VALUE);
+            nombre.setMinHeight(Region.USE_PREF_SIZE);
+            origenes.put(i.id(), nombre);
+            var club = new Label(i.club() == null ? "" : i.club());
+            club.setStyle("-fx-font-size: 13px; -fx-text-fill: -sg-ink-2;");
+            club.setMinHeight(Region.USE_PREF_SIZE);
+            club.setVisible(i.club() != null && !i.club().isBlank());
+            lista.getChildren().add(new VBox(0, nombre, club));
+        }
+        var panel = new VBox(12, Ui.cardTitle("Inscritos (" + vista.inscritos().size() + ")"), lista);
+        panel.getStyleClass().add("card");
+        panel.getStyleClass().add("compact");
+        panel.setPrefWidth(ANCHO_PANEL);
+        panel.setMinWidth(ANCHO_PANEL);
+        panel.setMaxWidth(ANCHO_PANEL);
+        return panel;
+    }
+
+    private VBox lienzo(LlaveView llave, List<Button> zoomBotones, ScrollPane[] desplazableOut) {
+        if (llave == null) {
+            return new VBox();
+        }
+        var zoomLabel = new Label();
+        var alejar = Ui.secondary("Alejar");
+        alejar.setGraphic(Icons.icon("minus", 16));
+        alejar.setAccessibleText("Alejar la llave");
+        var acercar = Ui.secondary("Acercar");
+        acercar.setGraphic(Icons.icon("plus", 16));
+        acercar.setAccessibleText("Acercar la llave");
+        alejar.setOnAction(e -> cambiarZoom(llave, zoomLabel, -1));
+        acercar.setOnAction(e -> cambiarZoom(llave, zoomLabel, 1));
+        zoomBotones.add(alejar);
+        zoomBotones.add(acercar);
+        var barra = new HBox(8, alejar, zoomLabel, acercar);
+        barra.setAlignment(Pos.CENTER_LEFT);
+        aplicarZoom(llave, zoomLabel);
+
+        var desplazable = new ScrollPane(new Group(llave));
+        desplazable.setFitToWidth(false);
+        desplazable.setFitToHeight(false);
+        desplazable.setPannable(true);
+        desplazable.setPrefViewportHeight(ALTO_LLAVE);
+        HBox.setHgrow(desplazable, Priority.ALWAYS);
+        // Mientras no se toque el zoom, la llave cabe a lo ancho (entre 85 % y 100 %; lo demás se desplaza).
+        desplazable.widthProperty().addListener((o, viejo, nuevo) -> {
+            if (ajuste) {
+                ajustar(llave, zoomLabel, nuevo.doubleValue() - MARGEN_BARRA);
+            }
+        });
+        if (ajuste && desplazable.getWidth() > 0) {
+            ajustar(llave, zoomLabel, desplazable.getWidth() - MARGEN_BARRA);
+        }
+        desplazableOut[0] = desplazable;
+
+        var box = new VBox(8, barra, desplazable);
+        HBox.setHgrow(box, Priority.ALWAYS);
+        return box;
+    }
+
+    private void cambiarZoom(LlaveView llave, Label etiqueta, int paso) {
+        ajuste = false;
+        zoom = Math.max(0, Math.min(ZOOM.length - 1, zoom + paso));
+        aplicarZoom(llave, etiqueta);
+    }
+
+    private void aplicarZoom(LlaveView llave, Label etiqueta) {
+        poner(llave, etiqueta, ZOOM[zoom]);
+    }
+
+    private static void ajustar(LlaveView llave, Label etiqueta, double ancho) {
+        double z = Math.max(ZOOM_AJUSTE_MIN, Math.min(ZOOM[2], ancho / llave.getPrefWidth()));
+        poner(llave, etiqueta, z);
+    }
+
+    private static void poner(LlaveView llave, Label etiqueta, double z) {
+        llave.setScaleX(z);
+        llave.setScaleY(z);
+        etiqueta.setText(Math.round(z * 100) + " %");
+    }
+
+    // ------------------------------------------------------------------ íconos (Lucide, trazo 2 en 24)
+
+    /** Candado de 14 px: el de la llave bloqueada. */
+    private static Pane candado(String variante) {
+        var p = icono(variante, "P:M7 11V7a5 5 0 0 1 10 0v4");
+        var cuerpo = new Rectangle(3, 11, 18, 11);
+        cuerpo.setArcWidth(4);
+        cuerpo.setArcHeight(4);
+        trazo(cuerpo);
+        ((Group) p.getChildren().get(0)).getChildren().add(cuerpo);
+        p.getStyleClass().add("llave-candado");
+        return p;
+    }
+
+    /** Un ícono de línea con los trazos {@code "P:<path>"}, como {@link Icons}, de 16 px. */
+    private static Pane icono(String variante, String... trazos) {
+        var group = new Group();
+        for (var t : trazos) {
+            var s = new SVGPath();
+            s.setContent(t.substring(2));
+            trazo(s);
+            group.getChildren().add(s);
+        }
+        group.getTransforms().add(new javafx.scene.transform.Scale(16 / 24.0, 16 / 24.0, 0, 0));
+        var holder = new Pane(group);
+        holder.getStyleClass().add("icon");
+        if (variante != null) {
+            holder.getStyleClass().add(variante);
+        }
+        holder.setPrefSize(16, 16);
+        holder.setMinSize(16, 16);
+        holder.setMaxSize(16, 16);
+        holder.setMouseTransparent(true);
+        return holder;
+    }
+
+    private static void trazo(Shape s) {
+        s.setFill(null);
+        s.setStrokeWidth(2);
+        s.setStrokeLineCap(StrokeLineCap.ROUND);
+        s.setStrokeLineJoin(StrokeLineJoin.ROUND);
+        s.getStyleClass().add("icon-shape");
+    }
+}

@@ -2860,3 +2860,39 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
   - Tras un cierre forzado a mitad de la sesión, todo se recupera igual (prueba)
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.it.TorneoTest'`
 - **Next step:** prueba: generar el `.xlsx` inventado y comprobar el número de divisiones
+
+## DSK-085 · Mover o desbloquear la llave también se niega si un combate en vivo ya tiene resultado
+
+- **Type:** bug
+- **Priority:** P1
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/011-torneos/spec.md §C; revisión de DSK-080 (cris-2): `TorneoService.combatesConResultado` solo mira `resultado_papel`
+- **Depends on:** DSK-080
+- **Paths:** central/src/main/java/com/sigebox/central/service/TorneoService.java, central/src/test/java/com/sigebox/central/service/TorneoMoverEnVivoTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/service/CombateService.java, central/src/main/java/com/sigebox/central/service/ResultService.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Con un combate peleado en vivo y su pelea cerrada (sin resultado de papel), `TorneoService.mover` que toca uno de sus lugares se rechaza con «el lugar N ya peleó un combate con resultado» (prueba)
+  - `TorneoService.desbloquear` se rechaza si algún combate de la división tiene resultado en vivo o de papel (prueba)
+  - Un combate en vivo cuya pelea sigue abierta no cuenta como resultado: mover sus lugares se rechaza igual porque el sorteo ya se bloqueó, pero desbloquear se permite solo sin peleas creadas (prueba)
+  - Las pruebas existentes de `TorneoSorteoTest` siguen pasando sin tocarlas
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.service.*'`
+- **Next step:** prueba: pelearEnVivo + cerrar con KO, luego mover el lugar del ganador → IllegalStateException
+
+## DSK-086 · La llave se abre desde Divisiones
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/011-torneos/spec.md §B–§C, DESIGN §7.8–§7.9; hueco que dejaron DSK-077 y DSK-079: `LlaveScreen` no se alcanza desde la app
+- **Depends on:** DSK-079
+- **Paths:** central/src/main/java/com/sigebox/central/ui/torneo/DivisionesScreen.java, central/src/main/java/com/sigebox/central/ui/torneo/LlaveScreen.java, central/src/main/java/com/sigebox/central/App.java, central/src/test/java/com/sigebox/central/ui/torneo/DivisionesLlaveTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/ui/torneo/, central/src/main/java/com/sigebox/central/service/TorneoService.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Desde Divisiones, abrir una división (clic en su fila o ⋯ › «Ver llave») lleva a su Llave; la acción de expandir inscritos sigue disponible (prueba)
+  - La Llave tiene «Volver a Divisiones» y conserva el contexto de la división en el encabezado (prueba)
+  - `App.java` registra la Llave para que se alcance en la app real (prueba de registro en `Screens`)
+  - Capturas de Divisiones → Llave en claro y oscuro, revisadas por design-critic
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.torneo.*'`
+- **Next step:** prueba: en Divisiones, «Ver llave» de una división muestra la pantalla Llave con su título
