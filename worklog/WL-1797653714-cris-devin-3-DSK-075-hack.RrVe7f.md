@@ -1,13 +1,14 @@
 # worklog/WL-1797653714-cris-devin-3-DSK-075-hack.RrVe7f.md · DSK-075
 
 ## Live summary
-- Done: Claim created; implementation pending
-- Decision: Own branch and worktree
-- Why: Parallel work without touching the main checkout
-- Failing: No validation run yet
-- Commands: `central/gradlew -p central test --tests 'com.sigebox.central.service.*' --tests 'com.sigebox.central.ui.LabelsTest'`
-- Next: prueba: un `.xlsx` de 6 filas inventadas (una sin peso) da 2 divisiones y 1 fila apartada
+- Done: 6 criterios en verde: fastexcel-reader en implementation; ConcentradoImport; TorneoService revisar/confirmar/subir/corregir/descartar y cambios a mano; etiquetas en Labels; sin nombres en consola
+- Decision: estado de fila por enum EstadoFila (OK/APARTADA/DESCARTADA); confirmar reemplaza divisiones+inscritos si ninguna bloqueada; unir borra la división de origen; detalles de bitácora sin nombres
+- Why: spec 011 §A y CORE-011: solo INCOMPLETA queda apartada; LabelsTest trata todo literal en mayúsculas como tipo de bitácora
+- Failing: LabelsTest marcó RAMA/CATEGORIA/DIVISION como literales; se generan en minúsculas
+- Commands: uak red OK; Verify OK (121 pruebas); suite central 600 pruebas, 0 fallos, 15 omitidas
+- Next: contrato + push + PR + done (líder)
 
 ## History
 - 1797653714 | CLAIMED | cris-devin-3 | claim; next: prueba: un `.xlsx` de 6 filas inventadas (una sin peso) da 2 divisiones y 1 fila apartada; lessons shown #20,#19,#13,#12,#11 | Harness: unknown | Model: unknown
 - 1797653766 | CLAIMED | cris-devin-3 | pending decision DSK-075-1797653766; option: fastexcel-reader pasa a implementation para leer el concentrado .xlsx; Why: aprobado por cris el 2026-12-18 (ADR 0007, spec 011); misma librería y versión que ya usan las pruebas | Harness: unknown | Model: unknown
+- 1797654046 | CLAIMED | cris-devin-3 | checkpoint; next: contrato + push + PR + done (líder) | Harness: unknown | Model: unknown
