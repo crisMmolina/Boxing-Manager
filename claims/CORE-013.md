@@ -9,10 +9,10 @@ Priority: P1
 Paths: core/src/main/java/com/sigebox/core/torneo/Sorteo.java, core/src/main/java/com/sigebox/core/torneo/Acomodo.java, core/src/test/java/com/sigebox/core/torneo/SorteoTest.java
 Depends: CORE-012
 Verify: `core/gradlew -p core build`
-Lease-Until: 1797669465
-Updated: 1797655065
+Lease-Until: 1797669522
+Updated: 1797655122
 Task-Base: 40f42d42b14751b57c47e40b84937d187aa985d5
-Next: prueba: 5 inscritos con semilla 42 dos veces dan el mismo `Acomodo`
+Next: contrato + push + PR + done (líder)
 PR: -
 Evidence: -
 Thread-Read: 0
