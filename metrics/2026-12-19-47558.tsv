@@ -4,6 +4,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797390714	hook-digest	-	0	-	3000	-	other
 1797390719	hook-digest	-	0	-	5000	-	other
 1797390741	hook-digest	-	0	-	28000	-	other
@@ -135,3 +136,40 @@
 1797655794	review	DSN-009	0	-	9000	cris-2	claude-code
 1797655811	status	-	0	-	1000	cris-2	claude-code
 1797655812	status	-	2	-	1000	cris-2	claude-code
+1797655870	msg	-	0	-	2000	cris-devin-1	other
+1797655877	done	CORE-013	0	-	6000	cris-devin-1	other
+1797655885	status	-	0	-	3000	-	other
+1797656681
+1797655888	next	-	1	-	1000	cris-devin-2	other
+1797655892	inbox	-	0	-	4000	cris-devin-2	other
+1797655896	heartbeat	DSN-009	0	-	3000	cris-devin-2	other
+1797655933	status	-	0	-	3000	cris-2	claude-code
+1797655936	status	-	2	-	1000	cris-2	claude-code
+1797655963	merge	DSN-009	0	-	68000	cris-devin-2	other
+1797655968	inbox	-	0	-	4000	cris-devin-3	other
+1797655973	heartbeat	DSK-075	0	-	2000	cris-devin-3	other
+1797656057	status	-	0	-	3000	cris-2	claude-code
+1797656060	status	-	2	-	1000	cris-2	claude-code
+1797656181	status	-	0	-	3000	cris-2	claude-code
+1797656206	merge	DSK-075	0	-	234000	cris-devin-3	other
+1797656219	status	DSK-076	0	-	2000	cris-devin-2	other
+1797656222	claim	DSK-076	0	-	5000	cris-devin-2	other
+1797656227	inbox	-	0	-	1000	cris-devin-2	other
+1797656305	status	-	0	-	4000	cris-2	claude-code
+1797656308	status	CORE-013	0	-	2000	cris-2	claude-code
+1797656309	next	-	0	-	2000	cris-devin-2	other
+1797656320	review	CORE-013	0	-	8000	cris-2	claude-code
+1797656329	status	CORE-013	0	-	2000	cris-2	claude-code
+1797656357	review	CORE-013	0	-	16000	cris-2	claude-code
+1797656364	wait	CORE-013	0	-	129000	cris-devin-1	other
+1797656369	inbox	-	0	-	4000	cris-devin-1	other
+1797656373	heartbeat	CORE-013	0	-	3000	cris-devin-1	other
+1797656681	red	DSK-076	0	-	3000	cris-devin-2	other
+1797656429	status	-	0	-	3000	cris-2	claude-code
+1797656433	status	CORE-013	0	-	2000	cris-2	claude-code
+1797656607	merge	CORE-013	0	-	235000	cris-devin-1	other
+1797656615	status	-	0	-	3000	cris-2	claude-code
+1797656619	claim	CORE-014	0	-	5000	cris-devin-1	other
+1797656624	inbox	-	0	-	1000	cris-devin-1	other
+1797656631	claim	DSK-078	0	-	5000	cris-devin-3	other
+1797656636	inbox	-	0	-	1000	cris-devin-3	other
