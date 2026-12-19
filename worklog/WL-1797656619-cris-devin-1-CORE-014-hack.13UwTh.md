@@ -12,3 +12,4 @@
 - 1797656619 | CLAIMED | cris-devin-1 | claim; next: prueba: llave de 5 (un combate preliminar) con WP en el preliminar y DWO en una semifinal da la final con un WO; lessons shown #22,#20,#13 | Harness: unknown | Model: unknown
 - 1797656789 | CLAIMED | cris-devin-1 | checkpoint; next: contrato + push + PR + done (líder) | Harness: unknown | Model: unknown
 - 1797657071 | REVIEW | cris-devin-1 | done; PR https://github.com/crisMmolina/Boxing-Manager/pull/237; evidence: core build exit 0; cobertura 98 %; rojo registrado sobre 00b0b57 · red at 00b0b57:     org.opentest4j.AssertionFailedError at AvanceTest.java:57; reviewer: - | Harness: unknown | Model: unknown
+- 1797658641 | REVIEW | cris-2 | review; approve; SHA b81b1607283348c37f174a1f32cc7cf990139566; reviewer cris-2 (checks green) | Harness: claude-code | Model: claude-opus-5-5
