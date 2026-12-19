@@ -35,7 +35,11 @@ public final class LlaveScreen {
 
     private final VistaDivision vista;
     private final Consumer<String> go;
+    /** Ancho que se resta al ajustar: la barra vertical del desplazamiento. */
+    static final double MARGEN_BARRA = 16;
     private int zoom = 2;
+    /** Verdadero hasta que la mesa toca el zoom: entonces la llave se ajusta al ancho de la pantalla. */
+    private boolean ajuste = true;
 
     public LlaveScreen(VistaDivision vista, Consumer<String> go) {
         this.vista = vista;
@@ -111,6 +115,12 @@ public final class LlaveScreen {
         desplazable.setPannable(true);
         desplazable.setPrefViewportHeight(ALTO_LLAVE);
         HBox.setHgrow(desplazable, Priority.ALWAYS);
+        // Mientras no se toque el zoom, la llave cabe a lo ancho (entre 75 % y 100 %; lo demás se desplaza).
+        desplazable.widthProperty().addListener((o, viejo, nuevo) -> {
+            if (ajuste) {
+                ajustar(llave, zoomLabel, nuevo.doubleValue() - MARGEN_BARRA);
+            }
+        });
 
         var box = new VBox(8, barra, desplazable);
         HBox.setHgrow(box, Priority.ALWAYS);
@@ -118,12 +128,21 @@ public final class LlaveScreen {
     }
 
     private void cambiarZoom(LlaveView llave, Label etiqueta, int paso) {
+        ajuste = false;
         zoom = Math.max(0, Math.min(ZOOM.length - 1, zoom + paso));
         aplicarZoom(llave, etiqueta);
     }
 
     private void aplicarZoom(LlaveView llave, Label etiqueta) {
-        double z = ZOOM[zoom];
+        poner(llave, etiqueta, ZOOM[zoom]);
+    }
+
+    private static void ajustar(LlaveView llave, Label etiqueta, double ancho) {
+        double z = Math.max(ZOOM[1], Math.min(ZOOM[2], ancho / llave.getPrefWidth()));
+        poner(llave, etiqueta, z);
+    }
+
+    private static void poner(LlaveView llave, Label etiqueta, double z) {
         llave.setScaleX(z);
         llave.setScaleY(z);
         etiqueta.setText(Math.round(z * 100) + " %");
