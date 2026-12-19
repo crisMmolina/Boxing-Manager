@@ -11,6 +11,7 @@ import com.sigebox.central.db.FuncionRepository;
 import com.sigebox.central.db.PeleaRepository;
 import com.sigebox.central.db.ResultadoPapelRepository;
 import com.sigebox.central.db.RoundRepository;
+import com.sigebox.central.db.TarjetaFinalRepository;
 import com.sigebox.central.db.TarjetaRoundRepository;
 import com.sigebox.central.server.SeatTokens;
 import com.sigebox.core.model.Esquina;
@@ -20,6 +21,7 @@ import com.sigebox.core.model.EstadoTarjeta;
 import com.sigebox.core.model.MotivoTerminacion;
 import com.sigebox.core.model.OrigenTarjeta;
 import com.sigebox.core.model.Round;
+import com.sigebox.core.model.TarjetaFinal;
 import com.sigebox.core.model.TarjetaRound;
 import com.sigebox.core.torneo.Avance;
 import com.sigebox.core.torneo.FilaConcentrado;
@@ -204,6 +206,58 @@ class CombateServiceTest {
         assertTrue(vista(1, 1).papel());
         assertEquals(lugarId(2), vista(2, 1).combate().roja(), "el ganador en papel avanza");
         assertEquals(lugarId(3), vista(2, 1).combate().azul(), "el ganador en papel avanza");
+    }
+
+    /**
+     * Pelea en vivo terminada por tarjetas con la suma empatada (40-37, 37-40 y tres 38-38): el empate pide el
+     * desempate, y el ganador de la central avanza igual que en una pelea sin empate.
+     */
+    @Test
+    void unaPeleaEmpatadaPorTarjetasSeDesempataYElGanadorDelDesempateAvanza() {
+        var pelea = combates.pelearEnVivo(EVENTO, vista(1, 1).id());
+        empatarPorTarjetas(pelea.id());
+
+        resultados.pedirDesempate(pelea.id());
+        for (int juez = 1; juez <= 3; juez++) {
+            resultados.capturarDesempate(pelea.id(), juez, Esquina.ROJA);
+        }
+        for (int juez = 4; juez <= 5; juez++) {
+            resultados.capturarDesempate(pelea.id(), juez, Esquina.AZUL);
+        }
+        resultados.close(pelea.id());
+
+        var c = vista(1, 1);
+        assertEquals(Avance.Estado.DECIDIDO, c.combate().estado(), "el empate se resolvió con el desempate");
+        assertEquals(Optional.of(lugarId(1)), c.combate().ganador());
+        assertEquals(Ganador.ROJA, c.combate().resultado().ganador());
+        assertEquals(Metodo.WP, c.combate().resultado().metodo());
+        assertEquals(lugarId(1), vista(2, 1).combate().roja(), "el ganador del desempate ocupa su lugar");
+    }
+
+    /** Cuatro rounds (la función de la prueba): 40-37, 37-40 y tres 38-38, todas las tarjetas finales enviadas. */
+    private void empatarPorTarjetas(String peleaId) {
+        new PeleaRepository(db).updateEstado(peleaId, EstadoPelea.TERMINADA);
+        var rounds = new RoundRepository(db);
+        for (int round = 1; round <= 4; round++) {
+            rounds.save(new Round(peleaId, round, EstadoRound.CERRADO, 1L, 2L, false));
+        }
+        int[][][] cartas = {
+            {{10, 9}, {10, 9}, {10, 9}, {10, 10}},
+            {{9, 10}, {9, 10}, {9, 10}, {10, 10}},
+            {{10, 9}, {9, 10}, {10, 9}, {9, 10}},
+            {{10, 9}, {9, 10}, {10, 9}, {9, 10}},
+            {{10, 9}, {9, 10}, {10, 9}, {9, 10}}
+        };
+        var tarjetas = new TarjetaRoundRepository(db);
+        var finales = new TarjetaFinalRepository(db);
+        for (int juez = 1; juez <= 5; juez++) {
+            for (int round = 1; round <= 4; round++) {
+                int[] carta = cartas[juez - 1][round - 1];
+                tarjetas.save(new TarjetaRound(peleaId, juez, round, carta[0], carta[1], EstadoTarjeta.ENVIADA,
+                        OrigenTarjeta.JUEZ, 2L));
+            }
+            finales.save(new TarjetaFinal(peleaId, juez, "ab".repeat(32), 1L), "firma");
+        }
     }
 
     @Test

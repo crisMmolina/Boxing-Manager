@@ -334,16 +334,22 @@ public final class ResultService {
             return Optional.empty();
         }
         var veredicto = terminacion == null ? desempate(fightId) : null;
+        // Un empate sin desempate listo (p. ej. con terminación) no tiene ganador: queda listo para papel.
+        if (resultado.ganador() == Ganador.EMPATE && (veredicto == null || !veredicto.listo())) {
+            return Optional.empty();
+        }
         return Optional.of(ResultadoCombate.desde(resultado, terminacion, veredicto));
     }
 
-    /** Sin decisión u otro motivo, o sin esquina ganadora: la llave no tiene ganador que avance. */
+    /**
+     * Sin decisión u otro motivo, o un resultado sin decisión: la llave no tiene ganador que avance. Un empate no
+     * entra aquí: el desempate (spec 010) lo resuelve en {@link #resultadoDeCombate}.
+     */
     private static boolean sinGanadorParaLaLlave(Resultado resultado, Terminacion terminacion) {
         boolean motivoSinGanador = terminacion != null
                 && (terminacion.motivo() == MotivoTerminacion.SIN_DECISION
                 || terminacion.motivo() == MotivoTerminacion.OTRO);
-        boolean sinEsquina = resultado.ganador() != Ganador.ROJA && resultado.ganador() != Ganador.AZUL;
-        return motivoSinGanador || sinEsquina;
+        return motivoSinGanador || resultado.ganador() == Ganador.SIN_DECISION;
     }
 
     /** Resultado guardado de una pelea cerrada. */
