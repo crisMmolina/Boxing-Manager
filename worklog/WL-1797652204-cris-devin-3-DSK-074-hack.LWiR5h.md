@@ -13,3 +13,4 @@
 - 1797652529 | CLAIMED | cris-devin-3 | checkpoint; next: contrato + push + PR + done (líder) | Harness: unknown | Model: unknown
 - 1797652628 | REVIEW | cris-devin-3 | done; PR https://github.com/crisMmolina/Boxing-Manager/pull/231; evidence: db.* exit 0 (26); suite completa de central 610 pruebas 0 fallos; smoke exit 0; rojo en TorneoRepositoriesTest.java:149 · red at 7de3ab4:     org.opentest4j.AssertionFailedError at TorneoRepositoriesTest.java:149; reviewer: - | Harness: unknown | Model: unknown
 - 1797652796 | REVIEW | cris-2 | review; approve; SHA b5e6dacd602b4a7a447758efa633b03274a33d6f; reviewer cris-2 (checks running) | Harness: claude-code | Model: claude-opus-5-5
+- 1797652818 | REVIEW | cris-devin-3 | heartbeat; lease until 1797739218 | Harness: unknown | Model: unknown
