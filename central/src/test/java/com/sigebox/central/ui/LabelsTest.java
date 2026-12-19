@@ -122,6 +122,22 @@ class LabelsTest {
                 Labels.linea("INSCRITO_MOVIDO", "inscrito 4 · división 1 → división 2"));
     }
 
+    /** DSK-078: los tipos de la bitácora del sorteo tienen etiqueta y su detalle no se reescribe ("lugar" no es juez). */
+    @Test
+    void losTiposDelSorteoTienenEtiquetaYSuDetalleNoSeTraduce() {
+        for (var tipo : List.of("SORTEO", "SORTEO_BLOQUEADO", "SORTEO_DESBLOQUEADO", "LUGAR_MOVIDO")) {
+            assertNotEquals(tipo, Labels.evento(tipo), tipo);
+        }
+        assertEquals("Sorteo · división 3 · sorteo 2 · semilla 22 · 5 inscritos",
+                Labels.linea("SORTEO", "división 3 · sorteo 2 · semilla 22 · 5 inscritos"));
+        assertEquals("Lugar movido a mano · división 3 · lugar 1 ↔ lugar 4 · motivo: pedido de la mesa",
+                Labels.linea("LUGAR_MOVIDO", "división 3 · lugar 1 ↔ lugar 4 · motivo: pedido de la mesa"));
+        assertEquals("Sorteo bloqueado · división 3 · sorteo 2 · Bloquear sorteo",
+                Labels.linea("SORTEO_BLOQUEADO", "división 3 · sorteo 2 · Bloquear sorteo"));
+        assertEquals("Sorteo desbloqueado · división 3 · motivo: se bloqueó por error",
+                Labels.linea("SORTEO_DESBLOQUEADO", "división 3 · motivo: se bloqueó por error"));
+    }
+
     private static <E extends Enum<E>> void assertLabels(E[] values, Function<E, String> label) {
         Set<String> seen = new HashSet<>();
         for (var v : values) {
