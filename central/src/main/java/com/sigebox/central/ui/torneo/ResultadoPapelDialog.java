@@ -1,0 +1,255 @@
+package com.sigebox.central.ui.torneo;
+
+import com.sigebox.central.ui.theme.Theme;
+import com.sigebox.central.ui.theme.Ui;
+import com.sigebox.core.torneo.Metodo;
+import com.sigebox.core.torneo.ResultadoCombate;
+import com.sigebox.core.torneo.ResultadoCombate.Ganador;
+import com.sigebox.core.torneo.ResultadoCombate.Origen;
+import com.sigebox.core.torneo.ResultadoCombate.Votos;
+import java.util.Optional;
+import javafx.scene.Node;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Dialog;
+import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.VBox;
+import javafx.util.StringConverter;
+
+/**
+ * «Capturar resultado de papel» (spec 011 §D, ADR 0007): el ganador, el método y lo que el método exige. «Guardar»
+ * queda deshabilitado mientras falte algo, con lo que falta escrito junto al formulario. Los totales y los árbitros
+ * son opcionales y no se piden aquí.
+ */
+public final class ResultadoPapelDialog {
+
+    static final ButtonType GUARDAR = new ButtonType("Guardar resultado", ButtonBar.ButtonData.OK_DONE);
+
+    private final String roja;
+    private final String azul;
+    private final int maxRound;
+    private Ganador ganador;
+    private Metodo metodo;
+    private Integer round;
+    private String votos = "";
+    private Button guardar;
+
+    /** @param maxRound el round máximo que se puede capturar (el de los rounds del evento) */
+    public ResultadoPapelDialog(String roja, String azul, int maxRound) {
+        this.roja = roja;
+        this.azul = azul;
+        this.maxRound = maxRound;
+    }
+
+    void ganador(Ganador g) {
+        this.ganador = g;
+        actualizar();
+    }
+
+    void metodo(Metodo m) {
+        this.metodo = m;
+        actualizar();
+    }
+
+    void round(Integer r) {
+        this.round = r;
+        actualizar();
+    }
+
+    void votos(String texto) {
+        this.votos = texto == null ? "" : texto.strip();
+        actualizar();
+    }
+
+    /** Lo que falta para guardar, o vacío. Nunca deja pasar lo que {@code core} no acepta. */
+    String falta() {
+        if (ganador == null) {
+            return "Elige quién ganó: Roja, Azul o Ninguno.";
+        }
+        if (metodo == null) {
+            return "Elige el método con el que terminó.";
+        }
+        if (metodo == Metodo.DWO && ganador != Ganador.NINGUNO) {
+            return "Con DWO nadie gana: elige Ninguno.";
+        }
+        if (metodo != Metodo.DWO && ganador == Ganador.NINGUNO) {
+            return "Elige Roja o Azul: solo con DWO no hay ganador.";
+        }
+        if ((metodo == Metodo.RSC || metodo == Metodo.KO) && round == null) {
+            return "Elige el round en que terminó.";
+        }
+        boolean conRound = metodo != Metodo.WP && metodo != Metodo.DWO;
+        if (conRound && round != null && (round < 1 || round > maxRound)) {
+            return "El round va de 1 a " + maxRound + ".";
+        }
+        if (metodo == Metodo.WP) {
+            if (votos.isEmpty()) {
+                return "Escribe la votación de los jueces, por ejemplo 3:2.";
+            }
+            try {
+                Votos.de(votos);
+            } catch (IllegalArgumentException e) {
+                return "La votación va como 3:2 (ganador:perdedor).";
+            }
+        }
+        try {
+            construir();
+            return "";
+        } catch (IllegalArgumentException e) {
+            return e.getMessage();
+        }
+    }
+
+    boolean listo() {
+        return falta().isEmpty();
+    }
+
+    /** El resultado de papel con lo capturado, o vacío mientras falte algo. */
+    Optional<ResultadoCombate> resultado() {
+        return listo() ? Optional.of(construir()) : Optional.empty();
+    }
+
+    /** Lo capturado como resultado de papel; {@link ResultadoCombate} valida lo que {@code core} exige. */
+    private ResultadoCombate construir() {
+        boolean wp = metodo == Metodo.WP;
+        Votos v = wp ? Votos.de(votos) : null;
+        // Con WP y con DWO no hay round que capturar: un round anterior, de otro método, no se guarda.
+        Integer r = wp || metodo == Metodo.DWO ? null : round;
+        return new ResultadoCombate(ganador, metodo, r, v, Origen.PAPEL);
+    }
+
+    /** El diálogo con «Guardar» deshabilitado mientras no esté listo. */
+    Dialog<ButtonType> dialogo() {
+        var dialogo = Theme.dialog(new Dialog<ButtonType>());
+        dialogo.setTitle("Capturar resultado de papel");
+        dialogo.setHeaderText("Capturar resultado de papel");
+        dialogo.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, GUARDAR);
+        dialogo.getDialogPane().setContent(contenido());
+        guardar = (Button) dialogo.getDialogPane().lookupButton(GUARDAR);
+        actualizar();
+        return dialogo;
+    }
+
+    /** El formulario: el ganador, el método, lo que el método exige y lo que falta. */
+    Node contenido() {
+        var esquinas = new ComboBox<Ganador>();
+        esquinas.getItems().addAll(Ganador.ROJA, Ganador.AZUL, Ganador.NINGUNO);
+        esquinas.setConverter(conversor(g -> g == null ? "" : switch (g) {
+            case ROJA -> "Roja · " + roja;
+            case AZUL -> "Azul · " + azul;
+            case NINGUNO -> "Ninguno";
+        }));
+        esquinas.setPromptText("Elige el ganador");
+        esquinas.setMaxWidth(Double.MAX_VALUE);
+        esquinas.valueProperty().addListener((o, x, y) -> ganador(y));
+
+        var metodos = new ComboBox<Metodo>();
+        metodos.getItems().addAll(Metodo.values());
+        metodos.setConverter(conversor(m -> m == null ? "" : nombreMetodo(m)));
+        metodos.setPromptText("Elige el método");
+        metodos.setMaxWidth(Double.MAX_VALUE);
+        metodos.valueProperty().addListener((o, x, y) -> metodo(y));
+
+        var rounds = new ComboBox<Integer>();
+        for (int i = 1; i <= maxRound; i++) {
+            rounds.getItems().add(i);
+        }
+        rounds.setPromptText("Round");
+        rounds.valueProperty().addListener((o, x, y) -> round(y));
+
+        var votacion = new TextField();
+        votacion.setPromptText("Ej. 3:2");
+        votacion.textProperty().addListener((o, x, y) -> votos(y));
+
+        var falta = Ui.support("");
+        falta.getStyleClass().add("why");
+        Runnable refrescar = () -> {
+            falta.setText(falta());
+            falta.setVisible(!listo());
+            falta.setManaged(!listo());
+            rounds.setVisible(metodo == Metodo.RSC || metodo == Metodo.KO || metodo == Metodo.WO
+                    || metodo == Metodo.DSQ || metodo == Metodo.ABD);
+            rounds.setManaged(rounds.isVisible());
+            votacion.setVisible(metodo == Metodo.WP);
+            votacion.setManaged(metodo == Metodo.WP);
+        };
+        esquinas.valueProperty().addListener((o, x, y) -> refrescar.run());
+        metodos.valueProperty().addListener((o, x, y) -> refrescar.run());
+        rounds.valueProperty().addListener((o, x, y) -> refrescar.run());
+        votacion.textProperty().addListener((o, x, y) -> refrescar.run());
+        refrescar.run();
+
+        var ganadorCampo = Ui.field("Ganador", esquinas);
+        var metodoCampo = Ui.field("Método", metodos);
+        HBox.setHgrow(ganadorCampo, Priority.ALWAYS);
+        HBox.setHgrow(metodoCampo, Priority.ALWAYS);
+        var box = new VBox(16, Ui.body("Lo que escribió la mesa de papel. Queda marcado como papel, con quién y cuándo."),
+                new HBox(16, ganadorCampo, metodoCampo), Ui.field("Round", rounds), Ui.field("Votación de los jueces",
+                        votacion), falta);
+        box.setPrefWidth(512);
+        return box;
+    }
+
+    /** Anula el resultado de papel con motivo obligatorio (spec 011 §D); vacío si se cancela. */
+    static Optional<String> motivoDeAnular() {
+        var motivo = new TextField();
+        motivo.setPromptText("Ej. se capturó el combate equivocado");
+        var anular = new ButtonType("Anular resultado", ButtonBar.ButtonData.OK_DONE);
+        var dialogo = Theme.dialog(new Dialog<ButtonType>());
+        dialogo.setTitle("Anular resultado");
+        dialogo.setHeaderText("Anular resultado");
+        dialogo.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, anular);
+        dialogo.getDialogPane().setContent(new VBox(16,
+                Ui.body("El resultado queda anulado, con su motivo, y el avance se rehace. No se borra."),
+                Ui.field("Motivo", motivo)));
+        var boton = (Button) dialogo.getDialogPane().lookupButton(anular);
+        boton.setDisable(true);
+        motivo.textProperty().addListener((o, x, y) -> boton.setDisable(y == null || y.isBlank()));
+        return dialogo.showAndWait().filter(anular::equals).map(x -> motivo.getText().strip())
+                .filter(s -> !s.isEmpty());
+    }
+
+    /** Muestra el diálogo y devuelve el resultado guardado; vacío si se cancela. */
+    static Optional<ResultadoCombate> mostrar(String roja, String azul, int maxRound) {
+        var d = new ResultadoPapelDialog(roja, azul, maxRound);
+        return d.dialogo().showAndWait().filter(GUARDAR::equals).flatMap(x -> d.resultado());
+    }
+
+    private void actualizar() {
+        if (guardar != null) {
+            guardar.setDisable(!listo());
+        }
+    }
+
+    private static <T> StringConverter<T> conversor(java.util.function.Function<T, String> texto) {
+        return new StringConverter<>() {
+            @Override
+            public String toString(T valor) {
+                return texto.apply(valor);
+            }
+
+            @Override
+            public T fromString(String s) {
+                return null;
+            }
+        };
+    }
+
+    /** El nombre de cada método tal como se lee en la mesa. */
+    static String nombreMetodo(Metodo m) {
+        return switch (m) {
+            case WP -> "Decisión por puntos (WP)";
+            case RSC -> "Parada del réferi (RSC)";
+            case KO -> "Nocaut (KO)";
+            case WO -> "Se presentó uno solo (WO)";
+            case DWO -> "No se presentó ninguno (DWO)";
+            case DSQ -> "Descalificación (DSQ)";
+            case ABD -> "Abandono (ABD)";
+        };
+    }
+}

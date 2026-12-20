@@ -1,10 +1,13 @@
 package com.sigebox.central.ui.torneo;
 
 import com.sigebox.central.ui.theme.Ui;
+import com.sigebox.core.model.Esquina;
+import com.sigebox.core.torneo.Avance.IdCombate;
 import com.sigebox.core.torneo.Llave;
 import com.sigebox.core.torneo.Ronda;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
@@ -47,6 +50,8 @@ public final class LlaveView extends Pane {
 
     private static final String ESTILO_NOMBRE = "-fx-font-size: 14px; -fx-text-fill: -sg-ink;";
     private static final String ESTILO_APOYO = "-fx-font-size: 14px; -fx-text-fill: -sg-ink-2;";
+    /** El nombre del ganador de un combate con resultado: como un nombre, en negrita (DSK-081). */
+    private static final String ESTILO_GANADOR = ESTILO_NOMBRE + " -fx-font-weight: 700;";
     private static final String ESTILO_RONDA = "-fx-font-size: 13px; -fx-font-weight: 600; -fx-text-fill: -sg-ink-2;";
     private static final String ESTILO_LINEA = "-fx-stroke: -sg-ink-3; -fx-stroke-width: 1.5px;";
     private static final String ESTILO_CAMPEON = "-fx-font-family: 'Barlow Condensed'; -fx-font-size: 24px;"
@@ -65,8 +70,8 @@ public final class LlaveView extends Pane {
         }
     }
 
-    /** Un combate: su ronda, su número dentro de la ronda (desde 1) y sus dos renglones. */
-    private record Combate(String ronda, int numero, Renglon arriba, Renglon abajo) {
+    /** Un combate: su ronda (desde 1), su nombre de ronda, su número dentro de la ronda (desde 1) y sus dos renglones. */
+    private record Combate(int k, String ronda, int numero, Renglon arriba, Renglon abajo) {
         boolean descanso() {
             return abajo.tipo() == Tipo.DESCANSO;
         }
@@ -75,6 +80,10 @@ public final class LlaveView extends Pane {
     private final Llave llave;
     private final List<String> nombres;
     private final boolean femenil;
+    /** Los combates con resultado o con sus esquinas ya sabidas, por id (ronda y número desde 1). */
+    private final Map<IdCombate, Caja> cajas;
+    /** El nombre del campeón, o {@code null} si aún no hay. */
+    private final String campeon;
     /** Para la animación del sorteo: el texto de cada lugar de la primera ronda, por lugar (índice = lugar − 1). */
     private final List<Node> porLugar = new ArrayList<>();
     /** Las cajas de la primera ronda, de arriba abajo. */
@@ -88,9 +97,30 @@ public final class LlaveView extends Pane {
      * @param femenil si la rama es femenil: la tarjeta dice «Campeona»
      */
     public LlaveView(Llave llave, List<String> nombres, boolean femenil) {
+        this(llave, nombres, femenil, Map.of(), null);
+    }
+
+    /**
+     * Lo que se sabe de un combate con resultado (DSK-081): quién ocupa cada esquina, quién ganó y cómo.
+     *
+     * @param roja nombre en la esquina roja, o {@code null} si todavía no se sabe
+     * @param azul nombre en la esquina azul, o {@code null} si todavía no se sabe
+     * @param ganadora esquina que ganó, o {@code null} (sin resultado o DWO)
+     * @param detalle el método y la decisión: «WO», «5:0», «RSC R3», «DWO»
+     */
+    public record Caja(String roja, String azul, Esquina ganadora, String detalle) {
+    }
+
+    /**
+     * Como el anterior, con los combates que ya tienen resultado ({@code cajas}, por su id) y el nombre del campeón
+     * ({@code null} si aún no hay).
+     */
+    public LlaveView(Llave llave, List<String> nombres, boolean femenil, Map<IdCombate, Caja> cajas, String campeon) {
         this.llave = llave;
         this.nombres = nombres == null ? List.of() : List.copyOf(nombres);
         this.femenil = femenil;
+        this.cajas = cajas == null ? Map.of() : Map.copyOf(cajas);
+        this.campeon = campeon;
         construir();
     }
 
@@ -138,16 +168,18 @@ public final class LlaveView extends Pane {
             String nombre = new Ronda(jugadores).nombre();
             var ronda = new ArrayList<Combate>();
             for (int j = 0; j < jugadores / 2; j++) {
+                Combate c;
                 if (k == 0) {
                     var cruce = llave.primeraRonda().get(j);
                     var abajo = cruce.segundo() == null
                             ? new Renglon("Descanso", Tipo.DESCANSO)
                             : lugar(cruce.segundo());
-                    ronda.add(new Combate(nombre, j + 1, lugar(cruce.primero()), abajo));
+                    c = new Combate(k + 1, nombre, j + 1, lugar(cruce.primero()), abajo);
                 } else {
                     var previa = salida.get(k - 1);
-                    ronda.add(new Combate(nombre, j + 1, pasa(previa.get(2 * j)), pasa(previa.get(2 * j + 1))));
+                    c = new Combate(k + 1, nombre, j + 1, pasa(previa.get(2 * j)), pasa(previa.get(2 * j + 1)));
                 }
+                ronda.add(conCaja(c));
             }
             salida.add(ronda);
         }
@@ -157,6 +189,27 @@ public final class LlaveView extends Pane {
     /** Quién ocupa un lado de la ronda siguiente: el inscrito de un descanso pasa solo; el resto, por definir. */
     private static Renglon pasa(Combate previo) {
         return previo.descanso() ? previo.arriba() : new Renglon("Por definir", Tipo.POR_DEFINIR);
+    }
+
+    /**
+     * Si la caja de este combate ya sabe sus esquinas (DSK-081), pone sus nombres; si una esquina aún no se sabe, dice
+     * «Por definir». Sin caja, el combate queda como lo dibuja la llave.
+     */
+    private Combate conCaja(Combate c) {
+        var caja = cajas.get(new IdCombate(c.k(), c.numero()));
+        if (caja == null || c.descanso()) {
+            return c;
+        }
+        return new Combate(c.k(), c.ronda(), c.numero(), nombreEn(c.arriba(), caja.roja()),
+                nombreEn(c.abajo(), caja.azul()));
+    }
+
+    /** El renglón con el nombre {@code nombre}, conservando el lugar del renglón original; «Por definir» si falta. */
+    private static Renglon nombreEn(Renglon original, String nombre) {
+        if (nombre == null) {
+            return new Renglon("Por definir", Tipo.POR_DEFINIR);
+        }
+        return new Renglon(nombre, Tipo.NOMBRE, original.lugar());
     }
 
     // ------------------------------------------------------------------ dibujo
@@ -248,7 +301,9 @@ public final class LlaveView extends Pane {
     /** El texto del renglón {@code i} (0 = Roja) de una caja. */
     private static Node texto(VBox caja, int i) {
         var fila = (HBox) caja.getChildren().get(i);
-        return fila.getChildren().get(fila.getChildren().size() - 1);
+        var hijos = fila.getChildren();
+        var ultimo = hijos.get(hijos.size() - 1);
+        return ultimo.getStyleClass().contains("llave-detalle") ? hijos.get(hijos.size() - 2) : ultimo;
     }
 
     private static double centro(int k, int j) {
@@ -273,9 +328,29 @@ public final class LlaveView extends Pane {
         box.setPrefSize(ancho, BOX_H);
         box.setMinSize(ancho, BOX_H);
         box.setMaxSize(ancho, BOX_H);
+        var caja = cajas.get(new IdCombate(c.k(), c.numero()));
+        if (caja != null && caja.ganadora() != null) {
+            marcarGanador(box, caja);
+        }
         box.setAccessibleText(c.ronda() + ", combate " + c.numero() + ". Esquina roja, " + c.arriba().texto()
-                + ". Esquina azul, " + c.abajo().texto() + ".");
+                + ". Esquina azul, " + c.abajo().texto() + "."
+                + (caja != null && caja.ganadora() != null ? " Gana " + (caja.ganadora() == Esquina.ROJA
+                        ? c.arriba().texto() : c.abajo().texto()) + ", " + caja.detalle() + "." : ""));
         return box;
+    }
+
+    /** Pone en negrita el nombre del ganador y, a su lado, el método y la decisión (DSK-081). */
+    private static void marcarGanador(VBox box, Caja caja) {
+        var fila = (HBox) box.getChildren().get(caja.ganadora() == Esquina.ROJA ? 0 : 1);
+        var nombre = (Label) texto(box, caja.ganadora() == Esquina.ROJA ? 0 : 1);
+        nombre.getStyleClass().add("llave-ganador");
+        nombre.setStyle(ESTILO_GANADOR);
+        if (caja.detalle() != null && !caja.detalle().isBlank()) {
+            var detalle = new Label(caja.detalle());
+            detalle.getStyleClass().add("llave-detalle");
+            detalle.setStyle(ESTILO_APOYO);
+            fila.getChildren().add(detalle);
+        }
     }
 
     private static HBox renglon(Renglon r, boolean roja) {
@@ -316,6 +391,11 @@ public final class LlaveView extends Pane {
             var apoyo = new Label("Único inscrito: campeón sin combates.");
             apoyo.setStyle(ESTILO_APOYO);
             tarjeta.getChildren().addAll(nombre, apoyo);
+        } else if (campeon != null) {
+            var nombre = new Label(campeon);
+            nombre.setStyle(ESTILO_CAMPEON);
+            nombre.getStyleClass().add("llave-campeon-nombre");
+            tarjeta.getChildren().add(nombre);
         } else {
             var espera = new Label("En curso");
             espera.setStyle(ESTILO_APOYO);
