@@ -204,6 +204,9 @@ public final class App {
             // DSK-084: las descargas de la llave y el avance usan el mismo servicio de combates que Sesiones.
             var combates = new CombateService(db, torneo.torneo(), fights, results);
             torneo.conCombates(combates);
+            // DSK-089: un solo camino para pelear en vivo; los jueces siguen su división (spec 012 §B).
+            combates.alSiguiente(hub::nextFight);
+            combates.alTerminarDivision(hub::divisionTerminada);
             ConcentradoScreen.register(screens, torneo, id -> show(screens, root, content, id));
             // DSK-086: la Llave de una división se abre desde Divisiones (clic en la fila o ⋯ › «Ver llave»).
             LlaveScreen.register(screens, torneo, db, id -> show(screens, root, content, id));
