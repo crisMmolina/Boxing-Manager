@@ -62,10 +62,19 @@ public class FlowV6Test {
         assertTrue(name + " es de contorno", b.getStrokeWidth() >= dp(2) - 1);
     }
 
+    /**
+     * AND-047 (spec 013, v7 §8.1 p.2 y §5.15): Unirme ya es v7; «Escanear QR» (roja) y Unirme (marino) son llenas,
+     * de 56 dp, con radio 16 dp.
+     */
     @Test
     public void unirseEscanearEsLaPrincipalYUnirmeLaSecundaria() {
-        assertFilled(button(R.layout.activity_join, R.id.join_scan), "join_scan");
-        assertOutline(button(R.layout.activity_join, R.id.join_submit), "join_submit");
+        for (int id : new int[] {R.id.join_scan, R.id.join_submit}) {
+            MaterialButton b = button(R.layout.activity_join, id);
+            String name = themed.getResources().getResourceEntryName(id);
+            assertTrue(name + " mide " + b.getMinHeight(), b.getMinHeight() >= dp(56) - 1);
+            assertEquals(name + " radio v7", dp(16), b.getCornerRadius(), 1f);
+            assertEquals(name + " es llena (sin contorno)", 0, b.getStrokeWidth());
+        }
     }
 
     /** AND-046 (spec 013, v7 §5.15): Términos ya es v7; su principal es llena, de 56 dp, con radio 16 dp. */

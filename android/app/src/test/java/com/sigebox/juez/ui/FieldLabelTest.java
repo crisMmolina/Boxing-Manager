@@ -59,7 +59,9 @@ public class FieldLabelTest {
     }
 
     private static boolean isEdit(Element element) {
-        return element.getTagName().endsWith("EditText") || element.getTagName().endsWith("AutoCompleteTextView");
+        // AND-047: el código de 6 casillas (CodeBoxes) también es un campo de texto y sigue la misma regla.
+        return element.getTagName().endsWith("EditText") || element.getTagName().endsWith("AutoCompleteTextView")
+                || element.getTagName().endsWith(".CodeBoxes");
     }
 
     private static Element previousElement(Node node) {

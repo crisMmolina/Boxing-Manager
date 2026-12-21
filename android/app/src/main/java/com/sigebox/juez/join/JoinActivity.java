@@ -172,7 +172,7 @@ public class JoinActivity extends AppCompatActivity {
      */
     private void styleV7() {
         int campo = getColor(R.color.v7_campo);
-        int marino = getColor(R.color.v7_marino);
+        int marino = getColor(R.color.v7_texto); // marino en claro; claro en oscuro, donde el marino no se ve
         int superficie = getColor(R.color.v7_superficie);
         float density = getResources().getDisplayMetrics().density;
         float radius = 12 * density;

@@ -89,7 +89,7 @@ public class CodeBoxes extends AppCompatEditText {
         stroke.setStrokeWidth(dp(STROKE_DP));
         fill.setStyle(Paint.Style.FILL);
         fill.setColor(ContextCompat.getColor(context, R.color.v7_superficie));
-        caret.setColor(ContextCompat.getColor(context, R.color.v7_marino));
+        caret.setColor(ContextCompat.getColor(context, R.color.v7_texto));
         a11y = new Boxes();
         ViewCompat.setAccessibilityDelegate(this, a11y);
     }
@@ -202,10 +202,14 @@ public class CodeBoxes extends AppCompatEditText {
 
     @Override
     protected void onDraw(@NonNull Canvas canvas) {
-        // No se dibuja el campo de texto: solo las 6 casillas con su dígito.
+        // No se dibuja el campo de texto: solo las 6 casillas con su dígito. TextView ya movió el lienzo según su
+        // desplazamiento interno (cursor a la vista); las casillas no se desplazan.
+        canvas.save();
+        canvas.translate(getScrollX(), getScrollY());
         Context ctx = getContext();
         int border = ContextCompat.getColor(ctx, R.color.v7_campo);
-        int active = ContextCompat.getColor(ctx, R.color.v7_marino);
+        // marino en claro; en oscuro el texto claro, que sí se ve sobre la superficie oscura
+        int active = ContextCompat.getColor(ctx, R.color.v7_texto);
         Paint text = getPaint();
         text.setColor(getCurrentTextColor());
         text.setTextAlign(Paint.Align.CENTER);
@@ -228,6 +232,7 @@ public class CodeBoxes extends AppCompatEditText {
                         box.centerY() + h / 2, caret);
             }
         }
+        canvas.restore();
     }
 
     private float dp(float value) {
