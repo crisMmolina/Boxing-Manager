@@ -89,7 +89,7 @@ class ScreensTourTest {
     private static final Set<String> codes = new TreeSet<>();
     private static final Set<String> funcion = new TreeSet<>();
     private static final Set<String> visited = new TreeSet<>();
-    private static final Set<String> allowed = new TreeSet<>(Set.of("SIGEBOX"));
+    private static final Set<String> allowed = new TreeSet<>(Set.of("SIGEBOX", "EVENTOS", "ANTERIORES"));
 
     private static final List<String> decodedQrs = new ArrayList<>();
     private static final List<String> shownCodes = new ArrayList<>();
@@ -244,8 +244,10 @@ class ScreensTourTest {
                     && !exampleFree.contains(n)) {
                 noExample.add(where + ": " + describe(n));
             }
-            if (n instanceof Label l && l.getStyleClass().contains("next-step") && l.getText().startsWith("Qué sigue: ")
-                    && l.getText().length() > "Qué sigue: ".length()) {
+            // DSK-101 (v7): el subtítulo de Eventos («Abre un evento o crea uno nuevo.») hace de «Qué sigue».
+            if (n instanceof Label l && ((l.getStyleClass().contains("next-step") && l.getText().startsWith("Qué sigue: ")
+                    && l.getText().length() > "Qué sigue: ".length())
+                    || (l.getStyleClass().contains("inicio-subtitulo") && !l.getText().isBlank()))) {
                 next = true;
                 nextLines.put(where, l.getText());
             }
