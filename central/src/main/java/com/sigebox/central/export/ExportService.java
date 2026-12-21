@@ -631,6 +631,11 @@ public final class ExportService {
         var bytes = new ByteArrayOutputStream();
         var hoja = new MembreteEvento(evento, LocalDateTime.now(clock).format(GENERADO));
         var doc = hoja.abrir(bytes, PIE_FIRMAS, "Reporte " + evento.titulo());
+        if (evento.esTorneo()) {
+            resumenTorneo(doc, evento);
+            doc.close();
+            return bytes.toByteArray();
+        }
         resumen(doc, evento);
         for (var sheet : evento.cerradas()) {
             doc.newPage();
@@ -733,6 +738,10 @@ public final class ExportService {
      */
     public String csv(ReporteEvento evento) {
         var out = new StringBuilder(BOM);
+        if (evento.esTorneo()) {
+            csvTorneo(out, evento);
+            return out.toString();
+        }
         line(out, "evento", evento.titulo());
         line(out, "fecha", evento.fecha());
         line(out, "peleas", String.valueOf(evento.peleas().size()));
@@ -763,6 +772,11 @@ public final class ExportService {
         var out = new ByteArrayOutputStream();
         try {
             var wb = new Workbook(out, "Box Central", "1.0");
+            if (evento.esTorneo()) {
+                hojaTorneo(wb.newWorksheet("Resumen"), evento);
+                wb.finish();
+                return out.toByteArray();
+            }
             eventSheet(wb.newWorksheet("Resumen"), evento);
             for (var e : evento.peleas()) {
                 if (e.hoja() != null) {
@@ -815,6 +829,214 @@ public final class ExportService {
                 }
             }
             ws.style(r, 0).horizontalAlignment("center").set();
+            r++;
+        }
+    }
+
+    // ---- DSK-096: reporte del evento de un torneo (spec 012 §F) ----
+
+    /** Las columnas de cada pelea del torneo, iguales en PDF, CSV y Excel (el CSV las escribe en minúsculas). */
+    static final List<String> TORNEO_COLUMNAS = List.of("Pelea", "División", "Roja", "Club roja", "Azul", "Club azul",
+            "Estado", "Ganador", "Método", "Decisión", "Papel");
+
+    /** Las columnas del campeón de cada división. */
+    static final List<String> CAMPEON_COLUMNAS = List.of("División", "Campeón", "Club");
+
+    /**
+     * Los valores de una pelea del torneo, en el orden de {@link #TORNEO_COLUMNAS}: la única fuente de las filas
+     * de los tres formatos. Todo sale del resultado guardado; sin resultado dice qué le falta y deja vacío ganador,
+     * método y decisión. Una pelea por definir todavía no tiene número.
+     */
+    static List<String> valoresTorneo(ReporteSesion.Fila f) {
+        var con = f.resultado() != null;
+        return List.of(f.pelea() > 0 ? String.valueOf(f.pelea()) : "", f.division(), f.roja(), f.clubRoja(), f.azul(),
+                f.clubAzul(), con ? "Con resultado" : f.pendiente().texto(), ReporteSesion.ganador(f),
+                ReporteSesion.metodo(f), ReporteSesion.decisionSola(f), f.papel() ? "papel" : "");
+    }
+
+    /** Los valores del campeón de una división, en el orden de {@link #CAMPEON_COLUMNAS}. */
+    static List<String> valoresCampeon(ReporteEvento.Campeon c) {
+        return List.of(c.division(), c.texto(), c.club());
+    }
+
+    /** «4 peleas · 3 con resultado (2 capturadas por la mesa)»: solo lo que hay. */
+    private static String conteoTorneo(ReporteEvento ev) {
+        int n = ev.torneo().size();
+        long con = n - ev.faltan();
+        long papel = ev.torneo().stream().filter(ReporteSesion.Fila::papel).count();
+        var t = n + (n == 1 ? " pelea" : " peleas") + " · " + con + " con resultado";
+        return papel == 0 ? t : t + " (" + papel + (papel == 1 ? " capturada" : " capturadas") + " por la mesa)";
+    }
+
+    private static String faltanTorneo(ReporteEvento ev) {
+        long f = ev.faltan();
+        if (f == 0) {
+            return "Todas las peleas tienen resultado.";
+        }
+        return (f == 1 ? "Falta 1 pelea por cerrar" : "Faltan " + f + " peleas por cerrar")
+                + ": su resultado no está en este reporte.";
+    }
+
+    /** El resumen del torneo: una fila por pelea del evento y, al final, el campeón de cada división. */
+    private static void resumenTorneo(Document doc, ReporteEvento ev) {
+        var title = para("Resumen del evento", FontFactory.getFont(FontFactory.HELVETICA_BOLD, 18));
+        title.setSpacingAfter(2);
+        doc.add(title);
+        doc.add(para(conteoTorneo(ev), FontFactory.getFont(FontFactory.HELVETICA, 11, MUTED)));
+        var falta = para(faltanTorneo(ev), ev.faltan() == 0
+                ? FontFactory.getFont(FontFactory.HELVETICA, 11, MUTED)
+                : FontFactory.getFont(FontFactory.HELVETICA_BOLD, 11, RED));
+        falta.setSpacingAfter(8);
+        doc.add(falta);
+
+        var table = new PdfPTable(new float[] {0.6f, 2.6f, 3, 3, 2.4f, 1, 1.6f});
+        table.setWidthPercentage(100);
+        table.setHeaderRows(1);
+        var white = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, Color.WHITE);
+        var bold = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9);
+        var normal = FontFactory.getFont(FontFactory.HELVETICA, 9);
+        var muted = FontFactory.getFont(FontFactory.HELVETICA_OBLIQUE, 9, MUTED);
+        var chico = FontFactory.getFont(FontFactory.HELVETICA_OBLIQUE, 7, MUTED);
+        add(table, "Pelea", bold, HEAD, 1);
+        add(table, "División", bold, HEAD, 1);
+        add(table, "Roja", white, RED, 1);
+        add(table, "Azul", white, BLUE, 1);
+        add(table, "Ganador", bold, HEAD, 1);
+        add(table, "Método", bold, HEAD, 1);
+        add(table, "Decisión", bold, HEAD, 1);
+        for (var f : ev.torneo()) {
+            var v = valoresTorneo(f);
+            add(table, v.get(0), bold, null, 1);
+            add(table, v.get(1), normal, null, 1);
+            esquinaTorneo(table, f.roja(), f.clubRoja(), RED_TINT);
+            esquinaTorneo(table, f.azul(), f.clubAzul(), BLUE_TINT);
+            if (f.resultado() == null) {
+                add(table, v.get(6), muted, null, 3);
+                continue;
+            }
+            add(table, v.get(7).isEmpty() ? "Ninguno" : v.get(7), bold, tint(ReporteSesion.esquina(f)), 1);
+            add(table, v.get(8), bold, null, 1);
+            var decision = new Phrase();
+            decision.add(new Chunk(pdfText(v.get(9)), normal));
+            if (!v.get(10).isEmpty()) {
+                decision.add(new Chunk(v.get(9).isEmpty() ? v.get(10) : "\n" + v.get(10), chico));
+            }
+            celda(table, decision, null, 1);
+        }
+        doc.add(table);
+
+        var campeones = para("Campeones", FontFactory.getFont(FontFactory.HELVETICA_BOLD, 14));
+        campeones.setSpacingBefore(14);
+        campeones.setSpacingAfter(4);
+        doc.add(campeones);
+        var tabla = new PdfPTable(new float[] {4, 4, 3});
+        tabla.setWidthPercentage(70);
+        tabla.setHorizontalAlignment(Element.ALIGN_LEFT);
+        for (var h : CAMPEON_COLUMNAS) {
+            add(tabla, h, bold, HEAD, 1);
+        }
+        for (var c : ev.campeones()) {
+            var v = valoresCampeon(c);
+            add(tabla, v.get(0), normal, null, 1);
+            add(tabla, v.get(1), c.nombre() == null ? muted : bold, null, 1);
+            add(tabla, v.get(2), normal, null, 1);
+        }
+        doc.add(tabla);
+    }
+
+    /** Nombre de la esquina y, debajo, su club pequeño. */
+    private static void esquinaTorneo(PdfPTable table, String nombre, String club, Color fondo) {
+        var p = new Phrase();
+        p.add(new Chunk(pdfText(nombre), FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9)));
+        if (!club.isBlank()) {
+            p.add(new Chunk("\n" + pdfText(club), FontFactory.getFont(FontFactory.HELVETICA, 7, MUTED)));
+        }
+        celda(table, p, fondo, 1);
+    }
+
+    private static void celda(PdfPTable table, Phrase frase, Color fondo, int colspan) {
+        var cell = new PdfPCell(frase);
+        cell.setHorizontalAlignment(Element.ALIGN_CENTER);
+        cell.setVerticalAlignment(Element.ALIGN_MIDDLE);
+        cell.setPadding(5);
+        cell.setColspan(colspan);
+        if (fondo != null) {
+            cell.setBackgroundColor(fondo);
+        }
+        table.addCell(cell);
+    }
+
+    private static void csvTorneo(StringBuilder out, ReporteEvento ev) {
+        line(out, "evento", ev.titulo());
+        line(out, "fecha", ev.fecha());
+        line(out, "peleas", String.valueOf(ev.torneo().size()));
+        line(out, "con resultado", String.valueOf(ev.torneo().size() - ev.faltan()));
+        line(out, "sin resultado", String.valueOf(ev.faltan()));
+        out.append("\r\n");
+        line(out, TORNEO_COLUMNAS.stream().map(String::toLowerCase).toArray(String[]::new));
+        for (var f : ev.torneo()) {
+            line(out, valoresTorneo(f).toArray(String[]::new));
+        }
+        out.append("\r\n");
+        line(out, "campeones");
+        line(out, CAMPEON_COLUMNAS.stream().map(String::toLowerCase).toArray(String[]::new));
+        for (var c : ev.campeones()) {
+            line(out, valoresCampeon(c).toArray(String[]::new));
+        }
+    }
+
+    /** Una sola hoja «Resumen»: el evento y su conteo, una fila por pelea y la tabla de campeones. */
+    private static void hojaTorneo(Worksheet ws, ReporteEvento ev) {
+        var top = new Object[][] {
+            {"Evento", ev.titulo()},
+            {"Fecha", ev.fecha()},
+            {"Peleas", ev.torneo().size()},
+            {"Con resultado", ev.torneo().size() - ev.faltan()},
+            {"Sin resultado", ev.faltan()},
+        };
+        for (int i = 0; i < top.length; i++) {
+            ws.value(i, 0, (String) top[i][0]);
+            if (top[i][1] instanceof Number n) {
+                ws.value(i, 1, n);
+            } else {
+                ws.value(i, 1, top[i][1] == null ? "" : top[i][1].toString());
+            }
+            ws.style(i, 0).bold().set();
+        }
+        int head = top.length + 1;
+        double[] widths = {16, 26, 26, 18, 26, 18, 14, 26, 10, 14, 10};
+        for (int c = 0; c < TORNEO_COLUMNAS.size(); c++) {
+            var fill = c == 2 || c == 3 ? XLSX_RED : c == 4 || c == 5 ? XLSX_BLUE : XLSX_HEAD;
+            head(ws, head, c, TORNEO_COLUMNAS.get(c), fill, widths[c]);
+        }
+        int r = head + 1;
+        for (var f : ev.torneo()) {
+            var v = valoresTorneo(f);
+            for (int c = 0; c < v.size(); c++) {
+                if (c == 0 && f.pelea() > 0) {
+                    ws.value(r, 0, f.pelea());
+                    ws.style(r, 0).horizontalAlignment("center").set();
+                } else if (!v.get(c).isEmpty()) {
+                    ws.value(r, c, v.get(c));
+                }
+            }
+            r++;
+        }
+        r += 1;
+        ws.value(r, 0, "Campeones");
+        ws.style(r, 0).bold().set();
+        r++;
+        for (int c = 0; c < CAMPEON_COLUMNAS.size(); c++) {
+            head(ws, r, c, CAMPEON_COLUMNAS.get(c), XLSX_HEAD, widths[c]);
+        }
+        r++;
+        for (var campeon : ev.campeones()) {
+            var v = valoresCampeon(campeon);
+            for (int c = 0; c < v.size(); c++) {
+                if (!v.get(c).isEmpty()) {
+                    ws.value(r, c, v.get(c));
+                }
+            }
             r++;
         }
     }
