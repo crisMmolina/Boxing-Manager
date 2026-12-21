@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Puntuar v7 (AND-049, docs/design/v7.md §8.1 «Puntuar»): cabecera con la barra de rounds, «Borrar los dos», la
+     lista de rounds enviados (solo los de este juez, nunca totales ni ganador) y el aviso sobre ENVIAR ROUND N. -->
+<resources>
+    <!-- Eyebrow de la cabecera: «PELEA 4 · ROUND ABIERTO» (mayúsculas por estilo). -->
+    <string name="score_v7_eyebrow">Pelea %1$s · %2$s</string>
+    <!-- «Round 2» en blanco y « de 3» en el secundario de la cabecera. -->
+    <string name="score_v7_of">" de %1$d"</string>
+    <string name="score_v7_clear">Borrar los dos</string>
+    <string name="score_v7_clear_a11y">Borrar los puntos de las dos esquinas</string>
+    <string name="score_v7_review">Revisa los dos números antes de enviar.</string>
+    <string name="score_v7_sent_row">Round %1$d</string>
+    <string name="score_v7_sent_row_a11y">Round %1$d enviado: roja %2$d, azul %3$d</string>
+    <string name="score_v7_dash">" – "</string>
+
+    <!-- Filas de la lista de rounds enviados (SentRounds las arma en código). -->
+    <item name="sent_round_check" type="id" />
+    <item name="sent_round_label" type="id" />
+    <item name="sent_round_red" type="id" />
+    <item name="sent_round_blue" type="id" />
+    <!-- El anillo v6 deja Puntuar: RoundRing.bindCenter aún busca sus ids (no encuentra nada y no hace nada). -->
+    <item name="score_ring_box" type="id" />
+    <item name="score_ring_number" type="id" />
+    <item name="score_ring_of" type="id" />
+</resources>

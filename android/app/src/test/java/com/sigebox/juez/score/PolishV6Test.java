@@ -4,7 +4,6 @@ import static org.junit.Assert.assertEquals;
 
 import android.app.Activity;
 import android.content.Context;
-import android.graphics.drawable.GradientDrawable;
 import android.view.ContextThemeWrapper;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -58,11 +57,11 @@ public class PolishV6Test {
         assertEquals(View.GONE, name.getVisibility());
     }
 
+    /** v7 (AND-049): el estado del round es el eyebrow de la cabecera marino, sin chip. */
     @Test
-    public void elChipDeEstadoSobreArenaUsaLosTokensDeArena() {
+    public void elEstadoDeLaCabeceraUsaLosTokensV7() {
         TextView status = inflate().findViewById(R.id.score_status);
-        assertEquals(ContextCompat.getColor(themed, R.color.on_arena_2), status.getCurrentTextColor());
-        assertEquals(ContextCompat.getColor(themed, R.color.arena_2),
-                ((GradientDrawable) status.getBackground()).getColor().getDefaultColor());
+        assertEquals(ContextCompat.getColor(themed, R.color.v7_sobre_cabecera_2), status.getCurrentTextColor());
+        assertEquals("sin chip", null, status.getBackground());
     }
 }
