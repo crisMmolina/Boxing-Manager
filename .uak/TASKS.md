@@ -3791,6 +3791,6 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
   - Sigue abriendo el mismo diálogo de DSK-097, y sigue desactivada con su motivo si no se puede desbloquear (las pruebas actuales)
   - Solo cambia el valor de la constante `DESBLOQUEAR` en `DivisionesV7Test` (línea 74); ninguna otra aserción de `DivisionesV7Test` cambia; `DivisionesScreenTest`, `DivisionesLlaveTest` y `LlaveDesbloquearTest` siguen verdes sin tocarlos
   - `spec.md` y `plan.md` de 013 nombran «Desbloquear sorteo» donde decían «Desbloquear llave…» (solo ese texto)
-- **Tests:** elMenuTraeVerLlaveInscritosDescargarYDesbloquear, desbloquearDesdeElMenuUsaElDialogoDeLaLlave
+- **Tests:** elMenuDeDivisionesNombraLaAccionComoLaLlave
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.torneo.*'`
 - **Next step:** cris corre `uak allow DSK-112 --tests`; luego cambiar `DESBLOQUEAR` en `DivisionesV7Test.java:74` a «Desbloquear sorteo» (rojo) y la constante en `DivisionesScreen.java:61` (verde)
