@@ -4,21 +4,30 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.sigebox.central.App;
 import com.sigebox.central.db.Database;
+import com.sigebox.central.db.FuncionRepository;
 import com.sigebox.central.server.Conn;
 import com.sigebox.central.server.JudgeHub;
 import com.sigebox.central.server.SeatTokens;
 import com.sigebox.central.server.ServerEvents;
+import com.sigebox.central.service.CombateService;
 import com.sigebox.central.service.FightService;
+import com.sigebox.central.service.PeleasDelEvento;
+import com.sigebox.central.service.ResultService;
+import com.sigebox.central.service.SesionService;
 import com.sigebox.central.ui.LiveRefresh;
 import com.sigebox.central.ui.inicio.Nav;
 import com.sigebox.central.ui.rounds.RoundsScreen;
 import com.sigebox.central.ui.theme.FxTest;
 import com.sigebox.central.ui.theme.SideNav;
 import com.sigebox.central.ui.theme.Theme;
+import com.sigebox.central.ui.torneo.TorneoQuery;
+import com.sigebox.core.model.MotivoTerminacion;
 import com.sigebox.core.protocol.Challenge;
 import com.sigebox.core.protocol.DeviceProof;
 import com.sigebox.core.protocol.Join;
+import com.sigebox.core.torneo.FilaConcentrado;
 import com.sigebox.core.protocol.Message;
 import com.sigebox.core.protocol.Messages;
 import java.awt.image.BufferedImage;
@@ -267,6 +276,63 @@ class SetupV7Test {
         esperar(root, t -> t.contains("PASO 2 DE 4 · PELEA 8"), "el eyebrow con el número de pelea");
     }
 
+    /**
+     * DSK-103: el cableado real de App. Un torneo de verdad (revisar, confirmar, sortear, bloquear y pelear en vivo)
+     * da la pelea activa; el encabezado debe mostrar el número que Sesiones le da, por {@code PeleasDelEvento::numero}.
+     */
+    @Test
+    void elEncabezadoMuestraElNumeroDePeleaConElCableadoDeApp() throws Exception {
+        var evento = "ev-torneo-v7";
+        var torneoDb = Database.open(dir.resolve("torneo.db"));
+        var tokens = new SeatTokens();
+        var fightsT = new FightService(torneoDb, tokens, () -> LocalDate.of(2026, 12, 20));
+        var hubT = new JudgeHub(torneoDb, tokens, ServerEvents.NONE, Duration.ofSeconds(30), now::get);
+        try {
+            new FuncionRepository(torneoDb)
+                    .save(new FuncionRepository.FuncionRow(evento, "Copa Inventada", "2026-12-20", 3, 3));
+            var query = new TorneoQuery(torneoDb, () -> Optional.of(evento));
+            var torneo = query.torneo();
+            var resultados = new ResultService(torneoDb, new ResultService.Broadcaster() {
+                @Override
+                public void fightEnded(String fightId, MotivoTerminacion reason) {
+                }
+
+                @Override
+                public void fightClosed(String fightId) {
+                }
+            });
+            var combates = new CombateService(torneoDb, torneo, fightsT, resultados);
+            query.conCombates(combates);
+            torneo.revisar(evento, List.of(
+                    FilaConcentrado.cruda(3, "Ana Ficticia Uno", "Club Norte", "Femenil", "ELITE", "57"),
+                    FilaConcentrado.cruda(4, "Berta Ficticia Dos", "Club Sur", "Femenil", "ELITE", "57"),
+                    FilaConcentrado.cruda(5, "Carla Ficticia Tres", "Club Este", "Femenil", "ELITE", "57"),
+                    FilaConcentrado.cruda(6, "Dora Ficticia Cuatro", "Club Este", "Femenil", "ELITE", "57")));
+            var division = torneo.confirmar(evento).get(0).id();
+            torneo.sortear(evento, division);
+            torneo.bloquear(evento, division);
+            var combate = combates.llave(evento, division).combates().get(0).id();
+            var pelea = combates.pelearEnVivo(evento, combate);
+
+            var delEvento = new PeleasDelEvento(torneoDb, torneo, combates,
+                    new SesionService(torneoDb, torneo, combates), App.funciones(torneoDb, fightsT, hubT));
+            var esperado = delEvento.numero(pelea.id()).orElseThrow();
+
+            // Igual que App: el número de pelea llega desde PeleasDelEvento, no de un valor fijo.
+            var screen = new SetupScreen(fightsT, hubT, 8765, () -> { }, LiveRefresh.DIRECT);
+            screen.alNumeroDePelea(delEvento::numero);
+            var root = FxTest.onFx(() -> {
+                var node = screen.build();
+                scenes.add(new Scene(new StackPane(node), 1280, 800));
+                return node;
+            });
+            esperar(root, t -> t.contains("PASO 2 DE 4 · PELEA " + esperado), "el número de pelea del evento " + esperado);
+        } finally {
+            hubT.close();
+            torneoDb.close();
+        }
+    }
+
     @Test
     void laLineaDiceQueFaltaParaIniciar() throws Exception {
         unir(1, true);
@@ -316,13 +382,13 @@ class SetupV7Test {
         });
         unir(1, true);
         unir(2, false);
-        var mezcla = open(); // conectado, pendiente y sin conectar
+        var mezcla = abrir(id -> Optional.of(8)); // conectado, pendiente y sin conectar
         esperar(mezcla, t -> t.stream().anyMatch(x -> x.startsWith("Visto hace")), "la tarjeta conectada");
         capturar(out, "juez", mezcla);
         Files.copy(out.resolve("juez-claro.png"), out.resolve("1280.png"), StandardCopyOption.REPLACE_EXISTING);
         hub.approve(fight, 2);
         unir(3, true);
-        var listo = open(); // todos aprobados: Iniciar pelea habilitado
+        var listo = abrir(id -> Optional.of(8)); // todos aprobados: Iniciar pelea habilitado
         esperar(listo, t -> t.contains("Todos los jueces están conectados y aprobados. Puedes iniciar la pelea."), "listo");
         capturar(out, "juez-listo", listo);
         // Sin pelea: otra base sin ninguna, para el estado vacío.
