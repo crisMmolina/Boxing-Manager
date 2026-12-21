@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1797829787
+Updated: 1797829801
 AVAILABLE: QA-013 
 CLAIMED: -
 BLOCKED: -
@@ -15,11 +15,11 @@ DSK-084 | REVIEW | cris-v6 | until 1797916187
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
-- 1797656789 | CORE-014 | IdCombate(ronda desde 1, posicion desde 1 arriba); ganador de (r,p) va a (r+1,(p+1)/2), Roja si p impar; WO automático de origen SISTEMA; votos PAPEL sol
-- 1797656927 | DSK-078 | semilla de LongSupplier inyectable (SecureRandom por omisión), reintenta si repite; orden guardado = inscritos activos por id; combates afectados = camino
-- 1797761499 | deadline lease/DSK-081/1797726721 | REQUIRES_RECOVERY | Claim kept; read the summary and use release --expired --read-summary. No work is deleted.
 - 1797821969 | deadline lease/DSK-081/1797776859 | REQUIRES_RECOVERY | Claim kept; read the summary and use release --expired --read-summary. No work is deleted.
 - 1797826583 | allow | cris | test change: DSK-081 | Why: El tope de 100 % se quitó: cris pidió agrandar llaves chicas
+- 1797829801 | deadline decision/DSK-084-1797828491/1797829391 | BLOCKED_OTHER_TASK | Option: Ampliar Paths de DSK-084 con central/src/main/java/com/sigebox/central/App.java y cent
+- 1797829801 | deadline decision/DSK-084-1797828554/1797829454 | BLOCKED_OTHER_TASK | Option: Autorizado: DSK-084 amplía Paths con central/src/main/java/com/sigebox/central/App.ja
+- 1797829801 | deadline decision/DSK-084-1797828855/1797829755 | BLOCKED_OTHER_TASK | Option: Autorizado: DSK-084 amplía Paths con central/src/test/java/com/sigebox/central/ui/tor
 
 Global next step: available P0; else review PRs, tests, demo, rehearsal.
 Why: bounded snapshot to resume without rereading history.
