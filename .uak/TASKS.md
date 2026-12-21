@@ -3643,7 +3643,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 0.5 d
 - **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Inventario (PDF y reportes) · DSK-068
 - **Depends on:** DSN-011, DSK-099, DSK-096
-- **Paths:** central/src/main/java/com/sigebox/central/export/HojaMembretada.java, central/src/main/java/com/sigebox/central/export/SvgLogo.java, central/src/test/java/com/sigebox/central/export/MarcaV7Test.java
+- **Paths:** central/src/main/java/com/sigebox/central/export/HojaMembretada.java, central/src/main/java/com/sigebox/central/export/SvgLogo.java, central/src/test/java/com/sigebox/central/export/MarcaV7Test.java, central/src/main/java/com/sigebox/central/export/ExportService.java, central/src/main/java/com/sigebox/central/export/ReporteSesion.java, central/src/main/java/com/sigebox/central/export/ReporteLlave.java, central/src/test/java/com/sigebox/central/export/ExportServiceTest.java, central/src/test/java/com/sigebox/central/export/XlsxExportTest.java
 - **Reads:** central/src/main/java/com/sigebox/central/export/ReporteEvento.java, central/src/main/java/com/sigebox/central/export/ReporteSesion.java, central/src/main/java/com/sigebox/central/export/ReporteLlave.java, docs/design/
 - **Freeze-Allowed:** no
 - **Acceptance:**
