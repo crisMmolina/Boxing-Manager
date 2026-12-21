@@ -21,7 +21,9 @@ public final class Theme {
     /** TTF empaquetados (licencia OFL junto a ellos). */
     public static final List<String> FONTS = List.of(
             "Inter-Regular.ttf", "Inter-Medium.ttf", "Inter-SemiBold.ttf", "Inter-Bold.ttf",
-            "BarlowCondensed-Bold.ttf", "BarlowCondensed-ExtraBold.ttf");
+            "BarlowCondensed-Bold.ttf", "BarlowCondensed-ExtraBold.ttf",
+            // v7 (docs/design/v7.md §3.1, DSK-099): títulos y cifras en ExtraBold, texto en Medium
+            "Montserrat-ExtraBold.ttf", "Montserrat-Medium.ttf");
 
     static final String FONT_DIR = "/com/sigebox/central/fonts/";
 
