@@ -1,13 +1,18 @@
 package com.sigebox.central.ui.result;
 
+import com.sigebox.central.ui.theme.Icons;
+import com.sigebox.central.ui.theme.Ui;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.util.List;
 import java.util.function.Supplier;
+import javafx.geometry.Pos;
 import javafx.geometry.Side;
 import javafx.scene.control.Button;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuItem;
+import javafx.scene.layout.HBox;
 import javafx.stage.FileChooser;
 import javafx.stage.Window;
 
@@ -60,20 +65,56 @@ public final class Exportar {
         return boton;
     }
 
+    /**
+     * El grupo de exportar de la pantalla Resultado (docs/design/v7.md §8.2, referencia p.5): un botón de descarga que
+     * abre el menú PDF, CSV y Excel, y los tres formatos a la vista, en un solo grupo. Cada uno guarda como
+     * {@link #menu}: {@code nombre} sin extensión, y el resultado en {@code status}.
+     */
+    public static HBox grupo(Supplier<String> nombre, Supplier<byte[]> pdf, Supplier<byte[]> csv,
+            Supplier<byte[]> xlsx, Label status, Guardar guardar) {
+        var descarga = new Button();
+        descarga.setGraphic(Icons.icon("arrow-down", 16));
+        descarga.setAccessibleText("Descargar la pelea");
+        descarga.setId("exportar-descarga");
+        descarga.getStyleClass().add("exportar-descarga");
+        menu(descarga, nombre, pdf, csv, xlsx, status, guardar);
+        var pdfBoton = segmento("PDF", "exportar-pdf", "pdf", nombre, pdf, status, guardar);
+        var csvBoton = segmento("CSV", "exportar-csv", "csv", nombre, csv, status, guardar);
+        var xlsxBoton = segmento("Excel", "exportar-xlsx", "xlsx", nombre, xlsx, status, guardar);
+        for (var b : List.of(descarga, pdfBoton, csvBoton, xlsxBoton)) {
+            b.getStyleClass().add("exportar-segmento");
+        }
+        var grupo = new HBox(descarga, pdfBoton, csvBoton, xlsxBoton);
+        grupo.getStyleClass().add("exportar-grupo");
+        grupo.setAlignment(Pos.CENTER);
+        return grupo;
+    }
+
+    private static Button segmento(String texto, String id, String ext, Supplier<String> nombre,
+            Supplier<byte[]> datos, Label status, Guardar guardar) {
+        var boton = new Button(texto); // sin «secondary»: el grupo pone su propio contorno (§8.2)
+        boton.setId(id);
+        boton.setOnAction(e -> guardar(boton, ext, nombre, datos, status, guardar));
+        return boton;
+    }
+
     private static MenuItem item(String texto, String ext, Button boton, Supplier<String> nombre,
             Supplier<byte[]> datos, Label status, Guardar guardar) {
         var item = new MenuItem(texto);
-        item.setOnAction(e -> {
-            try {
-                var owner = boton.getScene() == null ? null : boton.getScene().getWindow();
-                var guardado = guardar.guardar(owner, nombre.get() + "." + ext, datos.get());
-                if (guardado != null) {
-                    status.setText("Guardado: " + guardado);
-                }
-            } catch (IOException | RuntimeException ex) {
-                status.setText("No se pudo guardar: " + ex.getMessage());
-            }
-        });
+        item.setOnAction(e -> guardar(boton, ext, nombre, datos, status, guardar));
         return item;
+    }
+
+    private static void guardar(Button boton, String ext, Supplier<String> nombre, Supplier<byte[]> datos,
+            Label status, Guardar guardar) {
+        try {
+            var owner = boton.getScene() == null ? null : boton.getScene().getWindow();
+            var guardado = guardar.guardar(owner, nombre.get() + "." + ext, datos.get());
+            if (guardado != null) {
+                status.setText("Guardado: " + guardado);
+            }
+        } catch (IOException | RuntimeException ex) {
+            status.setText("No se pudo guardar: " + ex.getMessage());
+        }
     }
 }

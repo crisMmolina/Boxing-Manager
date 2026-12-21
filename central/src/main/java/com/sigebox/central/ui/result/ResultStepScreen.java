@@ -9,12 +9,19 @@ import com.sigebox.central.ui.Labels;
 import com.sigebox.central.ui.Screens;
 import com.sigebox.central.ui.funcion.FuncionFlow;
 import com.sigebox.central.ui.funcion.FuncionView;
+import com.sigebox.central.ui.theme.Cifra;
 import com.sigebox.central.ui.theme.Icons;
+import com.sigebox.central.ui.theme.PageHeader;
 import com.sigebox.central.ui.theme.Theme;
 import com.sigebox.central.ui.theme.Ui;
 import com.sigebox.core.model.Descuento;
+import com.sigebox.core.model.Ganador;
+import com.sigebox.core.model.MotivoTerminacion;
 import com.sigebox.core.model.Pelea;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
@@ -24,12 +31,15 @@ import java.util.stream.IntStream;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
+import javafx.beans.binding.Bindings;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
@@ -37,9 +47,10 @@ import javafx.stage.Window;
 import javafx.util.Duration;
 
 /**
- * Paso "Resultado": los puntos de cada juez con sus descuentos, sin ganador ni decisión, y "Cerrar
- * pelea" en cuanto llegan las tarjetas finales; el ganador se ve al cerrar, en PDF y CSV (DESIGN v3
- * §7.4). Se actualiza sola mientras está en pantalla.
+ * Paso "Resultado" (v7, docs/design/v7.md §8.2, referencia p.5): el banner del ganador, la tabla de puntos de cada juez
+ * con sus descuentos, el grupo de exportar y «CERRAR PELEA N» en cuanto llegan las tarjetas finales. El ganador se ve
+ * cuando las tarjetas están firmadas y el resultado sale de {@code core}; durante la pelea no hay puntos ni ganador
+ * (principio 3). Se actualiza sola mientras está en pantalla.
  */
 public final class ResultStepScreen {
 
@@ -81,7 +92,7 @@ public final class ResultStepScreen {
             Function<String, Integer> numero, ReporteDelEvento reporte) {
         screens.register(ID, "Resultado", () -> build(service, fightId, next, startNext,
                 (node, sheet) -> ResultScreen.show(node.getScene().getWindow(), sheet, export), numero, DIALOGS,
-                reporte));
+                reporte, DesempatePanel.DIALOGO, null, export, Exportar.DIALOGO));
     }
 
     /**
@@ -96,7 +107,7 @@ public final class ResultStepScreen {
         screens.register(ID, "Resultado", () -> build(service, fightId, flow::peek, startNext,
                 (node, sheet) -> ResultScreen.show(node.getScene().getWindow(), sheet, export),
                 numero(() -> flow.funcionId().map(flow.service()::cartelera).orElse(List.of())), DIALOGS, reporte,
-                DesempatePanel.DIALOGO, new Torneo(flow, alPapel, alEvento)));
+                DesempatePanel.DIALOGO, new Torneo(flow, alPapel, alEvento), export, Exportar.DIALOGO));
     }
 
     /** El número de una pelea es su orden en la cartelera del evento; null si no está en ella. */
@@ -206,19 +217,38 @@ public final class ResultStepScreen {
      */
     record Torneo(FuncionFlow flow, Runnable alPapel, Runnable alEvento) {}
 
-    /** Con {@code torneo} (null: solo la cartelera a mano). */
+    /** Con {@code torneo} (null: solo la cartelera a mano) y sin grupo de exportar. */
     static Node build(ResultService service, Supplier<String> fightId, Supplier<Optional<Fila>> next,
             Runnable startNext, BiConsumer<Node, ResultSheet> show, Function<String, Integer> numero, Ask ask,
             ReporteDelEvento reporte, DesempatePanel.Confirma confirma, Torneo torneo) {
+        return build(service, fightId, next, startNext, show, numero, ask, reporte, confirma, torneo, null,
+                Exportar.DIALOGO);
+    }
+
+    /**
+     * Con {@code export} (null: sin grupo de exportar) y {@code guardar} para los archivos de ese grupo. El encabezado
+     * lleva el grupo y «CERRAR PELEA N» (v7 §5.3); el banner del ganador va encima de la tarjeta de puntos.
+     */
+    static Node build(ResultService service, Supplier<String> fightId, Supplier<Optional<Fila>> next,
+            Runnable startNext, BiConsumer<Node, ResultSheet> show, Function<String, Integer> numero, Ask ask,
+            ReporteDelEvento reporte, DesempatePanel.Confirma confirma, Torneo torneo, ExportService export,
+            Exportar.Guardar guardar) {
         var status = Ui.support("");
         var flow = torneo == null ? null : torneo.flow();
         var card = Ui.card();
         card.setMaxWidth(860);
+        card.getStyleClass().add("resultado-tarjeta");
         var nextLine = Ui.next("Ve a Evento para ver cómo va.");
-        var header = new com.sigebox.central.ui.theme.PageHeader("Resultado"); // DESIGN v5 §5.12
+        var header = new PageHeader("Resultado"); // v7 §5.3: el eyebrow «PASO 4 DE 4 · PELEA N» arriba
+        header.paso(4, null);
+        ocultaTitulo(header); // sin título grande: el eyebrow y el punto de estado bastan (referencia p.5)
+        var bannerSlot = new VBox(); // el banner del ganador (v7 §8.2), encima de la tarjeta
+        bannerSlot.setMaxWidth(860);
+        bannerSlot.managedProperty().bind(Bindings.isNotEmpty(bannerSlot.getChildren()));
         var reportSlot = new VBox(); // «Reporte del evento» deshabilitado con su motivo, debajo de la tarjeta
         reportSlot.setMaxWidth(860); // alineado con la tarjeta
-        var root = new VBox(16, header, nextLine, card, reportSlot, status);
+        var root = new VBox(16, header, nextLine, bannerSlot, card, reportSlot, status);
+        root.getStyleClass().add("resultado-v7");
 
         // Solo se reconstruye si cambió lo que se ve: así el botón sigue pulsable entre lecturas.
         String[] shown = new String[1];
@@ -251,6 +281,7 @@ public final class ResultStepScreen {
                 });
             };
             if (f == null) {
+                header.paso(4, null).context(null); // «PASO 4 DE 4», sin pelea ni estado
                 var siguientePelea = deTorneo ? flow.siguientePelea() : Optional.<PeleasDelEvento.PeleaDelEvento>empty();
                 if (deTorneo) {
                     // Spec 012 §D: la siguiente pelea es la del evento (en el orden de las sesiones), no la cartelera.
@@ -293,13 +324,6 @@ public final class ResultStepScreen {
             var missing = service.missingFinalCards(f);
             var sheet = service.scoreSheet(f);
             var numeroPelea = numeroDe.apply(f);
-            sheet.ifPresent(s -> {
-                header.fight(s.pelea().esquinaRoja(), s.pelea().esquinaAzul());
-                if (deTorneo && numeroPelea != null) { // spec 012 §D: el encabezado dice la pelea del evento
-                    header.context("Pelea " + numeroPelea + " · " + s.pelea().esquinaRoja() + " vs "
-                            + s.pelea().esquinaAzul());
-                }
-            });
             boolean desempate = !closed && DesempatePanel.pendiente(service, f);
             if (!changed(shown, String.join("|", f, String.valueOf(ended), String.valueOf(closed),
                     String.valueOf(canClose), missing.toString(), sheet.map(ResultStepScreen::scores).orElse(""),
@@ -308,22 +332,32 @@ public final class ResultStepScreen {
                 return;
             }
             drawReport.run();
+            var informe = header.actionNode(); // «Reporte del evento», si ya corresponde (DSK-070)
             card.getChildren().clear();
+            bannerSlot.getChildren().clear();
+            header.paso(4, numeroPelea).context(estado(ended, closed, canClose, missing)); // v7 §5.3
             Ui.next(nextLine, !ended ? "Termina la pelea en En vivo."
                     : closed ? (listo ? "Genera el reporte del evento." : "Sigue con la siguiente pelea en Evento.")
                     : canClose ? "Cierra la pelea."
                     : missing.isEmpty() ? "Falta el desempate: los jueces deben elegir ganador."
                     : "Espera las tarjetas finales de los jueces.");
+            // Exportar solo con el resultado completo: sin ganador o con tarjetas pendientes no sale PDF ni CSV.
+            var exportar = sheet.isPresent() && (closed || canClose) && export != null
+                    ? Exportar.grupo(() -> "resultado-" + f, () -> export.pdf(service.sheet(f)),
+                            () -> export.csvBytes(service.sheet(f)), () -> export.xlsx(service.sheet(f)), status, guardar)
+                    : null;
+            header.action(acciones(exportar, informe));
             if (!ended) {
                 card.getChildren().addAll(Ui.cardTitle("Pelea en curso"),
                         Ui.support("Los puntos aparecen cuando termine la pelea."));
                 return;
             }
-            card.getChildren().add(Ui.cardTitle(closed ? "Pelea cerrada"
-                    : canClose ? "Listo para cerrar" : missing.isEmpty() ? "Falta el desempate"
-                    : "Esperando tarjetas finales"));
-            card.getChildren().add(sheet.<Node>map(ResultTable::of)
+            card.getChildren().add(cabeceraTarjetas(sheet, missing));
+            card.getChildren().add(sheet.<Node>map(ResultTable::v7)
                     .orElseGet(() -> Ui.support("Falta la tarjeta de algún round: los puntos aparecen al llegar.")));
+            if (closed || canClose || missing.isEmpty()) { // el ganador solo con las tarjetas firmadas (o cerrada)
+                sheet.ifPresent(s -> bannerSlot.getChildren().add(banner(s)));
+            }
             if (closed) {
                 // DSK-053: el resultado cerrado se vuelve a abrir para exportarlo cuando haga falta.
                 // Con el evento completo, lo principal es el reporte del evento (DSK-070).
@@ -345,7 +379,7 @@ public final class ResultStepScreen {
                         confirma, status, refresh[0]));
                 return;
             }
-            var close = Ui.primary(deTorneo && numeroPelea != null ? "Cerrar pelea " + numeroPelea : "Cerrar pelea");
+            var close = Ui.primary(deTorneo && numeroPelea != null ? "CERRAR PELEA " + numeroPelea : "CERRAR PELEA");
             close.setId("cerrar-pelea");
             close.setDisable(!canClose);
             close.setOnAction(e -> {
@@ -366,7 +400,8 @@ public final class ResultStepScreen {
                 }
                 refresh[0].run();
             });
-            card.getChildren().addAll(close, Ui.why(motivoSinCerrar(canClose, missing), close));
+            header.action(acciones(exportar, informe, close));
+            card.getChildren().add(Ui.why(motivoSinCerrar(canClose, missing), close));
         };
         refresh[0].run();
 
@@ -386,6 +421,147 @@ public final class ResultStepScreen {
             }
         });
         return root;
+    }
+
+    /** Oculta el título grande del encabezado v7: Resultado muestra su eyebrow y el punto de estado (referencia p.5). */
+    private static void ocultaTitulo(Node nodo) {
+        if (nodo.getStyleClass().contains("page-title-v7")) {
+            nodo.setManaged(false);
+            nodo.setVisible(false);
+        } else if (nodo instanceof Parent padre) {
+            padre.getChildrenUnmodifiable().forEach(ResultStepScreen::ocultaTitulo);
+        }
+    }
+
+    /** El estado que dice el encabezado (v7 §5.6): en curso, cerrada, lista, desempate o esperando tarjetas. */
+    static String estado(boolean ended, boolean closed, boolean canClose, List<Integer> missing) {
+        if (!ended) {
+            return "Pelea en curso";
+        }
+        if (closed) {
+            return "Pelea cerrada";
+        }
+        if (canClose) {
+            return "Listo para cerrar";
+        }
+        return missing.isEmpty() ? "Falta el desempate" : "Esperando tarjetas finales";
+    }
+
+    /** Acciones del encabezado en una fila a la derecha; nulo si no hay ninguna. */
+    private static Node acciones(Node... nodos) {
+        var lista = Arrays.stream(nodos).filter(Objects::nonNull).toList();
+        if (lista.isEmpty()) {
+            return null;
+        }
+        var fila = new HBox(12, lista.toArray(Node[]::new));
+        fila.setAlignment(Pos.CENTER_RIGHT);
+        return fila;
+    }
+
+    /** «TARJETAS DE LOS JUECES» y, a la derecha, «✓ Tarjetas finales firmadas: N de M» (v7 §8.2). */
+    static HBox cabeceraTarjetas(Optional<ResultSheet> sheet, List<Integer> missing) {
+        var box = new HBox(Ui.cardTitle("TARJETAS DE LOS JUECES"));
+        box.setAlignment(Pos.CENTER_LEFT);
+        sheet.ifPresent(s -> {
+            var firmadas = s.pelea().jueces() - missing.size();
+            var conteo = Ui.support("✓ Tarjetas finales firmadas: " + firmadas + " de " + s.pelea().jueces());
+            conteo.getStyleClass().add("resultado-firmadas");
+            box.getChildren().addAll(Ui.grow(), conteo);
+        });
+        return box;
+    }
+
+    /**
+     * El banner del ganador (v7 §8.2, referencia p.5): «RESULTADO FINAL», «GANA ROJA» o «GANA AZUL» en el color de la
+     * esquina ganadora, «X vence a Y por …» y el marcador de jueces. Con empate o sin decisión, marino y sin ganador.
+     * El ganador sale de {@code core} (o del desempate ya resuelto); aquí no se suma ningún punto.
+     */
+    static HBox banner(ResultSheet sheet) {
+        var p = sheet.pelea();
+        var veredicto = sheet.desempate();
+        Ganador g = sheet.porDesempate() ? veredicto.ganador() : sheet.resultado().ganador();
+        boolean esquina = g == Ganador.ROJA || g == Ganador.AZUL;
+        String titulo = switch (g) {
+            case ROJA -> "GANA ROJA";
+            case AZUL -> "GANA AZUL";
+            case EMPATE -> "EMPATE";
+            case SIN_DECISION -> "SIN DECISIÓN";
+        };
+        String sub;
+        if (esquina) {
+            var ganadora = g == Ganador.ROJA ? p.esquinaRoja() : p.esquinaAzul();
+            var perdedora = g == Ganador.ROJA ? p.esquinaAzul() : p.esquinaRoja();
+            sub = ganadora + " vence a " + perdedora + " " + metodo(sheet);
+        } else if (veredicto != null && veredicto.requerido() && !veredicto.listo()) {
+            sub = "Falta el desempate: los jueces deben elegir ganador.";
+        } else {
+            sub = sheet.headline();
+        }
+
+        var eyebrow = new Label("RESULTADO FINAL");
+        eyebrow.getStyleClass().add("banner-eyebrow");
+        var titular = new Label(titulo);
+        titular.getStyleClass().add("banner-titulo");
+        var detalle = new Label(sub);
+        detalle.getStyleClass().add("banner-sub");
+        detalle.setWrapText(true);
+        var texto = new VBox(4, eyebrow, titular, detalle);
+        texto.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(texto, Priority.ALWAYS);
+        var box = new HBox(24, texto);
+        box.setAlignment(Pos.CENTER_LEFT);
+        var marcador = marcador(sheet, g);
+        if (marcador != null) {
+            var cifra = new Cifra(marcador, 72);
+            cifra.getStyleClass().add("banner-marcador");
+            box.getChildren().add(cifra);
+        }
+        box.getStyleClass().add("resultado-banner");
+        box.getStyleClass().add(!esquina ? "banner-marino" : g == Ganador.ROJA ? "banner-red" : "banner-blue");
+        return box;
+    }
+
+    /** Cómo gana: por desempate, por KO u otro motivo, o por la decisión de las tarjetas (con su tipo). */
+    private static String metodo(ResultSheet sheet) {
+        if (sheet.porDesempate()) {
+            return "por desempate" + (sheet.desempate().porCentral() ? " · decidido por la central" : "");
+        }
+        var t = sheet.terminacion();
+        if (t != null && t.motivo() != MotivoTerminacion.DECISION_TECNICA) {
+            return "por " + motivo(t.motivo()) + " (round " + t.round() + ", " + t.tiempo() + ")";
+        }
+        var tipo = sheet.resultado().tipo();
+        if (t != null || tipo == null) {
+            return "por decisión técnica";
+        }
+        return "por decisión " + Labels.of(tipo).toLowerCase(Locale.ROOT) + " (WP)";
+    }
+
+    private static String motivo(MotivoTerminacion m) {
+        return switch (m) {
+            case KO -> "KO";
+            case KOT -> "KO técnico";
+            default -> Labels.of(m).toLowerCase(Locale.ROOT);
+        };
+    }
+
+    /**
+     * El marcador de jueces, con el ganador primero: «2:1». Con desempate, los votos del desempate; con tarjetas, cuántos
+     * jueces dio cada esquina en su tarjeta final ({@code core}). Null si la pelea no se decidió por tarjetas.
+     */
+    private static String marcador(ResultSheet sheet, Ganador g) {
+        int rojo;
+        int azul;
+        if (sheet.porDesempate()) {
+            rojo = sheet.desempate().votosRoja();
+            azul = sheet.desempate().votosAzul();
+        } else if (sheet.resultado().tipo() != null) {
+            rojo = (int) sheet.resultado().totales().stream().filter(t -> t.ganador() == Ganador.ROJA).count();
+            azul = (int) sheet.resultado().totales().stream().filter(t -> t.ganador() == Ganador.AZUL).count();
+        } else {
+            return null;
+        }
+        return g == Ganador.AZUL ? azul + ":" + rojo : rojo + ":" + azul;
     }
 
     /** El evento del reporte y su motivo (vacío si está listo). */
