@@ -2,6 +2,7 @@ package com.sigebox.central.ui.setup;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sigebox.central.App;
@@ -47,15 +48,21 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import javafx.geometry.BoundingBox;
+import javafx.geometry.Bounds;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Labeled;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Pane;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -127,8 +134,22 @@ class SetupV7Test {
         db.close();
     }
 
+    /**
+     * Cambia a una base nueva con una pelea de {@code jueces} lugares: {@code setUp} ya abrió una de tres y solo puede
+     * haber una pelea sin cerrar.
+     */
+    private void peleaDe(int jueces) throws Exception {
+        hub.close();
+        db.close();
+        db = Database.open(dir.resolve("jueces-" + jueces + "-" + System.nanoTime() + ".db"));
+        var tokens = new SeatTokens();
+        fights = new FightService(db, tokens, () -> LocalDate.of(2026, 11, 30));
+        hub = new JudgeHub(db, tokens, ServerEvents.NONE, Duration.ofSeconds(30), now::get);
+        fight = fights.create("Rojo", "Azul", 3, jueces).id();
+    }
+
     /** Une al juez del lugar {@code seat}; con {@code aprobar} queda aprobado y conectado, si no, pide aprobación. */
-    private void unir(int seat, boolean aprobar) throws Exception {
+    private String unir(int seat, boolean aprobar) throws Exception {
         var gen = KeyPairGenerator.getInstance("EC");
         gen.initialize(new ECGenParameterSpec("secp256r1"));
         var keys = gen.generateKeyPair();
@@ -143,6 +164,7 @@ class SetupV7Test {
         if (aprobar) {
             assertTrue(hub.approve(fight, seat));
         }
+        return c.id();
     }
 
     private Node open() throws Exception {
@@ -369,6 +391,186 @@ class SetupV7Test {
         var root = open();
         esperar(root, t -> t.contains("CONECTA A LOS JUECES"), "el título v7");
         assertTrue(FxTest.onFx(() -> texts(root)).contains("PASO 2 DE 4"), "el eyebrow dice paso 2 de 4");
+    }
+
+    /** Con cuatro jueces a 1280×720: tarjetas y «Iniciar pelea» dentro de la ventana, sin texto recortado. */
+    @Test
+    void cuatroJuecesCabenEnLaVentanaSinRecortes() throws Exception {
+        peleaDe(4);
+        unir(1, true);
+        unir(2, false);
+        unir(4, true);
+        var root = abrir(id -> Optional.of(8));
+        esperar(root, t -> t.stream().anyMatch(x -> x.startsWith("Visto hace")), "la tarjeta conectada");
+        cabeEnLaVentana(ventana(root, 1280, 720), root, 4);
+    }
+
+    /** Con cinco jueces (el máximo) a 1280×720: el Juez 5 no se recorta ni sale de la ventana. */
+    @Test
+    void cincoJuecesCabenEnLaVentanaSinRecortes() throws Exception {
+        peleaDe(5);
+        unir(1, true);
+        unir(2, false);
+        unir(4, true);
+        var root = abrir(id -> Optional.of(8));
+        esperar(root, t -> t.stream().anyMatch(x -> x.startsWith("Visto hace")), "la tarjeta conectada");
+        cabeEnLaVentana(ventana(root, 1280, 720), root, 5);
+    }
+
+    /** Con tres jueces en la ventana mínima de 1100×700: la huella y «Visto hace · huella» no se salen de su tarjeta. */
+    @Test
+    void tresJuecesCabenEnLaVentanaMinimaSinRecortes() throws Exception {
+        unir(1, true);
+        unir(2, false);
+        var root = abrir(id -> Optional.of(8));
+        esperar(root, t -> t.stream().anyMatch(x -> x.startsWith("Visto hace")), "la tarjeta conectada");
+        cabeEnLaVentana(ventana(root, 1100, 700), root, 3);
+    }
+
+    /**
+     * Monta la pantalla como en la app ({@code App.show}): barra lateral y, en la columna de 1100 px, un ScrollPane sin
+     * barra horizontal. Así una tarjeta que no cabe se recorta igual que en la central.
+     */
+    private Scene ventana(Node pantalla, int ancho, int alto) throws Exception {
+        return FxTest.onFx(() -> {
+            Theme.loadFonts();
+            if (pantalla.getParent() instanceof Pane padre) {
+                padre.getChildren().remove(pantalla);
+            }
+            var root = new BorderPane();
+            root.getStyleClass().add("app-root");
+            var bar = new SideNav(Nav.STEPS_CON_TORNEO, Nav.LINKS, RoundsScreen.ID, x -> { });
+            Nav.apply(bar, Nav.JUECES);
+            bar.showProgress("Velada inventada", 0, 0);
+            root.setLeft(bar);
+            pantalla.getStyleClass().add("screen");
+            ((Region) pantalla).setMaxWidth(1100);
+            var page = new VBox(pantalla);
+            page.getStyleClass().add("content");
+            page.setAlignment(Pos.TOP_CENTER);
+            var scroll = new ScrollPane(page);
+            scroll.setFitToWidth(true);
+            scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+            root.setCenter(scroll);
+            var scene = new Scene(root, ancho, alto);
+            Theme.apply(scene);
+            scenes.add(scene);
+            return scene;
+        });
+    }
+
+    private static Bounds enEscena(Node n) {
+        return n.localToScene(n.getBoundsInLocal());
+    }
+
+    /** Un texto está recortado si JavaFX lo ha acortado con «…» o le ha dado menos sitio del que pide. */
+    private static boolean recortado(Labeled l) {
+        if (l.getText().contains("…")) {
+            return true;
+        }
+        if (l.isWrapText()) {
+            return l.getHeight() + 0.5 < l.prefHeight(l.getWidth());
+        }
+        return l.getWidth() + 0.5 < l.prefWidth(-1);
+    }
+
+    private static boolean dentro(Bounds por, Bounds caja) {
+        return por.getMinX() >= caja.getMinX() - 1 && por.getMaxX() <= caja.getMaxX() + 1
+                && por.getMinY() >= caja.getMinY() - 1 && por.getMaxY() <= caja.getMaxY() + 1;
+    }
+
+    private static boolean solapan(Bounds a, Bounds b) {
+        double x = Math.min(a.getMaxX(), b.getMaxX()) - Math.max(a.getMinX(), b.getMinX());
+        double y = Math.min(a.getMaxY(), b.getMaxY()) - Math.max(a.getMinY(), b.getMinY());
+        return x > 1 && y > 1;
+    }
+
+    /**
+     * Mide la pantalla ya montada en su ventana. En horizontal, cada tarjeta y «Iniciar pelea» caben en la ventana (la
+     * central no tiene barra horizontal); en vertical, las tarjetas caben en la pantalla, que se desplaza. Ningún texto
+     * recortado ni fuera de su tarjeta, ninguna tarjeta encima de otra. La huella nunca se recorta: es lo que se compara.
+     */
+    private void cabeEnLaVentana(Scene escena, Node pantalla, int jueces) throws Exception {
+        FxTest.onFx(() -> {
+            escena.getRoot().applyCss();
+            ((Parent) escena.getRoot()).layout();
+            ((Parent) escena.getRoot()).layout();
+            var ventana = new BoundingBox(0, 0, escena.getWidth(), escena.getHeight());
+            var anchoVentana = new BoundingBox(0, 0, escena.getWidth(), Double.MAX_VALUE);
+            var pagina = enEscena(pantalla);
+            assertTrue(pagina.getMaxX() <= escena.getWidth() + 1, "la pantalla sale de la ventana: " + pagina);
+            var tarjetas = tarjetas(pantalla);
+            assertEquals(jueces, tarjetas.size(), "una tarjeta por juez");
+            for (var t : tarjetas) {
+                var caja = enEscena(t);
+                assertTrue(dentro(caja, anchoVentana), "la tarjeta sale de la ventana: " + caja);
+                assertTrue(dentro(caja, pagina), "la tarjeta sale de la pantalla: " + caja);
+                for (var n : all(t)) {
+                    if (n instanceof Labeled l && l.isVisible() && l.getText() != null && !l.getText().isEmpty()) {
+                        assertFalse(recortado(l), "texto recortado: «" + l.getText() + "» en " + enEscena(l));
+                        assertTrue(dentro(enEscena(l), caja), "«" + l.getText() + "» sale de su tarjeta");
+                    }
+                }
+            }
+            for (int i = 0; i < tarjetas.size(); i++) {
+                for (int j = i + 1; j < tarjetas.size(); j++) {
+                    assertFalse(solapan(enEscena(tarjetas.get(i)), enEscena(tarjetas.get(j))),
+                            "las tarjetas " + (i + 1) + " y " + (j + 1) + " se enciman");
+                }
+            }
+            var start = boton(pantalla, "Iniciar pelea");
+            assertNotNull(start, "el botón Iniciar pelea");
+            assertTrue(dentro(enEscena(start), ventana), "Iniciar pelea sale de la ventana: " + enEscena(start));
+            assertFalse(recortado(start), "Iniciar pelea recortado");
+            return null;
+        });
+    }
+
+    /**
+     * Captura de los estados que la referencia no muestra («Sin conexión», «Rechazado») y de 4 y 5 jueces, en claro y
+     * oscuro. Datos inventados.
+     */
+    @Test
+    @EnabledIfEnvironmentVariable(named = "SIGEBOX_SCREENSHOTS", matches = ".+")
+    void capturaEstadosYCuatroYCincoJueces() throws Exception {
+        var out = Path.of(System.getenv("SIGEBOX_SCREENSHOTS"));
+        Files.createDirectories(out);
+        FxTest.onFx(() -> {
+            Theme.loadFonts();
+            return null;
+        });
+        peleaDe(4);
+        var caido = unir(1, true);
+        unir(2, true);
+        unir(3, false);
+        unir(4, false);
+        hub.onClose(caido); // el juez 1 estaba aprobado y se cae: sin conexión
+        assertTrue(hub.reject(fight, 3)); // el juez 3 queda rechazado
+        var estados = abrir(id -> Optional.of(8));
+        esperar(estados, t -> t.stream().anyMatch(x -> x.startsWith("Visto hace")), "la tarjeta conectada");
+        FxTest.onFx(() -> {
+            var cards = tarjetas(estados);
+            assertEquals(List.of("Sin conexión", "Conectado", "Rechazado", "Esperando aprobación"),
+                    cards.stream().map(SetupV7Test::estadoDe).toList(), "un estado por tarjeta");
+            return null;
+        });
+        capturar(out, "juez-estados", estados);
+
+        peleaDe(4);
+        unir(1, true);
+        unir(2, false);
+        unir(4, true);
+        var cuatro = abrir(id -> Optional.of(8));
+        esperar(cuatro, t -> t.stream().anyMatch(x -> x.startsWith("Visto hace")), "la tarjeta conectada");
+        capturar(out, "juez-cuatro", cuatro);
+
+        peleaDe(5);
+        unir(1, true);
+        unir(2, false);
+        unir(4, true);
+        var cinco = abrir(id -> Optional.of(8));
+        esperar(cinco, t -> t.stream().anyMatch(x -> x.startsWith("Visto hace")), "la tarjeta conectada");
+        capturar(out, "juez-cinco", cinco);
     }
 
     @Test

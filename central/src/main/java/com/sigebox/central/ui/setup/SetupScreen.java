@@ -29,6 +29,9 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.image.ImageView;
 import javafx.scene.image.WritableImage;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -52,6 +55,8 @@ public final class SetupScreen {
     private static final String SOLO_VISTO = "solo-visto";
     /** Propiedad de la etiqueta con lo que sigue al tiempo, p. ej. « · huella 3B91·A0F2» (DSK-103). */
     private static final String SUFIJO = "sufijo";
+    /** Tarjetas por fila en la rejilla de jueces (v7 §8.2 · 11): con 4 o 5 jueces, la segunda fila. */
+    private static final int COLUMNAS = 3;
 
     private final FightService fights;
     private final JudgeHub hub;
@@ -111,10 +116,12 @@ public final class SetupScreen {
         var status = Ui.support("");
         // DSK-103: encabezado v7 «PASO 2 DE 4 · CONECTA A LOS JUECES»; el número de pelea llega con la lectura.
         var header = new PageHeader("Conecta a los jueces").paso(2, null);
-        // Las tarjetas se reparten todo el ancho de la fila, alineadas arriba (sin columna de pelea: la recipe v7).
-        var seats = new HBox(16, Skeleton.block(240, 200));
-        seats.setAlignment(Pos.TOP_LEFT);
-        HBox.setHgrow(seats, Priority.ALWAYS);
+        // DSK-103: las tarjetas en filas que llenan el ancho; con 4 o 5 jueces bajan a otra fila en vez de salirse de la
+        // ventana (la central no tiene barra horizontal). Las columnas las pone enRejilla según cuántos jueces hay.
+        var seats = new GridPane();
+        seats.setHgap(16);
+        seats.setVgap(16);
+        seats.getChildren().add(Skeleton.block(240, 200));
         var direccion = new VBox(12);
         var footer = new HBox(16);
         footer.setAlignment(Pos.CENTER_LEFT);
@@ -150,7 +157,9 @@ public final class SetupScreen {
                 header.context(null);
                 header.action(null);
                 LiveRefresh.swap(direccion, List.of(card));
-                LiveRefresh.swap(seats, List.of(Ui.support("Crea la pelea en Evento para ver el código de cada lugar.")));
+                var sinLugares = Ui.support("Crea la pelea en Evento para ver el código de cada lugar.");
+                enRejilla(seats, List.of(sinLugares));
+                LiveRefresh.swap(seats, List.of(sinLugares));
                 footer.getChildren().clear();
                 estados.clear();
                 fight[0] = null;
@@ -162,9 +171,11 @@ public final class SetupScreen {
             estados.clear();
             fight[0] = id;
             LiveRefresh.swap(direccion, List.of(tarjetaDireccion()));
-            LiveRefresh.swap(seats, s.seats().stream()
+            var tarjetas = s.seats().stream()
                     .map(seat -> seatCard(id, seat, status, s.enlaces().get(seat.seat()),
-                            s.huellas().get(seat.seat()), estados)).toList());
+                            s.huellas().get(seat.seat()), estados)).toList();
+            enRejilla(seats, tarjetas);
+            LiveRefresh.swap(seats, tarjetas);
             vistos(id, estados);
             var aviso = aviso(s.seats());
             footer.getChildren().setAll(aviso);
@@ -246,8 +257,8 @@ public final class SetupScreen {
     private static Label estado(int seat, Enlace enlace, Map<Integer, Label> estados) {
         var label = Ui.support(EnlaceVista.texto(enlace));
         label.getStyleClass().add("judge-link");
-        label.setWrapText(false); // «Visto hace 12 s» no deja la unidad sola en otra línea
-        label.setMinWidth(Region.USE_PREF_SIZE);
+        // En una tarjeta angosta la línea («Visto hace 3 s · huella 3B91·A0F2») puede partirse, pero no recortarse.
+        label.setWrapText(true);
         estados.put(seat, label);
         return label;
     }
@@ -339,10 +350,7 @@ public final class SetupScreen {
         if (s.state() == FightService.SeatState.ESPERANDO_APROBACION) {
             card.getStyleClass().add("juez-pendiente"); // borde ámbar de 2 px
         }
-        card.setPrefWidth(240);
-        card.setMinWidth(220);
-        card.setMaxWidth(Double.MAX_VALUE);
-        HBox.setHgrow(card, Priority.ALWAYS); // llena el ancho de la fila
+        card.setMaxWidth(Double.MAX_VALUE); // llena su celda de la rejilla
         switch (s.state()) {
             case SIN_CONECTAR, RECHAZADO -> {
                 var inv = invitations.computeIfAbsent(key(fightId, s.seat()),
@@ -357,6 +365,7 @@ public final class SetupScreen {
             }
             case ESPERANDO_APROBACION -> {
                 var approve = Ui.primary("Aprobar");
+                approve.getStyleClass().add("aprobar"); // marino en los dos temas (v7 §5.15 y §5.17)
                 approve.setOnAction(e -> {
                     if (!hub.approve(fightId, s.seat())) {
                         status.setText("No hay solicitud pendiente para el juez " + s.seat() + ".");
@@ -364,13 +373,13 @@ public final class SetupScreen {
                 });
                 var reject = Ui.secondary("Rechazar");
                 reject.setOnAction(e -> hub.reject(fightId, s.seat()));
-                approve.setMaxWidth(Double.MAX_VALUE);
-                reject.setMaxWidth(Double.MAX_VALUE);
-                HBox.setHgrow(approve, Priority.ALWAYS);
-                HBox.setHgrow(reject, Priority.ALWAYS);
+                // Cada botón con su ancho natural: en una tarjeta angosta el segundo baja de fila, sin cortar el texto.
+                approve.setMinWidth(Region.USE_PREF_SIZE);
+                reject.setMinWidth(Region.USE_PREF_SIZE);
                 card.getChildren().addAll(Ui.body(s.judgeName() == null ? "Sin nombre" : s.judgeName()),
                         Ui.support("Compara la huella con la de su teléfono:"),
-                        huellaGrupos(huella == null ? null : huellaEnGrupos(huella)), new HBox(8, approve, reject));
+                        huellaGrupos(huella == null ? null : huellaEnGrupos(huella)),
+                        new FlowPane(8, 8, approve, reject));
             }
             case CONECTADO -> {
                 // Iniciales, nombre y «Visto hace N s» (se actualiza cada segundo, sin redibujar la tarjeta).
@@ -541,9 +550,32 @@ public final class SetupScreen {
         return label;
     }
 
-    /** DSK-103 (§5.9): la huella en sus grupos, cada uno en su celda; «—» mientras no se conoce. */
-    private static HBox huellaGrupos(String grupos) {
-        var celdas = new HBox(6);
+    /**
+     * Reparte las tarjetas en filas de hasta {@link #COLUMNAS} lugares y, dentro de cada fila, en columnas que llenan el
+     * ancho: 2 jueces son dos mitades; 4, dos filas de dos; 5, una fila de tres y otra de dos.
+     */
+    private static void enRejilla(GridPane rejilla, List<? extends Node> nodos) {
+        int filas = Math.max(1, (int) Math.ceil(nodos.size() / (double) COLUMNAS));
+        int columnas = Math.max(1, (int) Math.ceil(nodos.size() / (double) filas));
+        rejilla.getColumnConstraints().clear();
+        for (int i = 0; i < columnas; i++) {
+            var columna = new ColumnConstraints();
+            columna.setPercentWidth(100.0 / columnas);
+            columna.setHgrow(Priority.ALWAYS);
+            rejilla.getColumnConstraints().add(columna);
+        }
+        for (int i = 0; i < nodos.size(); i++) {
+            GridPane.setColumnIndex(nodos.get(i), i % columnas);
+            GridPane.setRowIndex(nodos.get(i), i / columnas);
+        }
+    }
+
+    /**
+     * DSK-103 (§5.9): la huella en sus grupos, cada uno en su celda. En una tarjeta angosta las celdas bajan a otra fila
+     * (2 × 2) en vez de recortarse: es lo que se compara para aprobar. «—» mientras no se conoce.
+     */
+    private static FlowPane huellaGrupos(String grupos) {
+        var celdas = new FlowPane(6, 6);
         celdas.setAlignment(Pos.CENTER_LEFT);
         if (grupos == null) {
             celdas.getChildren().add(new Label("—"));

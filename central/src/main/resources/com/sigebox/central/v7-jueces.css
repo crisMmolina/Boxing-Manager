@@ -83,6 +83,27 @@
     -fx-padding: 10px 14px;
 }
 
+/* «Aprobar» (§5.15, §5.17): marino en los dos temas. El tema oscuro pinta .button.primary en dorado y el claro lo
+   deja negro; esta regla, con dos clases más, le gana en ambos. Como en v7-resultado.css. */
+.jueces .button.primary.aprobar {
+    -fx-background-color: -sg7-marino;
+    -fx-text-fill: -sg7-sobre;
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 14px;
+    -fx-background-radius: 12px;
+    -fx-border-radius: 12px;
+    -fx-border-color: transparent;
+    -fx-min-height: 44px;
+    -fx-padding: 10px 20px 10px 20px;
+}
+.jueces .button.primary.aprobar:focused {
+    -fx-border-color: -sg7-texto;
+    -fx-border-width: 2px;
+}
+.jueces .button.primary.aprobar:disabled {
+    -fx-opacity: 0.5;
+}
+
 /* «Iniciar pelea →»: rojo cuando está listo, gris mientras falte un juez. El tema oscuro pinta .button.primary en
    dorado; esta regla con una clase más le gana y lo deja rojo en los dos temas (como en v7-inicio.css). */
 .jueces .button.primary.accion-principal {
