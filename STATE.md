@@ -1,19 +1,18 @@
 # STATE
 
 Phase: execution
-Updated: 1797842282
+Updated: 1797842317
 AVAILABLE: (35; last 12) ... DSK-100 DSK-101 DSK-102 DSK-103 DSK-104 DSK-105 DSK-106 DSK-107 DSK-108 DSK-109 DSK-110 QA-015 
 CLAIMED: DSK-095 
 BLOCKED: -
-REVIEW: CORE-017 DSN-010 DSN-011 
-INTEGRATED: (171; last 12) ... QA-002 QA-003 QA-004 QA-005 QA-006 QA-007 QA-008 QA-009 QA-010 QA-011 QA-012 QA-013 
+REVIEW: CORE-017 DSN-010 
+INTEGRATED: (172; last 12) ... QA-002 QA-003 QA-004 QA-005 QA-006 QA-007 QA-008 QA-009 QA-010 QA-011 QA-012 QA-013 
 CANCELLED: -
 
 Claims (first 24; status --task ID shows detail):
 CORE-017 | REVIEW | cris-v6b | until 1797927971
 DSK-095 | CLAIMED | cris-terminal-1 | until 1797856544
 DSN-010 | REVIEW | alexis-omar-1 | until 1797927179
-DSN-011 | REVIEW | alexis-omar-2 | until 1797927256
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
