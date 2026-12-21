@@ -278,7 +278,7 @@ En la barra lateral el paso actual usa `bar_accent`, no `accent`: en claro, `acc
 - **Set:** Lucide (licencia ISC, https://lucide.dev), trazo de 2 px, esquinas redondeadas, cuadrícula de 24. Se copian solo los trazos que se usan; nada se descarga en ejecución. Crédito en `docs/design/CREDITOS.md`.
 - **Central:** `Icons` dibuja cada uno como `SVGPath` con trazo del color del texto (`-sg-ink`, `-sg-ink-2` o `-sg-accent`), en 16, 20 o 24 px.
 - **Juez:** `res/drawable/ic_*.xml` (vectores con `strokeWidth` 2 y `strokeLineCap` round), tintados por tema.
-- **Central (nombre en Lucide → uso):** `calendar` Evento · `users` Jueces · `activity` En vivo · `trophy` Resultado · `file-text` Bitácora · `house` Inicio · `sun` / `moon` tema · `circle-question-mark` ayuda · `info` aviso "Qué sigue" · `check` paso terminado y "Enviada" · `x` terminar pelea · `plus` / `minus` stepper · `ellipsis` menú ⋯ · `play` iniciar pelea · `clock` "Calificando…" · `rotate-ccw` "Corregida" · `circle-alert` errores (círculo con línea y punto, los trazos de `info` invertidos) · `grip-vertical` arrastrar en la cartelera · `pencil` editar esquinas · `skip-forward` saltar pelea · `trash` quitar pelea · `arrow-up` / `arrow-down` subir y bajar · `qr-code` lugar en Jueces · `wifi-off` juez sin conexión.
+- **Central (nombre en Lucide → uso):** `calendar` Evento · `layers` Divisiones · `list-ordered` Sesiones · `users` Jueces · `activity` En vivo · `trophy` Resultado · `file-text` Bitácora · `house` Inicio · `sun` / `moon` tema · `circle-question-mark` ayuda · `info` aviso "Qué sigue" · `check` paso terminado y "Enviada" · `x` terminar pelea · `plus` / `minus` stepper · `ellipsis` menú ⋯ · `play` iniciar pelea · `clock` "Calificando…" · `rotate-ccw` "Corregida" · `circle-alert` errores (círculo con línea y punto, los trazos de `info` invertidos) · `grip-vertical` arrastrar en la cartelera · `pencil` editar esquinas · `skip-forward` saltar pelea · `trash` quitar pelea · `arrow-up` / `arrow-down` subir y bajar · `qr-code` lugar en Jueces · `wifi-off` juez sin conexión.
 - **Juez (nombre en Lucide → uso):** `plus` / `minus` botones de puntos · `check` palomita de "Round enviado" · `arrow-right` enviar · `wifi` / `wifi-off` chip de conexión · `circle-question-mark` ayuda · `qr-code` escanear · `clock` espera de aprobación · `rotate-ccw` corregir tarjeta · `circle-alert` errores · `info` aviso.
 - **Nunca:** emoji como ícono, íconos rellenos de color, los guantes del logo como ícono de acción.
 
@@ -438,8 +438,8 @@ Código                         ← etiqueta: Inter 600, ink, siempre visible
 │ └──────────────────┘ │
 │ PELEA 3              │  Inter 700 11, nav_ink_dim
 │ ▣ Evento          ✓  │  ícono 20 + texto Inter 500 15, nav_ink
-│   Divisiones      ✓  │
-│   Sesiones        ✓  │
+│ ≣ Divisiones      ✓  │
+│ ⋮ Sesiones        ✓  │
 │ ◫ Jueces          ✓  │
 │▌∿ En vivo         ●  │  actual: fondo nav_active, franja de 3 px bar_accent, punto que late
 │ ⌂ Resultado          │  aún no: nav_ink_dim
