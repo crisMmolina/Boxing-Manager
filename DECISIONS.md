@@ -243,3 +243,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1797884946 | DSK-101 | producción sin cambios desde bf492e78; capturas vigentes | Why: autorización de cris en TEST-CHANGES
 - 1797885025 | DSK-108 | Pelear en vivo en mixto (sin text-transform); trofeo en marino, no rojo (regla v7 del rojo) | Why: reglas ThemeV7Test
 - 1797885389 | DSK-107 | Solo esas 2 aserciones, según TEST-CHANGES.md | Why: el título v7 va en mayúsculas
+- 1797885917 | DSK-101 | cifras como Label (no Cifra tabular) para pegar los dígitos; logo oculto si hay SideNav en la escena | Why: critic f40cab2b FIX

@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1797885389
+Updated: 1797885917
 AVAILABLE: DSK-102 DSK-103 DSK-104 DSK-105 DSK-110 QA-015 DSK-109 
 CLAIMED: DSK-101 DSK-107 DSK-108 
 BLOCKED: -
@@ -10,17 +10,17 @@ INTEGRATED: (201; last 12) ... QA-003 QA-004 QA-005 QA-006 QA-007 QA-008 QA-009 
 CANCELLED: -
 
 Claims (first 24; status --task ID shows detail):
-DSK-101 | CLAIMED | cris-terminal-12 | until 1797899346
+DSK-101 | CLAIMED | cris-terminal-12 | until 1797900317
 DSK-107 | CLAIMED | cris-terminal-13 | until 1797899789
 DSK-108 | CLAIMED | cris-terminal-14 | until 1797899425
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
-- 1797884780 | allow | cris | test change: DSK-108 | Why: Opción B: Llave v7 fiel a torneo.pdf p.2; solo las aserciones que contradicen la referencia en DivisionesLlaveTest, Llave
 - 1797884926 | allow | cris | test change: DSK-107 | Why: spec 013: Divisiones v7, título en mayúsculas; solo «Divisiones»→«DIVISIONES» en DivisionesScreenTest l.180 y Conc
 - 1797884946 | DSK-101 | producción sin cambios desde bf492e78; capturas vigentes | Why: autorización de cris en TEST-CHANGES
 - 1797885025 | DSK-108 | Pelear en vivo en mixto (sin text-transform); trofeo en marino, no rojo (regla v7 del rojo) | Why: reglas ThemeV7Test
 - 1797885389 | DSK-107 | Solo esas 2 aserciones, según TEST-CHANGES.md | Why: el título v7 va en mayúsculas
+- 1797885917 | DSK-101 | cifras como Label (no Cifra tabular) para pegar los dígitos; logo oculto si hay SideNav en la escena | Why: critic f40cab2b FIX
 
 Global next step: available P0; else review PRs, tests, demo, rehearsal.
 Why: bounded snapshot to resume without rereading history.
