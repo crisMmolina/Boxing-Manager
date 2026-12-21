@@ -6,7 +6,7 @@
 - Why: spec 012 / ADR 0008 §3
 - Failing: ninguno
 - Commands: central/gradlew -p central --no-daemon cleanTest test --tests 'com.sigebox.central.server.*' --tests 'com.sigebox.judgesim.*'
-- Next: Another agent reviews branch feat/dsk-090 (no PR); run .uak/bin/smoke
+- Next: Integrated in main: 04d0406f431ddd942d59a010458744935055a1dd
 
 ## History
 - 1797842870 | CLAIMED | cris-terminal-2 | claim; next: prueba: dos jueces aprobados en la pelea A reciben DIVISION_ENDED con «Femenil · Sub 15 · 50 kg»; lessons shown #21,#20,#13,#11 | Harness: unknown | Model: unknown
@@ -17,3 +17,4 @@
 - 1797845094 | REVIEW | cris-terminal-2 | pending decision DSK-090-1797845094; option: Ampliar Paths de DSK-090 con central/src/main/java/com/sigebox/central/ui/Labels.java solo para añadir 3 etiquetas en español (DIVISION_ENDED, DIVISION_ENDED_SENT, DIVISION_ENDED_REJECTED); Why: LabelsTest exige etiqueta para todo tipo de evento que escribe la central; sin ellas falla la suite completa de central (smoke del merge). Aditivo, sin cambiar aserciones; DSK-095 (también mía) toca otra línea de Labels.java. Autorizado en el plan nocturno: ampliación mínima sin tocar aserciones | Harness: unknown | Model: unknown
 - 1797845447 | REVIEW | cris-terminal-2 | done; PR none; evidence: central/gradlew -p central --no-daemon cleanTest test exit 0 (809 pruebas, 26 omitidas, 0 fallos) tras fusionar origin/main; LabelsTest 13/13 · red at 48991b1:     org.opentest4j.AssertionFailedError at SimJudgeDivisionTest.java:61; reviewer: - | Harness: unknown | Model: unknown
 - 1797845532 | REVIEW | cris-2 | review; approve; SHA ce2f2aab9fee52243667f0682b89ca15b949a19d; reviewer cris-2 (checks unknown) | Harness: claude-code | Model: claude-opus-5-5
+- 1797845887 | INTEGRATED | cris-terminal-2 | merge; smoke and Verify PASS (smoke: full); commit 04d0406f431ddd942d59a010458744935055a1dd; reviewer cris-2 | Harness: unknown | Model: unknown
