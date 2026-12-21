@@ -3135,6 +3135,23 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.export.*' --tests 'com.sigebox.central.ui.result.*'`
 - **Next step:** prueba: un evento de 2 divisiones terminadas da 2 campeones y todas sus peleas en orden
 
+## DSK-111 · Cablear en App el Reporte del evento del torneo
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/012-evento-torneo/spec.md §F · seguimiento de DSK-096 (cris autorizó el cableado de App.java el 21/12)
+- **Depends on:** DSK-096, DSK-100
+- **Paths:** central/src/main/java/com/sigebox/central/App.java, central/src/test/java/com/sigebox/central/ui/result/ReporteDelEventoCableadoTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/ui/result/ReporteDelEvento.java, central/src/main/java/com/sigebox/central/service/PeleasDelEvento.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - `App` entrega al `ReporteDelEvento` el `PeleasDelEvento`, `combates` y `torneo.torneo()` con `reporte.conTorneo(...)`, para que el Reporte del evento del torneo (DSK-096) se vea en la app real y no solo en las pruebas (prueba que lee `App.java`, como `DivisionesLlaveTest`; falla si se quita la llamada)
+  - Se usa el mismo `PeleasDelEvento` que el flujo de Resultado y el de Inicio, sin crear una segunda instancia (prueba)
+  - No cambia ningún otro cableado de `App.java` ni ninguna prueba existente
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.result.*'`
+- **Next step:** prueba que lee `App.java` y exige `reporte.conTorneo(` con la instancia compartida de `PeleasDelEvento`
+
 ## DSK-097 · Desbloquear el sorteo desde la Llave, con motivo
 
 - **Type:** feature
@@ -3757,3 +3774,21 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.V7Recorrido' && android/gradlew -p android :app:testDebugUnitTest --tests 'com.sigebox.juez.shots.V7Recorrido'`
 - **Next step:** prueba: `V7Recorrido` sin `SIGEBOX_SCREENSHOTS` se salta sin fallar
 
+
+## DSK-111 · El reporte de un torneo se saca desde Evento y la Bitácora numera las peleas en papel
+
+- **Type:** bug
+- **Priority:** P0
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/012-evento-torneo/spec.md §E y §F · una sola tarea: son los hallazgos de QA-014, pequeños y ligados
+- **Depends on:** DSK-100
+- **Paths:** central/src/main/java/com/sigebox/central/ui/funcion/FuncionScreen.java, central/src/main/java/com/sigebox/central/App.java, central/src/main/java/com/sigebox/central/service/CombateService.java, central/src/main/java/com/sigebox/central/ui/log/LogQuery.java, central/src/main/java/com/sigebox/central/ui/Labels.java, central/src/test/java/com/sigebox/central/ui/funcion/FuncionTorneoTest.java, central/src/test/java/com/sigebox/central/ui/log/LogEventoTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/ui/result/ReporteDelEvento.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - En la app, el reporte de un evento con torneo ya resuelto se genera y no dice «El evento no tiene peleas»: `ReporteDelEvento.conTorneo` conectado en `App`, probado sobre el método que usa la ventana (prueba)
+  - Con todas las peleas resueltas, la puerta del torneo en Evento ofrece «Reporte del evento» (prueba)
+  - Un resultado capturado en papel sale en la Bitácora como «Pelea N · Roja vs Azul», con el mismo número que en Sesiones, no como «(sin pelea)» (prueba)
+  - Un evento anterior, con cartelera, sigue igual
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.funcion.*' --tests 'com.sigebox.central.ui.log.*'`
+- **Next step:** prueba: papel en un combate cuyo id no es su número sale «Pelea N · Roja vs Azul» en la Bitácora
