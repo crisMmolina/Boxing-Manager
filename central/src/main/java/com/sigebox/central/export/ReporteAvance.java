@@ -139,6 +139,38 @@ public record ReporteAvance(String evento, String division, String fecha, List<R
     }
 
     /** El avance de la división: su tabla de combates por ronda y el campeón o «En curso» (spec 011 §F.3). */
+    /** El Excel del avance de la división: sus datos y, debajo, un renglón por combate con su resultado. */
+    public byte[] xlsx() {
+        var out = new ByteArrayOutputStream();
+        try {
+            var wb = new Workbook(out, "Box Central", "1.0");
+            var ws = wb.newWorksheet("Avance");
+            String[][] arriba = {{"Evento", evento}, {"División", division}, {"Fecha", fecha},
+                {"Combates", String.valueOf(combates.size())}, {"Campeón", campeon == null ? "En curso" : campeon}};
+            for (int i = 0; i < arriba.length; i++) {
+                ws.value(i, 0, arriba[i][0]);
+                ws.value(i, 1, arriba[i][1]);
+            }
+            int head = arriba.length + 1;
+            for (int c = 0; c < ReporteLlave.COLUMNAS.length; c++) {
+                ws.value(head, c, ReporteLlave.COLUMNAS[c]);
+            }
+            for (int i = 0; i < combates.size(); i++) {
+                var r = combates.get(i);
+                int fila = head + 1 + i;
+                ws.value(fila, 0, r.ronda());
+                ws.value(fila, 1, r.posicion());
+                ws.value(fila, 2, r.roja());
+                ws.value(fila, 3, r.azul());
+                ws.value(fila, 4, r.resultado());
+            }
+            wb.finish();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return out.toByteArray();
+    }
+
     public byte[] pdf(Clock reloj) {
         var bytes = new ByteArrayOutputStream();
         var hoja = new HojaMembretada("Avance de la división", division, fecha,

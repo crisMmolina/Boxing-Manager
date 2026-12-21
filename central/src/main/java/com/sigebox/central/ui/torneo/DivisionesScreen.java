@@ -1,5 +1,8 @@
 package com.sigebox.central.ui.torneo;
 
+import com.sigebox.central.export.ReporteAvance;
+import com.sigebox.central.export.ReporteLlave;
+import com.sigebox.central.service.CombateService;
 import com.sigebox.central.service.TorneoService.Division;
 import com.sigebox.central.service.TorneoService.Inscrito;
 import com.sigebox.central.ui.Screens;
@@ -10,10 +13,13 @@ import com.sigebox.central.ui.theme.PageHeader;
 import com.sigebox.central.ui.theme.Ui;
 import com.sigebox.central.ui.torneo.TorneoQuery.EstadoDivision;
 import com.sigebox.central.ui.torneo.TorneoQuery.VistaDivision;
+import com.sigebox.core.torneo.Avance;
 import com.sigebox.core.torneo.Concentrado;
+import com.sigebox.core.torneo.Ronda;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -126,7 +132,9 @@ public final class DivisionesScreen {
         nueva.setOnAction(e -> nuevaDivision());
         var concentrado = Ui.secondary("Ver concentrado");
         concentrado.setOnAction(e -> go.accept(ConcentradoScreen.ID));
-        var acciones = new HBox(8, concentrado, nueva);
+        var avance = Ui.secondary("Avance del evento");
+        avance.setOnAction(e -> descargarEvento());
+        var acciones = new HBox(8, avance, concentrado, nueva);
         acciones.setAlignment(Pos.CENTER_RIGHT);
         header.action(acciones);
         Ui.next(next, "Abre una división para sortear su llave.");
@@ -238,6 +246,9 @@ public final class DivisionesScreen {
         boolean abierta = abiertas.contains(d.id());
         menu.add(abierta ? "Ocultar inscritos" : "Ver inscritos", () -> alternar(d.id()));
         menu.add("Ver llave", () -> LlaveScreen.abrir(query, d.id(), go));
+        // DSK-084: la llave y el avance de la división se descargan en PDF o Excel (la extensión la elige la mesa).
+        menu.add("Descargar llave", () -> descargar(v, true));
+        menu.add("Descargar avance", () -> descargar(v, false));
         menu.add("Renombrar", () -> dialogos.nombre(v.titulo()).ifPresent(n -> act(() -> {
             query.torneo().renombrarDivision(evento, d.id(), n);
             return "División renombrada: " + n.strip() + ".";
@@ -419,5 +430,158 @@ public final class DivisionesScreen {
             status.setText(ConcentradoScreen.mensaje(ex));
         }
         draw();
+    }
+
+    // ---- DSK-084: descargas de la llave y del avance (PDF o Excel, según la extensión que elija la mesa) ----
+
+    /** La llave de una división para exportar: un renglón por combate, con nombres y resultado explícito. */
+    static ReporteLlave llaveDe(String evento, String fecha, VistaDivision v, CombateService.LlaveVista lv) {
+        return new ReporteLlave(evento, v.titulo(), fecha, v.inscritos().size(), renglones(v, lv), campeonDe(v, lv));
+    }
+
+    /** El avance de una división: los mismos renglones que la llave, con su campeón o «En curso». */
+    static ReporteAvance avanceDe(String evento, String fecha, VistaDivision v, CombateService.LlaveVista lv) {
+        return new ReporteAvance(evento, v.titulo(), fecha, renglones(v, lv), campeonDe(v, lv));
+    }
+
+    /** Una división en el avance del evento: la ronda en la que va, el campeón y los totales de sus combates. */
+    static ReporteAvance.Division divisionDe(VistaDivision v, CombateService.LlaveVista lv) {
+        int jugados = 0;
+        int enVivo = 0;
+        int papel = 0;
+        int wo = 0;
+        int dwo = 0;
+        for (var x : lv.combates()) {
+            var r = x.combate().resultado();
+            if (r == null) {
+                continue;
+            }
+            switch (r.metodo()) {
+                case WO -> wo++;
+                case DWO -> dwo++;
+                default -> {
+                    jugados++;
+                    if (x.papel()) {
+                        papel++;
+                    } else {
+                        enVivo++;
+                    }
+                }
+            }
+        }
+        return new ReporteAvance.Division(v.titulo(), rondaDe(lv), campeonDe(v, lv), jugados, enVivo, papel, wo, dwo);
+    }
+
+    /** Un renglón por combate: ronda, posición, nombres y el resultado tal como se lee en la llave. */
+    private static List<ReporteLlave.Renglon> renglones(VistaDivision v, CombateService.LlaveVista lv) {
+        return lv.combates().stream().map(x -> new ReporteLlave.Renglon(x.combate().id().ronda(),
+                x.combate().id().posicion(), nombre(x.combate().roja(), v), nombre(x.combate().azul(), v),
+                resultadoTexto(x))).toList();
+    }
+
+    /** «Gana Roja · WP 3:2», «Sin ganador · DWO», «Por pelear», «Por definir» o «Descanso», como en la llave. */
+    static String resultadoTexto(CombateService.Vista x) {
+        var c = x.combate();
+        var r = c.resultado();
+        if (r == null) {
+            return switch (c.estado()) {
+                case DESCANSO -> "Descanso";
+                case PENDIENTE, VACIO -> "Por definir";
+                default -> "Por pelear";
+            };
+        }
+        String quien = switch (r.ganador()) {
+            case ROJA -> "Gana Roja";
+            case AZUL -> "Gana Azul";
+            default -> "Sin ganador";
+        };
+        return quien + " · " + LlaveScreen.detalle(r) + (x.papel() ? " · Papel" : "");
+    }
+
+    private static String nombre(Long id, VistaDivision v) {
+        if (id == null) {
+            return "Por definir";
+        }
+        return v.inscritos().stream().filter(i -> i.id() == id).map(Inscrito::nombre).findFirst()
+                .orElse("Por definir");
+    }
+
+    private static String campeonDe(VistaDivision v, CombateService.LlaveVista lv) {
+        return lv.campeon().map(id -> nombre(id, v)).orElse(null);
+    }
+
+    /**
+     * La ronda en la que va la división: la primera con un combate sin decidir; si todo está decidido, la última
+     * (la final). Sin combates, «Sin empezar». El tamaño sale de la ronda más alta: la llave tiene 2^rondas.
+     */
+    static String rondaDe(CombateService.LlaveVista lv) {
+        if (lv.combates().isEmpty()) {
+            return "Sin empezar";
+        }
+        int ultima = lv.combates().stream().mapToInt(x -> x.combate().id().ronda()).max().orElse(1);
+        int tamano = 1 << ultima;
+        int ronda = lv.combates().stream()
+                .filter(x -> x.combate().estado() == Avance.Estado.LISTO
+                        || x.combate().estado() == Avance.Estado.PENDIENTE)
+                .mapToInt(x -> x.combate().id().ronda()).min().orElse(ultima);
+        return new Ronda(tamano >> (ronda - 1)).nombre();
+    }
+
+    /** Guarda la llave o el avance de una división; PDF o Excel según la extensión que elija la mesa. */
+    private void descargar(VistaDivision v, boolean llave) {
+        var servicio = query.combates().orElse(null);
+        if (servicio == null) {
+            status.setText("Sin servicio de combates: no hay nada que descargar.");
+            return;
+        }
+        var lv = servicio.llave(evento, v.division().id());
+        var evento = query.nombreEvento(this.evento);
+        var fecha = query.fechaEvento(this.evento);
+        var nombre = (llave ? "Llave " : "Avance ") + v.titulo();
+        dialogos.guardar(ventana(), nombre + ".pdf").ifPresent(p -> act(() -> {
+            byte[] bytes;
+            boolean excel = p.getFileName().toString().toLowerCase(java.util.Locale.ROOT).endsWith(".xlsx");
+            var reloj = java.time.Clock.systemDefaultZone();
+            if (llave) {
+                var l = llaveDe(evento, fecha, v, lv);
+                bytes = excel ? l.xlsx() : l.pdf(reloj);
+            } else {
+                var a = avanceDe(evento, fecha, v, lv);
+                bytes = excel ? a.xlsx() : a.pdf(reloj);
+            }
+            escribir(p, bytes);
+            return nombre + " guardada en " + p.getFileName() + ".";
+        }));
+    }
+
+    /** El avance del evento: una fila por división, con su ronda, su campeón y los totales. */
+    private void descargarEvento() {
+        var servicio = query.combates().orElse(null);
+        if (servicio == null) {
+            status.setText("Sin servicio de combates: no hay nada que descargar.");
+            return;
+        }
+        var nombre = query.nombreEvento(evento);
+        var fecha = query.fechaEvento(evento);
+        var filas = query.divisiones(evento).stream()
+                .map(v -> divisionDe(v, servicio.llave(evento, v.division().id()))).toList();
+        var reporte = new ReporteAvance.Evento(nombre, fecha, filas);
+        dialogos.guardar(ventana(), "Avance del evento " + nombre + ".pdf").ifPresent(p -> act(() -> {
+            boolean excel = p.getFileName().toString().toLowerCase(java.util.Locale.ROOT).endsWith(".xlsx");
+            escribir(p, excel ? reporte.xlsx() : reporte.pdf(java.time.Clock.systemDefaultZone()));
+            return "Avance del evento guardado en " + p.getFileName() + ".";
+        }));
+    }
+
+    private void escribir(Path p, byte[] bytes) {
+        try {
+            java.nio.file.Files.write(p, bytes);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    private javafx.stage.Window ventana() {
+        return body.getScene() == null ? null : body.getScene().getWindow();
     }
 }

@@ -2,6 +2,7 @@ package com.sigebox.central.ui.torneo;
 
 import com.sigebox.central.db.Database;
 import com.sigebox.central.db.FuncionRepository;
+import com.sigebox.central.service.CombateService;
 import com.sigebox.central.service.TorneoService;
 import com.sigebox.central.service.TorneoService.Division;
 import com.sigebox.central.service.TorneoService.EstadoFila;
@@ -93,12 +94,22 @@ public final class TorneoQuery {
 
         /** Id de una de {@code opciones}; vacío si se cancela. */
         Optional<Long> elegirDivision(String titulo, List<Division> opciones);
+
+        /**
+         * Dónde guardar una descarga (DSK-084): PDF o Excel según la extensión que elija la mesa; vacío si se cancela.
+         * Por omisión no hay diálogo (las pruebas que no descargan no lo implementan).
+         */
+        default Optional<Path> guardar(Window owner, String nombre) {
+            return Optional.empty();
+        }
     }
 
     private final Database db;
     private final Supplier<Optional<String>> evento;
     private final TorneoService torneo;
     private final FuncionRepository funciones;
+    /** El servicio de combates para las descargas de la llave y el avance (DSK-084); null sin él. */
+    private CombateService combates;
 
     /** @param evento el evento en curso (en la app, {@code FuncionFlow::funcionId}) */
     public TorneoQuery(Database db, Supplier<Optional<String>> evento) {
@@ -118,6 +129,22 @@ public final class TorneoQuery {
     }
 
     /** Nombre del evento para la línea de contexto («Copa Inventada»), o «Evento» si no tiene. */
+    /** DSK-084: el servicio de combates para las descargas de la llave y el avance; lo pasa la app al armar. */
+    public TorneoQuery conCombates(CombateService servicio) {
+        this.combates = servicio;
+        return this;
+    }
+
+    /** El servicio de combates, vacío si no se pasó (las pruebas que no descargan). */
+    public Optional<CombateService> combates() {
+        return Optional.ofNullable(combates);
+    }
+
+    /** La fecha del evento tal como se guarda («2026-12-20»); vacía si no existe. */
+    public String fechaEvento(String id) {
+        return funciones.find(id).map(FuncionRepository.FuncionRow::fecha).orElse("");
+    }
+
     public String nombreEvento(String id) {
         return funciones.find(id).map(FuncionRepository.FuncionRow::nombre).filter(n -> n != null && !n.isBlank())
                 .orElse("Evento");
@@ -273,6 +300,17 @@ public final class TorneoQuery {
 
     /** Los diálogos de la app: el de archivo y diálogos con campos con etiqueta (DESIGN §5.4). */
     public static final Dialogos DIALOGOS = new Dialogos() {
+        @Override
+        public Optional<Path> guardar(Window owner, String nombre) {
+            var chooser = new FileChooser();
+            chooser.setTitle("Guardar descarga");
+            chooser.setInitialFileName(nombre);
+            chooser.getExtensionFilters().addAll(new FileChooser.ExtensionFilter("PDF", "*.pdf"),
+                    new FileChooser.ExtensionFilter("Excel", "*.xlsx"));
+            var file = chooser.showSaveDialog(owner);
+            return Optional.ofNullable(file).map(java.io.File::toPath);
+        }
+
         @Override
         public Optional<Path> archivo(Window owner) {
             var chooser = new FileChooser();

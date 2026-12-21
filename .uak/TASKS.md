@@ -2832,7 +2832,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 1 d
 - **Rubric / Spec:** docs/specs/011-torneos/spec.md §F.2–§F.4
 - **Depends on:** DSK-081, DSK-083
-- **Paths:** central/src/main/java/com/sigebox/central/export/ReporteLlave.java, central/src/main/java/com/sigebox/central/export/ReporteAvance.java, central/src/main/java/com/sigebox/central/ui/torneo/DivisionesScreen.java, central/src/test/java/com/sigebox/central/export/ReporteLlaveTest.java, central/src/test/java/com/sigebox/central/export/ReporteAvanceTest.java
+- **Paths:** central/src/main/java/com/sigebox/central/export/ReporteLlave.java, central/src/main/java/com/sigebox/central/export/ReporteAvance.java, central/src/main/java/com/sigebox/central/ui/torneo/DivisionesScreen.java, central/src/main/java/com/sigebox/central/App.java, central/src/main/java/com/sigebox/central/ui/torneo/TorneoQuery.java, central/src/test/java/com/sigebox/central/ui/torneo/DivisionesScreenTest.java, central/src/test/java/com/sigebox/central/export/ReporteLlaveTest.java, central/src/test/java/com/sigebox/central/export/ReporteAvanceTest.java
 - **Reads:** central/src/main/java/com/sigebox/central/export/HojaMembretada.java, core/src/main/java/com/sigebox/core/torneo/
 - **Freeze-Allowed:** no
 - **Acceptance:**

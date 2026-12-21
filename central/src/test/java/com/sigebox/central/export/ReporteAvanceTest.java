@@ -67,6 +67,13 @@ class ReporteAvanceTest {
     }
 
     @Test
+    void elAvanceDeUnaDivisionSaleEnExcelConSuResultadoYSuCampeon() throws Exception {
+        var todo = filas(avanceConCampeon().xlsx()).toString();
+        assertTrue(todo.contains("Gana Roja · WP 3:2"), "el resultado sale en el Excel: " + todo);
+        assertTrue(todo.contains("Inscrita 1"), "el campeón sale en el Excel: " + todo);
+    }
+
+    @Test
     void elAvanceDeUnaDivisionConCampeonLoDice() throws Exception {
         var t = texto(avanceConCampeon().pdf(RELOJ));
         assertTrue(t.contains("Campeón: Inscrita 1"), "el campeón sale: " + t);

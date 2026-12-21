@@ -10,6 +10,17 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sigebox.central.db.CombateRepository;
+import com.sigebox.central.server.SeatTokens;
+import com.sigebox.central.service.CombateService;
+import com.sigebox.central.service.FightService;
+import com.sigebox.central.service.ResultService;
+import com.sigebox.central.ui.torneo.TorneoQuery.VistaDivision;
+import com.sigebox.core.torneo.Avance;
+import com.sigebox.core.torneo.Metodo;
+import com.sigebox.core.torneo.ResultadoCombate;
+import com.sigebox.core.torneo.ResultadoCombate.Ganador;
+import com.sigebox.core.torneo.ResultadoCombate.Origen;
+import com.sigebox.core.torneo.ResultadoCombate.Votos;
 import com.sigebox.central.db.Database;
 import com.sigebox.central.db.FuncionRepository;
 import com.sigebox.central.db.LlaveRepository;
@@ -27,6 +38,7 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.MenuItem;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -79,6 +91,13 @@ class DivisionesScreenTest {
         Long destino;
         boolean confirma = true;
         final List<String> confirmaciones = new ArrayList<>();
+        /** DSK-084: adónde se guarda una descarga; vacío = cancelada. */
+        Path guardado;
+
+        @Override
+        public Optional<Path> guardar(javafx.stage.Window owner, String nombre) {
+            return Optional.ofNullable(guardado);
+        }
 
         @Override
         public Optional<Path> archivo(javafx.stage.Window owner) {
@@ -353,5 +372,148 @@ class DivisionesScreenTest {
             assertTrue(textos(root).contains(SUB15), textos(root).toString());
             return null;
         });
+    }
+    // ---- DSK-084: descargas de la llave y del avance (mapeo y botones de la fila) ----
+
+    private static TorneoService.Inscrito inscrito(long id, String nombre) {
+        return new TorneoService.Inscrito(id, 7L, nombre, "Club", false);
+    }
+
+    private static VistaDivision vistaCon(List<TorneoService.Inscrito> lista) {
+        var d = new Division(7L, "Femenil", "SUB 15", "54", SUB15, 1, lista.size(), false);
+        return new VistaDivision(d, EstadoDivision.EN_CURSO, lista);
+    }
+
+    private static List<TorneoService.Inscrito> cuatro() {
+        return List.of(inscrito(1, "Ana Ficticia"), inscrito(2, "Berta Ficticia"),
+                inscrito(3, "Carla Ficticia"), inscrito(4, "Dora Ficticia"));
+    }
+
+    private static CombateService.Vista combate(long id, int ronda, int posicion, Long roja, Long azul,
+            Avance.Estado estado, ResultadoCombate resultado, boolean papel) {
+        return new CombateService.Vista(id, new Avance.Combate<Long>(new Avance.IdCombate(ronda, posicion), roja,
+                azul, estado, resultado), "pelea-" + id, papel);
+    }
+
+    private static ResultadoCombate wpPapel(Ganador ganador) {
+        return new ResultadoCombate(ganador, Metodo.WP, null, new Votos(3, 2), Origen.PAPEL);
+    }
+
+    private static ResultadoCombate wo() {
+        return new ResultadoCombate(Ganador.AZUL, Metodo.WO, null, null, Origen.SISTEMA);
+    }
+
+    private static ResultadoCombate dwo() {
+        return new ResultadoCombate(Ganador.NINGUNO, Metodo.DWO, null, null, Origen.SISTEMA);
+    }
+
+    @Test
+    void laLlaveDeUnaDivisionSaleConNombresYResultadoExplicito() {
+        var v = vistaCon(cuatro());
+        var lv = new CombateService.LlaveVista(7L, List.of(
+                combate(10, 1, 1, 1L, 2L, Avance.Estado.DECIDIDO, wpPapel(Ganador.ROJA), true),
+                combate(11, 1, 2, 3L, 4L, Avance.Estado.LISTO, null, false),
+                combate(12, 2, 1, null, null, Avance.Estado.PENDIENTE, null, false)), Optional.empty());
+        var r = DivisionesScreen.llaveDe(EVENTO, "2026-12-20", v, lv);
+        assertEquals(3, r.combates().size(), "un renglón por combate");
+        assertEquals("Ana Ficticia", r.combates().get(0).roja());
+        assertEquals("Berta Ficticia", r.combates().get(0).azul());
+        assertEquals("Gana Roja · WP 3:2 · Papel", r.combates().get(0).resultado());
+        assertEquals("Por pelear", r.combates().get(1).resultado());
+        assertEquals("Por definir", r.combates().get(2).resultado());
+        assertEquals(null, r.campeon(), "sin campeón todavía");
+    }
+
+    @Test
+    void laLlaveConCampeonLoNombra() {
+        var lv = new CombateService.LlaveVista(7L, List.of(), Optional.of(1L));
+        var r = DivisionesScreen.llaveDe(EVENTO, "2026-12-20", vistaCon(cuatro()), lv);
+        assertEquals("Ana Ficticia", r.campeon());
+    }
+
+    @Test
+    void elAvanceDeUnaDivisionCuentaSusCombatesYDiceEnQueRondaVa() {
+        var lv = new CombateService.LlaveVista(7L, List.of(
+                combate(10, 1, 1, 1L, 2L, Avance.Estado.DECIDIDO, wpPapel(Ganador.ROJA), true),
+                combate(11, 1, 2, 3L, 4L, Avance.Estado.DECIDIDO, wo(), false),
+                combate(12, 2, 1, 1L, 3L, Avance.Estado.LISTO, null, false)), Optional.empty());
+        var d = DivisionesScreen.divisionDe(vistaCon(cuatro()), lv);
+        assertEquals("Final", d.ronda(), "la ronda pendiente es la final");
+        assertEquals(1, d.jugados(), "un combate peleado");
+        assertEquals(1, d.papel(), "ese combate es de papel");
+        assertEquals(0, d.enVivo());
+        assertEquals(1, d.wo(), "un WO");
+        assertEquals(0, d.dwo());
+        assertEquals(null, d.campeon());
+    }
+
+    @Test
+    void elAvanceConCampeonDiceLaUltimaRondaYElCampeon() {
+        var lv = new CombateService.LlaveVista(7L, List.of(
+                combate(10, 1, 1, 1L, 2L, Avance.Estado.DECIDIDO, wpPapel(Ganador.ROJA), true),
+                combate(11, 1, 2, 3L, 4L, Avance.Estado.DECIDIDO,
+                        new ResultadoCombate(Ganador.AZUL, Metodo.WP, null, new Votos(3, 2), Origen.SISTEMA), false),
+                combate(12, 2, 1, 1L, 4L, Avance.Estado.DECIDIDO,
+                        new ResultadoCombate(Ganador.ROJA, Metodo.WP, null, new Votos(3, 0), Origen.SISTEMA), false)),
+                Optional.of(1L));
+        var d = DivisionesScreen.divisionDe(vistaCon(cuatro()), lv);
+        assertEquals("Final", d.ronda());
+        assertEquals("Ana Ficticia", d.campeon());
+        assertEquals(3, d.jugados(), "tres combates peleados");
+        assertEquals(1, d.papel());
+        assertEquals(2, d.enVivo(), "los otros dos fueron en vivo");
+    }
+
+    @Test
+    void elDwoSeCuentaAparte() {
+        var lv = new CombateService.LlaveVista(7L, List.of(
+                combate(10, 1, 1, null, null, Avance.Estado.VACIO, dwo(), false)), Optional.empty());
+        var d = DivisionesScreen.divisionDe(vistaCon(cuatro()), lv);
+        assertEquals(1, d.dwo(), "un DWO");
+        assertEquals(0, d.jugados(), "un DWO no es un combate peleado");
+    }
+
+    @Test
+    void elAvanceDeUnaDivisionLlevaSuNombre() {
+        var a = DivisionesScreen.avanceDe(EVENTO, "2026-12-20", vistaCon(cuatro()),
+                new CombateService.LlaveVista(7L, List.of(), Optional.empty()));
+        assertEquals(SUB15, a.division(), "el nombre de la división");
+    }
+
+    @Test
+    void lasFilasDeDivisionesTraenLosBotonesDeDescarga() throws Exception {
+        tres();
+        var root = open();
+        var items = FxTest.onFx(() -> menu(root, "Más acciones de la división " + SUB15).getItems().stream()
+                .map(MenuItem::getText).toList());
+        assertTrue(items.contains("Descargar llave"), "la llave se descarga desde la fila: " + items);
+        assertTrue(items.contains("Descargar avance"), "el avance se descarga desde la fila: " + items);
+        assertTrue(FxTest.onFx(() -> boton(root, "Avance del evento").isPresent()),
+                "el avance del evento se descarga desde Divisiones");
+    }
+
+    @Test
+    void descargarLaLlaveEscribeUnPdf() throws Exception {
+        tres();
+        var resultados = new ResultService(db, new ResultService.Broadcaster() {
+            @Override
+            public void fightEnded(String fightId, com.sigebox.core.model.MotivoTerminacion reason) {
+            }
+
+            @Override
+            public void fightClosed(String fightId) {
+            }
+        });
+        var fights = new FightService(db, new SeatTokens(), () -> java.time.LocalDate.of(2026, 12, 20));
+        query.conCombates(new CombateService(db, torneo, fights, resultados));
+        dialogos.guardado = dir.resolve("llave.pdf");
+        var root = open();
+        FxTest.onFx(() -> {
+            elegir(menu(root, "Más acciones de la división " + SUB15), "Descargar llave");
+            return null;
+        });
+        var bytes = java.nio.file.Files.readAllBytes(dialogos.guardado);
+        assertTrue(new String(bytes, 0, 4, java.nio.charset.StandardCharsets.US_ASCII).equals("%PDF"),
+                "la llave sale en PDF");
     }
 }
