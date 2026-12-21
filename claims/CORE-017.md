@@ -9,10 +9,10 @@ Priority: P0
 Paths: core/schemas/division_ended.schema.json, core/schemas/README.md, core/src/main/java/com/sigebox/core/protocol/DivisionEnded.java, core/src/main/java/com/sigebox/core/protocol/MessageType.java, core/src/main/java/com/sigebox/core/protocol/Messages.java, demo_data/mensajes/DIVISION_ENDED.json, core/src/test/java/com/sigebox/core/protocol/DivisionEndedTest.java
 Depends: —
 Verify: `core/gradlew -p core build`
-Lease-Until: 1797854170
-Updated: 1797839770
+Lease-Until: 1797855959
+Updated: 1797841559
 Task-Base: 70ca41ec8a3230dfc971d7a8ee726e6307919412
-Next: prueba: decodificar el fixture DIVISION_ENDED.json da fightId y division
+Next: review
 PR: -
 Evidence: -
 Thread-Read: 0

@@ -190,3 +190,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1797840108 | DSK-097 | Aviso de Divisiones en 2 Labels (texto viejo intacto + 'Ábrela y usa ⋯ › Desbloquear sorteo') para no tocar la aserción existente; diálogo único confirma+motivo | Why: DivisionesScreenTest afirma el texto viejo exacto y no hay allow --tests
 - 1797840231 | DSK-088 | lista = sesiones() + combates PENDIENTE como POR_DEFINIR (numero 0); cache por total_changes() | Why: SesionService.sesiones tarda ~216 ms con 300 divisiones; sin cache no cabe en 50 ms
 - 1797840856 | DSN-011 | solo hex de marca; cuerda interior sólida; letras trazadas sobre marca.pdf | Why: la tarea prohíbe otros colores
+- 1797841559 | CORE-017 | DIVISION_ENDED sin copiar lugares | Why: ADR 0008 §3
