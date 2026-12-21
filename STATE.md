@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1797871213
+Updated: 1797871289
 AVAILABLE: DSK-094 DSK-098 QA-014 DSK-100 DSK-101 DSK-102 DSK-103 DSK-104 DSK-105 DSK-107 DSK-108 DSK-109 DSK-110 QA-015 
 CLAIMED: DSK-093 
 BLOCKED: -
@@ -10,15 +10,15 @@ INTEGRATED: (195; last 12) ... QA-002 QA-003 QA-004 QA-005 QA-006 QA-007 QA-008 
 CANCELLED: -
 
 Claims (first 24; status --task ID shows detail):
-DSK-093 | CLAIMED | alexis-omar-2 | until 1797885110
+DSK-093 | CLAIMED | alexis-omar-2 | until 1797885689
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
-- 1797847739 | DSK-091 | capturas como prueba condicionada en ResultadoTorneoTest (Paths) | Why: ScreenshotHarness fuera de Paths
 - 1797848748 | deadline decision/DSK-091-1797847774/1797848674 | BLOCKED_OTHER_TASK | Option: Ampliar Paths de DSK-091 con central/src/main/java/com/sigebox/central/App.java solo p
 - 1797869247 | DSK-096 | ReporteDelEvento.conTorneo(peleas,combates,torneo); filas reutilizan ReporteSesion.Fila | Why: una sola lista PeleasDelEvento; core calcula
 - 1797870374 | DSK-093 | Nav.STEPS intacto; STEPS_CON_TORNEO nuevo orden | Why: InicioTest y SideNavTest fijan STEPS/doneBefore
 - 1797870710 | DSK-093 | Nav.STEPS intacto; STEPS_CON_TORNEO nuevo orden | Why: InicioTest y SideNavTest fijan STEPS/doneBefore
+- 1797871289 | DSK-093 | STEPS_CON_TORNEO nuevo orden; Nav.STEPS intacto | Why: InicioTest y SideNavTest fijan STEPS/doneBefore
 
 Global next step: available P0; else review PRs, tests, demo, rehearsal.
 Why: bounded snapshot to resume without rereading history.
