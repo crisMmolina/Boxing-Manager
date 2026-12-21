@@ -11,6 +11,7 @@ import com.sigebox.central.ui.Screens;
 import com.sigebox.central.ui.theme.ActionMenu;
 import com.sigebox.central.ui.theme.Icons;
 import com.sigebox.central.ui.theme.PageHeader;
+import com.sigebox.central.ui.theme.Theme;
 import com.sigebox.central.ui.theme.Ui;
 import com.sigebox.central.ui.torneo.MoverLugarDialog.Movimiento;
 import com.sigebox.central.ui.torneo.TorneoQuery.VistaDivision;
@@ -36,8 +37,12 @@ import javafx.geometry.Pos;
 import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.HBox;
@@ -112,6 +117,8 @@ public final class LlaveScreen {
     private final Acciones combates;
     /** Rounds del evento: el máximo que se puede capturar en un resultado de papel. */
     private final int rondasEvento;
+    /** Pide el motivo para desbloquear el sorteo; vacío si la mesa cancela. */
+    private final Supplier<Optional<String>> pedirMotivoDesbloqueo;
 
     private final VBox raiz = new VBox(16);
     private int zoom = 2;
@@ -123,7 +130,7 @@ public final class LlaveScreen {
 
     /** Vista previa sin acciones (antes de tener mesa): la llave sin sortear y los inscritos. */
     public LlaveScreen(VistaDivision vista, Consumer<String> go) {
-        this(vista, go, null, null, null, null, null, null, 0);
+        this(vista, go, null, null, null, null, null, null, 0, null);
     }
 
     /** La llave con sus acciones: sortear, bloquear y mover, por {@link TorneoService}. */
@@ -142,14 +149,23 @@ public final class LlaveScreen {
     LlaveScreen(TorneoQuery query, Database db, VistaDivision vista, Consumer<String> go,
             TorneoQuery.Dialogos dialogos, Function<MoverLugarDialog, Optional<Movimiento>> abrirMover,
             Acciones combates) {
+        this(query, db, vista, go, dialogos, abrirMover, combates, LlaveScreen::motivoDeDesbloquear);
+    }
+
+    /** Como el anterior; las pruebas pasan el diálogo del motivo para desbloquear el sorteo (DSK-097). */
+    LlaveScreen(TorneoQuery query, Database db, VistaDivision vista, Consumer<String> go,
+            TorneoQuery.Dialogos dialogos, Function<MoverLugarDialog, Optional<Movimiento>> abrirMover,
+            Acciones combates, Supplier<Optional<String>> pedirMotivoDesbloqueo) {
         this(vista, go, query.torneo(), query.evento().orElseThrow(), new LlaveRepository(db), dialogos, abrirMover,
                 combates, new FuncionRepository(db).find(query.evento().orElseThrow())
-                        .map(FuncionRepository.FuncionRow::baseRounds).orElse(0));
+                        .map(FuncionRepository.FuncionRow::baseRounds).orElse(0), pedirMotivoDesbloqueo);
     }
 
     private LlaveScreen(VistaDivision vista, Consumer<String> go, TorneoService torneo, String evento,
             LlaveRepository llaves, TorneoQuery.Dialogos dialogos,
-            Function<MoverLugarDialog, Optional<Movimiento>> abrirMover, Acciones combates, int rondasEvento) {
+            Function<MoverLugarDialog, Optional<Movimiento>> abrirMover, Acciones combates, int rondasEvento,
+            Supplier<Optional<String>> pedirMotivoDesbloqueo) {
+        this.pedirMotivoDesbloqueo = pedirMotivoDesbloqueo;
         this.vista = vista;
         this.go = go;
         this.torneo = torneo;
@@ -296,6 +312,7 @@ public final class LlaveScreen {
         header.action(acciones);
 
         String siguiente;
+        String sinDesbloqueo = null;
         Label contexto = null;
         Button principal = null;
         if (cerrada) {
@@ -330,6 +347,9 @@ public final class LlaveScreen {
         } else if (conMesa && bloqueada) {
             var mas = new ActionMenu("Más acciones de la llave");
             mas.add("Mover de lugar", this::mover);
+            var desbloquear = mas.add("Desbloquear sorteo", this::desbloquear);
+            sinDesbloqueo = lv.flatMap(this::motivoSinDesbloqueo).orElse(null);
+            desbloquear.setDisable(sinDesbloqueo != null);
             acciones.getChildren().add(mas);
         }
 
@@ -337,6 +357,12 @@ public final class LlaveScreen {
         var hijos = new ArrayList<Node>();
         // El contexto (sorteo y semilla, o la hora y el motivo del bloqueo) va pegado al encabezado.
         hijos.add(contexto == null ? header : new VBox(4, header, contexto));
+        if (sinDesbloqueo != null) {
+            // La opción «Desbloquear sorteo» queda deshabilitada: aquí se dice por qué (DSK-097).
+            var porQue = contexto(sinDesbloqueo);
+            porQue.getStyleClass().add("llave-desbloqueo-motivo");
+            hijos.add(porQue);
+        }
         hijos.add(next);
         if (aviso != null) {
             hijos.add(aviso());
@@ -424,6 +450,17 @@ public final class LlaveScreen {
     private boolean hayResultados(CombateService.LlaveVista lv) {
         return lv.combates().stream()
                 .anyMatch(v -> v.papel() || v.combate().estado() == Avance.Estado.DECIDIDO);
+    }
+
+    /** Por qué no se puede desbloquear el sorteo (un combate con resultado o con pelea en vivo); vacío si sí se puede. */
+    private Optional<String> motivoSinDesbloqueo(CombateService.LlaveVista lv) {
+        if (hayResultados(lv)) {
+            return Optional.of("No se puede desbloquear el sorteo: ya hay un combate con resultado.");
+        }
+        if (lv.combates().stream().anyMatch(v -> v.peleaId() != null)) {
+            return Optional.of("No se puede desbloquear el sorteo: hay una pelea en vivo de esta división.");
+        }
+        return Optional.empty();
     }
 
     /** Qué sigue en la llave: el primer combate listo sin pelea, o el campeón si ya lo hay. */
@@ -661,6 +698,42 @@ public final class LlaveScreen {
         }
         avisoReintentar = false;
         pintar(false);
+    }
+
+    /** Desbloquea el sorteo con motivo obligatorio: la llave queda sorteada, sin bloquear, y se puede volver a sortear. */
+    private void desbloquear() {
+        var motivo = pedirMotivoDesbloqueo.get();
+        if (motivo.isEmpty() || motivo.get().isBlank()) {
+            return;
+        }
+        try {
+            torneo.desbloquear(evento, divisionId(), motivo.get().strip());
+            aviso = null;
+        } catch (IllegalStateException | IllegalArgumentException ex) {
+            aviso = "No se desbloqueó el sorteo: " + ex.getMessage() + ".";
+        }
+        avisoReintentar = false;
+        pintar(false);
+    }
+
+    /** Diálogo del desbloqueo: confirma qué pasa y pide el motivo (obligatorio); vacío si se cancela. */
+    static Optional<String> motivoDeDesbloquear() {
+        var motivo = new TextField();
+        motivo.setPromptText("Ej. se bloqueó por error");
+        var desbloquear = new ButtonType("Desbloquear sorteo", ButtonBar.ButtonData.OK_DONE);
+        var dialogo = Theme.dialog(new Dialog<ButtonType>());
+        dialogo.setTitle("Desbloquear sorteo");
+        dialogo.setHeaderText("Desbloquear sorteo");
+        dialogo.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, desbloquear);
+        dialogo.getDialogPane().setContent(new VBox(16,
+                Ui.body("La llave queda sorteada y sin bloquear: se podrá volver a sortear o mover de lugar. "
+                        + "El desbloqueo queda en la bitácora con su motivo."),
+                Ui.field("Motivo", motivo)));
+        var boton = (Button) dialogo.getDialogPane().lookupButton(desbloquear);
+        boton.setDisable(true);
+        motivo.textProperty().addListener((o, x, y) -> boton.setDisable(y == null || y.isBlank()));
+        return dialogo.showAndWait().filter(desbloquear::equals).map(x -> motivo.getText().strip())
+                .filter(s -> !s.isEmpty());
     }
 
     private void mover() {
