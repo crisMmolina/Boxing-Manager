@@ -183,3 +183,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1797656927 | DSK-078 | semilla de LongSupplier inyectable (SecureRandom por omisión), reintenta si repite; orden guardado = inscritos activos por id; combates afectados = camino del lugar: ronda r, posición ceil(p/2^(r-1)), p = cruce de Llave.primeraRonda | Why: spec 011 §C, ADR 0007: reproducible y sin guardar avance
 - 1797761499 | deadline lease/DSK-081/1797726721 | REQUIRES_RECOVERY | Claim kept; read the summary and use release --expired --read-summary. No work is deleted.
 - 1797821969 | deadline lease/DSK-081/1797776859 | REQUIRES_RECOVERY | Claim kept; read the summary and use release --expired --read-summary. No work is deleted.
+- 1797826583 | allow | cris | test change: DSK-081 | Why: El tope de 100 % se quitó: cris pidió agrandar llaves chicas

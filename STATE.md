@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1797826513
+Updated: 1797826583
 AVAILABLE: DSK-084 QA-013 
 CLAIMED: DSK-081 
 BLOCKED: -
@@ -15,11 +15,11 @@ DSK-083 | REVIEW | cris-devin-1 | until 1797912856
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
-- 1797656685 | DSK-076 | Entrada «Torneo» como Nav.TORNEO + Nav.STEPS_CON_TORNEO (STEPS intacto por InicioTest/NavModeTest); router id torneo | Why: Las pruebas globales fijan ST
 - 1797656789 | CORE-014 | IdCombate(ronda desde 1, posicion desde 1 arriba); ganador de (r,p) va a (r+1,(p+1)/2), Roja si p impar; WO automático de origen SISTEMA; votos PAPEL sol
 - 1797656927 | DSK-078 | semilla de LongSupplier inyectable (SecureRandom por omisión), reintenta si repite; orden guardado = inscritos activos por id; combates afectados = camino
 - 1797761499 | deadline lease/DSK-081/1797726721 | REQUIRES_RECOVERY | Claim kept; read the summary and use release --expired --read-summary. No work is deleted.
 - 1797821969 | deadline lease/DSK-081/1797776859 | REQUIRES_RECOVERY | Claim kept; read the summary and use release --expired --read-summary. No work is deleted.
+- 1797826583 | allow | cris | test change: DSK-081 | Why: El tope de 100 % se quitó: cris pidió agrandar llaves chicas
 
 Global next step: available P0; else review PRs, tests, demo, rehearsal.
 Why: bounded snapshot to resume without rereading history.
