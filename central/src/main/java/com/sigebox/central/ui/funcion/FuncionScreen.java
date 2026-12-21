@@ -270,6 +270,13 @@ public final class FuncionScreen {
         }
         header.action(null);
         var peleas = flow.peleasDelEvento();
+        // Spec 012 §D: con todas las peleas resueltas, el reporte del evento es la acción principal.
+        if (reporte != null && flow.resueltas()) {
+            var accion = reporte.accion(id, status);
+            if (accion.listo()) {
+                header.action(accion.boton());
+            }
+        }
         var siguiente = flow.siguientePelea();
         var enVivo = peleas.stream().filter(p -> p.estado() == PeleasDelEvento.Estado.EN_VIVO && p.conNumero())
                 .findFirst();
