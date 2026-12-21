@@ -2,6 +2,7 @@ package com.sigebox.central;
 
 import com.sigebox.central.db.Database;
 import com.sigebox.core.model.EstadoRound;
+import com.sigebox.core.model.Pelea;
 import com.sigebox.central.db.PeleaRepository;
 import com.sigebox.central.db.RecoveryService;
 import com.sigebox.central.export.ExportService;
@@ -17,6 +18,7 @@ import com.sigebox.central.service.RoundService;
 import com.sigebox.central.service.PeleasDelEvento;
 import com.sigebox.central.service.SesionService;
 import com.sigebox.central.service.TerminationService;
+import com.sigebox.central.service.TorneoService;
 import com.sigebox.central.ui.LiveRefresh;
 import com.sigebox.central.ui.Screens;
 import com.sigebox.central.ui.funcion.FuncionFlow;
@@ -114,6 +116,23 @@ public final class App {
         Nav.markDone(bar, id);
     }
 
+    /**
+     * El chip de conexión de la barra (DSK-100, v7 §5.2): la pelea activa, cuántos jueces se esperan y la dirección que se
+     * da a los jueces. Los conectados salen del hub en memoria; esto solo se lee al cambiar de pantalla.
+     */
+    public static void conexion(SideNav bar, Optional<Pelea> activa, String direccion) {
+        bar.showConexion(activa.map(Pelea::id).orElse(null), activa.map(Pelea::jueces).orElse(0), direccion);
+    }
+
+    /**
+     * El reporte del evento tal como lo usa la ventana (spec 012 §F): con las peleas del torneo. Sin este enlace lee
+     * solo la cartelera a mano y un torneo sale como «El evento no tiene peleas» (DSK-111).
+     */
+    public static ReporteDelEvento reporteDelEvento(ReporteDelEvento reporte, PeleasDelEvento peleas,
+            CombateService combates, TorneoService torneo) {
+        return reporte.conTorneo(peleas, combates, torneo);
+    }
+
     /** Pantalla después de la carga: los términos si no están aceptados; si no, Inicio. */
     static String firstScreen(TermsGate gate) {
         return gate.firstScreen(InicioScreen.ID);
@@ -177,6 +196,7 @@ public final class App {
             root.getStyleClass().add("app-root");
             var screens = new Screens<Node>();
             var bar = new SideNav(Nav.STEPS_CON_TORNEO, Nav.LINKS, RoundsScreen.ID, id -> show(screens, root, content, id));
+            bar.conexion(hub.presencias()); // DSK-100: el chip de conexión lee el hub, nunca la base de datos
             root.setLeft(bar);
             root.setCenter(content);
 
@@ -184,8 +204,6 @@ public final class App {
             var fights = new FightService(db, loaded.tokens());
             var service = funciones(db, fights, hub);
             var flow = new FuncionFlow(service, new FuncionQuery(db));
-            InicioScreen.register(screens, new InicioQuery(db, service), service,
-                    id -> show(screens, root, content, id));
             var setup = new SetupScreen(fights, hub, JudgeServer.DEFAULT_PORT,
                     () -> show(screens, root, content, RoundsScreen.ID));
             setup.alEvento(() -> show(screens, root, content, FuncionScreen.ID)); // spec 005: Jueces sin pelea
@@ -206,9 +224,20 @@ public final class App {
             var rounds = RoundService.forHub(db, hub);
             enVivo(screens, db, hub, rounds, fightId, () -> show(screens, root, content, ResultStepScreen.ID),
                     terminar);
-            // DSK-070: el reporte del evento es la exportación principal, en Evento y en Resultado.
-            var reporte = new ReporteDelEvento(service, results::sheet, export, flow::funcionId);
             var torneo = new TorneoQuery(db, flow::funcionId);
+            // DSK-084: las descargas de la llave y el avance usan el mismo servicio de combates que Sesiones.
+            var combates = new CombateService(db, torneo.torneo(), fights, results);
+            torneo.conCombates(combates);
+            // DSK-089: un solo camino para pelear en vivo; los jueces siguen su división (spec 012 §B).
+            combates.alSiguiente(hub::nextFight);
+            combates.alTerminarDivision(hub::divisionTerminada);
+            // DSK-082: Sesiones, la ronda de todo el evento; «Pelear en vivo» lleva a Jueces con la pelea creada.
+            var sesiones = new SesionService(db, torneo.torneo(), combates);
+            var delEvento = new PeleasDelEvento(db, torneo.torneo(), combates, sesiones, service);
+            flow.conTorneo(delEvento, combates);
+            // DSK-070: el reporte del evento es la exportación principal, en Evento y en Resultado.
+            var reporte = reporteDelEvento(new ReporteDelEvento(service, results::sheet, export, flow::funcionId),
+                    delEvento, combates, torneo.torneo());
             // DSK-092: Evento es la puerta del torneo (spec 012 §E): concentrado, divisiones, sesión y siguiente pelea.
             FuncionScreen.register(screens, flow, () -> show(screens, root, content, JUECES), reporte, torneo,
                     id -> show(screens, root, content, id));
@@ -219,21 +248,14 @@ public final class App {
                     }, () -> show(screens, root, content, SesionesScreen.ID),
                     () -> show(screens, root, content, FuncionScreen.ID), reporte);
             LogScreen.register(screens, new LogQuery(db));
-            // DSK-084: las descargas de la llave y el avance usan el mismo servicio de combates que Sesiones.
-            var combates = new CombateService(db, torneo.torneo(), fights, results);
-            torneo.conCombates(combates);
-            // DSK-089: un solo camino para pelear en vivo; los jueces siguen su división (spec 012 §B).
-            combates.alSiguiente(hub::nextFight);
-            combates.alTerminarDivision(hub::divisionTerminada);
             ConcentradoScreen.register(screens, torneo, id -> show(screens, root, content, id));
             // DSK-086: la Llave de una división se abre desde Divisiones (clic en la fila o ⋯ › «Ver llave»).
             // DSK-098: su «Pelear en vivo» usa el mismo servicio de combates y lleva a Jueces, igual que Sesiones.
             LlaveScreen.register(screens, torneo, db, id -> show(screens, root, content, id), TorneoQuery.DIALOGOS,
                     combates);
-            // DSK-082: Sesiones, la ronda de todo el evento; «Pelear en vivo» lleva a Jueces con la pelea creada.
-            var sesiones = new SesionService(db, torneo.torneo(), combates);
-            var delEvento = new PeleasDelEvento(db, torneo.torneo(), combates, sesiones, service);
-            flow.conTorneo(delEvento, combates);
+            // DSK-094: Inicio dice «N de M peleas» de cada evento con las peleas del evento.
+            InicioScreen.register(screens, new InicioQuery(db, service, delEvento), service,
+                    id -> show(screens, root, content, id));
             SesionesScreen.register(screens, torneo, sesiones, id -> show(screens, root, content, id),
                     SesionesScreen.acciones(() -> show(screens, root, content, JUECES)));
             var current = new String[1];
@@ -242,6 +264,11 @@ public final class App {
                 Nav.apply(bar, s.id()); // spec 005: Inicio sin barra del evento
                 bar.setDisable(TermsScreen.ID.equals(s.id()));
                 refreshNav(bar, s.id(), flow, service, delEvento, rounds, fightId);
+                try {
+                    conexion(bar, peleas.findActive(), setup.direccion());
+                } catch (RuntimeException e) {
+                    bar.showConexion(null, 0, ""); // el chip nunca tumba la navegación
+                }
             });
 
             show(screens, root, content, firstScreen(gate));

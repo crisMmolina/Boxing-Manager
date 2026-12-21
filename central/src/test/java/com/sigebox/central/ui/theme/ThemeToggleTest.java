@@ -44,7 +44,7 @@ class ThemeToggleTest {
             for (int i = 0; i < 4; i++) {
                 root.applyCss();
                 var navLogo = (Group) nav.lookup(".logo");
-                out.add(Theme.mode() + " body=" + body.getTextFill() + " nav=" + outline(navLogo) + " page=" + outline(pageLogo));
+                out.add(Theme.mode() + " body=" + body.getTextFill() + " nav=" + marino(navLogo) + " page=" + outline(pageLogo));
                 Theme.toggle();
             }
             stage.close();
@@ -53,10 +53,27 @@ class ThemeToggleTest {
         for (var line : got) {
             boolean dark = line.startsWith("DARK");
             String ink = dark ? "0xf5f3eeff" : "0x111110ff";
-            // la barra lateral es negra en los dos temas: su logo siempre marfil; el de la página sigue al tema
+            // la barra lateral v7 sigue al tema: el marino del logo SIGEBOX pasa a blanco en oscuro; el de la página, igual que antes
             String page = dark ? "0xe8e4dcff" : "0x000000ff";
-            assertEquals(line.substring(0, line.indexOf(' ')) + " body=" + ink + " nav=0xe8e4dcff page=" + page, line);
+            String nav = dark ? "0xffffffff" : "0x0a1f44ff";
+            assertEquals(line.substring(0, line.indexOf(' ')) + " body=" + ink + " nav=" + nav + " page=" + page, line);
         }
+    }
+
+    /** Relleno del primer trazo marino del logo SIGEBOX v7 (cuerdas del ring). */
+    private static String marino(Node n) {
+        if (n instanceof SVGPath p && Logo.MARINO.equals(p.getUserData())) {
+            return String.valueOf(p.getFill());
+        }
+        if (n instanceof Parent parent) {
+            for (var c : parent.getChildrenUnmodifiable()) {
+                var r = marino(c);
+                if (r != null) {
+                    return r;
+                }
+            }
+        }
+        return null;
     }
 
     private static String outline(Node n) {

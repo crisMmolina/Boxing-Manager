@@ -3510,7 +3510,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 1 d
 - **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Inventario (Shell), §Acceptance (chip) · spec 012 §E (orden de la barra) · ref: central p.2–p.5, torneo p.1–p.3
 - **Depends on:** DSN-010, DSN-011, DSK-099, DSK-093, DSK-098
-- **Paths:** central/src/main/java/com/sigebox/central/ui/theme/SideNav.java, central/src/main/java/com/sigebox/central/ui/theme/PageHeader.java, central/src/main/java/com/sigebox/central/ui/theme/Logo.java, central/src/main/java/com/sigebox/central/App.java, central/src/main/resources/com/sigebox/central/v7-shell.css, central/src/test/java/com/sigebox/central/ui/theme/ShellV7Test.java, central/src/test/java/com/sigebox/central/ui/theme/SideNavTest.java, central/src/test/java/com/sigebox/central/ui/theme/V5ComponentsTest.java
+- **Paths:** central/src/main/java/com/sigebox/central/ui/theme/SideNav.java, central/src/main/java/com/sigebox/central/ui/theme/PageHeader.java, central/src/main/java/com/sigebox/central/ui/theme/Logo.java, central/src/main/java/com/sigebox/central/App.java, central/src/main/resources/com/sigebox/central/v7-shell.css, central/src/test/java/com/sigebox/central/ui/theme/ShellV7Test.java, central/src/test/java/com/sigebox/central/ui/theme/SideNavTest.java, central/src/test/java/com/sigebox/central/ui/theme/V5ComponentsTest.java, central/src/test/java/com/sigebox/central/ui/theme/ThemeV7Test.java, central/src/test/java/com/sigebox/central/ui/theme/ThemeToggleTest.java
 - **Reads:** central/src/main/java/com/sigebox/central/server/JudgeHub.java, central/src/main/java/com/sigebox/central/ui/inicio/Nav.java, central/src/main/java/com/sigebox/central/service/PeleasDelEvento.java, docs/design/
 - **Freeze-Allowed:** no
 - **Acceptance:**
@@ -3757,3 +3757,21 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.V7Recorrido' && android/gradlew -p android :app:testDebugUnitTest --tests 'com.sigebox.juez.shots.V7Recorrido'`
 - **Next step:** prueba: `V7Recorrido` sin `SIGEBOX_SCREENSHOTS` se salta sin fallar
 
+
+## DSK-111 · El reporte de un torneo se saca desde Evento y la Bitácora numera las peleas en papel
+
+- **Type:** bug
+- **Priority:** P0
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/012-evento-torneo/spec.md §E y §F · una sola tarea: son los hallazgos de QA-014, pequeños y ligados
+- **Depends on:** DSK-100
+- **Paths:** central/src/main/java/com/sigebox/central/ui/funcion/FuncionScreen.java, central/src/main/java/com/sigebox/central/App.java, central/src/main/java/com/sigebox/central/service/CombateService.java, central/src/main/java/com/sigebox/central/ui/log/LogQuery.java, central/src/main/java/com/sigebox/central/ui/Labels.java, central/src/test/java/com/sigebox/central/ui/funcion/FuncionTorneoTest.java, central/src/test/java/com/sigebox/central/ui/log/LogEventoTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/ui/result/ReporteDelEvento.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - En la app, el reporte de un evento con torneo ya resuelto se genera y no dice «El evento no tiene peleas»: `ReporteDelEvento.conTorneo` conectado en `App`, probado sobre el método que usa la ventana (prueba)
+  - Con todas las peleas resueltas, la puerta del torneo en Evento ofrece «Reporte del evento» (prueba)
+  - Un resultado capturado en papel sale en la Bitácora como «Pelea N · Roja vs Azul», con el mismo número que en Sesiones, no como «(sin pelea)» (prueba)
+  - Un evento anterior, con cartelera, sigue igual
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.funcion.*' --tests 'com.sigebox.central.ui.log.*'`
+- **Next step:** prueba: papel en un combate cuyo id no es su número sale «Pelea N · Roja vs Azul» en la Bitácora

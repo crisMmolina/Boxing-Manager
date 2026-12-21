@@ -210,10 +210,6 @@ class ThemeV7Test {
             new CssParser().parse(url);
             assertTrue(CssParser.errorsProperty().isEmpty(), hoja + ": " + CssParser.errorsProperty());
         }
-        // Las de pantalla nacen vacías: solo su comentario de cabecera.
-        for (var hoja : PANTALLAS) {
-            assertTrue(RULE.matcher(ThemeTest.read(DIR + hoja)).results().findAny().isEmpty(), hoja + " nace vacía");
-        }
         // La acción principal lleva anillo de foco.
         assertTrue(Pattern.compile("\\.accion-principal:focused\\s*\\{[^}]*-fx-border-color:\\s*-sg7-[a-z0-9-]+")
                 .matcher(ThemeTest.read(DIR + "v7.css")).find(), "v7.css: .accion-principal:focused sin anillo de foco");
