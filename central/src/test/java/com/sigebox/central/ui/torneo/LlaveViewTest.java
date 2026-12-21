@@ -6,18 +6,37 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.sigebox.central.db.Database;
+import com.sigebox.central.db.FuncionRepository;
+import com.sigebox.central.server.SeatTokens;
+import com.sigebox.central.service.CombateService;
+import com.sigebox.central.service.FightService;
+import com.sigebox.central.service.ResultService;
+import com.sigebox.central.service.TorneoService;
 import com.sigebox.central.service.TorneoService.Division;
 import com.sigebox.central.service.TorneoService.Inscrito;
 import com.sigebox.central.ui.theme.FxTest;
 import com.sigebox.central.ui.theme.Theme;
 import com.sigebox.central.ui.torneo.TorneoQuery.EstadoDivision;
 import com.sigebox.central.ui.torneo.TorneoQuery.VistaDivision;
+import com.sigebox.core.model.Esquina;
+import com.sigebox.core.model.MotivoTerminacion;
+import com.sigebox.core.torneo.Avance.IdCombate;
 import com.sigebox.core.torneo.Llave;
+import com.sigebox.core.torneo.Metodo;
+import com.sigebox.core.torneo.ResultadoCombate;
+import com.sigebox.core.torneo.ResultadoCombate.Ganador;
+import com.sigebox.core.torneo.ResultadoCombate.Origen;
+import com.sigebox.core.torneo.ResultadoCombate.Votos;
 import java.awt.image.BufferedImage;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -30,9 +49,13 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
 import javax.imageio.ImageIO;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.junit.jupiter.api.io.TempDir;
 
 /** DSK-077: la llave de una división antes del sorteo (spec 011 §B, DESIGN §7.9). Datos inventados. */
 class LlaveViewTest {
@@ -197,8 +220,10 @@ class LlaveViewTest {
             var root = montar(new LlaveScreen(division(List.of("Ana Ficticia", "Berta Ficticia")), x -> { }).build());
             var view = all(root).stream().filter(n -> n instanceof LlaveView).map(LlaveView.class::cast).findFirst();
             assertTrue(view.isPresent(), "falta la llave");
-            assertTrue(view.get().getScaleX() >= LlaveScreen.ZOOM_AJUSTE_MIN && view.get().getScaleX() <= 1.0,
-                    "el ajuste de una llave chica queda entre 85 % y 100 %: " + view.get().getScaleX());
+            // Una llave chica crece hasta llenar el alto, con tope del 250 % (DSK-081; TEST-CHANGES: cris).
+            assertTrue(view.get().getScaleX() >= LlaveScreen.ZOOM_AJUSTE_MIN
+                            && view.get().getScaleX() <= LlaveScreen.ZOOM_AJUSTE_MAX,
+                    "el ajuste de una llave chica queda entre 85 % y 250 %: " + view.get().getScaleX());
             return null;
         });
     }
@@ -238,6 +263,291 @@ class LlaveViewTest {
                 });
                 write(out.resolve("llave-n" + n + "-" + suffix + ".png"), img);
             }
+        }
+    }
+
+    // ------------------------------------------------------------------ resultados (DSK-081)
+
+    @Test
+    void elGanadorDeUnCombateConResultadoSeMarcaConSuMetodo() throws Exception {
+        FxTest.onFx(() -> {
+            var cajas = Map.of(new IdCombate(1, 1), new LlaveView.Caja("Ana", "Bea", Esquina.AZUL, "WO"));
+            var root = montar(new LlaveView(Llave.para(2), List.of("Ana", "Bea"), false, cajas, null));
+            var ganadores = nodos(root, "llave-ganador");
+            assertEquals(1, ganadores.size(), "un ganador marcado");
+            assertEquals("Bea", ((Labeled) ganadores.get(0)).getText());
+            assertTrue(textos(root).stream().anyMatch(t -> t.endsWith("Gana Azul · WO")),
+                    "el método se ve bajo la caja, con quién ganó: " + textos(root));
+            return null;
+        });
+    }
+
+    @Test
+    void sinResultadoNingunCombateTieneGanadorMarcado() throws Exception {
+        FxTest.onFx(() -> {
+            var root = montar(new LlaveView(Llave.para(4), List.of("Ana", "Bea", "Cy", "Di"), false));
+            assertTrue(nodos(root, "llave-ganador").isEmpty());
+            return null;
+        });
+    }
+
+    @Test
+    void elCampeonSaleDelGanadorDeLaFinal() throws Exception {
+        FxTest.onFx(() -> {
+            var cajas = Map.of(new IdCombate(1, 1), new LlaveView.Caja("Ana", "Bea", Esquina.ROJA, "5:0"));
+            var root = montar(new LlaveView(Llave.para(2), List.of("Ana", "Bea"), false, cajas, "Ana"));
+            var campeon = nodos(root, "llave-campeon");
+            assertEquals(1, campeon.size());
+            assertTrue(textos(campeon.get(0)).contains("Ana"), "campeón: " + textos(campeon.get(0)));
+            return null;
+        });
+    }
+
+    /** Las acciones de la llave (DSK-081) sobre una división real: pelear en vivo, capturar papel y anular. */
+    @Nested
+    class AccionesDeLaLlave {
+
+        private static final String EVENTO = "ev-acciones";
+
+        @TempDir
+        Path dir;
+
+        private Database db;
+        private TorneoQuery query;
+        private TorneoService torneo;
+        private CombateService combates;
+        private long division;
+
+        @BeforeEach
+        void abrir() throws Exception {
+            db = Database.open(dir.resolve("sigebox.db"));
+            new FuncionRepository(db).save(new FuncionRepository.FuncionRow(EVENTO, "Copa Inventada", "2026-12-20", 3, 3));
+            query = new TorneoQuery(db, () -> Optional.of(EVENTO));
+            torneo = query.torneo();
+            division = torneo.crearDivision(EVENTO, "femenil", "SUB 15", "54");
+            for (int i = 1; i <= 4; i++) {
+                torneo.agregarInscrito(EVENTO, division, "Inscrita Ficticia " + i, "Club Ficticio");
+            }
+            torneo.sortear(EVENTO, division);
+            var fights = new FightService(db, new SeatTokens(), () -> LocalDate.of(2026, 12, 20));
+            var resultados = new ResultService(db, new ResultService.Broadcaster() {
+                @Override
+                public void fightEnded(String fightId, MotivoTerminacion reason) {
+                }
+
+                @Override
+                public void fightClosed(String fightId) {
+                }
+            });
+            combates = new CombateService(db, torneo, fights, resultados);
+            FxTest.onFx(() -> {
+                Theme.setReducedMotion(true);
+                return null;
+            });
+        }
+
+        @AfterEach
+        void cerrar() throws Exception {
+            FxTest.onFx(() -> {
+                Theme.setReducedMotion(null);
+                return null;
+            });
+            db.close();
+        }
+
+        @Test
+        void unCombateListoOfrecePelearEnVivoYCapturarPapel() throws Exception {
+            var root = pantalla(new LlaveScreen.Acciones(combates, (r, s, m) -> Optional.empty(), Optional::empty));
+            FxTest.onFx(() -> {
+                assertEquals(2, cuantos(root, "Pelear en vivo"), "un «Pelear en vivo» por combate listo");
+                assertEquals(2, cuantos(root, "Capturar resultado de papel"));
+                return null;
+            });
+        }
+
+        @Test
+        void capturarPapelGuardaElResultadoYLaLlaveMuestraAlGanador() throws Exception {
+            var papel = new ResultadoCombate(Ganador.ROJA, Metodo.WP, null, new Votos(3, 2), Origen.PAPEL);
+            var root = pantalla(new LlaveScreen.Acciones(combates, (r, s, m) -> Optional.of(papel), Optional::empty));
+            FxTest.onFx(() -> {
+                botonConTexto(root, "Capturar resultado de papel").orElseThrow().fire();
+                return null;
+            });
+            var primero = combates.llave(EVENTO, division).combates().get(0);
+            assertTrue(primero.papel(), "el combate quedó con resultado de papel");
+            FxTest.onFx(() -> {
+                // El contenido del desplazamiento aparece tras un pase de CSS y de disposición (como en LlaveScreenTest).
+                root.applyCss();
+                root.layout();
+                var ganadores = nodos(root, "llave-ganador");
+                assertEquals(1, ganadores.size(), "el ganador del combate va en negrita; se ve: " + textos(root));
+                assertEquals(nombreDe(primero.combate().roja()), ((Labeled) ganadores.get(0)).getText());
+                assertTrue(textos(root).stream().anyMatch(t -> t.endsWith("WP 3:2")),
+                        "el método y la votación se ven bajo la caja: " + textos(root));
+                return null;
+            });
+        }
+
+    /** DSK-081: una llave chica llena el alto de la ventana; una grande no pasa del 100 % (spec 011, DESIGN §5). */
+    @Test
+    void unaLlaveChicaLlenaElAltoDeLaVentana() throws Exception {
+        FxTest.onFx(() -> {
+            var llave = new LlaveView(Llave.para(4), List.of("Ana", "Bea", "Cy", "Di"), false);
+            double z = LlaveScreen.escalaAjustada(llave.getPrefWidth(), llave.getPrefHeight(), 5000,
+                    LlaveScreen.ALTO_LLAVE);
+            assertTrue(z * llave.getPrefHeight() >= 0.9 * LlaveScreen.ALTO_LLAVE,
+                    "N=4 llena el alto: escala " + z + " de " + llave.getPrefHeight() + " px");
+            assertTrue(z <= LlaveScreen.ZOOM_AJUSTE_MAX, "tope del 250 %: " + z);
+            return null;
+        });
+    }
+
+    @Test
+    void unaLlaveGrandeNoPasaDelCienPorCiento() throws Exception {
+        FxTest.onFx(() -> {
+            var nombres = new ArrayList<String>();
+            for (int i = 1; i <= 23; i++) {
+                nombres.add("Inscrita " + i);
+            }
+            var llave = new LlaveView(Llave.para(23), nombres, false);
+            double z = LlaveScreen.escalaAjustada(llave.getPrefWidth(), llave.getPrefHeight(), 5000,
+                    LlaveScreen.ALTO_LLAVE);
+            assertTrue(z <= 1.0, "N=23 no pasa del 100 %: " + z);
+            assertTrue(z >= LlaveScreen.ZOOM_AJUSTE_MIN, "y no baja del 85 %: " + z);
+            return null;
+        });
+    }
+
+        @Test
+        void conUnResultadoLaLlaveEstaBloqueadaYQueSigueApuntaAlSiguienteCombate() throws Exception {
+            var papel = new ResultadoCombate(Ganador.ROJA, Metodo.WP, null, new Votos(3, 2), Origen.PAPEL);
+            var root = pantalla(new LlaveScreen.Acciones(combates, (r, s, m) -> Optional.of(papel), Optional::empty));
+            FxTest.onFx(() -> {
+                botonConTexto(root, "Capturar resultado de papel").orElseThrow().fire();
+                return null;
+            });
+            FxTest.onFx(() -> {
+                root.applyCss();
+                root.layout();
+                var texto = textos(root);
+                assertTrue(texto.contains("Bloqueada"), "con un resultado la llave se ve bloqueada: " + texto);
+                assertTrue(botonConTexto(root, "Volver a sortear").isEmpty(), "ya no se vuelve a sortear");
+                assertTrue(texto.stream().anyMatch(t -> t.startsWith("Qué sigue: Pelea Semifinal, combate 2")),
+                        "qué sigue apunta al combate 2: " + texto);
+                return null;
+            });
+        }
+
+        @Test
+        void elResultadoDeLaCajaDiceQuienGanoComoSeCapturo() throws Exception {
+            var papel = new ResultadoCombate(Ganador.ROJA, Metodo.WP, null, new Votos(3, 2), Origen.PAPEL);
+            var root = pantalla(new LlaveScreen.Acciones(combates, (r, s, m) -> Optional.of(papel), Optional::empty));
+            FxTest.onFx(() -> {
+                botonConTexto(root, "Capturar resultado de papel").orElseThrow().fire();
+                return null;
+            });
+            FxTest.onFx(() -> {
+                root.applyCss();
+                root.layout();
+                assertTrue(textos(root).stream().anyMatch(t -> t.endsWith("Gana Roja · WP 3:2")),
+                        "la línea bajo la caja dice quién ganó y cómo: " + textos(root));
+                return null;
+            });
+        }
+
+        @Test
+        void anularPideMotivoYSinElNoSeAnula() throws Exception {
+            var papel = new ResultadoCombate(Ganador.AZUL, Metodo.WO, null, null, Origen.PAPEL);
+            var motivo = new AtomicReference<Optional<String>>(Optional.empty());
+            var root = pantalla(new LlaveScreen.Acciones(combates, (r, s, m) -> Optional.of(papel), motivo::get));
+            FxTest.onFx(() -> {
+                botonConTexto(root, "Capturar resultado de papel").orElseThrow().fire();
+                return null;
+            });
+            FxTest.onFx(() -> {
+                botonConTexto(root, "Anular resultado").orElseThrow().fire();
+                return null;
+            });
+            assertTrue(combates.llave(EVENTO, division).combates().get(0).papel(), "sin motivo no se anula");
+
+            motivo.set(Optional.of("se capturó el combate equivocado"));
+            FxTest.onFx(() -> {
+                botonConTexto(root, "Anular resultado").orElseThrow().fire();
+                return null;
+            });
+            assertFalse(combates.llave(EVENTO, division).combates().get(0).papel(), "con motivo se anula");
+        }
+
+        /** Capturas de la llave con un combate con resultado de papel y otro listo, en los dos temas (DSK-081). */
+        @Test
+        @EnabledIfEnvironmentVariable(named = "SIGEBOX_SCREENSHOTS", matches = ".+")
+        void capturaLaLlaveConResultadosEnLosDosTemas() throws Exception {
+            var out = Path.of(System.getenv("SIGEBOX_SCREENSHOTS"));
+            Files.createDirectories(out);
+            long primero = combates.llave(EVENTO, division).combates().get(0).id();
+            combates.capturarPapel(EVENTO, primero, Ganador.ROJA, Metodo.WP, null, new Votos(3, 2), null, null);
+            FxTest.onFx(() -> {
+                Theme.loadFonts();
+                Theme.setReducedMotion(true);
+                return null;
+            });
+            var acciones = new LlaveScreen.Acciones(combates, (r, s, m) -> Optional.empty(), Optional::empty);
+            for (var mode : Theme.Mode.values()) {
+                String suffix = mode == Theme.Mode.LIGHT ? "claro" : "oscuro";
+                FxTest.onFx(() -> {
+                    if (Theme.mode() != mode) {
+                        Theme.toggle();
+                    }
+                    return null;
+                });
+                var img = FxTest.onFx(() -> {
+                    var vista = query.divisiones(EVENTO).stream().filter(v -> v.division().id() == division)
+                            .findFirst().orElseThrow();
+                    // 1000 px de alto: la llave y, debajo, inscritos y combates (DSK-081).
+                    return captura(new LlaveScreen(query, db, vista, x -> { }, new DivisionesScreenTest.Dialogos(),
+                            MoverLugarDialog::mostrar, acciones).build(), 1280, 1000);
+                });
+                // Nombres de .uak-shots: 1280.png (claro) y 390.png; el oscuro va aparte.
+                write(out.resolve(mode == Theme.Mode.LIGHT ? "1280.png" : "1280-oscuro.png"), img);
+                if (mode == Theme.Mode.LIGHT) {
+                    var movil = FxTest.onFx(() -> {
+                        var vista = query.divisiones(EVENTO).stream().filter(v -> v.division().id() == division)
+                                .findFirst().orElseThrow();
+                        return captura(new LlaveScreen(query, db, vista, x -> { }, new DivisionesScreenTest.Dialogos(),
+                                MoverLugarDialog::mostrar, acciones).build(), 390, 844);
+                    });
+                    write(out.resolve("390.png"), movil);
+                }
+            }
+        }
+
+        /** La pantalla dentro de una escena con su tema: sin escena, el desplazamiento de la llave no se arma. */
+        private Parent pantalla(LlaveScreen.Acciones acciones) throws Exception {
+            return FxTest.onFx(() -> {
+                var vista = query.divisiones(EVENTO).stream().filter(v -> v.division().id() == division)
+                        .findFirst().orElseThrow();
+                var root = new StackPane(new LlaveScreen(query, db, vista, x -> { },
+                        new DivisionesScreenTest.Dialogos(), MoverLugarDialog::mostrar, acciones).build());
+                root.getStyleClass().add("app-root");
+                var scene = new Scene(root, 1280, 800);
+                Theme.apply(scene);
+                return root;
+            });
+        }
+
+        /** El botón cuyo texto visible es {@code texto} (las acciones de la llave se buscan por lo que lee la mesa). */
+        private Optional<Button> botonConTexto(Node root, String texto) {
+            return all(root).stream().filter(n -> n instanceof Button b && texto.equals(b.getText()))
+                    .map(Button.class::cast).findFirst();
+        }
+
+        private String nombreDe(Long inscritoId) {
+            return torneo.inscritos(EVENTO).stream().filter(i -> i.id() == inscritoId).findFirst()
+                    .orElseThrow().nombre();
+        }
+
+        private long cuantos(Node root, String texto) {
+            return all(root).stream().filter(n -> n instanceof Button b && texto.equals(b.getText())).count();
         }
     }
 
@@ -281,13 +591,18 @@ class LlaveViewTest {
 
     /** La pantalla como la muestra la app: dentro del fondo de la ventana y de un desplazamiento de página. */
     private static WritableImage captura(Node nodo) {
+        return captura(nodo, 1280, 800);
+    }
+
+    /** Una captura de {@code nodo} en una ventana de {@code ancho × alto}, con el tema activo. */
+    private static WritableImage captura(Node nodo, double ancho, double alto) {
         var page = new VBox(nodo);
         page.getStyleClass().add("content");
         var scroll = new ScrollPane(page);
         scroll.setFitToWidth(true);
         var root = new BorderPane(scroll);
         root.getStyleClass().add("app-root");
-        var scene = new Scene(root, 1280, 800);
+        var scene = new Scene(root, ancho, alto);
         Theme.apply(scene);
         root.applyCss();
         root.layout();

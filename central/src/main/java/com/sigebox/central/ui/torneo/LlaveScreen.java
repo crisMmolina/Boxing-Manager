@@ -1,7 +1,9 @@
 package com.sigebox.central.ui.torneo;
 
 import com.sigebox.central.db.Database;
+import com.sigebox.central.db.FuncionRepository;
 import com.sigebox.central.db.LlaveRepository;
+import com.sigebox.central.service.CombateService;
 import com.sigebox.central.service.TorneoService;
 import com.sigebox.central.service.TorneoService.EstadoLlave;
 import com.sigebox.central.service.TorneoService.Inscrito;
@@ -12,7 +14,12 @@ import com.sigebox.central.ui.theme.PageHeader;
 import com.sigebox.central.ui.theme.Ui;
 import com.sigebox.central.ui.torneo.MoverLugarDialog.Movimiento;
 import com.sigebox.central.ui.torneo.TorneoQuery.VistaDivision;
+import com.sigebox.core.model.Esquina;
+import com.sigebox.core.torneo.Avance;
+import com.sigebox.core.torneo.Avance.IdCombate;
 import com.sigebox.core.torneo.Llave;
+import com.sigebox.core.torneo.Ronda;
+import com.sigebox.core.torneo.ResultadoCombate;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -24,6 +31,7 @@ import java.util.Optional;
 import java.util.WeakHashMap;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import javafx.geometry.Pos;
 import javafx.scene.Group;
 import javafx.scene.Node;
@@ -59,10 +67,12 @@ public final class LlaveScreen {
 
     static final double ANCHO_PANEL = 280;
     /** Alto del área donde se ve la llave; la llave se desplaza dentro de ella. */
-    static final double ALTO_LLAVE = 520;
+    static final double ALTO_LLAVE = 400;
     static final double[] ZOOM = {0.5, 0.75, 1.0, 1.25, 1.5};
     /** Lo mínimo al ajustar a lo ancho: más chico, el texto de las cajas no se lee; lo demás se desplaza. */
     static final double ZOOM_AJUSTE_MIN = 0.85;
+    /** Tope del ajuste automático: una llave chica crece hasta llenar el alto, pero no más de 250 % (DSK-081). */
+    static final double ZOOM_AJUSTE_MAX = 2.5;
     /** Ancho que se resta al ajustar: la barra vertical del desplazamiento. */
     static final double MARGEN_BARRA = 16;
 
@@ -73,6 +83,24 @@ public final class LlaveScreen {
     private static final String[] MESES = {"ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct",
         "nov", "dic"};
 
+    /**
+     * Lo que la llave usa para pelear y capturar sus combates (DSK-081): el servicio, el diálogo de papel (que
+     * devuelve el resultado o vacío si se cancela) y el motivo para anular (vacío si se cancela).
+     */
+    public record Acciones(CombateService servicio, Papel papel, Supplier<Optional<String>> motivo) {
+
+        /** Captura el resultado de papel de un combate entre {@code roja} y {@code azul}; vacío si se cancela. */
+        @FunctionalInterface
+        public interface Papel {
+            Optional<ResultadoCombate> capturar(String roja, String azul, int maxRound);
+        }
+
+        /** Las acciones de la app: el diálogo y el motivo reales. */
+        public static Acciones de(CombateService servicio) {
+            return new Acciones(servicio, ResultadoPapelDialog::mostrar, ResultadoPapelDialog::motivoDeAnular);
+        }
+    }
+
     private final VistaDivision vista;
     private final Consumer<String> go;
     private final TorneoService torneo;
@@ -80,6 +108,10 @@ public final class LlaveScreen {
     private final LlaveRepository llaves;
     private final TorneoQuery.Dialogos dialogos;
     private final Function<MoverLugarDialog, Optional<Movimiento>> abrirMover;
+    /** Null sin servicio de combates (la llave sin pelear ni capturar). */
+    private final Acciones combates;
+    /** Rounds del evento: el máximo que se puede capturar en un resultado de papel. */
+    private final int rondasEvento;
 
     private final VBox raiz = new VBox(16);
     private int zoom = 2;
@@ -91,7 +123,7 @@ public final class LlaveScreen {
 
     /** Vista previa sin acciones (antes de tener mesa): la llave sin sortear y los inscritos. */
     public LlaveScreen(VistaDivision vista, Consumer<String> go) {
-        this(vista, go, null, null, null, null, null);
+        this(vista, go, null, null, null, null, null, null, 0);
     }
 
     /** La llave con sus acciones: sortear, bloquear y mover, por {@link TorneoService}. */
@@ -103,12 +135,21 @@ public final class LlaveScreen {
     /** Como el público; las pruebas pasan el diálogo de «Mover de lugar». */
     LlaveScreen(TorneoQuery query, Database db, VistaDivision vista, Consumer<String> go,
             TorneoQuery.Dialogos dialogos, Function<MoverLugarDialog, Optional<Movimiento>> abrirMover) {
-        this(vista, go, query.torneo(), query.evento().orElseThrow(), new LlaveRepository(db), dialogos, abrirMover);
+        this(query, db, vista, go, dialogos, abrirMover, null);
+    }
+
+    /** Como el anterior, con los combates de la llave: pelear en vivo, capturar papel y anular (DSK-081). */
+    LlaveScreen(TorneoQuery query, Database db, VistaDivision vista, Consumer<String> go,
+            TorneoQuery.Dialogos dialogos, Function<MoverLugarDialog, Optional<Movimiento>> abrirMover,
+            Acciones combates) {
+        this(vista, go, query.torneo(), query.evento().orElseThrow(), new LlaveRepository(db), dialogos, abrirMover,
+                combates, new FuncionRepository(db).find(query.evento().orElseThrow())
+                        .map(FuncionRepository.FuncionRow::baseRounds).orElse(0));
     }
 
     private LlaveScreen(VistaDivision vista, Consumer<String> go, TorneoService torneo, String evento,
             LlaveRepository llaves, TorneoQuery.Dialogos dialogos,
-            Function<MoverLugarDialog, Optional<Movimiento>> abrirMover) {
+            Function<MoverLugarDialog, Optional<Movimiento>> abrirMover, Acciones combates, int rondasEvento) {
         this.vista = vista;
         this.go = go;
         this.torneo = torneo;
@@ -116,6 +157,8 @@ public final class LlaveScreen {
         this.llaves = llaves;
         this.dialogos = dialogos;
         this.abrirMover = abrirMover;
+        this.combates = combates;
+        this.rondasEvento = rondasEvento;
         raiz.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
             if (e.getCode() == KeyCode.ESCAPE && animacion != null && animacion.corriendo()) {
                 animacion.saltar();
@@ -138,6 +181,16 @@ public final class LlaveScreen {
     /** Como el anterior, con {@code dialogos} ({@link TorneoQuery#DIALOGOS} en la app). */
     public static void register(Screens<Node> screens, TorneoQuery query, Database db, Consumer<String> go,
             TorneoQuery.Dialogos dialogos) {
+        register(screens, query, db, go, dialogos, null);
+    }
+
+    /**
+     * Como el anterior, con el servicio de combates: la llave pelea en vivo y captura de papel sus combates (DSK-081).
+     * Sin servicio ({@code null}), la llave se ve sin esas acciones.
+     */
+    public static void register(Screens<Node> screens, TorneoQuery query, Database db, Consumer<String> go,
+            TorneoQuery.Dialogos dialogos, CombateService servicio) {
+        var combates = servicio == null ? null : Acciones.de(servicio);
         screens.register(ID, "Llave", () -> {
             Optional<VistaDivision> vista;
             try {
@@ -145,8 +198,8 @@ public final class LlaveScreen {
             } catch (RuntimeException ex) {
                 return sinDivision(go, "No se pudo leer la división. Vuelve a Divisiones y ábrela otra vez.");
             }
-            return vista.map(v -> new LlaveScreen(query, db, v, go, dialogos).build())
-                    .orElseGet(() -> sinDivision(go, SIN_DIVISION));
+            return vista.map(v -> new LlaveScreen(query, db, v, go, dialogos, MoverLugarDialog::mostrar, combates)
+                    .build()).orElseGet(() -> sinDivision(go, SIN_DIVISION));
         });
     }
 
@@ -229,6 +282,10 @@ public final class LlaveScreen {
         boolean bloqueada = e.map(EstadoLlave::bloqueada).orElse(false);
         int n = vista.inscritos().size();
         boolean conMesa = torneo != null && n >= 2;
+        var lv = llaveDeCombates();
+        // Con un resultado la llave ya no se sortea (DSK-081): se ve bloqueada aunque no se haya cerrado el sorteo.
+        boolean conResultados = lv.map(this::hayResultados).orElse(false);
+        boolean cerrada = bloqueada || conResultados;
 
         var header = new PageHeader("Llave");
         header.context("Divisiones › " + vista.titulo());
@@ -241,10 +298,11 @@ public final class LlaveScreen {
         String siguiente;
         Label contexto = null;
         Button principal = null;
-        if (bloqueada) {
+        if (cerrada) {
             acciones.getChildren().add(chipBloqueada());
-            contexto = contexto(textoBloqueo(e.orElseThrow()));
-            siguiente = "pelea o captura los combates de la primera ronda.";
+            contexto = contexto(bloqueada ? textoBloqueo(e.orElseThrow())
+                    : "Con resultados la llave ya no se sortea.");
+            siguiente = lv.map(this::textoSiguiente).orElse("pelea o captura los combates de la primera ronda.");
         } else if (sorteada) {
             acciones.getChildren().add(Ui.chip("Sorteada", "neutral", null));
             contexto = contexto(textoSorteo(e.orElseThrow()));
@@ -254,14 +312,14 @@ public final class LlaveScreen {
             siguiente = conMesa ? "sortea la llave para acomodar a los inscritos." : "Revisa los inscritos antes de sortear.";
         }
         acciones.getChildren().add(volver);
-        if (conMesa && !bloqueada && !sorteada) {
+        if (conMesa && !cerrada && !sorteada) {
             principal = Ui.primary("Sortear");
             principal.setGraphic(icono("on-primary", "P:m18 14 4 4-4 4", "P:m18 2 4 4-4 4",
                     "P:M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22",
                     "P:M2 6h1.972a4 4 0 0 1 3.27 1.7l.53.76", "P:M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.36-.45"));
             principal.setOnAction(x -> sortear());
             acciones.getChildren().add(principal);
-        } else if (conMesa && sorteada && !bloqueada) {
+        } else if (conMesa && sorteada && !cerrada) {
             var otra = Ui.secondary("Volver a sortear");
             otra.setGraphic(Icons.icon("rotate-ccw", 16));
             otra.setOnAction(x -> sortear());
@@ -291,10 +349,20 @@ public final class LlaveScreen {
         capa.setPickOnBounds(false);
         capa.setManaged(false);
         var nombres = nombres(e);
-        LlaveView llave = n == 0 ? null : new LlaveView(Llave.para(n), nombres, vista.femenil());
+        var cajas = lv.map(this::cajas).orElse(Map.of());
+        String campeon = lv.flatMap(l -> l.campeon()).map(this::nombreInscrito).orElse(null);
+        LlaveView llave = n == 0 ? null
+                : new LlaveView(Llave.para(n), nombres, vista.femenil(), cajas, campeon);
         var zoomBotones = new ArrayList<Button>();
         ScrollPane[] desplazable = new ScrollPane[1];
-        var cuerpo = new HBox(16, panel, lienzo(llave, zoomBotones, desplazable));
+        // La llave va a todo el ancho; inscritos y combates van debajo, en una fila (DSK-081).
+        var pie = new HBox(16, panel);
+        pie.setAlignment(Pos.TOP_LEFT);
+        lv.flatMap(this::panelCombates).ifPresent(combates -> {
+            HBox.setHgrow(combates, Priority.ALWAYS);
+            pie.getChildren().add(combates);
+        });
+        var cuerpo = new VBox(16, lienzo(llave, zoomBotones, desplazable), pie);
         cuerpo.setAlignment(Pos.TOP_LEFT);
         var capas = new StackPane(cuerpo, capa);
         capas.setAlignment(Pos.TOP_LEFT);
@@ -323,6 +391,157 @@ public final class LlaveScreen {
             saltar.requestFocus();
             animacion.play();
         }
+    }
+
+    // ------------------------------------------------------------------ combates (DSK-081)
+
+    /** La llave con sus combates, o vacío sin servicio de combates, sin mesa o sin al menos dos inscritos. */
+    private Optional<CombateService.LlaveVista> llaveDeCombates() {
+        if (combates == null || torneo == null || vista.inscritos().size() < 2) {
+            return Optional.empty();
+        }
+        return Optional.of(combates.servicio().llave(evento, divisionId()));
+    }
+
+    /** Lo que la llave dibuja de cada combate: sus esquinas ya sabidas, quién ganó y por qué método. */
+    private Map<IdCombate, LlaveView.Caja> cajas(CombateService.LlaveVista lv) {
+        var salida = new HashMap<IdCombate, LlaveView.Caja>();
+        for (var v : lv.combates()) {
+            var c = v.combate();
+            var r = c.resultado();
+            Esquina ganadora = r == null ? null : switch (r.ganador()) {
+                case ROJA -> Esquina.ROJA;
+                case AZUL -> Esquina.AZUL;
+                case NINGUNO -> null;
+            };
+            salida.put(c.id(), new LlaveView.Caja(nombreInscrito(c.roja()), nombreInscrito(c.azul()), ganadora,
+                    r == null ? null : detalle(r), v.papel()));
+        }
+        return salida;
+    }
+
+    /** Hay algún combate decidido (en vivo o de papel): con uno, la llave ya no se sortea. */
+    private boolean hayResultados(CombateService.LlaveVista lv) {
+        return lv.combates().stream()
+                .anyMatch(v -> v.papel() || v.combate().estado() == Avance.Estado.DECIDIDO);
+    }
+
+    /** Qué sigue en la llave: el primer combate listo sin pelea, o el campeón si ya lo hay. */
+    private String textoSiguiente(CombateService.LlaveVista lv) {
+        var proximo = lv.combates().stream()
+                .filter(v -> v.combate().estado() == Avance.Estado.LISTO && v.peleaId() == null).findFirst();
+        if (proximo.isPresent()) {
+            var v = proximo.get();
+            return "pelea " + tituloCombate(v) + " (" + nombreInscrito(v.combate().roja()) + " contra "
+                    + nombreInscrito(v.combate().azul()) + ").";
+        }
+        return lv.campeon().map(id -> "la llave tiene campeón: " + nombreInscrito(id) + ".")
+                .orElse("espera el resultado de los combates en vivo.");
+    }
+
+    /** El método y la decisión tal como se leen en la llave: «WP 3:2», «RSC R3», «WO», «DWO». */
+    static String detalle(ResultadoCombate r) {
+        return switch (r.metodo()) {
+            case WP -> r.votos() == null ? "WP" : "WP " + r.votos().texto();
+            case RSC, KO -> r.round() == null ? r.metodo().name() : r.metodo().name() + " R" + r.round();
+            default -> r.metodo().name();
+        };
+    }
+
+    private String nombreInscrito(Long id) {
+        if (id == null) {
+            return null;
+        }
+        return vista.inscritos().stream().filter(i -> i.id() == id).map(Inscrito::nombre).findFirst().orElse(null);
+    }
+
+    /**
+     * Los combates listos (con «Pelear en vivo» y «Capturar resultado de papel») y los de papel (con «Anular
+     * resultado»). Vacío si no hay ninguno.
+     */
+    private Optional<Node> panelCombates(CombateService.LlaveVista lv) {
+        var filas = new VBox(8);
+        for (var v : lv.combates()) {
+            var c = v.combate();
+            String titulo = tituloCombate(v) + ": " + Optional.ofNullable(nombreInscrito(c.roja())).orElse("Por definir")
+                    + " contra " + Optional.ofNullable(nombreInscrito(c.azul())).orElse("Por definir");
+            if (c.estado() == Avance.Estado.LISTO && v.peleaId() == null) {
+                var pelear = Ui.secondary("Pelear en vivo");
+                pelear.setOnAction(x -> pelearEnVivo(v));
+                var papel = Ui.primary("Capturar resultado de papel");
+                papel.setOnAction(x -> capturarPapel(v, nombreInscrito(c.roja()), nombreInscrito(c.azul())));
+                filas.getChildren().add(fila(titulo, new HBox(8, pelear, papel)));
+            } else if (c.estado() == Avance.Estado.LISTO) {
+                filas.getChildren().add(fila(titulo + ". Pelea en vivo en curso.", null));
+            } else if (v.papel()) {
+                var anular = Ui.secondary("Anular resultado");
+                anular.setOnAction(x -> anular(v));
+                filas.getChildren().add(fila(titulo + ". Resultado de papel.", anular));
+            }
+        }
+        if (filas.getChildren().isEmpty()) {
+            return Optional.empty();
+        }
+        var titulo = Ui.body("Combates de la llave");
+        return Optional.of(new VBox(8, titulo, filas));
+    }
+
+    /** Una fila compacta de la lista de combates: el texto y, a la derecha, sus acciones (DSK-081). */
+    private static Node fila(String texto, Node acciones) {
+        var t = Ui.body(texto);
+        if (t instanceof Label l) {
+            l.setWrapText(true);
+        }
+        HBox.setHgrow(t, Priority.ALWAYS);
+        if (acciones == null) {
+            return t;
+        }
+        var hilera = new HBox(12, t, acciones);
+        hilera.setAlignment(Pos.CENTER_LEFT);
+        // Los botones no se encogen: el texto es el que se parte (DSK-081).
+        hilera.setMinWidth(Region.USE_PREF_SIZE);
+        return hilera;
+    }
+
+    private String tituloCombate(CombateService.Vista v) {
+        var id = v.combate().id();
+        int jugadores = Llave.para(vista.inscritos().size()).tamano() >> (id.ronda() - 1);
+        return new Ronda(jugadores).nombre() + ", combate " + id.posicion();
+    }
+
+    private void pelearEnVivo(CombateService.Vista v) {
+        try {
+            combates.servicio().pelearEnVivo(evento, v.id());
+            aviso = null;
+        } catch (IllegalStateException | IllegalArgumentException ex) {
+            aviso = ex.getMessage();
+        }
+        pintar(false);
+    }
+
+    private void capturarPapel(CombateService.Vista v, String roja, String azul) {
+        combates.papel().capturar(roja, azul, rondasEvento).ifPresent(r -> {
+            try {
+                combates.servicio().capturarPapel(evento, v.id(), r.ganador(), r.metodo(), r.round(), r.votos(),
+                        null, null);
+                aviso = null;
+            } catch (IllegalStateException | IllegalArgumentException ex) {
+                aviso = ex.getMessage();
+            }
+        });
+        pintar(false);
+    }
+
+    private void anular(CombateService.Vista v) {
+        combates.motivo().get().ifPresent(m -> {
+            try {
+                combates.servicio().anular(evento, v.id(), m);
+                aviso = null;
+            } catch (IllegalStateException | IllegalArgumentException ex) {
+                aviso = ex.getMessage();
+            }
+        });
+        pintar(false);
     }
 
     private Optional<Button> boton(String texto) {
@@ -548,8 +767,13 @@ public final class LlaveScreen {
     }
 
     private static void ajustar(LlaveView llave, Label etiqueta, double ancho) {
-        double z = Math.max(ZOOM_AJUSTE_MIN, Math.min(ZOOM[2], ancho / llave.getPrefWidth()));
-        poner(llave, etiqueta, z);
+        poner(llave, etiqueta, escalaAjustada(llave.getPrefWidth(), llave.getPrefHeight(), ancho, ALTO_LLAVE));
+    }
+
+    /** Escala para que la llave quepa en el área (DSK-081): {@code min(ancho, alto)}, entre 85 % y 250 %. */
+    static double escalaAjustada(double anchoLlave, double altoLlave, double ancho, double alto) {
+        double z = Math.min(ancho / anchoLlave, alto / altoLlave);
+        return Math.max(ZOOM_AJUSTE_MIN, Math.min(ZOOM_AJUSTE_MAX, z));
     }
 
     private static void poner(LlaveView llave, Label etiqueta, double z) {
