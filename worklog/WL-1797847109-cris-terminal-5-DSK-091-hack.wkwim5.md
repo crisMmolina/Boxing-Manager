@@ -1,7 +1,7 @@
 # worklog/WL-1797847109-cris-terminal-5-DSK-091-hack.wkwim5.md · DSK-091
 
 ## Live summary
-- Done: central/gradlew -p central --no-daemon cleanTest test exit 0 (837 pruebas, 28 omitidas, 0 fallos) sobre 43e3c75; ResultadoTorneoTest 8/8 con capturas regeneradas; design-critic SHIP 43e3c75 · red at 23a49c3:     org.opentest4j.AssertionFailedError at ResultadoTorneoTest.java:299
+- Done: central/gradlew -p central --no-daemon cleanTest test exit 0 (838 pruebas, 28 omitidas, 0 fallos) sobre 91bb4c7 tras fusionar origin/main; mutación del destino en App.java:201 => ResultadoTorneoTest FAILED; design-critic SHIP 43e3c75 · red at 23a49c3:     org.opentest4j.AssertionFailedError at ResultadoTorneoTest.java:299
 - Decision: capturas como prueba condicionada en ResultadoTorneoTest (Paths)
 - Why: ScreenshotHarness fuera de Paths
 - Failing: ninguna
@@ -18,3 +18,4 @@
 - 1797848524 | REVIEW | cris-terminal-5 | done; PR none; evidence: central/gradlew -p central --no-daemon cleanTest test exit 0 (837 pruebas, 28 omitidas, 0 fallos) sobre 43e3c75 tras fusionar origin/main; design-critic SHIP 43e3c75 · red at 23a49c3:     org.opentest4j.AssertionFailedError at ResultadoTorneoTest.java:299; reviewer: - | Harness: unknown | Model: unknown
 - 1797866384 | REVIEW | cris-terminal-5 | done; PR none; evidence: central/gradlew -p central --no-daemon cleanTest test exit 0 (837 pruebas, 28 omitidas, 0 fallos) sobre 43e3c75; ResultadoTorneoTest 8/8 con capturas regeneradas; design-critic SHIP 43e3c75 · red at 23a49c3:     org.opentest4j.AssertionFailedError at ResultadoTorneoTest.java:299; reviewer: - | Harness: unknown | Model: unknown
 - 1797867529 | REVIEW | cris-2 | review; reject; SHA 43e3c7535ac50cba522d9f3aef359e371a4a7f04; reviewer cris-2; cause test-does-not-test (checks unknown) | Harness: claude-code | Model: claude-haiku-5-5
+- 1797868054 | REVIEW | cris-terminal-5 | done; PR none; evidence: central/gradlew -p central --no-daemon cleanTest test exit 0 (838 pruebas, 28 omitidas, 0 fallos) sobre 91bb4c7 tras fusionar origin/main; mutación del destino en App.java:201 => ResultadoTorneoTest FAILED; design-critic SHIP 43e3c75 · red at 23a49c3:     org.opentest4j.AssertionFailedError at ResultadoTorneoTest.java:299; reviewer: - | Harness: unknown | Model: unknown
