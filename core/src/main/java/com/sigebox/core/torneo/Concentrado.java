@@ -1,9 +1,11 @@
 package com.sigebox.core.torneo;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -20,7 +22,8 @@ import java.util.regex.Pattern;
 public final class Concentrado {
 
     /** Ramas que se reconocen, ya normalizadas. */
-    public static final Set<String> RAMAS = Set.of("FEMENIL", "VARONIL");
+    public static final Set<String> RAMAS =
+            Collections.unmodifiableSet(new HashSet<>(Arrays.asList("FEMENIL", "VARONIL")));
 
     /** Espacios duros: NBSP, el de cifras y el angosto. */
     private static final Pattern ESPACIO_DURO = Pattern.compile("[\\u00A0\\u2007\\u202F]");
@@ -45,7 +48,24 @@ public final class Concentrado {
             return "";
         }
         String sinDuros = ESPACIO_DURO.matcher(texto).replaceAll(" ");
-        return ESPACIOS.matcher(sinDuros).replaceAll(" ").strip().toUpperCase(Locale.ROOT);
+        return recortar(ESPACIOS.matcher(sinDuros).replaceAll(" ")).toUpperCase(Locale.ROOT);
+    }
+
+    /**
+     * Quita los espacios de los bordes con la misma regla que {@code String.strip()} (Unicode, según
+     * {@link Character#isWhitespace}). No es {@code trim()}, que solo quita los caracteres hasta U+0020; y
+     * {@code String.strip()} no existe en Android 8.
+     */
+    private static String recortar(String texto) {
+        int inicio = 0;
+        int fin = texto.length();
+        while (inicio < fin && Character.isWhitespace(texto.charAt(inicio))) {
+            inicio++;
+        }
+        while (fin > inicio && Character.isWhitespace(texto.charAt(fin - 1))) {
+            fin--;
+        }
+        return texto.substring(inicio, fin);
     }
 
     /** Normaliza una categoría y une sus variantes: «SUB 15 (2012 - 2013)» = «SUB 15 (2012-2013)». */
@@ -75,7 +95,8 @@ public final class Concentrado {
         Map<String, Integer> veces = new HashMap<>();
         for (FilaConcentrado f : filas) {
             FilaConcentrado n = new FilaConcentrado(f.fila(), normalizar(f.nombre()), normalizar(f.club()),
-                    normalizar(f.rama()), normalizarCategoria(f.categoria()), normalizarPeso(f.peso()), Set.of());
+                    normalizar(f.rama()), normalizarCategoria(f.categoria()), normalizarPeso(f.peso()),
+                    Collections.emptySet());
             normalizadas.add(n);
             if (!n.nombre().isEmpty()) {
                 veces.merge(n.nombre(), 1, Integer::sum);

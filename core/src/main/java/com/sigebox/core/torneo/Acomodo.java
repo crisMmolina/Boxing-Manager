@@ -1,5 +1,7 @@
 package com.sigebox.core.torneo;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
@@ -15,7 +17,13 @@ import java.util.Objects;
 public record Acomodo<T>(long semilla, List<T> lugares) {
 
     public Acomodo {
-        lugares = List.copyOf(Objects.requireNonNull(lugares, "lugares"));
+        Objects.requireNonNull(lugares, "lugares");
+        List<T> copia = new ArrayList<>(lugares.size());
+        for (T inscrito : lugares) {
+            // List.copyOf rechazaba los nulos con NPE; se conserva ese contrato (API 26 no tiene List.copyOf).
+            copia.add(Objects.requireNonNull(inscrito));
+        }
+        lugares = Collections.unmodifiableList(copia);
     }
 
     /** N: cuántos lugares (inscritos) tiene el acomodo. */

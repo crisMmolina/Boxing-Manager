@@ -32,7 +32,7 @@ public record FilaConcentrado(
 
     /** Una fila tal como viene del archivo, sin normalizar ni revisar. Acepta {@code null} en los textos. */
     public static FilaConcentrado cruda(int fila, String nombre, String club, String rama, String categoria, String peso) {
-        return new FilaConcentrado(fila, nombre, club, rama, categoria, peso, Set.of());
+        return new FilaConcentrado(fila, nombre, club, rama, categoria, peso, Collections.emptySet());
     }
 
     /** {@code true} si la fila está incompleta: queda apartada y no entra en ninguna división. */
