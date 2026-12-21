@@ -252,3 +252,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1797891367 | allow | cris | test change: DSK-103 | Why: spec 013: pantallas v7, solo aserciones que contradicen la referencia v7
 - 1797891371 | allow | cris | test change: DSK-104 | Why: spec 013: pantallas v7, solo aserciones que contradicen la referencia v7
 - 1797891374 | allow | cris | test change: DSK-109 | Why: spec 013: pantallas v7, solo aserciones que contradicen la referencia v7
+- 1797891378 | allow | cris | test change: DSK-112 | Why: spec 013: pantallas v7, solo aserciones que contradicen la referencia v7
