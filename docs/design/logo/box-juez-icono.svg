@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108">
+  <title>Box Juez</title>
+  <path id="fondo" fill="#B22234" d="M0 0L108 0L108 108L0 108Z"/>
+  <g id="frente">
+    <path id="cuerdas" fill="#FFFFFF" d="M38 35.5L70 35.5C71.38 35.5 72.5 36.62 72.5 38L72.5 70C72.5 71.38 71.38 72.5 70 72.5L38 72.5C36.62 72.5 35.5 71.38 35.5 70L35.5 38C35.5 36.62 36.62 35.5 38 35.5ZM38.5 38.5L38.5 69.5L69.5 69.5L69.5 38.5Z"/>
+    <path id="esquina-superior" fill="#FFFFFF" d="M37 32C39.76 32 42 34.24 42 37C42 39.76 39.76 42 37 42C34.24 42 32 39.76 32 37C32 34.24 34.24 32 37 32Z"/>
+    <path id="esquina-inferior" fill="#0A1F44" d="M71 66C73.76 66 76 68.24 76 71C76 73.76 73.76 76 71 76C68.24 76 66 73.76 66 71C66 68.24 68.24 66 71 66Z"/>
+  </g>
+</svg>
