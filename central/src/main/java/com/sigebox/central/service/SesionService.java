@@ -272,9 +272,11 @@ public final class SesionService {
             var inscritos = e.lugares().stream().sorted(Comparator.comparingInt(TorneoService.Lugar::lugar))
                     .map(TorneoService.Lugar::inscritoId).toList();
             var acomodo = new Acomodo<Long>(e.semilla(), inscritos);
+            // Solo los resultados guardados (papel o pelea cerrada), como CombateService.llave: un combate DECIDIDO
+            // es el que tiene resultado guardado; el WO del avance (estado WO) lo calcula core, no se vuelve a leer.
             var resultados = new HashMap<IdCombate, ResultadoCombate>();
             for (var v : llave.combates()) {
-                if (v.combate().resultado() != null) {
+                if (v.combate().estado() == Avance.Estado.DECIDIDO) {
                     resultados.put(v.combate().id(), v.combate().resultado());
                 }
             }
