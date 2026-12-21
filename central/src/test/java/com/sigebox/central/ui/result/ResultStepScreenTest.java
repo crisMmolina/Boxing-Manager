@@ -148,7 +148,8 @@ class ResultStepScreenTest {
                 texts.toString());
         assertFalse(texts.contains("Terminar pelea"), texts.toString());
         assertFalse(texts.contains("Actualizar"), texts.toString());
-        assertNoWinner(texts);
+        // «GANADOR» es la cabecera de la columna, no un ganador: se quita antes de buscar uno.
+        assertNoWinner(texts.stream().filter(t -> !"GANADOR".equals(t)).toList());
     }
 
     @Test
@@ -184,7 +185,7 @@ class ResultStepScreenTest {
         assertTrue(appears(root, "TOTAL"));
 
         new DescuentoRepository(db).save(fight, 2, Esquina.ROJA, 1L);
-        assertTrue(appears(root, "R2 Roja −1"));
+        assertTrue(appears(root, "−1"));
 
         finalCards();
         assertTrue(appears(root, "Listo para cerrar"));

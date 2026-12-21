@@ -225,8 +225,9 @@ class ResultadoTorneoTest {
         var cerrar = FxTest.onFx(() -> (Button) root.lookup("#cerrar-pelea"));
         assertNotNull(cerrar);
         assertEquals("CERRAR PELEA 4", cerrar.getText());
-        assertTrue(FxTest.onFx(() -> encabezado(root).contextText()).startsWith("Pelea 4"),
-                FxTest.onFx(() -> encabezado(root).contextText()));
+        assertEquals("PASO 4 DE 4 · PELEA 4", FxTest.onFx(() -> encabezado(root).eyebrowText()));
+        assertEquals("Listo para cerrar", FxTest.onFx(() -> encabezado(root).contextText()),
+                "el contexto del encabezado es el estado de la pelea");
 
         FxTest.onFx(() -> {
             cerrar.fire();
