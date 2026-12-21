@@ -24,6 +24,11 @@ import java.util.function.Function;
 /**
  * Entre peleas (spec 004): "Espera la siguiente pelea", con las esquinas si ya se conocen, hasta que {@code NEXT_FIGHT}
  * lleve a puntuar; o "El evento terminó", que vuelve solo a Unirse con el nombre ya escrito.
+ *
+ * <p>v7 (AND-053, docs/design/v7.md §8.1 p.8): el aviso dice «Pelea N terminada. Tus tarjetas ya llegaron a la
+ * central.» solo con la bandeja sin envíos pendientes de {@code ACK}; antes, que se están enviando. N sale del último
+ * {@code STATE} (o del {@code NEXT_FIGHT}) que repite la conexión. Esta pantalla solo lee el estado: no reintenta ni
+ * cambia la sesión.
  */
 public final class NextFightActivity extends AppCompatActivity {
     public static final String EXTRA_EVENT_ENDED = "eventEnded";
@@ -47,6 +52,8 @@ public final class NextFightActivity extends AppCompatActivity {
         public void onMessage(Message message) {
             if (message instanceof NextFight next) {
                 runOnUiThread(() -> showCorners(next));
+            } else if (message instanceof com.sigebox.core.protocol.State state) {
+                runOnUiThread(() -> showClosedFight(state.fightId()));
             }
         }
     };
@@ -54,6 +61,9 @@ public final class NextFightActivity extends AppCompatActivity {
     private boolean ended;
     private JudgeConnection connection;
     private TextView corners;
+    /** Número de la pelea que terminó, para el aviso; {@code null} si aún no se sabe. */
+    private String closedFight;
+    private int pendingAcks;
     private com.sigebox.juez.ui.StillThereDialog stillThere;
 
     /** Las pantallas de {@link FightEndFlow}: se abren desde donde esté el juez, sin dejar nada atrás. */
@@ -89,6 +99,7 @@ public final class NextFightActivity extends AppCompatActivity {
         setContentView(R.layout.activity_next_fight);
         Screen.setup(this);
         corners = findViewById(R.id.next_fight_corners);
+        fitFightCard();
         String division = getIntent().getStringExtra(EXTRA_DIVISION);
         ended = getIntent().getBooleanExtra(EXTRA_EVENT_ENDED, false) || division != null;
         if (ended) {
@@ -98,21 +109,30 @@ public final class NextFightActivity extends AppCompatActivity {
             TextView title = findViewById(R.id.next_fight_title);
             TextView support = findViewById(R.id.next_fight_support);
             if (division != null) {
+                // FightEndFlow solo abre esta pantalla con la bandeja vacía: las tarjetas ya llegaron.
                 showDivisionNotice(title, support, division);
             } else {
+                // Fin del evento: el apoyo ya dice que las calificaciones llegaron; el aviso no lo repite.
+                findViewById(R.id.next_fight_notice).setVisibility(View.GONE);
+                var titleParams = (android.view.ViewGroup.MarginLayoutParams) title.getLayoutParams();
+                titleParams.topMargin = dp(8);
+                title.setLayoutParams(titleParams);
                 title.setText(R.string.next_fight_event_ended);
                 support.setText(R.string.next_fight_event_ended_support);
             }
             View back = findViewById(R.id.next_fight_back);
             back.setVisibility(View.VISIBLE);
             back.setOnClickListener(view -> backToJoin());
-            fillBack((com.google.android.material.button.MaterialButton) back);
         } else {
             connection = connections.apply(this);
-            // AND-031: con "reducir movimiento" el indicador quedaría quieto como una mancha; el reloj ya dice que se espera.
-            if (com.sigebox.juez.ui.Motion.animationsOff(this)) {
-                findViewById(R.id.next_fight_loading).setVisibility(View.GONE);
-            }
+            // v7: sin indicador de carga (AND-031 ya lo ocultaba con «reducir movimiento»); el aviso dice el estado.
+            findViewById(R.id.next_fight_loading).setVisibility(View.GONE);
+            pendingAcks = connection.current().pendingAcks;
+            renderNotice();
+            connection.state().observe(this, state -> {
+                pendingAcks = state.pendingAcks;
+                renderNotice();
+            });
         }
     }
 
@@ -165,27 +185,96 @@ public final class NextFightActivity extends AppCompatActivity {
     }
 
     private void showCorners(NextFight next) {
+        // En v7 los nombres van en la tarjeta (§5.18); la línea «Rojo vs Azul» queda oculta, solo con el texto.
         corners.setText(getString(R.string.next_fight_corners, next.redCorner(), next.blueCorner()));
-        corners.setVisibility(View.VISIBLE);
-        com.sigebox.juez.ui.FightCard.bind(getWindow().getDecorView(), next.redCorner(), next.blueCorner(), next.rounds());
+        corners.setVisibility(View.GONE);
+        com.sigebox.juez.ui.FightCard.bind(getWindow().getDecorView(), next.nextFightId(), next.redCorner(),
+                next.blueCorner(), next.rounds());
+        showClosedFight(next.fightId());
     }
 
-    /** AND-031: al terminar el evento "Volver a Unirse" es la única acción, así que va en píldora llena. */
-    private void fillBack(com.google.android.material.button.MaterialButton back) {
-        back.setStrokeWidth(0);
-        back.setBackgroundTintList(androidx.core.content.ContextCompat.getColorStateList(this, R.color.pill_bg));
-        back.setTextColor(androidx.core.content.ContextCompat.getColorStateList(this, R.color.pill_text));
+    /** Texto del sistema a partir del cual Roja, VS y Azul se apilan: en fila, «Andrea» se partía a media palabra. */
+    static final float STACK_FONT_SCALE = 1.3f;
+
+    /**
+     * v7 §5.18: la tarjeta recorta sus franjas en las esquinas redondeadas; con el texto grande (§6 «Texto que
+     * crece») las dos esquinas se apilan, cada nombre a lo ancho, para no cortar palabras.
+     */
+    private void fitFightCard() {
+        findViewById(R.id.fight_card).setClipToOutline(true);
+        if (getResources().getConfiguration().fontScale < STACK_FONT_SCALE) {
+            return;
+        }
+        android.widget.LinearLayout row = findViewById(R.id.fight_corners_row);
+        row.setOrientation(android.widget.LinearLayout.VERTICAL);
+        stack(findViewById(R.id.fight_red_column), android.view.Gravity.START);
+        stack(findViewById(R.id.fight_blue_column), android.view.Gravity.START);
+        TextView blueName = findViewById(R.id.fight_blue_name);
+        blueName.setGravity(android.view.Gravity.START);
+        ((TextView) findViewById(R.id.fight_blue_club)).setGravity(android.view.Gravity.START);
+        TextView vs = findViewById(R.id.fight_vs);
+        var vsParams = (android.widget.LinearLayout.LayoutParams) vs.getLayoutParams();
+        vsParams.gravity = android.view.Gravity.START;
+        vsParams.setMarginStart(dp(16));
+        vs.setLayoutParams(vsParams);
     }
 
-    /** El evento terminó: la insignia pasa del reloj a la palomita sobre el verde tenue (DESIGN v5 §3.8). */
-    private void showEndedBadge() {
-        var badge = (com.google.android.material.card.MaterialCardView) findViewById(R.id.next_fight_badge);
-        badge.setCardBackgroundColor(androidx.core.content.ContextCompat.getColor(this, R.color.success_soft));
+    private void stack(android.widget.LinearLayout column, int gravity) {
+        column.setGravity(gravity);
+        column.setLayoutParams(new android.widget.LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+        column.setPaddingRelative(dp(16), dp(16), dp(16), dp(16));
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private void showClosedFight(String fightId) {
+        if (fightId != null && !fightId.isEmpty() && !fightId.equals(closedFight)) {
+            closedFight = fightId;
+            renderNotice();
+        }
+    }
+
+    /**
+     * v7 §5.14: éxito (verde, palomita) cuando no queda nada sin {@code ACK}; atención (ámbar, reloj) mientras la
+     * bandeja aún envía. Es zona viva: TalkBack lee el cambio de «Enviando…» a «ya llegaron».
+     */
+    private void renderNotice() {
+        if (ended) {
+            return;
+        }
+        boolean delivered = pendingAcks == 0;
+        boolean known = closedFight != null;
+        TextView text = findViewById(R.id.next_fight_notice_text);
+        String message = delivered
+                ? (known ? getString(R.string.next_fight_v7_delivered, closedFight)
+                        : getString(R.string.next_fight_v7_delivered_no_fight))
+                : (known ? getString(R.string.next_fight_v7_sending, closedFight)
+                        : getString(R.string.next_fight_v7_sending_no_fight));
+        if (!message.contentEquals(text.getText())) {
+            text.setText(message);
+        }
+        paintNotice(delivered);
+    }
+
+    private void paintNotice(boolean success) {
+        int ink = androidx.core.content.ContextCompat.getColor(this, success ? R.color.v7_verde : R.color.v7_ambar);
+        int soft = androidx.core.content.ContextCompat.getColor(this,
+                success ? R.color.v7_verde_suave : R.color.v7_ambar_suave);
+        var notice = (com.google.android.material.card.MaterialCardView) findViewById(R.id.next_fight_notice);
+        notice.setCardBackgroundColor(soft);
+        ((TextView) findViewById(R.id.next_fight_notice_text)).setTextColor(ink);
         var icon = (android.widget.ImageView) findViewById(R.id.next_fight_badge_icon);
-        icon.setImageResource(R.drawable.ic_check);
-        icon.setImageTintList(android.content.res.ColorStateList.valueOf(
-                androidx.core.content.ContextCompat.getColor(this, R.color.success_ink)));
-        icon.setTag("check");
+        icon.setImageResource(success ? R.drawable.ic_check : R.drawable.ic_clock);
+        icon.setImageTintList(android.content.res.ColorStateList.valueOf(ink));
+        icon.setTag(success ? "check" : "clock");
+    }
+
+    /** Evento o división terminados: el ícono del aviso es la palomita sobre el verde suave (v7 §5.14). */
+    private void showEndedBadge() {
+        paintNotice(true);
     }
 
     /**
@@ -193,6 +282,11 @@ public final class NextFightActivity extends AppCompatActivity {
      * en el título), no solo el título.
      */
     private void showDivisionNotice(TextView title, TextView support, String division) {
+        TextView notice = findViewById(R.id.next_fight_notice_text);
+        notice.setText(R.string.next_fight_v7_delivered_no_fight);
+        // Una sola zona viva al abrir: la del título, que ya lee el aviso entero.
+        androidx.core.view.ViewCompat.setAccessibilityLiveRegion(notice,
+                androidx.core.view.ViewCompat.ACCESSIBILITY_LIVE_REGION_NONE);
         title.setText(R.string.next_fight_division_ended);
         support.setText(R.string.next_fight_division_ended_support);
         corners.setText(division);

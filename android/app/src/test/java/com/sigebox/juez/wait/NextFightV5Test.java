@@ -31,12 +31,13 @@ public class NextFightV5Test {
     private final Function<Context, JudgeConnection> original = NextFightActivity.connections;
     private Application app;
     private SigeboxDatabase db;
+    private JudgeConnection connection;
 
     @Before
     public void setUp() throws Exception {
         app = RuntimeEnvironment.getApplication();
         db = Room.inMemoryDatabaseBuilder(app, SigeboxDatabase.class).allowMainThreadQueries().build();
-        JudgeConnection connection = ConnectionTestAccess.newConnection(db);
+        connection = ConnectionTestAccess.newConnection(db);
         NextFightActivity.connections = context -> connection;
     }
 
@@ -50,8 +51,17 @@ public class NextFightV5Test {
         return Robolectric.buildActivity(NextFightActivity.class, intent).setup().get();
     }
 
+    /**
+     * AND-053 (spec 013, v7 §5.14): la insignia v5 pasa al ícono del aviso. El reloj queda mientras hay tarjetas sin
+     * ACK; con todo entregado, el aviso es de éxito (palomita, NextFightV7Test).
+     */
     @Test
-    public void mientrasEsperaLaInsigniaMuestraElReloj() {
+    public void mientrasEsperaLaInsigniaMuestraElReloj() throws Exception {
+        connection.submit(new com.sigebox.core.protocol.SubmitRound("4", 2, 3, 10, 9));
+        for (int i = 0; i < 200 && connection.current().pendingAcks == 0; i++) {
+            Thread.sleep(10);
+        }
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
         NextFightActivity activity = open(new Intent(app, NextFightActivity.class));
 
         View badge = activity.findViewById(R.id.next_fight_badge);

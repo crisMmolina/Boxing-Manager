@@ -84,6 +84,11 @@ public class FlowV6Test {
         assertTrue("waiting_cancel mide " + cancel.getMinHeight(), cancel.getMinHeight() >= dp(56) - 1);
         assertEquals("waiting_cancel radio v7", dp(16), cancel.getCornerRadius(), 1f);
         assertTrue("waiting_cancel es de contorno", cancel.getStrokeWidth() >= dp(1.5f) - 1);
-        assertOutline(button(R.layout.activity_next_fight, R.id.next_fight_back), "next_fight_back");
+        // AND-053 (spec 013, v7 §5.15): «Volver a Unirse» solo aparece al terminar, como única acción: principal
+        // marino llena, de 56 dp y radio 16 dp.
+        MaterialButton back = button(R.layout.activity_next_fight, R.id.next_fight_back);
+        assertTrue("next_fight_back mide " + back.getMinHeight(), back.getMinHeight() >= dp(56) - 1);
+        assertEquals("next_fight_back radio v7", dp(16), back.getCornerRadius(), 1f);
+        assertEquals("next_fight_back es llena (sin contorno)", 0, back.getStrokeWidth());
     }
 }
