@@ -3661,7 +3661,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 1 d
 - **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Inventario · spec 012 §G · ref: torneo p.1
 - **Depends on:** DSN-010, DSK-100, DSK-097
-- **Paths:** central/src/main/java/com/sigebox/central/ui/torneo/DivisionesScreen.java, central/src/main/java/com/sigebox/central/ui/torneo/TorneoQuery.java, central/src/main/resources/com/sigebox/central/v7-divisiones.css, central/src/test/java/com/sigebox/central/ui/torneo/DivisionesV7Test.java
+- **Paths:** central/src/main/java/com/sigebox/central/ui/torneo/DivisionesScreen.java, central/src/main/java/com/sigebox/central/ui/torneo/TorneoQuery.java, central/src/main/resources/com/sigebox/central/v7-divisiones.css, central/src/test/java/com/sigebox/central/ui/torneo/DivisionesV7Test.java, central/src/test/java/com/sigebox/central/ui/torneo/DivisionesScreenTest.java, central/src/test/java/com/sigebox/central/ui/torneo/ConcentradoScreenTest.java
 - **Reads:** central/src/main/java/com/sigebox/central/service/TorneoService.java, central/src/main/java/com/sigebox/central/ui/torneo/LlaveScreen.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
