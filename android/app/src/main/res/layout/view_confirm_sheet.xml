@@ -1,71 +1,186 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Hoja de confirmación (DESIGN.md v2 §5.6): la tarjeta del round en grande, «Mantén para enviar» y Revisar. -->
+<!-- «Tu tarjeta» v7 (docs/design/v7.md §8.1 p.5, AND-050): asa · TU TARJETA · «Pelea N · Round N de M» · las dos
+     esquinas sin botones (§5.13) · barra de mantener (§5.11) con su ayuda · Revisar en contorno. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/confirm_root"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:gravity="center_horizontal"
     android:orientation="vertical"
-    android:padding="24dp">
+    android:paddingStart="20dp"
+    android:paddingEnd="20dp"
+    android:paddingBottom="24dp">
+
+    <com.google.android.material.bottomsheet.BottomSheetDragHandleView
+        android:id="@+id/confirm_handle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:tint="@color/v7_campo" />
 
     <TextView
         android:id="@+id/confirm_title"
-        style="@style/Text.Sigebox.CardTitle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="@string/confirm_title" />
-
-    <LinearLayout
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <TextView
-            android:id="@+id/confirm_red"
-            style="@style/Text.Sigebox.Number"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textColor="@color/red_numeral"
-            android:textSize="88sp" />
-
-        <TextView
-            style="@style/Text.Sigebox.Number"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:layout_marginEnd="16dp"
-            android:text="–"
-            android:textColor="@color/ink_2"
-            android:textSize="64sp" />
-
-        <TextView
-            android:id="@+id/confirm_blue"
-            style="@style/Text.Sigebox.Number"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textColor="@color/blue_numeral"
-            android:textSize="88sp" />
-    </LinearLayout>
+        android:accessibilityHeading="true"
+        android:text="@string/confirm_title"
+        style="@style/TextAppearance.Sigebox.V7.Titulo" />
 
     <TextView
         android:id="@+id/confirm_round"
-        style="@style/Text.Sigebox.Support"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="20dp" />
+        android:layout_marginTop="4dp"
+        style="@style/TextAppearance.Sigebox.V7.Texto"
+        android:textColor="@color/v7_texto_2" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/confirm_red_card"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            app:cardBackgroundColor="@color/v7_rojo_suave"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="0dp"
+            app:contentPadding="12dp"
+            app:strokeWidth="0dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_horizontal"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/confirm_red_label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:importantForAccessibility="no"
+                    android:text="@string/corner_red"
+                    style="@style/TextAppearance.Sigebox.V7.Eyebrow"
+                    android:textColor="@color/v7_rojo_esquina" />
+
+                <TextView
+                    android:id="@+id/confirm_red"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:importantForAccessibility="no"
+                    style="@style/TextAppearance.Sigebox.V7.CifraEsquina"
+                    android:textColor="@color/v7_rojo_esquina" />
+
+                <TextView
+                    android:id="@+id/confirm_red_name"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:ellipsize="end"
+                    android:gravity="center"
+                    android:importantForAccessibility="no"
+                    android:maxLines="2"
+                    style="@style/TextAppearance.Sigebox.V7.Texto"
+                    android:textColor="@color/v7_rojo_esquina" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/confirm_blue_card"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            app:cardBackgroundColor="@color/v7_azul_suave"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="0dp"
+            app:contentPadding="12dp"
+            app:strokeWidth="0dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_horizontal"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/confirm_blue_label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:importantForAccessibility="no"
+                    android:text="@string/corner_blue"
+                    style="@style/TextAppearance.Sigebox.V7.Eyebrow"
+                    android:textColor="@color/v7_azul_esquina" />
+
+                <TextView
+                    android:id="@+id/confirm_blue"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:importantForAccessibility="no"
+                    style="@style/TextAppearance.Sigebox.V7.CifraEsquina"
+                    android:textColor="@color/v7_azul_esquina" />
+
+                <TextView
+                    android:id="@+id/confirm_blue_name"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:ellipsize="end"
+                    android:gravity="center"
+                    android:importantForAccessibility="no"
+                    android:maxLines="2"
+                    style="@style/TextAppearance.Sigebox.V7.Texto"
+                    android:textColor="@color/v7_azul_esquina" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+    </LinearLayout>
 
     <com.sigebox.juez.ui.HoldToSendButton
         android:id="@+id/confirm_send"
         android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_marginTop="20dp"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:text="@string/confirm_send"
+        android:fontFamily="@font/montserrat_extrabold"
+        android:letterSpacing="0"
+        android:textAllCaps="true"
+        android:textSize="16sp"
+        android:textColor="@color/v7_sobre"
+        app:backgroundTint="@color/v7_marino"
+        app:cornerRadius="16dp" />
+
+    <TextView
+        android:id="@+id/confirm_help"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/confirm_send" />
+        android:layout_marginTop="10dp"
+        android:gravity="center"
+        android:text="@string/confirm_v7_help"
+        style="@style/TextAppearance.Sigebox.V7.Leyenda" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/confirm_review"
-        style="@style/Widget.Sigebox.Button.Secondary"
+        style="@style/Widget.Material3.Button.OutlinedButton"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:text="@string/confirm_review" />
+        android:layout_height="56dp"
+        android:layout_marginTop="16dp"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:fontFamily="@font/montserrat_extrabold"
+        android:letterSpacing="0"
+        android:text="@string/confirm_review"
+        android:textAllCaps="false"
+        android:textSize="16sp"
+        android:textColor="@color/v7_texto"
+        app:cornerRadius="16dp"
+        app:strokeColor="@color/v7_campo"
+        app:strokeWidth="1.5dp" />
 </LinearLayout>

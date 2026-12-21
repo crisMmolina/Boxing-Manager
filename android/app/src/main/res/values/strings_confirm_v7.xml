@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AND-050 · «Tu tarjeta» v7 (docs/design/v7.md §8.1 p.5, §5.11). El título reusa confirm_title en mayúsculas. -->
+<resources>
+    <string name="confirm_v7_fight_round_of">Pelea %1$s · Round %2$d de %3$d</string>
+    <string name="confirm_v7_fight_round">Pelea %1$s · Round %2$d</string>
+    <string name="confirm_v7_help">Mantén presionado hasta que la barra se llene. Un toque no envía.</string>
+    <string name="confirm_v7_corner_a11y">Esquina %1$s: %2$d puntos, %3$s</string>
+</resources>
