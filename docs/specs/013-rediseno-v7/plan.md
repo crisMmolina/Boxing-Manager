@@ -28,16 +28,16 @@ Ninguna. El club (ADR 0009) sale de `peleador.club`: toda pelea de un evento nue
 
 ## Contracts
 - CORE-018 (ADR 0009): `redClub` y `blueClub` opcionales en `JOIN_APPROVED`, `STATE` y `NEXT_FIGHT`. Es compatible en los dos sentidos. DSK-110 y AND-054 dependen de esta tarea.
-- El resto del rediseño no toca el protocolo, los ViewModel ni los servicios. La entrada «Desbloquear llave…» de Divisiones (DSK-107) abre el diálogo de DSK-097 (spec 012).
+- El resto del rediseño no toca el protocolo, los ViewModel ni los servicios. La entrada «Desbloquear sorteo» de Divisiones (DSK-107) abre el diálogo de DSK-097 (spec 012).
 
 ## Threat model (STRIDE, solo lo que cambia)
 - **Spoofing:** la huella en 4 grupos debe ser la misma cadena que `DeviceProof.fingerprint` en las dos apps; una prueba por app compara el texto mostrado con el valor calculado.
-- **Tampering y Repudiation:** Desbloquear llave pide confirmación, queda en la bitácora con hora y motivo, y se niega si un combate ya tiene resultado (DSK-085).
+- **Tampering y Repudiation:** Desbloquear sorteo pide confirmación, queda en la bitácora con hora y motivo, y se niega si un combate ya tiene resultado (DSK-085).
 - **Information disclosure:** principio 3. La lista de rounds enviados del juez muestra solo sus propias tarjetas, sin totales. La matriz de En vivo sigue sin puntos hasta el cierre.
 - **Elevation, DoS:** sin cambios.
 
 ## Observability
-Desbloquear llave escribe en la bitácora. No hay más cambios.
+Desbloquear sorteo escribe en la bitácora. No hay más cambios.
 
 ## Rollout and rollback
 - Cada tarea es un PR que deja la app usable. Las pantallas que todavía no migran siguen en v5 o v6 con los mismos tokens viejos.
