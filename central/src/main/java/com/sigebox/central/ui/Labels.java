@@ -32,7 +32,7 @@ public final class Labels {
             Map.entry("CONCENTRADO_CONFIRMADO", "Divisiones creadas del concentrado"),
             Map.entry("CONCENTRADO_FILA_CORREGIDA", "Fila del concentrado corregida"),
             Map.entry("CONCENTRADO_FILA_DESCARTADA", "Fila del concentrado descartada"),
-            Map.entry("COMBATE_EN_VIVO", "Pelea en vivo creada para un combate"),
+            Map.entry("COMBATE_EN_VIVO", "Pelea en vivo creada"),
             Map.entry("CONCENTRADO_REVISADO", "Concentrado subido y revisado"),
             Map.entry("CONTROL_REJECTED", "Mensaje de control rechazado"),
             Map.entry("DESCUENTO", "Punto descontado"),

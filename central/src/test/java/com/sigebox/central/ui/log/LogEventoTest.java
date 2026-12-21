@@ -42,12 +42,20 @@ import java.util.List;
 import java.util.Optional;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
+import java.awt.image.BufferedImage;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.TableView;
+import javafx.scene.image.WritableImage;
+import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javax.imageio.ImageIO;
+import com.sigebox.central.ui.theme.Theme;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -344,6 +352,40 @@ class LogEventoTest {
         assertFalse(textos.stream().anyMatch(t -> t.contains(dos)), "el id interno no se muestra: " + textos);
     }
 
+    @Test
+    void elegirUnaDivisionEnLaPantallaDejaSoloLoDeEsaDivision() throws Exception {
+        var uno = enVivo(1); // división A
+        var tres = enVivo(3); // división B
+        new EventLog(db).append(uno, "ROUND_OPENED", "round 1");
+        new EventLog(db).append(tres, "ROUND_OPENED", "round 1");
+        long a = peleas.peleas(EVENTO).get(0).division().id();
+
+        var peleasMostradas = FxTest.onFx(() -> {
+            var root = new StackPane(LogScreen.build(consulta(), LiveRefresh.DIRECT));
+            new Scene(root, 1280, 800);
+            root.applyCss();
+            root.layout();
+            @SuppressWarnings("unchecked")
+            var division = (ComboBox<String>) todos(root).stream().filter(n -> n instanceof ComboBox<?>).skip(1)
+                    .findFirst().orElseThrow();
+            division.setValue(String.valueOf(a));
+            @SuppressWarnings("unchecked")
+            var tabla = (TableView<EventoBitacora>) todos(root).stream().filter(n -> n instanceof TableView<?>)
+                    .findFirst().orElseThrow();
+            return new Object[] {root, tabla};
+        });
+        Thread.sleep(500);
+        var ids = FxTest.onFx(() -> {
+            @SuppressWarnings("unchecked")
+            var tabla = (TableView<EventoBitacora>) peleasMostradas[1];
+            var out = tabla.getItems().stream().map(EventoBitacora::peleaId).filter(id -> id != null).distinct().toList();
+            ((StackPane) peleasMostradas[0]).getScene().setRoot(new StackPane());
+            return out;
+        });
+
+        assertEquals(List.of(uno), ids);
+    }
+
     // ------------------------------------------------------------------ los tipos de los servicios
 
     @Test
@@ -366,6 +408,83 @@ class LogEventoTest {
             assertFalse(etiqueta.isBlank() || etiqueta.equals(tipo) || etiqueta.matches(".*[A-Z]_[A-Z].*"),
                     tipo + " → " + etiqueta);
         }
+    }
+
+    // ------------------------------------------------------------------ capturas (no corren en CI)
+
+    /** Evidencia de diseño: la Bitácora de un torneo, sin filtro y con la división A, en claro y en oscuro. */
+    @Test
+    @EnabledIfEnvironmentVariable(named = "SIGEBOX_SCREENSHOTS", matches = ".+")
+    void capturaLaBitacoraDelEventoEnClaroYOscuro() throws Exception {
+        var salida = Path.of(System.getenv("SIGEBOX_SCREENSHOTS"));
+        Files.createDirectories(salida);
+        torneo.bloquear(EVENTO, torneo.divisiones(EVENTO).get(0).id());
+        var uno = enVivo(1);
+        new EventLog(db).append(uno, "ROUND_OPENED", "round 1");
+        new EventLog(db).append(uno, "SUBMIT_ROUND", "lugar 1 round 1 ENVIADA");
+        var tres = enVivo(3);
+        new EventLog(db).append(tres, "JOIN_APPROVED", "lugar 1");
+        new EventLog(db).append(tres, "ROUND_OPENED", "round 1");
+        FxTest.onFx(() -> {
+            Theme.loadFonts();
+            return null;
+        });
+        for (var modo : Theme.Mode.values()) {
+            FxTest.onFx(() -> {
+                if (Theme.mode() != modo) {
+                    Theme.toggle();
+                }
+                return null;
+            });
+            var sufijo = modo == Theme.Mode.LIGHT ? "claro" : "oscuro";
+            for (var vista : List.of("todo", "division")) {
+                var raiz = new BorderPane();
+                var escena = FxTest.onFx(() -> {
+                    var pantalla = LogScreen.build(consulta(), LiveRefresh.DIRECT);
+                    raiz.getStyleClass().add("app-root");
+                    pantalla.getStyleClass().add("screen");
+                    var pagina = new VBox(pantalla);
+                    pagina.getStyleClass().add("content");
+                    pagina.setAlignment(Pos.TOP_CENTER);
+                    raiz.setCenter(pagina);
+                    var e = new Scene(raiz, 1280, 800);
+                    Theme.apply(e);
+                    return e;
+                });
+                if (vista.equals("division")) {
+                    FxTest.onFx(() -> {
+                        @SuppressWarnings("unchecked")
+                        var division = (ComboBox<String>) todos(raiz).stream()
+                                .filter(n -> n instanceof ComboBox<?>).skip(1).findFirst().orElseThrow();
+                        division.setValue(division.getItems().get(1));
+                        division.getOnAction().handle(new javafx.event.ActionEvent()); // como cuando se elige en la lista
+                        return null;
+                    });
+                }
+                Thread.sleep(1600); // las lecturas de la pantalla llegan solas, una por segundo
+                var imagen = FxTest.onFx(() -> {
+                    raiz.applyCss();
+                    raiz.layout();
+                    var img = escena.snapshot(null);
+                    escena.setRoot(new StackPane());
+                    return img;
+                });
+                escribir(salida.resolve("bitacora-evento-" + vista + "-" + sufijo + ".png"), imagen);
+            }
+        }
+    }
+
+    private static void escribir(Path archivo, WritableImage img) throws IOException {
+        int w = (int) img.getWidth();
+        int h = (int) img.getHeight();
+        var buf = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+        var px = img.getPixelReader();
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                buf.setRGB(x, y, px.getArgb(x, y));
+            }
+        }
+        ImageIO.write(buf, "png", archivo.toFile());
     }
 
     private static List<Node> todos(Node node) {

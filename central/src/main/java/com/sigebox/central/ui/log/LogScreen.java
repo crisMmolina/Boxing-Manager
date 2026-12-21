@@ -101,7 +101,7 @@ public final class LogScreen {
         var nombres = new AtomicReference<java.util.Map<String, String>>(java.util.Map.of());
         table.getColumns().add(column("Pelea", e -> LogQuery.nombre(nombres.get(), e.peleaId())));
         table.getColumns().get(0).setMinWidth(190); // fecha y hora completas, sin "…"
-        table.getColumns().get(1).setMinWidth(280); // "Pelea N · Roja vs Azul" completo; Detalle toma el resto
+        table.getColumns().get(1).setMinWidth(380); // "Pelea N · Roja vs Azul" con nombres reales; Detalle toma el resto
         fight.setConverter(new StringConverter<>() { // muestra el nombre; el valor sigue siendo el id
             @Override
             public String toString(String id) {
@@ -122,7 +122,7 @@ public final class LogScreen {
                 setGraphic(empty || code == null ? null : typeChip(code));
             }
         });
-        tipo.setMinWidth(170); // el chip completo ("Tarjeta de round", "Pelea terminada")
+        tipo.setMinWidth(230); // el chip completo, también los del torneo ("Resultado capturado desde papel")
         table.getColumns().add(tipo);
         table.getColumns().add(column("Detalle", e -> sinIds(
                 Labels.mensaje(e.tipo(), e.detalle()).replace("función ", "evento "), nombres.get())));
@@ -179,7 +179,7 @@ public final class LogScreen {
         var out = texto;
         for (var e : nombres.entrySet()) {
             if (out.contains(e.getKey())) {
-                out = out.replace(e.getKey(), e.getValue());
+                out = out.replace("pelea " + e.getKey(), e.getValue()).replace(e.getKey(), e.getValue());
             }
         }
         return out;
