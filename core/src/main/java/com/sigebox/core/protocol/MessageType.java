@@ -25,6 +25,7 @@ public enum MessageType {
     CODE_INFO(CodeInfo.class),
     CODE_UNKNOWN(CodeUnknown.class),
     EVENT_ENDED(EventEnded.class),
+    DIVISION_ENDED(DivisionEnded.class),
     TIEBREAK_REQUEST(TiebreakRequest.class),
     SUBMIT_TIEBREAK(SubmitTiebreak.class);
 
