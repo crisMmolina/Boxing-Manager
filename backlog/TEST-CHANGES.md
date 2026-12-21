@@ -34,3 +34,4 @@ Append-only. Format: - ID | epoch | human | reason. Why: a test is a spec; chang
 - AND-051 | 1797844003 | cris | spec 012/013: las pruebas de la cartelera a mano y del look v6 se reemplazan por las nuevas (cris, 21/12)
 - AND-052 | 1797844007 | cris | spec 012/013: las pruebas de la cartelera a mano y del look v6 se reemplazan por las nuevas (cris, 21/12)
 - AND-053 | 1797844013 | cris | spec 012/013: las pruebas de la cartelera a mano y del look v6 se reemplazan por las nuevas (cris, 21/12)
+- DSK-108 | 1797884780 | cris | Opción B: Llave v7 fiel a torneo.pdf p.2; solo las aserciones que contradicen la referencia en DivisionesLlaveTest, LlaveScreenTest, LlaveViewTest, LlaveEnVivoTest y ConcentradoScreenTest l.218
