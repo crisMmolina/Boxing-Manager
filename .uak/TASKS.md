@@ -2958,7 +2958,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 0.5 d
 - **Rubric / Spec:** docs/specs/012-evento-torneo/spec.md §B–§C, docs/adr/0008-evento-es-torneo.md §3
 - **Depends on:** —
-- **Paths:** core/schemas/division_ended.schema.json, core/schemas/README.md, core/src/main/java/com/sigebox/core/protocol/DivisionEnded.java, core/src/main/java/com/sigebox/core/protocol/MessageType.java, core/src/main/java/com/sigebox/core/protocol/Messages.java, demo_data/mensajes/DIVISION_ENDED.json, core/src/test/java/com/sigebox/core/protocol/DivisionEndedTest.java
+- **Paths:** core/schemas/division_ended.schema.json, core/schemas/README.md, core/src/main/java/com/sigebox/core/protocol/DivisionEnded.java, core/src/main/java/com/sigebox/core/protocol/MessageType.java, core/src/main/java/com/sigebox/core/protocol/Messages.java, demo_data/mensajes/DIVISION_ENDED.json, core/src/test/java/com/sigebox/core/protocol/DivisionEndedTest.java, core/src/main/java/com/sigebox/core/protocol/Message.java, core/src/test/java/com/sigebox/core/protocol/ProtocolSchemaTest.java
 - **Reads:** core/src/main/java/com/sigebox/core/protocol/EventEnded.java, core/src/main/java/com/sigebox/core/protocol/NextFight.java, core/src/test/java/com/sigebox/core/protocol/ProtocolSchemaTest.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
