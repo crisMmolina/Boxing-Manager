@@ -27,6 +27,7 @@ import com.sigebox.central.ui.funcion.FuncionFlow;
 import com.sigebox.central.ui.funcion.FuncionQuery;
 import com.sigebox.central.ui.theme.FxTest;
 import com.sigebox.central.ui.theme.PageHeader;
+import com.sigebox.central.ui.theme.Theme;
 import com.sigebox.core.model.Esquina;
 import com.sigebox.core.model.EstadoPelea;
 import com.sigebox.core.model.EstadoRound;
@@ -40,18 +41,27 @@ import com.sigebox.core.torneo.FilaConcentrado;
 import com.sigebox.core.torneo.Metodo;
 import com.sigebox.core.torneo.ResultadoCombate.Ganador;
 import com.sigebox.core.torneo.ResultadoCombate.Votos;
+import java.awt.image.BufferedImage;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
+import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Labeled;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javax.imageio.ImageIO;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
@@ -351,5 +361,68 @@ class ResultadoTorneoTest {
         assertTrue(textos.contains("Siguiente pelea: Roja Antigua vs Azul Antigua"), textos.toString());
         assertTrue(textos.stream().noneMatch(t -> t.startsWith("Iniciar pelea")), textos.toString());
         assertTrue(textos.stream().noneMatch(t -> t.equals("Capturar en papel")), textos.toString());
+    }
+
+    // ------------------------------------------------------------------ capturas (no corren en CI)
+
+    /**
+     * Captura las pantallas de Resultado del torneo en claro y oscuro (DSK-091). Solo con
+     * {@code SIGEBOX_SCREENSHOTS=<carpeta>} y una pantalla disponible.
+     */
+    @Test
+    @EnabledIfEnvironmentVariable(named = "SIGEBOX_SCREENSHOTS", matches = ".+")
+    void capturaLasPantallasEnClaroYOscuro() throws Exception {
+        var out = Path.of(System.getenv("SIGEBOX_SCREENSHOTS"));
+        Files.createDirectories(out);
+        FxTest.onFx(() -> {
+            Theme.loadFonts();
+            return null;
+        });
+        for (int i = 0; i < 3; i++) {
+            papelDeLaSiguiente();
+        }
+        var cuarta = terminadaPorKo(4);
+        var listaParaCerrar = pantalla(NO_CIERRA);
+        foto(out, "resultado-listo-para-cerrar-pelea-4", listaParaCerrar);
+
+        resultados.close(cuarta.id());
+        foto(out, "resultado-iniciar-pelea-5", pantalla(NO_CIERRA));
+
+        while (peleas.siguiente(EVENTO).isPresent()) {
+            papelDeLaSiguiente();
+        }
+        foto(out, "resultado-reporte-del-evento", pantalla(NO_CIERRA));
+    }
+
+    private static void foto(Path out, String nombre, Node pantalla) throws Exception {
+        for (var mode : Theme.Mode.values()) {
+            var imagen = FxTest.onFx(() -> {
+                if (Theme.mode() != mode) {
+                    Theme.toggle();
+                }
+                var root = new BorderPane();
+                root.getStyleClass().add("app-root");
+                pantalla.getStyleClass().add("screen");
+                var pagina = new VBox(pantalla);
+                pagina.getStyleClass().add("content");
+                pagina.setAlignment(Pos.TOP_CENTER);
+                root.setCenter(pagina);
+                var scene = new Scene(root, 1280, 800);
+                Theme.apply(scene);
+                root.applyCss();
+                root.layout();
+                var img = scene.snapshot(null);
+                scene.setRoot(new StackPane()); // detiene los refrescos de la pantalla
+                return img;
+            });
+            var buf = new BufferedImage((int) imagen.getWidth(), (int) imagen.getHeight(), BufferedImage.TYPE_INT_ARGB);
+            for (int y = 0; y < buf.getHeight(); y++) {
+                for (int x = 0; x < buf.getWidth(); x++) {
+                    buf.setRGB(x, y, imagen.getPixelReader().getArgb(x, y));
+                }
+            }
+            ImageIO.write(buf, "png",
+                    out.resolve(nombre + "-" + (mode == Theme.Mode.LIGHT ? "claro" : "oscuro") + ".png").toFile());
+        }
     }
 }
