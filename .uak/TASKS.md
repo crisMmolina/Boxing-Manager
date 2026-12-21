@@ -3031,7 +3031,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 1 d
 - **Rubric / Spec:** docs/specs/012-evento-torneo/spec.md §D
 - **Depends on:** DSK-089
-- **Paths:** central/src/main/java/com/sigebox/central/ui/result/ResultStepScreen.java, central/src/main/java/com/sigebox/central/ui/funcion/FuncionFlow.java, central/src/test/java/com/sigebox/central/ui/result/ResultadoTorneoTest.java, central/src/test/java/com/sigebox/central/ui/result/ResultStepScreenTest.java
+- **Paths:** central/src/main/java/com/sigebox/central/ui/result/ResultStepScreen.java, central/src/main/java/com/sigebox/central/ui/funcion/FuncionFlow.java, central/src/test/java/com/sigebox/central/ui/result/ResultadoTorneoTest.java, central/src/test/java/com/sigebox/central/ui/result/ResultStepScreenTest.java, central/src/main/java/com/sigebox/central/App.java
 - **Reads:** central/src/main/java/com/sigebox/central/service/PeleasDelEvento.java, central/src/main/java/com/sigebox/central/service/CombateService.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
