@@ -193,7 +193,10 @@ public final class App {
                     terminar);
             // DSK-070: el reporte del evento es la exportación principal, en Evento y en Resultado.
             var reporte = new ReporteDelEvento(service, results::sheet, export, flow::funcionId);
-            FuncionScreen.register(screens, flow, () -> show(screens, root, content, JUECES), reporte);
+            var torneo = new TorneoQuery(db, flow::funcionId);
+            // DSK-092: Evento es la puerta del torneo (spec 012 §E): concentrado, divisiones, sesión y siguiente pelea.
+            FuncionScreen.register(screens, flow, () -> show(screens, root, content, JUECES), reporte, torneo,
+                    id -> show(screens, root, content, id));
             // DSK-091: Resultado sigue con la siguiente pelea del evento (spec 012 §D); un evento anterior, con su cartelera.
             ResultStepScreen.register(screens, results, export, fightId, flow, () -> {
                         flow.start();
@@ -201,7 +204,6 @@ public final class App {
                     }, () -> show(screens, root, content, SesionesScreen.ID),
                     () -> show(screens, root, content, FuncionScreen.ID), reporte);
             LogScreen.register(screens, new LogQuery(db));
-            var torneo = new TorneoQuery(db, flow::funcionId);
             // DSK-084: las descargas de la llave y el avance usan el mismo servicio de combates que Sesiones.
             var combates = new CombateService(db, torneo.torneo(), fights, results);
             torneo.conCombates(combates);

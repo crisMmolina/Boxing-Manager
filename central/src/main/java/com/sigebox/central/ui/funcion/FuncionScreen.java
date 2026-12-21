@@ -12,8 +12,15 @@ import com.sigebox.central.ui.theme.PageHeader;
 import com.sigebox.central.ui.theme.Stepper;
 import com.sigebox.central.ui.theme.Theme;
 import com.sigebox.central.ui.theme.Ui;
+import com.sigebox.central.service.PeleasDelEvento;
+import com.sigebox.central.service.SesionService;
+import com.sigebox.central.ui.torneo.ConcentradoScreen;
+import com.sigebox.central.ui.torneo.DivisionesScreen;
+import com.sigebox.central.ui.torneo.SesionesScreen;
+import com.sigebox.central.ui.torneo.TorneoQuery;
+import java.util.Optional;
+import java.util.function.Consumer;
 import java.time.LocalDate;
-import java.util.Collections;
 import java.util.List;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
@@ -44,6 +51,8 @@ public final class FuncionScreen {
     private final Runnable onStarted;
     private final Ask ask;
     private final ReporteDelEvento reporte;
+    private TorneoQuery torneo;
+    private Consumer<String> ir = id -> { };
 
     /** @param onStarted se llama al iniciar la siguiente pelea (lleva a emparejar jueces) */
     public FuncionScreen(FuncionFlow flow, Runnable onStarted) {
@@ -77,6 +86,18 @@ public final class FuncionScreen {
         screens.register(ID, "Evento", screen::build);
     }
 
+    /**
+     * Con el torneo (spec 012 §E): Evento es su puerta. {@code ir} abre otra pantalla por su id (Concentrado,
+     * Divisiones, Sesiones).
+     */
+    public static void register(Screens<Node> screens, FuncionFlow flow, Runnable onStarted,
+            ReporteDelEvento reporte, TorneoQuery torneo, Consumer<String> ir) {
+        var screen = new FuncionScreen(flow, onStarted, DIALOGS, reporte);
+        screen.torneo = torneo;
+        screen.ir = ir;
+        screens.register(ID, "Evento", screen::build);
+    }
+
     Node build() {
         var status = Ui.support("");
         var body = new VBox(16);
@@ -99,15 +120,22 @@ public final class FuncionScreen {
         draw[0] = () -> {
             var id = flow.funcionId().orElse(null);
             var rows = id == null ? List.<Fila>of() : flow.service().cartelera(id);
-            var sig = id + "|" + rows;
+            // Spec 012 §E: un evento sin cartelera a mano es un torneo; Evento es su puerta.
+            boolean puerta = id != null && torneo != null && rows.isEmpty();
+            var sig = id + "|" + rows + (puerta ? "|" + torneo.torneo().divisiones(id) + "|" + flow.peleasDelEvento()
+                    : "");
             if (sig.equals(signature[0])) {
                 return; // sin cambios: no se redibuja (no se pierde el foco)
             }
             signature[0] = sig;
-            Ui.next(next, nextStep(id, rows, reporte != null));
             if (id == null) {
                 header.context(null).action(null);
             }
+            if (puerta) {
+                body.getChildren().setAll(puerta(id, next, status, refresh, header));
+                return;
+            }
+            Ui.next(next, nextStep(id, rows, reporte != null));
             body.getChildren().setAll(id == null ? create(status, refresh)
                     : show(id, rows, status, refresh, synced, header));
         };
@@ -131,25 +159,22 @@ public final class FuncionScreen {
         date.setPromptText("Ej. 01/05/2026");
         var rounds = stepper(1, 12, 10, "Rounds");
         var judges = stepper(1, 5, 3, "Jueces");
-        var fights = stepper(1, FuncionService.MAX_PELEAS, 1, "Peleas");
         var create = Ui.primary("Crear evento");
+        // Spec 012 §E: sin número de peleas ni cartelera; las peleas salen de las llaves.
         create.setOnAction(e -> act(status, refresh, () -> {
-            flow.service().crear(name.getText(), date.getValue(), rounds.getValue(), judges.getValue(),
-                    Collections.nCopies(fights.getValue(), new Esquinas("", "")));
-            return "Evento creado. Escribe las esquinas de cada pelea.";
+            flow.service().crear(name.getText(), date.getValue(), rounds.getValue(), judges.getValue(), List.of());
+            return "Evento creado. Sube el concentrado.";
         }));
         return Ui.card(Ui.cardTitle("Nuevo evento"),
-                Ui.support("La configuración base sirve para todas las peleas; cada una puede cambiarla antes de "
-                        + "empezar."),
+                Ui.support("Rounds y jueces sirven para todas las peleas del evento. Las peleas salen de las llaves, "
+                        + "después de subir el concentrado."),
                 new HBox(12, Ui.field("Nombre del evento", name), Ui.field("Fecha", date)),
-                new HBox(12, limited("Rounds", rounds, 1, 12), limited("Jueces", judges, 1, 5), limited("Peleas", fights, 1, FuncionService.MAX_PELEAS)),
+                new HBox(12, limited("Rounds", rounds, 1, 12), limited("Jueces", judges, 1, 5)),
                 create);
     }
 
     private Node show(String id, List<Fila> rows, Label status, Runnable refresh, Runnable synced, PageHeader header) {
-        var f = flow.service().funcion(id);
-        var nombre = FuncionView.nombre(f); // sin nombre ya es "Evento <fecha>": no se repite la fecha
-        header.context(nombre.contains(f.fecha()) ? nombre : nombre + " · " + f.fecha());
+        var f = contexto(id, header);
         // El botón de iniciar muestra los nombres: se actualiza sin rehacerlo, por si lo están presionando.
         var nextText = new SimpleStringProperty("");
         Runnable renamed = () -> {
@@ -157,21 +182,7 @@ public final class FuncionScreen {
             FuncionView.siguiente(flow.service().cartelera(id)).map(FuncionView::siguienteTexto)
                     .ifPresent(nextText::set);
         };
-        // Spec 005: rounds y jueces del evento se pueden cambiar después de crearlo; aplica a las peleas sin empezar.
-        var baseRounds = stepper(1, 12, f.baseRounds(), "Rounds del evento");
-        var baseJudges = stepper(1, 5, f.baseJueces(), "Jueces del evento");
-        baseRounds.valueProperty().addListener((o, a, b) -> act(status, refresh, () -> {
-            flow.service().cambiarEvento(id, b.intValue(), null);
-            return "Rounds del evento: " + b + ". Cambian las peleas que no han empezado.";
-        }));
-        baseJudges.valueProperty().addListener((o, a, b) -> act(status, refresh, () -> {
-            flow.service().cambiarEvento(id, null, b.intValue());
-            return "Jueces del evento: " + b + ". Cambian las peleas que no han empezado.";
-        }));
-        var base = Ui.card(Ui.cardTitle("Base del evento"),
-                new HBox(24, limited("Rounds por pelea", baseRounds, 1, 12), limited("Jueces por pelea", baseJudges, 1, 5)),
-                Ui.support("Cambiar la base cambia todas las peleas que no han empezado; las demás quedan igual."));
-        base.setSpacing(8);
+        var base = base(id, f, status, refresh);
         var startNext = FuncionView.siguiente(rows).map(n -> startButton(n, status, refresh, nextText)).orElse(null);
         header.action(startNext);
         // DSK-070: con todas cerradas o saltadas el reporte es la acción principal; antes, deshabilitado con su motivo.
@@ -196,6 +207,202 @@ public final class FuncionScreen {
         var cartelera = Ui.card(title, list, add(id, status, refresh));
         cartelera.setSpacing(12);
         return new VBox(16, base, cartelera);
+    }
+
+    /** El evento como contexto del encabezado: «Copa · 2026-12-20» (sin nombre ya es "Evento <fecha>"). */
+    private FuncionService.Funcion contexto(String id, PageHeader header) {
+        var f = flow.service().funcion(id);
+        var nombre = FuncionView.nombre(f);
+        header.context(nombre.contains(f.fecha()) ? nombre : nombre + " · " + f.fecha());
+        return f;
+    }
+
+    /** Tarjeta «Base del evento»: rounds y jueces, que cambian las peleas que no han empezado (spec 005). */
+    private VBox base(String id, FuncionService.Funcion f, Label status, Runnable refresh) {
+        // Spec 005: rounds y jueces del evento se pueden cambiar después de crearlo; aplica a las peleas sin empezar.
+        var baseRounds = stepper(1, 12, f.baseRounds(), "Rounds del evento");
+        var baseJudges = stepper(1, 5, f.baseJueces(), "Jueces del evento");
+        baseRounds.valueProperty().addListener((o, a, b) -> act(status, refresh, () -> {
+            flow.service().cambiarEvento(id, b.intValue(), null);
+            return "Rounds del evento: " + b + ". Cambian las peleas que no han empezado.";
+        }));
+        baseJudges.valueProperty().addListener((o, a, b) -> act(status, refresh, () -> {
+            flow.service().cambiarEvento(id, null, b.intValue());
+            return "Jueces del evento: " + b + ". Cambian las peleas que no han empezado.";
+        }));
+        var base = Ui.card(Ui.cardTitle("Base del evento"),
+                new HBox(24, limited("Rounds por pelea", baseRounds, 1, 12), limited("Jueces por pelea", baseJudges, 1, 5)),
+                Ui.support("Cambiar la base cambia todas las peleas que no han empezado; las demás quedan igual."));
+        base.setSpacing(8);
+        return base;
+    }
+
+    // ------------------------------------------------------------------ la puerta del torneo (spec 012 §E)
+
+    /**
+     * Evento de un torneo: sin divisiones, «Subir concentrado» (o «Revisar concentrado» si ya se subió) es la acción
+     * principal; con divisiones, la siguiente pelea con «Iniciar pelea N» o «Capturar en papel», la sesión en curso
+     * con su avance y el resumen de las divisiones. Todo sale de {@link FuncionFlow#peleasDelEvento} y de
+     * {@link TorneoQuery}; la pantalla no calcula resultados.
+     */
+    private Node puerta(String id, Label next, Label status, Runnable refresh, PageHeader header) {
+        var f = contexto(id, header);
+        var base = base(id, f, status, refresh);
+        var divisiones = torneo.divisiones(id);
+        if (divisiones.isEmpty()) {
+            boolean subido = !torneo.torneo().filas(id).isEmpty();
+            var subir = Ui.primary(subido ? "Revisar concentrado" : "Subir concentrado");
+            var icono = Icons.icon("arrow-up", 16);
+            icono.getStyleClass().add("on-primary");
+            subir.setGraphic(icono);
+            subir.setOnAction(e -> ir.accept(ConcentradoScreen.ID));
+            subir.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE); // en ventana angosta no se corta
+            header.action(subir);
+            Ui.next(next, subido ? "Revisa el concentrado y crea las divisiones."
+                    : "Sube el concentrado: las peleas salen de sus llaves.");
+            var vacio = Ui.card(Ui.cardTitle("Torneo"),
+                    Ui.body(subido ? "El concentrado ya está subido; faltan las divisiones." : "Aún no hay concentrado."),
+                    Ui.support(subido ? "Revisa las filas marcadas y crea las divisiones."
+                            : "Un .xlsx con NOMBRE COMPLETO, ALCALDIA/CLUB, RAMA, CATEGORIA y DIVISION, de hasta "
+                                    + "5 MB y 5 000 filas."));
+            vacio.setSpacing(8);
+            return new VBox(16, vacio, base);
+        }
+        header.action(null);
+        var peleas = flow.peleasDelEvento();
+        var siguiente = flow.siguientePelea();
+        var enVivo = peleas.stream().filter(p -> p.estado() == PeleasDelEvento.Estado.EN_VIVO && p.conNumero())
+                .findFirst();
+        Ui.next(next, siguiente.isPresent() ? "Inicia la siguiente pelea o captúrala en papel."
+                : enVivo.isPresent() ? "La pelea " + enVivo.get().numero() + " está en vivo."
+                : !peleas.isEmpty() && flow.resueltas() ? "Todas las peleas tienen resultado."
+                : peleas.isEmpty() ? "Sortea las divisiones en Divisiones." : "Faltan resultados para seguir.");
+        var cards = new VBox(16);
+        siguiente.ifPresent(p -> cards.getChildren().add(siguienteCard(p, f, status, refresh)));
+        sesionCard(peleas, enVivo, siguiente).ifPresent(cards.getChildren()::add);
+        cards.getChildren().addAll(resumenCard(id, divisiones), base);
+        return cards;
+    }
+
+    /** «Pelea N del evento»: esquinas, división, rounds y jueces, y «Iniciar pelea N» o «Capturar en papel». */
+    private Node siguienteCard(PeleasDelEvento.PeleaDelEvento pelea, FuncionService.Funcion f, Label status,
+            Runnable refresh) {
+        var red = new HBox(8, Ui.cornerDot(true), Ui.body(pelea.roja().nombre()), club(pelea.roja()));
+        red.setAlignment(Pos.CENTER_LEFT);
+        red.setAccessibleText("Esquina roja, " + pelea.roja().nombre());
+        var blue = new HBox(8, Ui.cornerDot(false), Ui.body(pelea.azul().nombre()), club(pelea.azul()));
+        blue.setAlignment(Pos.CENTER_LEFT);
+        blue.setAccessibleText("Esquina azul, " + pelea.azul().nombre());
+        var start = Ui.primary("Iniciar pelea " + pelea.numero());
+        var play = Icons.icon("play", 16);
+        play.getStyleClass().add("on-primary");
+        start.setGraphic(play);
+        start.setOnAction(e -> act(status, refresh, () -> {
+            flow.start();
+            onStarted.run();
+            return "";
+        }));
+        var papel = Ui.secondary("Capturar en papel");
+        papel.setOnAction(e -> ir.accept(SesionesScreen.ID));
+        start.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+        papel.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+        // En una ventana angosta los botones bajan de línea en vez de cortarse.
+        var actions = new javafx.scene.layout.FlowPane(12, 12, start, papel);
+        actions.setAlignment(Pos.CENTER_LEFT);
+        var division = pelea.division() == null ? "" : TorneoQuery.titulo(pelea.division()) + " · ";
+        var card = Ui.card(Ui.cardTitle("Pelea " + pelea.numero() + " del evento"), red, blue,
+                Ui.support(division + FuncionView.detalle(f.baseRounds(), f.baseJueces())
+                        + ". Los jueces de la misma división pasan solos; al cambiar de división, se unen de nuevo."),
+                actions);
+        card.setSpacing(8);
+        return card;
+    }
+
+    private static Label club(SesionService.Esquina e) {
+        var l = Ui.support(e.club() == null || e.club().isBlank() ? "" : e.club());
+        l.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+        return l;
+    }
+
+    /**
+     * La sesión en curso (la de la pelea en vivo o, si no hay, la de la siguiente) con cuántas de sus peleas ya
+     * tienen resultado. Vacía si el evento no tiene peleas por resolver.
+     */
+    private Optional<Node> sesionCard(List<PeleasDelEvento.PeleaDelEvento> peleas,
+            Optional<PeleasDelEvento.PeleaDelEvento> enVivo, Optional<PeleasDelEvento.PeleaDelEvento> siguiente) {
+        var actual = enVivo.or(() -> siguiente)
+                .or(() -> peleas.stream().filter(p -> !p.resuelta()).findFirst());
+        if (actual.isEmpty() || actual.get().sesion() <= 0) {
+            return Optional.empty();
+        }
+        int numero = actual.get().sesion();
+        var suyas = peleas.stream().filter(p -> p.sesion() == numero).toList();
+        long conResultado = suyas.stream().filter(PeleasDelEvento.PeleaDelEvento::resuelta).count();
+        var avance = new javafx.scene.control.ProgressBar(suyas.isEmpty() ? 0 : (double) conResultado / suyas.size());
+        avance.setMaxWidth(Double.MAX_VALUE);
+        avance.setFocusTraversable(false);
+        var texto = conResultado + " de " + suyas.size() + (suyas.size() == 1 ? " pelea" : " peleas") + " con resultado";
+        avance.setAccessibleText(texto);
+        var ver = Ui.secondary("Ver sesiones");
+        ver.setOnAction(e -> ir.accept(SesionesScreen.ID));
+        var title = new HBox(12, Ui.cardTitle("Sesión " + numero), Ui.grow(), ver);
+        title.setAlignment(Pos.CENTER_LEFT);
+        var lineas = new VBox(4, Ui.body(texto));
+        enVivo.ifPresent(p -> lineas.getChildren().add(Ui.support("Pelea " + p.numero() + " en vivo.")));
+        var card = Ui.card(title, lineas, avance);
+        card.setSpacing(8);
+        return Optional.of(card);
+    }
+
+    /** Resumen de las divisiones: cuántas, sorteadas, bloqueadas y con campeón; «Ver divisiones» lleva a la lista. */
+    private Node resumenCard(String id, List<TorneoQuery.VistaDivision> divisiones) {
+        int total = divisiones.size();
+        int sorteadas = 0;
+        int bloqueadas = 0;
+        int campeon = 0;
+        var combates = torneo.combates().orElse(null);
+        for (var v : divisiones) {
+            var d = v.division();
+            if (torneo.torneo().llave(id, d.id()).map(l -> l.semilla() != null).orElse(false)) {
+                sorteadas++;
+            }
+            if (d.bloqueada()) {
+                bloqueadas++;
+            }
+            if (v.estado() == TorneoQuery.EstadoDivision.CON_CAMPEON
+                    || combates != null && combates.llave(id, d.id()).campeon().isPresent()) {
+                campeon++;
+            }
+        }
+        var cifras = new javafx.scene.layout.FlowPane(48, 12, cifra(total, total == 1 ? "división" : "divisiones", true),
+                cifra(sorteadas, sorteadas == 1 ? "sorteada" : "sorteadas", false),
+                cifra(bloqueadas, bloqueadas == 1 ? "bloqueada" : "bloqueadas", false),
+                cifra(campeon, "con campeón", false));
+        cifras.setAlignment(Pos.BOTTOM_LEFT);
+        cifras.setRowValignment(javafx.geometry.VPos.BOTTOM);
+        cifras.setId("resumen-divisiones");
+        cifras.setAccessibleRole(javafx.scene.AccessibleRole.TEXT);
+        cifras.setAccessibleText(total + " " + (total == 1 ? "división" : "divisiones") + ", " + sorteadas + " "
+                + (sorteadas == 1 ? "sorteada" : "sorteadas") + ", " + bloqueadas + " "
+                + (bloqueadas == 1 ? "bloqueada" : "bloqueadas") + ", " + campeon + " con campeón");
+        var ver = Ui.secondary("Ver divisiones");
+        ver.setOnAction(e -> ir.accept(DivisionesScreen.ID));
+        var title = new HBox(12, Ui.cardTitle("Divisiones"), Ui.grow(), ver);
+        title.setAlignment(Pos.CENTER_LEFT);
+        var card = Ui.card(title, cifras);
+        card.setSpacing(12);
+        return card;
+    }
+
+    /** Una cifra del resumen con su texto debajo (como las de Concentrado, DESIGN §7.7). */
+    private static VBox cifra(long n, String texto, boolean grande) {
+        var num = grande ? Ui.statBig(String.valueOf(n)) : Ui.numeral(String.valueOf(n), "neutral");
+        if (!grande) {
+            num.setStyle("-fx-font-size: 32px;");
+        }
+        var box = new VBox(0, num, Ui.support(texto));
+        box.setAlignment(Pos.BOTTOM_LEFT);
+        return box;
     }
 
     private Node row(String id, Fila r, Label status, Runnable refresh, Runnable renamed) {
