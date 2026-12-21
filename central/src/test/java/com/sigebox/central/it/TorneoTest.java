@@ -186,6 +186,66 @@ class TorneoTest {
     }
 
     /**
+     * Criterio 4: a mitad de la sesión la central se cae con una pelea en vivo abierta, en el round 2. Al volver en el
+     * mismo puerto, el reporte de la sesión, la llave de cada división y el tablero del round cerrado son los de antes
+     * del corte; los jueces se reconectan y la pelea termina con el mismo resultado.
+     */
+    @Test
+    void cierreForzadoAMitadDeLaSesionSeRecupera() throws Exception {
+        arrancar(dir.resolve("sigebox.db"), 0);
+        crearEvento();
+        subirYConfirmar();
+        for (var d : torneo.divisiones(EVENTO)) {
+            torneo.sortear(EVENTO, d.id());
+            torneo.bloquear(EVENTO, d.id());
+        }
+
+        var pelea = elegirEnVivo(sesiones.sesion(EVENTO, 1).orElseThrow().peleas()).get(0);
+        var fight = sesiones.pelearEnVivo(EVENTO, pelea.combateId()).id();
+        unirJueces(fight);
+        rounds.openRound(fight, 1);
+        await(() -> rounds.board(fight, 1).missing().isEmpty(), ESPERA_MS, "tarjetas del round 1");
+        rounds.closeRound(fight, 1, null);
+        var antes = instantanea(fight);
+
+        int puerto = port;
+        cerrar(); // corte forzado: la pelea sigue abierta, con el round 1 cerrado y el 2 por abrir
+        arrancar(dir.resolve("sigebox.db"), puerto);
+
+        await(() -> hub.connectedSeats(fight).equals(List.of(1, 2, 3))
+                && judges.stream().allMatch(j -> j.phase() == SimJudge.Phase.APPROVED),
+                ESPERA_MS, "reconexión de los jueces tras el corte");
+        assertEquals(antes, instantanea(fight), "lo guardado antes del corte sigue igual después");
+
+        var resultado = jugarDesde(fight, 2);
+        assertEquals(Ganador.ROJA, resultado.ganador(), "la pelea termina con el resultado de siempre");
+        var vista = vistaDeCombate(pelea.division().id(), pelea.combateId());
+        assertEquals(Ganador.ROJA, vista.combate().resultado().ganador(), "la llave muestra el ganador tras el corte");
+        assertTrue(siguienteRonda(pelea.division().id(), vista.combate().roja()).isPresent(),
+                "la roja avanza sola tras el corte");
+
+        for (var p : sesiones.sesion(EVENTO, 1).orElseThrow().peleas()) {
+            if (!p.conResultado()) {
+                sesiones.capturarPapel(EVENTO, p.combateId(), Ganador.AZUL, Metodo.RSC, 1, null);
+            }
+        }
+        assertTrue(sesiones.sesion(EVENTO, 1).orElseThrow().resuelta(), "la sesión 1 quedó resuelta tras el corte");
+        assertEquals(contarRonda2Listas(), sesiones.sesion(EVENTO, 2).orElseThrow().peleas().size(),
+                "la sesión 2 se arma tras el corte");
+    }
+
+    private record Instantanea(ReporteSesion reporte, List<List<Vista>> llaves, RoundService.Board tablero) {}
+
+    private Instantanea instantanea(String fightId) {
+        var llaves = new ArrayList<List<Vista>>();
+        for (var d : torneo.divisiones(EVENTO)) {
+            llaves.add(combates.llave(EVENTO, d.id()).combates());
+        }
+        return new Instantanea(ReporteSesion.de(EVENTO, "2026-12-20 10:00", sesiones.sesion(EVENTO, 1).orElseThrow()),
+                llaves, rounds.board(fightId, 1));
+    }
+
+    /**
      * TODO(DSK-087): el DWO de la sesión 1 rompe {@code SesionService.leer}: pasa a {@code Avance.calcular} el WO que
      * el propio cálculo sintetiza (SesionService.java:276-279, Avance.java:193 y :176). Se habilita al entrar DSK-087
      * en main.
@@ -287,7 +347,6 @@ class TorneoTest {
         if (tick != null) {
             tick.cancel(false);
         }
-        judges.clear();
         if (server != null) {
             server.close();
         }
@@ -431,6 +490,12 @@ class TorneoTest {
      * cierra la pelea sola al cerrar el último round.
      */
     private ResultadoCombate vivir(String fightId) throws InterruptedException {
+        unirJueces(fightId);
+        return jugarDesde(fightId, 1);
+    }
+
+    /** Los jueces de judge-sim entran con el código de cada asiento y quedan aprobados y conectados. */
+    private void unirJueces(String fightId) throws InterruptedException {
         judges.clear();
         for (int seat = 1; seat <= JUECES; seat++) {
             var code = fights.invite(fightId, seat, "localhost", port).code();
@@ -439,7 +504,11 @@ class TorneoTest {
         }
         await(() -> judges.stream().allMatch(j -> j.phase() == SimJudge.Phase.APPROVED)
                 && hub.connectedSeats(fightId).equals(List.of(1, 2, 3)), ESPERA_MS, "aprobación de " + fightId);
-        for (int n = 1; n <= ROUNDS; n++) {
+    }
+
+    /** Juega desde el round {@code desde} hasta el último, y cierra la pelea. */
+    private ResultadoCombate jugarDesde(String fightId, int desde) throws InterruptedException {
+        for (int n = desde; n <= ROUNDS; n++) {
             int round = n;
             rounds.openRound(fightId, n);
             await(() -> rounds.board(fightId, round).missing().isEmpty(), ESPERA_MS, "tarjetas del round " + round);
