@@ -11,6 +11,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797821137	dash	-	0	-	4184	-	claude-code
 1797821969	status	-	0	-	4000	-	other
 1797821983	status	DSK-081	0	-	2000	-	other
@@ -369,3 +370,39 @@
 1797842133	merge	DSN-011	3	-	4000	cris-devin-1	other
 1797842137	status	DSK-095	0	-	2000	cris-terminal-1	claude-code
 1797842139	status	-	0	-	3000	cris-2	claude-code
+1797842144	claim	DSK-095	0	-	10000	cris-terminal-1	claude-code
+1797842151	inbox	-	0	-	2000	cris-terminal-1	claude-code
+1797842153	wait	CORE-017	0	-	2000	cris-v6b	claude-code
+1797842163	status	CORE-017	0	-	1000	-	claude-code
+1797842176	merge	CORE-017	3	-	9000	cris-2	claude-code
+1797842188	merge	DSN-011	3	-	9000	cris-2	claude-code
+1797842323	merge	DSN-011	0	-	43000	cris-2	claude-code
+1797842357	merge	CORE-017	3	-	186000	cris-v6b	claude-code
+1797842417	merge	DSN-010	0	-	284000	cris-devin-1	other
+1797842455	status	-	0	-	3000	cris-2	claude-code
+1797842466	status	-	0	-	1000	cris-2	claude-code
+1797842468	inbox	-	0	-	2000	cris-2	claude-code
+1797842927	board	-	0	-	2000	-	claude-code
+1797842927	red	DSK-095	0	-	4000	cris-terminal-1	claude-code
+1797842592	merge	DSN-010	0	-	1000	cris-devin-1	other
+1797842594	merge	DSN-011	0	-	1000	cris-devin-1	other
+1797842607	status	DSK-099	0	-	2000	cris-devin-1	other
+1797842610	claim	DSK-099	0	-	6000	cris-devin-1	other
+1797842616	inbox	-	0	-	1000	cris-devin-1	other
+1797842622	status	AND-044	0	-	2000	cris-devin-2	other
+1797842625	claim	AND-044	0	-	8000	cris-devin-2	other
+1797842633	inbox	-	0	-	1000	cris-devin-2	other
+1797842679	status	AND-044	0	-	2000	cris-devin-2	other
+1797842681	status	-	0	-	1000	cris-2	claude-code
+1797842927	board	-	0	-	2000	-	claude-code
+1797842927	red	AND-044	0	-	12000	cris-devin-2	other
+1797842927	red	DSK-099	0	-	10000	cris-devin-1	other
+1797842841	merge	CORE-017	0	-	279000	cris-v6b	claude-code
+1797842853	wait	CORE-017	0	-	524000	cris-2	claude-code
+1797842856	wait	CORE-017	0	-	156000	cris-v6b	claude-code
+1797842859	merge	CORE-017	0	-	2000	cris-2	claude-code
+1797842870	claim	DSK-090	0	-	8000	cris-terminal-2	claude-code
+1797842879	inbox	-	0	-	1000	cris-terminal-2	claude-code
+1797842888	claim	AND-043	0	-	11000	cris-terminal-3	claude-code
+1797842899	inbox	-	0	-	2000	cris-terminal-3	claude-code
+1797842920	pace	-	0	-	1000	-	claude-code
