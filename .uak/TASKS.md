@@ -2976,7 +2976,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 0.5 d
 - **Rubric / Spec:** docs/specs/012-evento-torneo/spec.md §B, docs/adr/0008-evento-es-torneo.md §3, docs/adr/0002-mensaje-next-fight.md
 - **Depends on:** CORE-017
-- **Paths:** central/src/main/java/com/sigebox/central/server/JudgeHub.java, central/src/test/java/com/sigebox/central/server/JudgeHubDivisionTest.java, central/judge-sim/src/main/java/com/sigebox/judgesim/SimJudge.java, central/judge-sim/src/test/java/com/sigebox/judgesim/SimJudgeDivisionTest.java
+- **Paths:** central/src/main/java/com/sigebox/central/server/JudgeHub.java, central/src/test/java/com/sigebox/central/server/JudgeHubDivisionTest.java, central/judge-sim/src/main/java/com/sigebox/judgesim/SimJudge.java, central/judge-sim/src/test/java/com/sigebox/judgesim/SimJudgeDivisionTest.java, central/src/main/java/com/sigebox/central/ui/Labels.java
 - **Reads:** core/src/main/java/com/sigebox/core/protocol/DivisionEnded.java, central/src/test/java/com/sigebox/central/server/JudgeHubNextFightTest.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
