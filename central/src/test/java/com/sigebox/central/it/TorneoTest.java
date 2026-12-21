@@ -2,12 +2,14 @@ package com.sigebox.central.it;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.sigebox.central.db.Database;
 import com.sigebox.central.db.FuncionRepository;
+import com.sigebox.central.export.ReporteSesion;
 import com.sigebox.central.server.JudgeHub;
 import com.sigebox.central.server.JudgeServer;
 import com.sigebox.central.server.SeatTokens;
@@ -25,6 +27,7 @@ import com.sigebox.core.torneo.Avance;
 import com.sigebox.core.torneo.Metodo;
 import com.sigebox.core.torneo.ResultadoCombate;
 import com.sigebox.core.torneo.ResultadoCombate.Ganador;
+import com.sigebox.core.torneo.ResultadoCombate.Origen;
 import com.sigebox.judgesim.LatencyStats;
 import com.sigebox.judgesim.Script;
 import com.sigebox.judgesim.SimJudge;
@@ -131,6 +134,55 @@ class TorneoTest {
     @Test
     void sesion1SeJuegaConVivoPapelWoYLaLlaveAvanzaSola() throws Exception {
         escenarioSesion1(false);
+    }
+
+    /**
+     * Criterio 3: el reporte de la sesión 1 y el avance del evento cuadran con los resultados jugados. El reporte sale
+     * de {@link ReporteSesion} y el avance se cuenta desde la llave de cada división, de donde salen los resultados.
+     */
+    @Test
+    void reporteDeLaSesion1YAvanceCuadranConLosResultados() throws Exception {
+        escenarioSesion1(false);
+        var sesion1 = sesiones.sesion(EVENTO, 1).orElseThrow();
+        var reporte = ReporteSesion.de(EVENTO, "2026-12-20 10:00", sesion1);
+
+        assertEquals(sesion1.peleas().size(), reporte.filas().size(), "una fila por combate de la sesión 1");
+        int live = 0;
+        int papel = 0;
+        int wo = 0;
+        for (int i = 0; i < reporte.filas().size(); i++) {
+            var fila = reporte.filas().get(i);
+            var pelea = sesion1.peleas().get(i);
+            var enLlave = vistaDeCombate(pelea.division().id(), pelea.combateId()).combate().resultado();
+            assertNotNull(enLlave, "la pelea " + fila.pelea() + " tiene resultado en la llave");
+            assertEquals(enLlave, fila.resultado(), "el reporte muestra el resultado de la llave: pelea " + fila.pelea());
+            var nombreGanador = switch (enLlave.ganador()) {
+                case ROJA -> fila.roja();
+                case AZUL -> fila.azul();
+                case NINGUNO -> "";
+            };
+            assertEquals(nombreGanador, ReporteSesion.ganador(fila), "el ganador de la pelea " + fila.pelea());
+            if (enLlave.origen() == Origen.SISTEMA) {
+                live++;
+            } else {
+                papel++;
+            }
+            if (enLlave.metodo() == Metodo.WO) {
+                wo++;
+            }
+        }
+        assertEquals(2, live, "dos peleas en vivo en el reporte");
+        assertEquals(sesion1.peleas().size() - 2, papel, "las demás vienen de papel");
+        assertEquals(1, wo, "un WO de papel en el reporte");
+
+        // El avance del evento: cada resultado jugado de la llave cuenta una vez, en la división que le toca.
+        int jugadosEvento = 0;
+        for (var d : torneo.divisiones(EVENTO)) {
+            jugadosEvento += (int) combates.llave(EVENTO, d.id()).combates().stream()
+                    .filter(v -> v.combate().resultado() != null).count();
+        }
+        assertEquals(sesion1.peleas().size(), jugadosEvento, "el avance del evento cuenta cada resultado de la sesión 1");
+        assertEquals(0, sesion1.peleas().stream().filter(p -> p.enVivo()).count(), "ninguna pelea sigue en vivo");
     }
 
     /**
