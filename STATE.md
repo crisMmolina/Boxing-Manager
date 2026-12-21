@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1797877668
+Updated: 1797878100
 AVAILABLE: DSK-101 DSK-102 DSK-103 DSK-104 DSK-105 DSK-107 DSK-108 DSK-109 DSK-110 QA-015 
 CLAIMED: DSK-111 
 BLOCKED: QA-014 
@@ -10,16 +10,16 @@ INTEGRATED: (199; last 12) ... QA-002 QA-003 QA-004 QA-005 QA-006 QA-007 QA-008 
 CANCELLED: -
 
 Claims (first 24; status --task ID shows detail):
-DSK-111 | CLAIMED | alexis-omar-3 | until 1797892068
+DSK-111 | CLAIMED | alexis-omar-3 | until 1797892500
 QA-014 | BLOCKED | alexis-omar-2 | until 1797888896
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
-- 1797874718 | DSK-100 | celdas de Cifra con text-overrun clip; ayuda sin clase help-button (NavTorneoTest cuenta side-link) | Why: la elipsis borraba el 0
 - 1797875103 | DSK-100 | ThemeV7Test/ThemeToggleTest pendientes de PR #298 (OPEN) | Why: gate de Paths
 - 1797875770 | DSK-100 | solo esas dos aserciones | Why: PR #298 mergeado
 - 1797875901 | deadline decision/DSK-100-1797874841/1797875741 | BLOCKED_OTHER_TASK | Option: Ampliar Paths de DSK-100 con central/src/test/java/com/sigebox/central/ui/theme/ThemeV
 - 1797877668 | DSK-111 | clave de pelea de papel se resuelve al leer en LogQuery | Why: filas ya escritas se ven bien y el número coincide con Sesiones
+- 1797878100 | DSK-111 | el recorte es solo de vista, en LogQuery | Why: LabelsTest exige el texto en Labels.linea
 
 Global next step: available P0; else review PRs, tests, demo, rehearsal.
 Why: bounded snapshot to resume without rereading history.
