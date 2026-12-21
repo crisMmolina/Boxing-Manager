@@ -6,7 +6,7 @@
 - Why: ScreenshotHarness fuera de Paths
 - Failing: ninguna
 - Commands: q central/gradlew -p central --no-daemon cleanTest test
-- Next: Another agent reviews branch feat/dsk-091 (no PR); run .uak/bin/smoke
+- Next: Integrated in main: 707e434b5ca98971a37e57ecd8dc5d83443fc797
 
 ## History
 - 1797847109 | CLAIMED | cris-terminal-5 | claim; next: prueba: cerrar la pelea 4 (división A) ofrece «Iniciar pelea 5» y no la pelea 1 de la cartelera; lessons shown #20,#19,#13,#11 | Harness: unknown | Model: unknown
@@ -20,3 +20,4 @@
 - 1797867529 | REVIEW | cris-2 | review; reject; SHA 43e3c7535ac50cba522d9f3aef359e371a4a7f04; reviewer cris-2; cause test-does-not-test (checks unknown) | Harness: claude-code | Model: claude-haiku-5-5
 - 1797868054 | REVIEW | cris-terminal-5 | done; PR none; evidence: central/gradlew -p central --no-daemon cleanTest test exit 0 (838 pruebas, 28 omitidas, 0 fallos) sobre 91bb4c7 tras fusionar origin/main; mutación del destino en App.java:201 => ResultadoTorneoTest FAILED; design-critic SHIP 43e3c75 · red at 23a49c3:     org.opentest4j.AssertionFailedError at ResultadoTorneoTest.java:299; reviewer: - | Harness: unknown | Model: unknown
 - 1797868117 | REVIEW | cris-2 | review; approve; SHA 91bb4c7e1fcbd87eea2d794f32733d551e29aae7; reviewer cris-2 (checks unknown) | Harness: claude-code | Model: claude-haiku-5-5
+- 1797868240 | INTEGRATED | cris-terminal-5 | merge; smoke and Verify PASS (smoke: full); commit 707e434b5ca98971a37e57ecd8dc5d83443fc797; reviewer cris-2 | Harness: unknown | Model: unknown
