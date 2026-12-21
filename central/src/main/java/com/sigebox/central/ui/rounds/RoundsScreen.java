@@ -7,12 +7,14 @@ import com.sigebox.central.service.RoundService;
 import com.sigebox.central.ui.Screens;
 import com.sigebox.central.ui.help.HelpButton;
 import com.sigebox.central.ui.termination.TerminarEnVivo;
+import com.sigebox.central.ui.theme.Cifra;
 import com.sigebox.central.ui.theme.Icons;
-import com.sigebox.central.ui.theme.Theme;
-import com.sigebox.central.ui.theme.Tiles;
+import com.sigebox.central.ui.theme.PageHeader;
 import com.sigebox.central.ui.theme.Ui;
 import com.sigebox.central.ui.theme.Viewport;
 import com.sigebox.core.model.EstadoRound;
+import com.sigebox.core.model.Esquina;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,11 +26,9 @@ import javafx.animation.Timeline;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.geometry.VPos;
-import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
-import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextInputDialog;
 import javafx.scene.control.Tooltip;
@@ -40,15 +40,14 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.scene.shape.Arc;
-import javafx.scene.shape.ArcType;
+import javafx.scene.shape.Circle;
 import javafx.util.Duration;
 
 /**
- * Tablero en vivo del operador (DESIGN v4 §7.3), en rejilla bento: el round actual en grande, las
- * acciones y el estado de cada juez por round. Sin puntos, totales ni ganador, sin excepción (PROJECT.md
- * principio 3; spec 004 quitó "Ver resumen parcial" y Corrección). Se refresca cada 500 ms, así un envío se ve
- * en ≤ 1 s.
+ * Tablero en vivo del operador (v7, docs/design/v7.md §8.2, DSK-104): arriba la esquina Roja, el round con sus
+ * acciones y la esquina Azul; abajo, «Tarjetas recibidas» con una fila por juez y una columna por round. Sin
+ * puntos, totales ni ganador antes del cierre (PROJECT.md principio 3; spec 004 quitó "Ver resumen parcial" y
+ * Corrección). Se refresca cada 500 ms, así un envío se ve en ≤ 1 s.
  */
 public final class RoundsScreen {
 
@@ -62,9 +61,6 @@ public final class RoundsScreen {
 
     /** Clase que lleva, además de {@code judge-card}, el juez dibujado como fila compacta (DSK-060). */
     static final String JUDGE_ROW = "judge-row";
-
-    /** Ancho mínimo de la ficha de un juez: el de {@code .judge-card} en el tema. */
-    private static final double JUDGE_WIDTH = 240;
 
     /** Id del aviso fijo de juez sin conexión bajo el encabezado (DSK-059). */
     public static final String AVISO_ID = "judge-down";
@@ -161,84 +157,101 @@ public final class RoundsScreen {
     /** DSK-059: con {@code presencias}, cada juez dice su enlace y desde cuándo; sin ellas, lo que guarda la base. */
     static Node build(RoundService service, DescuentoService descuentos, DescuentosPanel.Ask ask,
             Supplier<String> fightId, Runnable onFinish, TerminarEnVivo terminar, JudgeHub.Presencias presencias) {
-        var title = Ui.screenTitle("En vivo");
-        // Fichas iguales que llenan el ancho y bajan de línea: ninguna se corta ni empuja a las demás (DSK-060).
-        var judges = new Tiles(JUDGE_WIDTH, 12);
+        // Encabezado v7 (docs/design/v7.md §5.3): el estado de la pelea arriba y «Terminar pelea» a la derecha.
+        var header = new PageHeader("En vivo");
         // La pantalla existe antes que su contenido: acomodar a los jueces mide cuánto ocupa entera.
-        var root = new VBox(20);
-        // Sección, no tarjeta: las tarjetas de juez no van dentro de otra tarjeta (v5).
-        var cards = new VBox(12, Ui.cardTitle("Jueces"), judges);
-        var track = new Arc(88, 88, 82, 82, 90, 360);
-        track.setType(ArcType.OPEN);
-        track.getStyleClass().add("ring-track");
-        var ringArc = new Arc(88, 88, 82, 82, 90, 0);
-        ringArc.setType(ArcType.OPEN);
-        ringArc.getStyleClass().add("ring-arc");
-        var ringCount = new Label();
-        ringCount.getStyleClass().add("ring-count");
-        var ringLabel = new Label("tarjetas");
-        ringLabel.getStyleClass().add("ring-label");
-        var ringText = new VBox(0, ringCount, ringLabel);
-        ringText.setAlignment(Pos.CENTER);
-        var ring = new StackPane(new Group(track, ringArc), ringText);
-        ring.getStyleClass().add("cards-ring");
-        ring.setPrefSize(176, 176);
-        ring.setMinSize(176, 176);
-        ring.setMaxSize(176, 176);
+        var root = new VBox(12);
+
+        // Tarjeta del round (centro): estado, cifra N/M, barra de rounds y la acción principal con su atajo.
+        var estadoRonda = new Label();
+        estadoRonda.getStyleClass().add("envivo-eyebrow");
+        var cifra = new Cifra("–", 36);
+        var caption = Ui.statBig("");
+        caption.getStyleClass().add("envivo-caption");
+        caption.setWrapText(true); // en una ventana angosta baja a dos líneas; nunca «Round …» cortado (DSK-060)
         var segments = new HBox(6);
         segments.getStyleClass().add("round-segments");
-
-
-        var roundTitle = Ui.statBig("");
-        var pill = Ui.pill("");
         var sent = Ui.body("");
+        sent.getStyleClass().add("envivo-nota");
+        // Sin texto no ocupa lugar: no deja un hueco bajo la barra.
+        sent.managedProperty().bind(sent.textProperty().isNotEmpty());
+        sent.visibleProperty().bind(sent.textProperty().isNotEmpty());
+        var accionesTitulo = Ui.cardTitle("Acciones");
+        accionesTitulo.getStyleClass().add("envivo-seccion");
         var action = Ui.primary("");
         action.setId(PRIMARY_ID);
+        action.getStyleClass().add("accion-principal");
         action.setMaxWidth(Double.MAX_VALUE);
-        var status = Ui.support("");
-        // Sin texto no ocupa lugar: no deja un hueco bajo los botones de Acciones.
-        status.managedProperty().bind(status.textProperty().isNotEmpty());
-        status.visibleProperty().bind(status.textProperty().isNotEmpty());
-        roundTitle.setWrapText(true); // en una ventana angosta baja a dos líneas; nunca «Round …» (DSK-060)
-        var heroText = new VBox(8, roundTitle, pill, sent, segments);
-        var heroRow = new HBox(24, ring, heroText);
-        heroRow.setAlignment(Pos.CENTER_LEFT);
-        var hero = Ui.card(heroRow);
-        hero.getStyleClass().add("hero");
-        var next = Ui.next(NO_FIGHT);
         var why = Ui.why("Inicia una pelea desde Evento para abrir rounds.", action);
-        var actions = Ui.card(Ui.cardTitle("Acciones"), action, why, status);
+        var keys = new HBox(6);
+        keys.getStyleClass().add("envivo-teclas");
+        keys.setAlignment(Pos.CENTER_LEFT);
         var end = Ui.secondary("Terminar pelea");
         end.setId(END_ID);
-        end.setMaxWidth(Double.MAX_VALUE);
+        end.getStyleClass().add("terminar-red");
         end.setDisable(true);
         if (terminar != null) {
-            actions.getChildren().add(2, end); // bajo el aviso del botón principal
+            header.action(end);
         }
         var panel = descuentos == null ? null : new DescuentosPanel(descuentos, fightId, ask);
+        // El error de las acciones y el de los descuentos comparten un aviso: va en la tarjeta de acciones.
+        var status = panel == null ? Ui.support("") : panel.estado();
+        if (panel == null) {
+            status.managedProperty().bind(status.textProperty().isNotEmpty());
+            status.visibleProperty().bind(status.textProperty().isNotEmpty());
+        }
+        var cifraRonda = new HBox(14, cifra, new VBox(2, caption, sent));
+        cifraRonda.setAlignment(Pos.CENTER_LEFT);
+        var ronda = Ui.card(estadoRonda, cifraRonda, segments, accionesTitulo, action, why, keys, status);
+        ronda.getStyleClass().addAll("envivo-round", "envivo-card");
+        ronda.setMaxWidth(Double.MAX_VALUE);
+
+        // Tarjetas recibidas: una fila por juez y una columna por round (v7 §5.7). Sin puntos hasta el cierre.
+        var conteo = new Label();
+        conteo.getStyleClass().add("envivo-cuenta");
+        var recibidas = new HBox(6, conteo, new Label("tarjetas"));
+        recibidas.getStyleClass().add("cards-ring");
+        recibidas.setAlignment(Pos.CENTER_LEFT);
+        var tituloMatriz = Ui.cardTitle("TARJETAS RECIBIDAS");
+        tituloMatriz.getStyleClass().add("envivo-titulo");
+        var cabecera = new HBox(12, tituloMatriz, Ui.grow(), recibidas,
+                Ui.support("Los puntos aparecen cuando termine la pelea."));
+        cabecera.setAlignment(Pos.CENTER_LEFT);
+        var columnas = new HBox(12);
+        columnas.setAlignment(Pos.CENTER_LEFT);
+        var judges = new VBox(0);
+        var pie = new HBox(16, leyenda(), Ui.grow(),
+                Ui.support("Si cierras sin una tarjeta, se pide escribir " + RoundService.CONFIRM_WORD + "."));
+        pie.setAlignment(Pos.CENTER_LEFT);
+        pie.getStyleClass().add("envivo-pie");
+        var matriz = Ui.card(cabecera, columnas, judges, pie);
+        matriz.getStyleClass().addAll("envivo-card", "envivo-matriz");
+        matriz.setMaxWidth(Double.MAX_VALUE);
+
         var aviso = aviso();
+        var next = Ui.next(NO_FIGHT);
         // La antigüedad de cada juez cambia cada segundo: se escribe en su etiqueta, sin redibujar la tarjeta.
         var estados = new HashMap<Integer, Label>();
         // Solo se redibuja con otro dato: el refresco no debe quitar el botón de ayuda bajo el cursor.
         var drawn = new Dibujo[1];
         // Renglones de descuentos que ya se contaron al acomodar: cada uno le quita alto a la pantalla.
         var contados = new int[1];
-        // Lo último que dijo el enlace de cada juez: una ficha recién dibujada lo trae desde el primer momento.
+        // Lo último que dijo el enlace de cada juez: una fila recién dibujada lo trae desde el primer momento.
         var ultimos = new HashMap<Integer, String>();
-        // El tablero que muestran las fichas de los jueces y si van como filas compactas.
+        // El tablero que muestran las filas de los jueces y si van compactas.
         var pintado = new Dibujo[1];
         var compacto = new boolean[1];
-        // DSK-060: los jueces van en tarjetas; si con ellas la pantalla no cabe en el alto que se ve, pasan a filas
-        // compactas antes de que haya que desplazar. Sin vista que la contenga (pruebas sueltas), van en tarjetas.
+        // DSK-060: si la pantalla no cabe en el alto que se ve, las filas pasan a compactas antes de que haya que
+        // desplazar. Sin vista que la contenga (pruebas sueltas), van con su alto normal.
         Runnable acomodar = () -> {
             var d = drawn[0];
             if (d == null) {
                 pintado[0] = null;
                 return;
             }
-            // Con tarjetas a la vista del mismo tablero basta medir: no se redibuja lo que hay bajo el cursor.
+            // Con filas a la vista del mismo tablero basta medir: no se redibuja lo que hay bajo el cursor.
             if (compacto[0] || pintado[0] != d) {
-                fillJudges(d.live(), d.enlaces(), estados, ultimos, judges, false);
+                fillJudges(d.live(), d.enlaces(), estados, ultimos, judges, columnas, false);
                 compacto[0] = false;
                 pintado[0] = d;
             }
@@ -246,7 +259,7 @@ public final class RoundsScreen {
             if (alto > 0) {
                 root.applyCss();
                 if (Math.ceil(root.prefHeight(Viewport.ancho(root))) > alto) {
-                    fillJudges(d.live(), d.enlaces(), estados, ultimos, judges, true);
+                    fillJudges(d.live(), d.enlaces(), estados, ultimos, judges, columnas, true);
                     compacto[0] = true;
                 }
             }
@@ -255,19 +268,21 @@ public final class RoundsScreen {
         Runnable refresh = () -> {
             var f = fightId.get();
             if (f == null) {
-                title.setText("En vivo"); // spec 005: el título es siempre el de su sección
+                header.eyebrow("Sin pelea activa"); // el eyebrow pone el encabezado en v7 aunque no haya pelea
                 drawn[0] = null;
                 Ui.next(next, NO_FIGHT);
                 action.setText("Abrir round");
                 action.setTooltip(null);
                 action.getProperties().remove(CLOSES_ROUND);
+                keys.getChildren().clear();
                 judges.getChildren().clear();
+                columnas.getChildren().clear();
                 estados.clear();
                 ultimos.clear();
                 pintado[0] = null;
                 aviso.setText("");
                 segments.getChildren().clear();
-                ring.setVisible(false);
+                recibidas.setVisible(false);
                 action.setDisable(true);
                 why.setText("Inicia una pelea desde Evento para abrir rounds.");
                 end.setDisable(true);
@@ -276,6 +291,7 @@ public final class RoundsScreen {
                 }
                 return;
             }
+            header.eyebrow("Pelea en curso");
             var live = service.live(f);
             var pres = presencias == null ? List.<JudgeHub.Presencia>of() : presencias.presencia(f);
             long ahora = presencias == null ? 0 : presencias.ahora();
@@ -287,8 +303,8 @@ public final class RoundsScreen {
             boolean cambio = !dibujo.equals(drawn[0]);
             if (cambio) {
                 drawn[0] = dibujo;
-                fillLive(live, ring, ringArc, ringCount, segments);
-                fillControl(live, roundTitle, pill, sent, action, next, why);
+                fillLive(live, segments, conteo, recibidas);
+                fillControl(live, estadoRonda, cifra, caption, sent, action, next, why, keys);
             }
             var abierto = live.current() > 0 && live.row(live.current()).estado() == EstadoRound.ABIERTO;
             var texto = abierto ? EnlaceVista.aviso(live.judges(), pres, ahora) : null;
@@ -313,7 +329,6 @@ public final class RoundsScreen {
                 ultimos.put(e.getKey(), dice);
                 e.getValue().setText(dice);
             }
-            title.setText("En vivo");
         };
 
         action.setOnAction(e -> {
@@ -356,17 +371,18 @@ public final class RoundsScreen {
         timer.play();
         refresh.run();
 
-        var body = panel == null ? bento(hero, actions, cards) : bento(hero, actions, cards, panel.node());
-        root.getChildren().addAll(title, aviso, next, body);
+        // Arriba, lo que se pulsa y se mira en una fila: la esquina Roja, el round y la esquina Azul (v7 §8.2).
+        Node arriba = panel == null ? ronda : tres(panel.esquina(Esquina.ROJA), ronda, panel.esquina(Esquina.AZUL));
+        root.getChildren().addAll(header, aviso, next, new VBox(12, arriba, matriz));
         root.getStyleClass().add("screen");
-        root.setPadding(new Insets(24));
+        root.setPadding(new Insets(20));
         // Detener el refresco cuando la pantalla deja de estar en la escena.
         root.sceneProperty().addListener((obs, old, scene) -> {
             if (scene == null) {
                 timer.stop();
             }
         });
-        // Al entrar a la ventana y cada vez que cambia su tamaño se decide otra vez entre tarjetas y filas.
+        // Al entrar a la ventana y cada vez que cambia su tamaño se decide otra vez entre filas y compactas.
         Viewport.observar(root, acomodar);
         return root;
     }
@@ -379,6 +395,9 @@ public final class RoundsScreen {
         return pres.stream().filter(p -> p.seat() == j.seat()).map(JudgeHub.Presencia::enlace).findFirst()
                 .orElse(j.connected() ? Enlace.CONECTADO : Enlace.SIN_CONEXION);
     }
+
+    /** Ancho de una columna de round en la matriz (v7 §5.5): cabe «ROUND 3» y la marca de 28 px. */
+    static final double CELDA = 96;
 
     /**
      * DSK-059: aviso fijo bajo el encabezado mientras un juez está caído con el round abierto. No tiene botón para
@@ -404,46 +423,30 @@ public final class RoundsScreen {
         return aviso;
     }
 
-    /** Rejilla bento: arriba el round actual (ancho) y las acciones (280 px); abajo las tarjetas a todo lo ancho. */
-    static GridPane bento(Node hero, Node actions, Node cards) {
-        var bento = new GridPane();
-        bento.getStyleClass().add("bento");
-        var wide = new ColumnConstraints();
-        wide.setHgrow(Priority.ALWAYS);
-        var side = new ColumnConstraints(260, 280, 320);
-        bento.getColumnConstraints().addAll(wide, side);
-        bento.add(hero, 0, 0);
-        bento.add(actions, 1, 0);
-        bento.add(cards, 0, 1, 2, 1);
-        for (var n : new Node[] {hero, actions, cards}) {
+    /** Tres columnas iguales en una fila: esquina Roja, round y esquina Azul (v7 §8.2). */
+    static GridPane tres(Node roja, Node centro, Node azul) {
+        var grid = new GridPane();
+        grid.getStyleClass().add("envivo-tres");
+        grid.setHgap(16);
+        for (int i = 0; i < 3; i++) {
+            var columna = new ColumnConstraints();
+            columna.setPercentWidth(100.0 / 3);
+            columna.setHgrow(Priority.ALWAYS);
+            grid.getColumnConstraints().add(columna);
+        }
+        for (var n : new Node[] {roja, centro, azul}) {
             GridPane.setFillWidth(n, true);
             GridPane.setFillHeight(n, true);
         }
-        bento.setMaxWidth(Double.MAX_VALUE);
-        return bento;
+        grid.add(roja, 0, 0);
+        grid.add(centro, 1, 0);
+        grid.add(azul, 2, 0);
+        grid.setMaxWidth(Double.MAX_VALUE);
+        return grid;
     }
 
-    /**
-     * La misma rejilla con los descuentos (DSK-060): a la izquierda lo que se mira (el round y los jueces) y a la
-     * derecha lo que se pulsa (Acciones y, debajo, Descuentos). Así abrir o cerrar, «Terminar pelea», «−1 roja» y
-     * «−1 azul» quedan arriba, a la vista sin desplazar, y la lista de descuentos crece hacia abajo.
-     */
-    static GridPane bento(Node hero, Node actions, Node cards, Node descuentos) {
-        var bento = bento(hero, actions, cards);
-        // 300 px: «Round 12 · −1 azul» y su botón «Anular» caben en un renglón sin partirse.
-        bento.getColumnConstraints().set(1, new ColumnConstraints(280, 300, 320));
-        GridPane.setColumnSpan(cards, 1);
-        GridPane.setValignment(cards, VPos.TOP);
-        bento.add(descuentos, 1, 1);
-        GridPane.setFillWidth(descuentos, true);
-        GridPane.setFillHeight(descuentos, false); // mide lo que trae: sin hueco bajo su lista
-        GridPane.setValignment(descuentos, VPos.TOP);
-        return bento;
-    }
-
-    private static void fillLive(RoundService.Live live, StackPane ring, Arc ringArc, Label ringCount,
-            HBox segments) {
-        ring.setVisible(true);
+    private static void fillLive(RoundService.Live live, HBox segments, Label conteo, HBox recibidas) {
+        recibidas.setVisible(true);
         int n = live.judges().size();
         var current = live.rows().stream().filter(r -> r.round() == live.current()).findFirst().orElse(null);
         int sent = 0;
@@ -454,28 +457,30 @@ public final class RoundsScreen {
                 }
             }
         }
-        ringCount.setText(sent + "/" + n);
-        ringArc.setLength(-360.0 * sent / Math.max(n, 1));
+        conteo.setText(sent + "/" + n);
 
         segments.getChildren().clear();
         for (var row : live.rows()) {
             var seg = new Region();
             seg.getStyleClass().addAll("round-segment", row.round() == live.current() ? "current"
                     : row.estado() == EstadoRound.PENDIENTE ? "future" : "done");
+            // Segmentos iguales que llenan la barra (v7 §5.10): cada uno toma su parte del ancho.
+            seg.setMaxWidth(Double.MAX_VALUE);
+            HBox.setHgrow(seg, Priority.ALWAYS);
             segments.getChildren().add(seg);
         }
     }
 
     /**
-     * Una ficha por juez, en {@link Tiles}: tarjetas iguales que llenan el ancho y bajan de línea, o (DSK-060) una
-     * fila compacta por renglón, que dice lo mismo en menos alto. {@code ultimos} trae lo último que dijo el enlace
-     * de cada juez, para que una ficha recién dibujada no pierda «visto hace N s» hasta el siguiente refresco.
+     * Una fila por juez y una columna por round (v7 §5.7). {@code compacto} la deja en una línea por juez, para
+     * que la pantalla quepa sin desplazar. {@code ultimos} trae lo último que dijo el enlace de cada juez.
      */
     private static void fillJudges(RoundService.Live live, Map<Integer, Enlace> enlaces, Map<Integer, Label> estados,
-            Map<Integer, String> ultimos, Tiles judges, boolean compact) {
+            Map<Integer, String> ultimos, VBox judges, HBox columnas, boolean compact) {
         int n = live.judges().size();
         var current = live.rows().stream().filter(r -> r.round() == live.current()).findFirst().orElse(null);
-        judges.acomodar(JUDGE_WIDTH, compact ? 6 : 12, compact ? 1 : Integer.MAX_VALUE);
+        double ancho = live.rows().size() * CELDA;
+        encabezado(columnas, live.rows().size(), ancho);
         judges.getChildren().clear();
         estados.clear();
         for (int i = 0; i < n; i++) {
@@ -495,7 +500,6 @@ public final class RoundsScreen {
             } else {
                 chip = Ui.chip("En espera", "neutral", null);
             }
-            // Avatar y nombre a la izquierda, el estado a la derecha (DESIGN v5 En vivo).
             if (chip instanceof Region r) {
                 r.setMinWidth(Region.USE_PREF_SIZE); // el estado nunca se corta
             }
@@ -503,58 +507,148 @@ public final class RoundsScreen {
                     enlace == Enlace.SIN_CONEXION ? "" : EnlaceVista.texto(enlace)));
             estado.getStyleClass().add("judge-link");
             estados.put(j.seat(), estado);
-            judges.getChildren().add(compact ? fila(name, who, enlace, estado, chip)
-                    : tarjeta(name, who, enlace, estado, chip));
+            var celdas = new ArrayList<Node>();
+            for (var row : live.rows()) {
+                celdas.add(celda(i < row.cells().size() ? row.cells().get(i).casilla() : null, row.estado()));
+            }
+            judges.getChildren().add(fila(name, who, enlace, estado, chip, celdas, ancho, compact));
         }
     }
 
-    /** Tarjeta de juez (DESIGN §5.16): avatar, nombre y lugar, a la derecha el estado del round y debajo el enlace. */
-    private static Region tarjeta(Label name, String who, Enlace enlace, Label estado, Node chip) {
-        // El enlace va bajo la cabecera, a todo lo ancho de la tarjeta: junto al chip no cabe sin partirse.
-        var seatRow = new HBox(6, EnlaceVista.indicador(enlace, who), estado);
-        seatRow.setAlignment(Pos.CENTER_LEFT);
-        // Sin texto (sin conexión y nunca visto) la fila no ocupa lugar.
-        seatRow.visibleProperty().bind(estado.textProperty().isNotEmpty());
-        seatRow.managedProperty().bind(seatRow.visibleProperty());
-        var head = new HBox(10, Ui.avatar(name.getText()), new VBox(2, name, Ui.support(who)), Ui.grow(), chip);
+    /** Encabezado de la matriz: «JUEZ» y una columna por round, a la misma anchura que sus celdas. */
+    private static void encabezado(HBox columnas, int rounds, double ancho) {
+        var juez = new Label("JUEZ");
+        juez.getStyleClass().add("envivo-columna");
+        juez.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(juez, Priority.ALWAYS);
+        var cabeceras = new HBox();
+        cabeceras.setMinWidth(ancho);
+        cabeceras.setPrefWidth(ancho);
+        for (int r = 1; r <= rounds; r++) {
+            var round = new Label("ROUND " + r);
+            round.getStyleClass().add("envivo-columna");
+            round.setMinWidth(CELDA);
+            round.setPrefWidth(CELDA);
+            round.setAlignment(Pos.CENTER);
+            cabeceras.getChildren().add(round);
+        }
+        columnas.getChildren().setAll(juez, cabeceras);
+    }
+
+    /** Una fila del juez: nombre, enlace y estado del round a la izquierda; sus marcas por round a la derecha. */
+    private static Region fila(Label name, String who, Enlace enlace, Label estado, Node chip, List<Node> celdas,
+            double ancho, boolean compact) {
+        // El nombre y el lugar no se parten: el espacio que sobra es para el enlace y el estado (DSK-060).
+        var quien = Ui.support(who);
+        quien.setWrapText(false);
+        var head = new HBox(10, Ui.avatar(name.getText()), new VBox(2, name, quien));
         head.setAlignment(Pos.CENTER_LEFT);
-        var card = new VBox(8, head, seatRow);
-        card.getStyleClass().add("judge-card");
-        card.setMaxWidth(Double.MAX_VALUE);
-        card.setMaxHeight(Region.USE_PREF_SIZE); // cada tarjeta mide lo que trae, sin hueco abajo
-        if (enlace == Enlace.SIN_CONEXION) {
-            card.getChildren().add(HelpButton.reconnect(who)); // el chip ya dice «Sin conexión»
-        }
-        return card;
-    }
-
-    /**
-     * El mismo juez en un renglón (DSK-060): punto del enlace, nombre, lugar y el enlace con su antigüedad; a la
-     * derecha, «Cómo reconectar» si no tiene conexión y el estado del round. En un renglón angosto el enlace baja a
-     * una segunda línea en vez de cortar el nombre.
-     */
-    private static Region fila(Label name, String who, Enlace enlace, Label estado, Node chip) {
-        var quien = new HBox(8, EnlaceVista.indicador(enlace, who), name, Ui.support(who));
-        quien.setAlignment(Pos.CENTER_LEFT);
+        head.setMinWidth(Region.USE_PREF_SIZE);
         // Sin texto (sin conexión y nunca visto) el enlace no ocupa lugar.
         estado.visibleProperty().bind(estado.textProperty().isNotEmpty());
         estado.managedProperty().bind(estado.visibleProperty());
-        var datos = new FlowPane(12, 2, quien, estado);
-        datos.setPrefWrapLength(4096); // su ancho preferido es el de un renglón: solo se parte si de verdad no cabe
-        datos.setAlignment(Pos.CENTER_LEFT);
-        datos.setRowValignment(VPos.CENTER);
-        HBox.setHgrow(datos, Priority.ALWAYS);
-        var row = new HBox(8, datos);
+        var linea = new FlowPane(8, 4, EnlaceVista.indicador(enlace, who), estado);
+        linea.setPrefWrapLength(320); // ancho preferido de un renglón corto: el enlace baja solo si de verdad no cabe
+        linea.setAlignment(Pos.CENTER_LEFT);
+        linea.setRowValignment(VPos.CENTER);
         if (enlace == Enlace.SIN_CONEXION) {
-            row.getChildren().add(HelpButton.reconnect(who)); // el chip ya dice «Sin conexión»
+            linea.getChildren().add(HelpButton.reconnect(who)); // el chip ya dice «Sin conexión»
         }
-        row.getChildren().add(chip);
+        linea.getChildren().add(chip);
+        var info = new HBox(16, head, linea);
+        info.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(linea, Priority.ALWAYS);
+        HBox.setHgrow(info, Priority.ALWAYS);
+        var marcas = new HBox(celdas.toArray(Node[]::new));
+        marcas.setMinWidth(ancho);
+        marcas.setPrefWidth(ancho);
+        var row = new HBox(12, info, marcas);
         row.setAlignment(Pos.CENTER_LEFT);
-        row.getStyleClass().addAll("judge-card", JUDGE_ROW);
-        // El relleno va en el nodo: el tema solo conoce el de la tarjeta (16 px) y sus hojas no son de esta tarea.
-        row.setStyle("-fx-padding: 6px 12px 6px 12px;");
+        row.getStyleClass().addAll("judge-card", "envivo-fila");
+        if (compact) {
+            row.getStyleClass().add(JUDGE_ROW);
+        }
+        row.setMinWidth(0);
+        row.setPrefWidth(Region.USE_COMPUTED_SIZE); // la fila mide lo que trae; no el ancho de tarjeta de v5
         row.setMaxWidth(Double.MAX_VALUE);
         return row;
+    }
+
+    /** La marca de una casilla del round, o un guion si no hay tarjeta que marcar (pendiente o sin tarjeta). */
+    private static Node celda(RoundService.Casilla c, EstadoRound estado) {
+        if (estado == EstadoRound.PENDIENTE) {
+            return guion("Pendiente");
+        }
+        if (c == null) {
+            return guion("Sin tarjeta");
+        }
+        var marca = switch (c) {
+            case ENVIADO -> marca("Enviado");
+            case CORREGIDO -> marca("Corregido");
+            case TARDIO -> marca("Tardío");
+            case PENDIENTE -> marca("Calificando");
+        };
+        var caja = new StackPane(marca);
+        caja.setMinWidth(CELDA);
+        caja.setPrefWidth(CELDA);
+        caja.setAlignment(Pos.CENTER);
+        return caja;
+    }
+
+    private static Node guion(String nombre) {
+        var guion = new Label("–");
+        guion.getStyleClass().add("envivo-guion");
+        guion.setAccessibleText(nombre);
+        var caja = new StackPane(guion);
+        caja.setMinWidth(CELDA);
+        caja.setPrefWidth(CELDA);
+        caja.setAlignment(Pos.CENTER);
+        return caja;
+    }
+
+    /** Leyenda de la matriz: cada estado con su marca y su nombre (§5.7: el nombre va siempre al lado). */
+    private static HBox leyenda() {
+        var leyenda = new HBox(16);
+        leyenda.setAlignment(Pos.CENTER_LEFT);
+        for (var estado : List.of("Enviado", "Corregido", "Tardío", "Calificando")) {
+            var nombre = Ui.support(estado);
+            var item = new HBox(6, marca(estado), nombre);
+            item.setAlignment(Pos.CENTER_LEFT);
+            leyenda.getChildren().add(item);
+        }
+        return leyenda;
+    }
+
+    /**
+     * La marca de un estado (§5.7): ícono y color juntos, nunca solo color. Enviado y Corregido van en verde, Tardío y
+     * Calificando en ámbar; Calificando lleva un círculo punteado, no un ícono.
+     */
+    private static StackPane marca(String estado) {
+        var clase = switch (estado) {
+            case "Enviado", "Corregido" -> "ok";
+            default -> "aviso";
+        };
+        Node glifo = switch (estado) {
+            case "Enviado" -> Icons.icon("check", 16);
+            case "Corregido" -> Icons.icon("pencil", 16);
+            case "Tardío" -> Icons.icon("clock", 16);
+            default -> punteado();
+        };
+        var marca = new StackPane(glifo);
+        marca.getStyleClass().addAll("envivo-marca", clase);
+        marca.setMinSize(28, 28);
+        marca.setPrefSize(28, 28);
+        marca.setMaxSize(28, 28);
+        marca.setAccessibleText(estado);
+        return marca;
+    }
+
+    private static Node punteado() {
+        var circulo = new Circle(6);
+        circulo.setFill(null);
+        circulo.getStrokeDashArray().setAll(3d, 3d);
+        circulo.getStyleClass().add("envivo-punteado");
+        return new StackPane(circulo); // centrado en su marca, como el ícono de los demás estados
     }
 
     private static boolean isSent(RoundService.Cell c) {
@@ -580,32 +674,34 @@ public final class RoundsScreen {
         return null;
     }
 
-    private static void fillControl(RoundService.Live live, Label title, Label pill, Label sent, Button action,
-            Label next, Label why) {
+    private static void fillControl(RoundService.Live live, Label estadoRonda, Cifra cifra, Label caption, Label sent,
+            Button action, Label next, Label why, HBox keys) {
         int n = live.current();
         if (n == 0) {
-            title.setText("Rounds terminados");
-            pill.setText("Todos cerrados");
+            estadoRonda.setText("ROUNDS TERMINADOS");
+            cifra.setText(live.rounds() + "/" + live.rounds());
+            caption.setText("Todos cerrados");
             sent.setText("");
             action.setText("Cerrar pelea");
-            shortcut(action, false);
+            shortcut(action, false, keys);
             Ui.next(next, "Cierra la pelea para ver el resultado.");
             action.setDisable(false);
             return;
         }
-        title.setText("Round " + n + " de " + live.rounds());
+        cifra.setText(n + "/" + live.rounds());
+        caption.setText("Round " + n + " de " + live.rounds());
         var row = live.row(n);
         if (row.estado() == EstadoRound.ABIERTO) {
-            pill.setText("Round abierto");
+            estadoRonda.setText("ROUND ABIERTO");
             sent.setText("Enviaron " + live.sent(n) + " de " + live.judges().size() + " jueces");
             action.setText("Cerrar round " + n);
-            shortcut(action, true);
+            shortcut(action, true, keys);
             Ui.next(next, "Espera las tarjetas y cierra el round " + n + ".");
         } else {
-            pill.setText("Por abrir");
+            estadoRonda.setText("ROUND POR ABRIR");
             sent.setText("");
             action.setText("Abrir round " + n);
-            shortcut(action, false);
+            shortcut(action, false, keys);
             var missing = missingJudge(live);
             if (missing != null) {
                 why.setText(missing);
@@ -618,13 +714,35 @@ public final class RoundsScreen {
         action.setDisable(false);
     }
 
-    /** Deja en el botón qué atajo lo pulsa y lo muestra en su tooltip: «Abrir round 4 · Ctrl+Enter». */
-    private static void shortcut(Button action, boolean closesRound) {
+    /**
+     * Deja en el botón qué atajo lo pulsa y lo muestra en su tooltip («Abrir round 4 · Ctrl+Enter») y dibuja las
+     * teclas debajo del botón, como en v7: Ctrl ⇧ Enter para cerrar, Ctrl Enter para abrir.
+     */
+    private static void shortcut(Button action, boolean closesRound, HBox keys) {
         action.getProperties().put(CLOSES_ROUND, closesRound);
         var text = action.getText() + " · " + (closesRound ? "Ctrl+Mayús+Enter" : "Ctrl+Enter");
         if (action.getTooltip() == null || !text.equals(action.getTooltip().getText())) {
             action.setTooltip(new Tooltip(text)); // el mismo tooltip mientras diga lo mismo: no parpadea bajo el cursor
         }
+        var teclas = new ArrayList<Node>();
+        teclas.add(tecla("Ctrl"));
+        if (closesRound) {
+            teclas.add(teclaIcono("arrow-up"));
+        }
+        teclas.add(tecla("Enter"));
+        keys.getChildren().setAll(teclas);
+    }
+
+    private static Label tecla(String texto) {
+        var tecla = new Label(texto);
+        tecla.getStyleClass().add("envivo-tecla");
+        return tecla;
+    }
+
+    private static Node teclaIcono(String icono) {
+        var tecla = new StackPane(Icons.icon(icono, 14));
+        tecla.getStyleClass().add("envivo-tecla");
+        return tecla;
     }
 
     static String texto(RoundService.Casilla c) {

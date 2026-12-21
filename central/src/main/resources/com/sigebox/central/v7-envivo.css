@@ -1,1 +1,256 @@
-/* SIGEBOX · Central v7 (docs/design/v7.md). En vivo. Nace vacía en DSK-099; la llena DSK-104. Solo variables -sg7-, sin cursiva. Se importa desde app.css. */
+/* SIGEBOX · Central v7 (docs/design/v7.md, referencia box-central-laptop.pdf p. 4). En vivo (DSK-104). Solo variables
+ * -sg7-, sin cursiva. Se importa desde app.css. Regla de ThemeV7Test: -sg7-rojo-* solo en selectores con «red»
+ * (o .accion-principal) y -sg7-azul-* solo en selectores con «blue». Los selectores llevan dos o tres clases para
+ * ganarle a las reglas de app.css y de v5-envivo.css, que cargan después de los imports. */
+
+/* §5.17 Tarjetas de En vivo: superficie blanca, borde linea, radio 16 y sin sombra. */
+.card.envivo-card {
+    -fx-background-color: -sg7-superficie;
+    -fx-background-radius: 16px;
+    -fx-border-color: -sg7-linea;
+    -fx-border-width: 1px;
+    -fx-border-radius: 16px;
+    -fx-effect: null;
+    -fx-padding: 12px 20px 12px 20px;
+    -fx-spacing: 4px;
+}
+
+/* Tarjetas de esquina: franja de 4 px del color de la esquina arriba. */
+.envivo-franja {
+    -fx-background-color: -sg7-linea;
+    -fx-min-height: 4px;
+    -fx-pref-height: 4px;
+    -fx-max-height: 4px;
+    -fx-background-radius: 2px;
+}
+
+.envivo-esquina-red .envivo-franja {
+    -fx-background-color: -sg7-rojo-esquina;
+}
+
+.envivo-esquina-blue .envivo-franja {
+    -fx-background-color: -sg7-azul-esquina;
+}
+
+.label.envivo-eyebrow {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 12px;
+    -fx-text-fill: -sg7-texto-2;
+}
+
+.envivo-esquina-red .label.envivo-eyebrow {
+    -fx-text-fill: -sg7-rojo-esquina;
+}
+
+.envivo-esquina-blue .label.envivo-eyebrow {
+    -fx-text-fill: -sg7-azul-esquina;
+}
+
+/* Encabezados de sección («Descuentos», «Acciones») y de la matriz («TARJETAS RECIBIDAS»). */
+.label.envivo-seccion {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 13px;
+    -fx-text-fill: -sg7-texto;
+}
+
+.label.envivo-titulo {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 16px;
+    -fx-text-fill: -sg7-texto;
+}
+
+.label.envivo-columna {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 11px;
+    -fx-text-fill: -sg7-texto-2;
+}
+
+.label.envivo-nota {
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 13px;
+    -fx-text-fill: -sg7-texto-2;
+}
+
+/* §5.4 Cifra y round: el «Round 2 de 3» se lee entero bajo la cifra N/M. */
+.envivo-round .cifra .cifra-celda {
+    -fx-text-fill: -sg7-texto;
+}
+
+.label.envivo-caption {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 15px;
+    -fx-text-fill: -sg7-texto;
+}
+
+/* §5.10 Barra segmentada: terminado en marino, abierto en texto, pendiente en linea. */
+.envivo-round .round-segment {
+    -fx-min-height: 6px;
+    -fx-pref-height: 6px;
+    -fx-max-height: 6px;
+    -fx-background-radius: 999px;
+}
+
+.envivo-round .round-segment.done {
+    -fx-background-color: -sg7-marino;
+}
+
+.envivo-round .round-segment.current {
+    -fx-background-color: -sg7-texto;
+    -fx-min-height: 8px;
+    -fx-pref-height: 8px;
+    -fx-max-height: 8px;
+}
+
+.envivo-round .round-segment.future {
+    -fx-background-color: -sg7-linea;
+}
+
+/* Teclas del atajo, dibujadas bajo el botón (Ctrl ⇧ Enter). */
+.envivo-tecla {
+    -fx-background-color: -sg7-superficie;
+    -fx-border-color: -sg7-campo;
+    -fx-border-width: 1px;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+    -fx-padding: 2px 8px 2px 8px;
+    -fx-text-fill: -sg7-texto;
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 12px;
+}
+
+/* La acción principal de En vivo (Cerrar round N): fondo rojo de acción. app.css pinta .button.primary en negro y
+ * carga después de los imports; con tres clases gana (la regla de ThemeV7 la acepta por .accion-principal). */
+.button.primary.accion-principal {
+    -fx-background-color: -sg7-rojo-accion;
+    -fx-text-fill: -sg7-sobre;
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 14px;
+}
+
+.button.primary.accion-principal:hover {
+    -fx-background-color: -sg7-rojo-accion;
+}
+
+/* Contador «1/2 tarjetas» del round en la matriz. */
+.cards-ring {
+    -fx-background-color: -sg7-fondo;
+    -fx-background-radius: 999px;
+    -fx-padding: 4px 12px 4px 12px;
+    -fx-spacing: 6px;
+}
+
+.label.envivo-cuenta {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 14px;
+    -fx-text-fill: -sg7-texto;
+}
+
+/* §5.15 Botones de esquina: contorno del color de la esquina; «Terminar pelea» en contorno rojo (acceptance DSK-104). */
+.button.secondary.envivo-red {
+    -fx-background-color: -sg7-superficie;
+    -fx-text-fill: -sg7-rojo-esquina;
+    -fx-border-color: -sg7-rojo-esquina;
+    -fx-border-width: 1.5px;
+    -fx-border-radius: 12px;
+    -fx-background-radius: 12px;
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 14px;
+    -fx-min-height: 44px;
+}
+
+.button.secondary.envivo-red:hover {
+    -fx-background-color: -sg7-rojo-suave;
+}
+
+.button.secondary.envivo-blue {
+    -fx-background-color: -sg7-superficie;
+    -fx-text-fill: -sg7-azul-esquina;
+    -fx-border-color: -sg7-azul-esquina;
+    -fx-border-width: 1.5px;
+    -fx-border-radius: 12px;
+    -fx-background-radius: 12px;
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 14px;
+    -fx-min-height: 44px;
+}
+
+.button.secondary.envivo-blue:hover {
+    -fx-background-color: -sg7-azul-suave;
+}
+
+.button.secondary.terminar-red {
+    -fx-background-color: -sg7-superficie;
+    -fx-text-fill: -sg7-rojo-esquina;
+    -fx-border-color: -sg7-rojo-esquina;
+    -fx-border-width: 1.5px;
+    -fx-border-radius: 12px;
+    -fx-background-radius: 12px;
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 14px;
+    -fx-min-height: 44px;
+}
+
+.button.secondary.terminar-red:hover {
+    -fx-background-color: -sg7-rojo-suave;
+}
+
+/* §5.5 Matriz «Tarjetas recibidas»: filas con una línea abajo, sin tarjeta propia. */
+.judge-card.envivo-fila {
+    -fx-background-color: transparent;
+    -fx-background-radius: 0;
+    -fx-border-color: transparent transparent -sg7-linea transparent;
+    -fx-border-width: 0 0 1px 0;
+    -fx-border-radius: 0;
+    -fx-padding: 12px 0px 12px 0px;
+}
+
+/* Fila compacta (la pantalla no cabe sin desplazar): el mismo texto en menos alto. */
+.judge-card.envivo-fila.judge-row {
+    -fx-padding: 2px 0px 2px 0px;
+}
+
+.label.judge-name {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 14px;
+    -fx-text-fill: -sg7-texto;
+}
+
+.label.judge-link {
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 12px;
+    -fx-text-fill: -sg7-texto-2;
+}
+
+/* §5.7 Marcas de la matriz: ícono y color juntos; verde para Enviado y Corregido, ámbar para Tardío y Calificando. */
+.envivo-marca {
+    -fx-background-radius: 999px;
+    -fx-background-color: -sg7-gris-suave;
+}
+
+.envivo-marca.ok {
+    -fx-background-color: -sg7-verde-suave;
+}
+
+.envivo-marca.aviso {
+    -fx-background-color: -sg7-ambar-suave;
+}
+
+.envivo-marca.ok .icon-shape {
+    -fx-stroke: -sg7-verde;
+}
+
+.envivo-marca.aviso .icon-shape {
+    -fx-stroke: -sg7-ambar;
+}
+
+.envivo-punteado {
+    -fx-stroke: -sg7-ambar;
+    -fx-stroke-width: 1.6px;
+    -fx-fill: transparent;
+}
+
+.label.envivo-guion {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 16px;
+    -fx-text-fill: -sg7-gris;
+}
