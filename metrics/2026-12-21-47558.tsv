@@ -10,6 +10,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797821137	dash	-	0	-	4184	-	claude-code
 1797821969	status	-	0	-	4000	-	other
 1797821983	status	DSK-081	0	-	2000	-	other
@@ -330,3 +331,41 @@
 1797841489	status	DSK-097	0	-	3000	cris-2	claude-code
 1797841492	status	DSN-010	0	-	2000	cris-2	claude-code
 1797841494	status	DSN-011	0	-	1000	cris-2	claude-code
+1797842148	review	DSK-088	2	no-identity	0	-	claude-code
+1797841507	status	DSK-088	0	-	2000	-	claude-code
+1797841509	status	DSK-097	0	-	3000	-	claude-code
+1797842148	red	CORE-017	0	-	4000	cris-v6b	claude-code
+1797841524	merge	DSK-088	0	-	16000	cris-v6	claude-code
+1797841548	msg	-	0	-	5000	cris-v6b	claude-code
+1797841559	checkpoint	CORE-017	0	-	4000	cris-v6b	claude-code
+1797841571	done	CORE-017	0	-	11000	cris-v6b	claude-code
+1797841581	wait	-	0	-	656000	cris-standby-1	claude-code
+1797841581	wait	AND-044	0	-	602000	cris-2	claude-code
+1797841588	wait	-	0	-	734000	cris-standby-1	claude-code
+1797841591	inbox	-	0	-	2000	cris-standby-1	claude-code
+1797841593	next	-	0	-	4000	cris-standby-1	claude-code
+1797841592	status	-	0	-	9000	cris-2	claude-code
+1797841605	review	CORE-017	0	-	8000	cris-2	claude-code
+1797841613	status	CORE-017	0	-	2000	cris-2	claude-code
+1797841619	review	CORE-017	0	-	2000	cris-standby-1	claude-code
+1797841626	review	CORE-017	0	-	4000	cris-2	claude-code
+1797841631	status	CORE-017	0	-	2000	cris-2	claude-code
+1797841640	inbox	-	0	-	1000	cris-2	claude-code
+1797841646	next	-	0	-	3000	cris-standby-1	claude-code
+1797842148	inbox	-	2	invalid-id	0	cris-2	claude-code
+1797841673	inbox	-	0	-	1000	cris-2	claude-code
+1797841674	inbox	-	0	-	1000	cris-2	claude-code
+1797841676	status	CORE-017	0	-	2000	cris-2	claude-code
+1797841683	review	CORE-017	0	-	6000	cris-2	claude-code
+1797841694	inbox	-	0	-	2000	cris-2	claude-code
+1797841697	status	-	0	-	1000	cris-2	claude-code
+1797841832	merge	DSK-088	0	-	282000	cris-v6	claude-code
+1797841850	merge	DSK-088	0	-	2000	cris-2	claude-code
+1797842046	merge	DSK-097	3	-	193000	cris-2	claude-code
+1797842119	status	-	0	-	3000	-	other
+1797842119	merge	DSK-097	0	-	274000	cris-v6c	claude-code
+1797842131	merge	DSK-097	0	-	1000	cris-devin-1	other
+1797842132	wait	DSK-097	0	-	70000	cris-2	claude-code
+1797842133	merge	DSN-011	3	-	4000	cris-devin-1	other
+1797842137	status	DSK-095	0	-	2000	cris-terminal-1	claude-code
+1797842139	status	-	0	-	3000	cris-2	claude-code
