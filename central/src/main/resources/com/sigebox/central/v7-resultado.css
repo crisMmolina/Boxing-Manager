@@ -1,1 +1,193 @@
-/* SIGEBOX · Central v7 (docs/design/v7.md). Resultado. Nace vacía en DSK-099; la llena DSK-105. Solo variables -sg7-, sin cursiva. Se importa desde app.css. */
+/* SIGEBOX · Central v7 (docs/design/v7.md §8.2, referencia box-central-laptop.pdf p.5, DSK-105). Resultado: banner del ganador,
+   tabla con franjas, grupo de exportar y «CERRAR PELEA N». Solo variables -sg7-, sin cursiva. Se importa desde app.css; los
+   selectores llevan .resultado-v7 para ganarle a las reglas v5. Los rojos llevan «red» y los azules «blue» en el selector (ThemeV7Test). */
+
+/* Texto de la pantalla: Montserrat Medium en el color de texto; los pesos fuertes los pide cada clase. */
+.resultado-v7 .label {
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-weight: normal;
+    -fx-text-fill: -sg7-texto;
+}
+
+/* Encabezado: el eyebrow «PASO 4 DE 4 · PELEA N» y, debajo, el estado con su texto. El título grande no se muestra. */
+.resultado-v7 .page-eyebrow {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 12px;
+    -fx-text-fill: -sg7-texto-2;
+}
+.resultado-v7 .page-context {
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 13px;
+    -fx-text-fill: -sg7-texto;
+}
+
+/* «Qué sigue»: un aviso neutro de §5.14, en la superficie con borde de línea. */
+.resultado-v7 .label.next-step {
+    -fx-font-size: 14px;
+    -fx-text-fill: -sg7-texto-2;
+    -fx-background-color: -sg7-superficie;
+    -fx-background-radius: 12px;
+    -fx-border-color: -sg7-linea;
+    -fx-border-radius: 12px;
+    -fx-padding: 10px 16px 10px 16px;
+}
+.resultado-v7 .label.next-step .icon-shape { -fx-stroke: -sg7-texto-2; }
+
+/* Botones: «CERRAR PELEA N» es marino (la única acción roja de la pantalla es la de la pelea, en otra pantalla). */
+.resultado-v7 .button.primary {
+    -fx-background-color: -sg7-marino;
+    -fx-text-fill: -sg7-sobre;
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 14px;
+    -fx-font-weight: normal;
+    -fx-background-radius: 12px;
+    -fx-border-color: transparent;
+    -fx-background-insets: 0;
+    -fx-min-height: 44px;
+    -fx-padding: 0 20px 0 20px;
+    -fx-cursor: hand;
+}
+.resultado-v7 .button.primary:disabled { -fx-opacity: 0.5; }
+.resultado-v7 .button.primary:focused {
+    -fx-border-color: -sg7-texto;
+    -fx-border-width: 2px;
+    -fx-border-radius: 12px;
+}
+.resultado-v7 .button.secondary {
+    -fx-background-color: -sg7-superficie;
+    -fx-background-radius: 12px;
+    -fx-background-insets: 0;
+    -fx-border-color: -sg7-texto;
+    -fx-border-width: 1.5px;
+    -fx-border-radius: 12px;
+    -fx-text-fill: -sg7-texto;
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 14px;
+    -fx-font-weight: normal;
+    -fx-min-height: 44px;
+    -fx-padding: 0 18px 0 18px;
+}
+.resultado-v7 .button.secondary:hover { -fx-background-color: -sg7-fondo; }
+
+/* Grupo de exportar (§8.2): descarga · PDF · CSV · Excel en un solo contorno, con separadores de línea. */
+.resultado-v7 .exportar-grupo {
+    -fx-background-color: -sg7-superficie;
+    -fx-background-radius: 14px;
+    -fx-border-color: -sg7-campo;
+    -fx-border-width: 1.5px;
+    -fx-border-radius: 14px;
+    -fx-spacing: 0;
+}
+.resultado-v7 .exportar-segmento {
+    -fx-background-color: transparent;
+    -fx-background-radius: 0;
+    -fx-border-color: transparent transparent transparent -sg7-linea;
+    -fx-border-width: 0 0 0 1px;
+    -fx-border-radius: 0;
+    -fx-text-fill: -sg7-texto;
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 14px;
+    -fx-min-height: 44px;
+    -fx-padding: 0 18px 0 18px;
+}
+.resultado-v7 .exportar-segmento:hover { -fx-background-color: -sg7-fondo; }
+.resultado-v7 .exportar-segmento:focused {
+    -fx-border-color: -sg7-texto;
+    -fx-border-width: 2px;
+}
+.resultado-v7 .exportar-descarga { -fx-border-width: 0; -fx-padding: 0 14px 0 14px; }
+
+/* Banner del ganador (§8.2): RESULTADO FINAL, GANA ROJA/AZUL en el color de la esquina, y el marcador de jueces. */
+.resultado-v7 .resultado-banner {
+    -fx-background-radius: 16px;
+    -fx-padding: 24px 28px 24px 28px;
+    -fx-min-height: 128px;
+}
+/* El relleno del banner son los colores de acción, que no cambian de tema: el texto blanco pasa AA en los dos (§2.3). */
+.resultado-v7 .banner-red { -fx-background-color: -sg7-rojo-accion; }
+.resultado-v7 .banner-blue { -fx-background-color: -sg7-azul-accion; }
+.resultado-v7 .banner-marino { -fx-background-color: -sg7-marino; }
+.resultado-v7 .banner-eyebrow {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 13px;
+    -fx-text-fill: -sg7-sobre;
+}
+.resultado-v7 .banner-titulo {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 40px;
+    -fx-text-fill: -sg7-sobre;
+}
+.resultado-v7 .banner-sub {
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 18px;
+    -fx-text-fill: -sg7-sobre;
+}
+.resultado-v7 .resultado-banner .cifra .cifra-celda { -fx-text-fill: -sg7-sobre; }
+
+/* Tarjeta de la tabla: superficie, borde de línea y radio 16 (§5.5). */
+.resultado-v7 .resultado-tarjeta {
+    -fx-background-color: -sg7-superficie;
+    -fx-background-radius: 16px;
+    -fx-border-color: -sg7-linea;
+    -fx-border-radius: 16px;
+    -fx-border-width: 1px;
+    -fx-padding: 18px 16px 18px 16px;
+}
+.resultado-v7 .resultado-tarjeta .card-title {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 16px;
+    -fx-text-fill: -sg7-texto;
+}
+.resultado-v7 .resultado-firmadas {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 14px;
+    -fx-text-fill: -sg7-verde;
+}
+/* Mientras falte alguna firma el conteo va neutro: no parece completo. */
+.resultado-v7 .resultado-firmadas-pendientes {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 14px;
+    -fx-text-fill: -sg7-texto-2;
+}
+
+/* La tabla: encabezados en eyebrow de texto-2, filas separadas por línea, totales sobre el fondo. */
+.resultado-v7 .resultado-encabezado {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 12px;
+    -fx-text-fill: -sg7-texto-2;
+}
+.resultado-v7 .resultado-tabla .total { -fx-background-color: -sg7-fondo; }
+/* Cada celda de una fila lleva la misma línea inferior; con separación 0 forman una sola línea continua (p.5). */
+.resultado-v7 .resultado-tabla .resultado-fila {
+    -fx-padding: 10px 0 10px 0;
+    -fx-border-color: transparent transparent -sg7-linea transparent;
+    -fx-border-width: 0 0 1px 0;
+}
+.resultado-v7 .resultado-juez {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 15px;
+    -fx-text-fill: -sg7-texto;
+}
+.resultado-v7 .resultado-red-texto { -fx-font-family: "Montserrat ExtraBold"; -fx-font-size: 11px; -fx-text-fill: -sg7-rojo-esquina; }
+.resultado-v7 .resultado-blue-texto { -fx-font-family: "Montserrat ExtraBold"; -fx-font-size: 11px; -fx-text-fill: -sg7-azul-esquina; }
+.resultado-v7 .resultado-vacio { -fx-text-fill: -sg7-texto-2; -fx-font-size: 14px; }
+
+/* Cifras de la tabla (§3.2: ExtraBold tabular en su celda de ancho fijo). */
+.resultado-v7 .numeral {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 16px;
+    -fx-padding: 0;
+}
+.resultado-v7 .numeral.red { -fx-text-fill: -sg7-rojo-esquina; }
+.resultado-v7 .numeral.blue { -fx-text-fill: -sg7-azul-esquina; }
+.resultado-v7 .numeral.neutral { -fx-text-fill: -sg7-texto-2; }
+
+/* Punto de estado del encabezado (§5.6): 8 px delante del texto; verde listo, ámbar en espera, neutro en lo demás. */
+.resultado-v7 .estado-punto { -fx-background-radius: 4px; -fx-background-insets: 0; -fx-min-width: 8px; -fx-pref-width: 8px; -fx-max-width: 8px; -fx-min-height: 8px; -fx-pref-height: 8px; -fx-max-height: 8px; }
+.resultado-v7 .estado-punto-listo { -fx-background-color: -sg7-verde; }
+.resultado-v7 .estado-punto-espera { -fx-background-color: -sg7-ambar; }
+.resultado-v7 .estado-punto-neutro { -fx-background-color: -sg7-texto-2; }
+
+/* Punto de la esquina ganadora (§5.6): 8 px, y el texto del ganador en texto. */
+.resultado-v7 .corner-dot-red { -fx-fill: -sg7-rojo-esquina; -fx-background-color: -sg7-rojo-esquina; }
+.resultado-v7 .corner-dot-blue { -fx-fill: -sg7-azul-esquina; -fx-background-color: -sg7-azul-esquina; }
