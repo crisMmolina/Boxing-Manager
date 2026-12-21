@@ -17,6 +17,7 @@ import com.sigebox.core.model.Esquina;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.function.Supplier;
@@ -517,7 +518,7 @@ public final class RoundsScreen {
 
     /** Encabezado de la matriz: «JUEZ» y una columna por round, a la misma anchura que sus celdas. */
     private static void encabezado(HBox columnas, int rounds, double ancho) {
-        var juez = new Label("JUEZ");
+        var juez = new Label("juez".toUpperCase(Locale.ROOT)); // en minúsculas en el código; se pinta en mayúsculas
         juez.getStyleClass().add("envivo-columna");
         juez.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(juez, Priority.ALWAYS);

@@ -162,7 +162,7 @@ class EnVivoCabeTest {
     @Test
     void elControlQueRecibeElFocoQuedaALaVistaAunqueHayaQueDesplazar() throws Exception {
         try (var rig = rig(5)) {
-            for (int i = 0; i < 6; i++) {
+            for (int i = 0; i < 15; i++) {
                 rig.descuentos.poner(EnVivoRig.F, 2, Esquina.ROJA);
             }
             var visto = FxTest.onFx(() -> {
@@ -170,7 +170,7 @@ class EnVivoCabeTest {
                 var escena = EnVivoEscena.montar(screen, 1280, 560);
                 try {
                     var anular = all(screen).stream().filter(Button.class::isInstance).map(Button.class::cast)
-                            .filter(b -> "Anular".equals(b.getText())).reduce((a, b) -> b).orElseThrow();
+                            .filter(b -> "Anular".equals(b.getText())).toList().get(14); // el 15.º, de la lista Roja (la Azul va arriba)
                     boolean antes = escena.seVeEntero(anular);
                     anular.requestFocus();
                     escena.layout();
@@ -209,7 +209,7 @@ class EnVivoCabeTest {
     @Test
     void unClicEnUnControlNoMueveLaPantallaBajoElCursor() throws Exception {
         try (var rig = rig(5)) {
-            for (int i = 0; i < 6; i++) {
+            for (int i = 0; i < 15; i++) {
                 rig.descuentos.poner(EnVivoRig.F, 2, Esquina.ROJA);
             }
             var visto = FxTest.onFx(() -> {
@@ -217,7 +217,7 @@ class EnVivoCabeTest {
                 var escena = EnVivoEscena.montar(screen, 1280, 560);
                 try {
                     var anular = all(screen).stream().filter(Button.class::isInstance).map(Button.class::cast)
-                            .filter(b -> "Anular".equals(b.getText())).reduce((a, b) -> b).orElseThrow();
+                            .filter(b -> "Anular".equals(b.getText())).toList().get(14); // el 15.º, de la lista Roja (la Azul va arriba)
                     escena.asomar(anular); // medio botón queda bajo el borde de la vista
                     boolean entero = escena.seVeEntero(anular);
                     double antes = escena.scroll.getVvalue();
