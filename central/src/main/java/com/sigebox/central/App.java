@@ -8,11 +8,13 @@ import com.sigebox.central.export.ExportService;
 import com.sigebox.central.server.JudgeHub;
 import com.sigebox.central.server.JudgeServer;
 import com.sigebox.central.server.SeatTokens;
+import com.sigebox.central.service.CombateService;
 import com.sigebox.central.service.DescuentoService;
 import com.sigebox.central.service.FightService;
 import com.sigebox.central.service.FuncionService;
 import com.sigebox.central.service.ResultService;
 import com.sigebox.central.service.RoundService;
+import com.sigebox.central.service.SesionService;
 import com.sigebox.central.service.TerminationService;
 import com.sigebox.central.ui.LiveRefresh;
 import com.sigebox.central.ui.Screens;
@@ -34,6 +36,7 @@ import com.sigebox.central.ui.setup.SetupScreen;
 import com.sigebox.central.ui.splash.Splash;
 import com.sigebox.central.ui.torneo.ConcentradoScreen;
 import com.sigebox.central.ui.torneo.LlaveScreen;
+import com.sigebox.central.ui.torneo.SesionesScreen;
 import com.sigebox.central.ui.torneo.TorneoQuery;
 import com.sigebox.central.ui.termination.TerminarEnVivo;
 import com.sigebox.central.ui.terms.TermsGate;
@@ -201,6 +204,11 @@ public final class App {
             ConcentradoScreen.register(screens, torneo, id -> show(screens, root, content, id));
             // DSK-086: la Llave de una división se abre desde Divisiones (clic en la fila o ⋯ › «Ver llave»).
             LlaveScreen.register(screens, torneo, db, id -> show(screens, root, content, id));
+            // DSK-082: Sesiones, la ronda de todo el evento; «Pelear en vivo» lleva a Jueces con la pelea creada.
+            var sesiones = new SesionService(db, torneo.torneo(),
+                    new CombateService(db, torneo.torneo(), fights, results));
+            SesionesScreen.register(screens, torneo, sesiones, id -> show(screens, root, content, id),
+                    SesionesScreen.acciones(() -> show(screens, root, content, JUECES)));
             var current = new String[1];
             screens.onChange(s -> {
                 current[0] = s.id();
