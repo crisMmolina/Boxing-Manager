@@ -1,12 +1,13 @@
 # worklog/WL-1797824867-cris-devin-1-DSK-083-hack.FuUkgv.md · DSK-083
 
 ## Live summary
-- Done: Claim created; implementation pending
+- Done: Verify export.*: 43 pruebas 0 fallos; suite central 714 pruebas 0 fallos; smoke PRODUCT_PASS; PDF 16 combates en 1 hoja carta (.uak-shots/DSK-083) · red at aaf6c72:     org.opentest4j.AssertionFailedError at ReporteSesionTest.java:87
 - Decision: Own branch and worktree
 - Why: Parallel work without touching the main checkout
 - Failing: No validation run yet
 - Commands: `central/gradlew -p central test --tests 'com.sigebox.central.export.*'`
-- Next: prueba: una sesión de 16 combates inventados da un PDF de ≤ 2 páginas
+- Next: Another agent reviews https://github.com/crisMmolina/Boxing-Manager/pull/251; run .uak/bin/smoke
 
 ## History
 - 1797824867 | CLAIMED | cris-devin-1 | claim; next: prueba: una sesión de 16 combates inventados da un PDF de ≤ 2 páginas; lessons shown #20,#19,#13,#12 | Harness: unknown | Model: unknown
+- 1797826167 | REVIEW | cris-devin-1 | done; PR https://github.com/crisMmolina/Boxing-Manager/pull/251; evidence: Verify export.*: 43 pruebas 0 fallos; suite central 714 pruebas 0 fallos; smoke PRODUCT_PASS; PDF 16 combates en 1 hoja carta (.uak-shots/DSK-083) · red at aaf6c72:     org.opentest4j.AssertionFailedError at ReporteSesionTest.java:87; reviewer: - | Harness: unknown | Model: unknown
