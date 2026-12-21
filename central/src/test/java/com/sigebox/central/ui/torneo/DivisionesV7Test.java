@@ -61,7 +61,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * DSK-107 · Divisiones v7 (docs/design/v7.md §8.14, spec 013): las cuatro cifras del torneo, los filtros por rama, la
- * barra de avance de cada división y el menú ⋯ con «Desbloquear llave…», que abre el diálogo de la Llave (DSK-097).
+ * barra de avance de cada división y el menú ⋯ con «Desbloquear sorteo», que abre el diálogo de la Llave (DSK-097).
  * Datos inventados.
  */
 class DivisionesV7Test {
@@ -71,7 +71,7 @@ class DivisionesV7Test {
     private static final String SUB17 = "Femenil · Sub 17 · 60 kg";
     private static final String VARONIL = "Varonil · Sub 17 · +90 kg";
     private static final String JUVENIL = "Varonil · Juvenil · 60 kg";
-    private static final String DESBLOQUEAR = "Desbloquear llave…";
+    private static final String DESBLOQUEAR = "Desbloquear sorteo";
 
     @TempDir
     Path dir;
