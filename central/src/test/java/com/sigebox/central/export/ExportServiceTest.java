@@ -155,7 +155,7 @@ class ExportServiceTest {
         assertTrue(text.contains("Azul"), text);
         var content = new String(reader.getPageContent(1), StandardCharsets.ISO_8859_1);
         long curvas = content.lines().filter(l -> l.endsWith(" c")).count();
-        assertTrue(curvas > 50, "el logo de los guantes va dibujado como vector; curvas: " + curvas);
+        assertTrue(curvas > 50, "el logo SIGEBOX va dibujado como vector; curvas: " + curvas);
     }
 
     @Test
@@ -194,10 +194,11 @@ class ExportServiceTest {
         var text = new PdfTextExtractor(reader).getTextFromPage(1);
         reader.close();
         long celdas = (long) sheet.rows().size() * (sheet.pelea().rounds() + 1);
-        assertTrue(fills(content, 0xF4E5E8) >= celdas, "sombreado rojo en cada puntuación y total");
-        assertTrue(fills(content, 0xE5EDF6) >= celdas, "sombreado azul en cada puntuación y total");
-        assertTrue(fills(content, 0x9F2241) >= celdas, "puntos de la roja en guinda");
-        assertTrue(fills(content, 0x266CB4) >= celdas, "puntos de la azul en azul");
+        // DSK-106 (spec 013): Rojo suave/Azul suave y Rojo/Azul esquina de la marca v7.
+        assertTrue(fills(content, 0xF7E9EA) >= celdas, "sombreado rojo en cada puntuación y total");
+        assertTrue(fills(content, 0xE7EDF7) >= celdas, "sombreado azul en cada puntuación y total");
+        assertTrue(fills(content, 0xB22234) >= celdas, "puntos de la roja en Rojo esquina");
+        assertTrue(fills(content, 0x1F4FA8) >= celdas, "puntos de la azul en Azul esquina");
         assertTrue(text.contains("39-37") && text.contains("37-39"), text);
     }
 }

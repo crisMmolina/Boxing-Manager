@@ -3069,8 +3069,8 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 0.5 d
 - **Rubric / Spec:** docs/specs/012-evento-torneo/spec.md §E
 - **Depends on:** DSK-092
-- **Paths:** central/src/main/java/com/sigebox/central/ui/inicio/Nav.java, central/src/main/java/com/sigebox/central/App.java, docs/DESIGN.md, central/src/test/java/com/sigebox/central/ui/inicio/NavTest.java, central/src/test/java/com/sigebox/central/ui/inicio/NavModeTest.java, central/src/test/java/com/sigebox/central/ui/inicio/NavTorneoTest.java
-- **Reads:** central/src/main/java/com/sigebox/central/ui/theme/SideNav.java, central/src/main/java/com/sigebox/central/service/PeleasDelEvento.java
+- **Paths:** central/src/main/java/com/sigebox/central/ui/inicio/Nav.java, central/src/main/java/com/sigebox/central/App.java, docs/DESIGN.md, central/src/test/java/com/sigebox/central/ui/inicio/NavTest.java, central/src/test/java/com/sigebox/central/ui/inicio/NavModeTest.java, central/src/test/java/com/sigebox/central/ui/inicio/NavTorneoTest.java, central/src/test/java/com/sigebox/central/ui/torneo/ConcentradoScreenTest.java, central/src/test/java/com/sigebox/central/ui/torneo/SesionesScreenTest.java, central/src/main/java/com/sigebox/central/ui/theme/SideNav.java, central/src/main/java/com/sigebox/central/ui/theme/Icons.java
+- **Reads:** central/src/main/java/com/sigebox/central/service/PeleasDelEvento.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
   - Pasos en orden: Evento, Divisiones, Sesiones, Jueces, En vivo, Resultado; enlaces Inicio y Bitácora (prueba)

@@ -194,11 +194,12 @@ public record ReporteSesion(String evento, int sesion, String fechaHora, List<Fi
 
     // ------------------------------------------------------------------ PDF
 
-    private static final Color RED = new Color(0x9F, 0x22, 0x41);
-    private static final Color BLUE = new Color(0x26, 0x6C, 0xB4);
-    private static final Color RED_TINT = new Color(0xF4, 0xE5, 0xE8);
-    private static final Color BLUE_TINT = new Color(0xE5, 0xED, 0xF6);
-    private static final Color HEAD = new Color(0xE8, 0xE6, 0xE1);
+    /** Colores de la marca v7 (docs/design/v7.md §2.1), los mismos de la hoja membretada. */
+    private static final Color RED = HojaMembretada.ROJO;
+    private static final Color BLUE = HojaMembretada.AZUL;
+    private static final Color RED_TINT = HojaMembretada.ROJO_SUAVE;
+    private static final Color BLUE_TINT = HojaMembretada.AZUL_SUAVE;
+    private static final Color HEAD = HojaMembretada.NIEBLA;
     private static final Color MUTED = HojaMembretada.MUTED;
     private static final DateTimeFormatter GENERADO = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
     private static final float CUERPO = 8f;
@@ -323,7 +324,7 @@ public record ReporteSesion(String evento, int sesion, String fechaHora, List<Fi
         cell.setPaddingLeft(3);
         cell.setPaddingRight(3);
         cell.setBorderWidth(0.4f);
-        cell.setBorderColor(new Color(0xC9, 0xC6, 0xBF));
+        cell.setBorderColor(HojaMembretada.LINEA);
         cell.setColspan(colspan);
         if (fondo != null) {
             cell.setBackgroundColor(fondo);
