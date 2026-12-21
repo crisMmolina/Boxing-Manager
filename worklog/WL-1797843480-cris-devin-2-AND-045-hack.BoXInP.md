@@ -12,3 +12,4 @@
 - 1797843480 | CLAIMED | cris-devin-2 | claim; next: prueba: `TopBar` sin juez muestra `logo_v7` y no un `TextView` en cursiva; lessons shown #20,#14,#13,#11 | Harness: unknown | Model: unknown
 - 1797843983 | BLOCKED | cris-devin-2 | 29b2a78 verde salvo 3 aserciones v4/v6 que fijan la marca anterior: TopBarV6Test.java:39 (marca inclinada), LogoTest.java:43-47 (ícono negro con filete dorado), TopBarV4Test.java:44 (marca en bar_accent dorado; fuera de Paths). Necesito allow --tests y TopBarV4Test en Paths | Harness: unknown | Model: unknown
 - 1797844070 | BLOCKED | cris-devin-2 | checkpoint; next: tras allow --tests + TopBarV4Test en Paths: retirar las 3 aserciones, critic.txt, merge main, smoke, PR, done | Harness: unknown | Model: unknown
+- 1797845624 | CLAIMED | cris-devin-2 | desbloqueada: allow --tests y Paths ampliados (#270) | Harness: unknown | Model: unknown
