@@ -4,9 +4,7 @@ import com.sigebox.central.db.Database;
 import com.sigebox.central.db.EventLog;
 import com.sigebox.central.db.FuncionRepository;
 import com.sigebox.central.db.FuncionRepository.CardRow;
-import com.sigebox.central.db.LugarJuezRepository;
 import com.sigebox.central.db.PeleaRepository;
-import com.sigebox.core.model.EstadoConexion;
 import com.sigebox.core.model.EstadoPelea;
 import com.sigebox.core.model.LugarJuez;
 import com.sigebox.core.model.Pelea;
@@ -58,7 +56,7 @@ public final class FuncionService {
     private final FightService fights;
     private final FuncionRepository repo;
     private final PeleaRepository peleas;
-    private final LugarJuezRepository lugares;
+    private final LugaresCopiados lugaresCopiados;
     private final EventLog log;
     private BiConsumer<String, String> alSiguiente = (anterior, nueva) -> {};
     private final SecureRandom random = new SecureRandom();
@@ -68,7 +66,7 @@ public final class FuncionService {
         this.fights = fights;
         this.repo = new FuncionRepository(db);
         this.peleas = new PeleaRepository(db);
-        this.lugares = new LugarJuezRepository(db);
+        this.lugaresCopiados = new LugaresCopiados(db);
         this.log = new EventLog(db);
     }
 
@@ -314,9 +312,9 @@ public final class FuncionService {
             var nueva = fights.create(r.roja(), r.azul(), fila.rounds(), fila.jueces());
             rows.set(index, new CardRow(r.orden(), r.roja(), r.azul(), r.rounds(), r.jueces(), false, nueva.id()));
             repo.replaceCard(funcionId, rows);
-            var copiados = previa == null ? List.<LugarJuez>of() : copiarLugares(previa, nueva);
+            var copiados = previa == null ? List.<LugarJuez>of() : lugaresCopiados.copiar(previa, nueva);
             var detalle = "pelea " + r.orden() + " de " + rows.size() + ": " + r.roja() + " vs " + r.azul();
-            var lugaresTxt = copiados.isEmpty() ? "" : ", lugares copiados: " + describir(copiados);
+            var lugaresTxt = copiados.isEmpty() ? "" : ", lugares copiados: " + LugaresCopiados.describir(copiados);
             repo.log(funcionId, "SIGUIENTE_PELEA", detalle + " (" + nueva.id() + ")" + lugaresTxt);
             log.append(nueva.id(), "SIGUIENTE_PELEA", "función " + funcionId + ", " + detalle
                     + (previa == null ? "" : ", desde " + previa) + lugaresTxt);
@@ -329,37 +327,6 @@ public final class FuncionService {
             alSiguiente.accept(previa, pelea.id());
         }
         return pelea;
-    }
-
-    /**
-     * Copia a la pelea nueva los lugares aprobados 1..N de la anterior (nombre, dispositivo, huella y
-     * llave pública), desconectados. Los lugares sobrantes no se copian y los nuevos quedan para el QR.
-     */
-    private List<LugarJuez> copiarLugares(String anterior, Pelea nueva) {
-        var copiados = new ArrayList<LugarJuez>();
-        for (var l : lugares.byPelea(anterior)) {
-            if (l.numero() > nueva.jueces() || l.aprobadoEnMs() == null || l.conexion() == EstadoConexion.RECHAZADO) {
-                continue;
-            }
-            var key = lugares.publicKey(anterior, l.numero()).orElse(null);
-            if (key == null) {
-                continue;
-            }
-            lugares.save(new LugarJuez(nueva.id(), l.numero(), l.nombre(), l.dispositivo(), l.huellaCredencial(),
-                    EstadoConexion.DESCONECTADO, l.aprobadoPor(), l.aprobadoEnMs()));
-            lugares.savePublicKey(nueva.id(), l.numero(), key);
-            copiados.add(l);
-        }
-        return copiados;
-    }
-
-    private static String describir(List<LugarJuez> copiados) {
-        var sb = new StringBuilder();
-        for (var l : copiados) {
-            sb.append(sb.length() == 0 ? "" : "; ").append(l.numero()).append('=')
-                    .append(FightService.shortFingerprint(l.huellaCredencial()));
-        }
-        return sb.toString();
     }
 
     private List<CardRow> rows(String funcionId) {

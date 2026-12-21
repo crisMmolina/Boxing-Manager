@@ -12,6 +12,7 @@ import com.sigebox.central.db.PeleaRepository;
 import com.sigebox.central.db.ResultadoPapelRepository;
 import com.sigebox.central.db.ResultadoPapelRepository.ResultadoPapelRow;
 import com.sigebox.core.model.EstadoPelea;
+import com.sigebox.core.model.LugarJuez;
 import com.sigebox.core.model.Pelea;
 import com.sigebox.core.torneo.Acomodo;
 import com.sigebox.core.torneo.Avance;
@@ -26,6 +27,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.BiConsumer;
 
 /**
  * Combates de la llave (spec 011 §D, ADR 0007): cada combate se pelea en vivo (una pelea de SIGEBOX) o se captura
@@ -57,6 +59,9 @@ public final class CombateService {
     private final PeleadorRepository peleadores;
     private final FuncionRepository funciones;
     private final PeleaRepository peleas;
+    private final LugaresCopiados lugaresCopiados;
+    private BiConsumer<String, String> alSiguiente = (anterior, nueva) -> {};
+    private BiConsumer<String, String> alTerminarDivision = (anterior, division) -> {};
 
     public CombateService(Database db, TorneoService torneo, FightService fights, ResultService resultados) {
         this.db = db;
@@ -69,6 +74,17 @@ public final class CombateService {
         this.peleadores = new PeleadorRepository(db);
         this.funciones = new FuncionRepository(db);
         this.peleas = new PeleaRepository(db);
+        this.lugaresCopiados = new LugaresCopiados(db);
+    }
+
+    /** Quién avisa {@code NEXT_FIGHT} (p. ej. {@code JudgeHub::nextFight}): la pelea anterior y la nueva. */
+    public synchronized void alSiguiente(BiConsumer<String, String> aviso) {
+        this.alSiguiente = aviso == null ? (anterior, nueva) -> {} : aviso;
+    }
+
+    /** Quién avisa {@code DIVISION_ENDED} (p. ej. {@code JudgeHub::divisionTerminada}): la pelea anterior y su división. */
+    public synchronized void alTerminarDivision(BiConsumer<String, String> aviso) {
+        this.alTerminarDivision = aviso == null ? (anterior, division) -> {} : aviso;
     }
 
     /**
@@ -127,6 +143,11 @@ public final class CombateService {
      * Crea la pelea de SIGEBOX de un combate listo: las esquinas con los nombres de sus inscritos y los rounds y
      * jueces del evento. Liga la pelea al combate y bloquea el sorteo de la división (si es la primera pelea).
      *
+     * <p>Es el único camino para pelear en vivo (spec 012 §B). Si la pelea en vivo anterior del evento es de la
+     * misma división, copia sus lugares aprobados ({@link LugaresCopiados}) y avisa {@code NEXT_FIGHT}; si es de otra,
+     * no copia nada y avisa {@code DIVISION_ENDED} con el nombre de esa división. Un combate de papel no cuenta. Los
+     * avisos salen después de guardar. La bitácora (COMBATE_EN_VIVO) dice «misma división» o «cambio de división».
+     *
      * @throws IllegalArgumentException si el combate no es del evento
      * @throws IllegalStateException si el combate no está listo, ya tiene pelea o ya hay otra pelea sin cerrar
      */
@@ -142,16 +163,57 @@ public final class CombateService {
         var funcion = funcion(evento);
         var roja = nombre(vista.combate().roja());
         var azul = nombre(vista.combate().azul());
+        var division = division(evento, fila.divisionId());
+        // La pelea en vivo inmediata anterior del evento (los combates de papel no tienen pelea: no cuentan).
+        var previa = peleaEnVivoAnterior(evento);
+        boolean mismaDivision = previa != null && previa.divisionId() == division.id();
         // Orden de cerrojos: primero las peleas (como FightService.create), luego la base.
+        Pelea pelea;
         synchronized (fights) {
-            return db.inTransaction(c -> {
-                var pelea = fights.create(roja, azul, funcion.baseRounds(), funcion.baseJueces());
-                combates.asignarPelea(fila.id(), pelea.id());
+            pelea = db.inTransaction(c -> {
+                var nueva = fights.create(roja, azul, funcion.baseRounds(), funcion.baseJueces());
+                combates.asignarPelea(fila.id(), nueva.id());
                 torneo.bloquearPorPrimerCombate(evento, fila.divisionId());
-                funciones.log(evento, "COMBATE_EN_VIVO", "combate " + fila.id() + " · pelea " + pelea.id());
-                return pelea;
+                var copiados = mismaDivision ? lugaresCopiados.copiar(previa.peleaId(), nueva) : List.<LugarJuez>of();
+                var lugaresTxt = copiados.isEmpty() ? "" : " · lugares copiados: " + LugaresCopiados.describir(copiados);
+                funciones.log(evento, "COMBATE_EN_VIVO", "combate " + fila.id() + " · pelea " + nueva.id() + " · "
+                        + (previa == null ? "primera pelea en vivo del evento"
+                                : mismaDivision ? "misma división" : "cambio de división") + lugaresTxt);
+                return nueva;
             });
         }
+        // Ya está todo guardado (lugares copiados incluidos): ahora sí se avisa a los teléfonos, fuera de los cerrojos
+        // de la base (orden hub → base de datos).
+        if (previa != null) {
+            if (mismaDivision) {
+                alSiguiente.accept(previa.peleaId(), pelea.id());
+            } else {
+                alTerminarDivision.accept(previa.peleaId(), previa.nombreDivision());
+            }
+        }
+        return pelea;
+    }
+
+    /** La pelea en vivo más reciente del evento y su división; {@code null} si el evento no ha peleado en vivo. */
+    private record PeleaAnterior(String peleaId, long divisionId, String nombreDivision) {}
+
+    private PeleaAnterior peleaEnVivoAnterior(String evento) {
+        return db.inTransaction(c -> {
+            try (var ps = c.prepareStatement("""
+                    SELECT c.fight_id, d.id, d.nombre
+                    FROM combate c
+                    JOIN division d ON d.id = c.division_id
+                    JOIN fight f ON f.id = c.fight_id
+                    WHERE d.funcion_id = ? AND c.fight_id IS NOT NULL
+                    ORDER BY f.created_ms DESC, f.rowid DESC
+                    LIMIT 1
+                    """)) {
+                ps.setString(1, evento);
+                try (var rs = ps.executeQuery()) {
+                    return rs.next() ? new PeleaAnterior(rs.getString(1), rs.getLong(2), rs.getString(3)) : null;
+                }
+            }
+        });
     }
 
     /**
