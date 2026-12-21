@@ -311,8 +311,7 @@ class EventoTorneoTest {
         for (var e : nombrePorNumero.entrySet()) {
             assertEquals(e.getKey(), numeroEnSesiones(e.getValue().combateId()), "Sesiones al final");
         }
-        // Ojo: aquí el reporte lo arma la prueba con las peleas del torneo; App no lo hace (ver las pruebas de abajo).
-        var reporte = reporteComoEnApp().conTorneo(delEvento, combates, torneo.torneo());
+        var reporte = reporteComoEnApp();
         var renglones = csv(reporte);
         assertEquals(PELEAS, renglones.size(), "el reporte trae todas las peleas");
         for (int k = 1; k <= PELEAS; k++) {
@@ -324,14 +323,14 @@ class EventoTorneoTest {
         }
     }
 
-    // ------------------------------------------------------------------ lo que la ventana de la app no cumple
+    // ------------------------------------------------------------------ lo que depende del cableado de la ventana
 
     @Test
     void inicioComoLoArmaLaVentanaCuentaLasPeleasDelTorneo() throws Exception {
         crearEventoConLlaves();
         jugarTodoEnPapel();
 
-        var inicio = new InicioQuery(db, service); // App.java:187
+        var inicio = new InicioQuery(db, service, delEvento); // como en App
         var fila = inicio.eventos().get(0);
 
         assertEquals("7 de 7 peleas · 3 divisiones", fila.resumen(), "«N de M» en Inicio");
@@ -353,8 +352,8 @@ class EventoTorneoTest {
     void eventoTerminadoOfreceElReporteDelEvento() throws Exception {
         crearEventoConLlaves();
         jugarTodoEnPapel();
-        // Con el reporte ya conectado al torneo: aun así, la puerta del torneo tiene que ofrecerlo.
-        var reporte = reporteComoEnApp().conTorneo(delEvento, combates, torneo.torneo());
+        // La puerta del torneo tiene que ofrecerlo.
+        var reporte = reporteComoEnApp();
         var pantalla = evento(reporte);
 
         boolean hayBoton = FxTest.onFx(() -> {
@@ -461,13 +460,14 @@ class EventoTorneoTest {
 
     // ------------------------------------------------------------------ las pantallas, registradas como en App
 
-    /** El reporte como lo arma {@code App.java:210}; la prueba solo cambia a dónde se guarda. */
+    /** El reporte como lo arma {@code App}; la prueba solo cambia a dónde se guarda. */
     private ReporteDelEvento reporteComoEnApp() {
-        return new ReporteDelEvento(service, results::sheet, new ExportService(), flow::funcionId,
+        var reporte = new ReporteDelEvento(service, results::sheet, new ExportService(), flow::funcionId,
                 (owner, nombre, datos) -> {
                     guardados.put(nombre.substring(nombre.lastIndexOf('.') + 1), datos);
                     return nombre;
                 });
+        return App.reporteDelEvento(reporte, delEvento, combates, torneo.torneo());
     }
 
     /** La pantalla Evento; {@code reporte} nulo usa el de la app. */
@@ -532,7 +532,7 @@ class EventoTorneoTest {
         });
     }
 
-    /** Ojo: esta consulta la arma la prueba con las peleas del torneo; {@code App.java:187} no las pasa. */
+    /** La consulta de Inicio como la arma {@code App}, con las peleas del torneo. */
     private void assertInicio(int jugadas, String estado) {
         var fila = new InicioQuery(db, service, delEvento).eventos().get(0);
         assertEquals(jugadas + " de 7 peleas · 3 divisiones", fila.resumen(), "Inicio");
