@@ -12,3 +12,4 @@
 - 1797822011 | CLAIMED | cris-devin-3 | claim; next: prueba: pelearEnVivo + cerrar con KO, luego mover el lugar del ganador → IllegalStateException; lessons shown #20,#13,#11 | Harness: unknown | Model: unknown
 - 1797822416 | REVIEW | cris-devin-3 | done; PR https://github.com/crisMmolina/Boxing-Manager/pull/248; evidence: Verify service.* 141 pruebas 0 fallos; suite central 713 (19 omitidas) 0 fallos; smoke OK; TorneoMoverEnVivoTest 5/5 · red at b1f4909:     org.opentest4j.AssertionFailedError at TorneoMoverEnVivoTest.java:122; reviewer: - | Harness: unknown | Model: unknown
 - 1797824774 | REVIEW | cris-standby-1 | review; approve; SHA b49b04406e01cf98d68a817ca6eb3c661ff3a062; reviewer cris-standby-1 (checks green) | Harness: claude-code | Model: claude-haiku-5-5
+- 1797824809 | REVIEW | cris-devin-3 | heartbeat; lease until 1797911209 | Harness: unknown | Model: unknown
