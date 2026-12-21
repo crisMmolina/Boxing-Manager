@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sigebox.central.db.Database;
 import com.sigebox.central.db.DescuentoRepository;
+import com.sigebox.central.db.LugarJuezRepository;
 import com.sigebox.central.db.PeleaRepository;
 import com.sigebox.central.db.RoundRepository;
 import com.sigebox.central.db.TarjetaFinalRepository;
@@ -22,9 +23,11 @@ import com.sigebox.central.ui.theme.FxTest;
 import com.sigebox.central.ui.theme.SideNav;
 import com.sigebox.central.ui.theme.Theme;
 import com.sigebox.core.model.Esquina;
+import com.sigebox.core.model.EstadoConexion;
 import com.sigebox.core.model.EstadoPelea;
 import com.sigebox.core.model.EstadoRound;
 import com.sigebox.core.model.EstadoTarjeta;
+import com.sigebox.core.model.LugarJuez;
 import com.sigebox.core.model.MotivoTerminacion;
 import com.sigebox.core.model.OrigenTarjeta;
 import com.sigebox.core.model.Pelea;
@@ -47,6 +50,7 @@ import javafx.scene.control.Labeled;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.image.WritableImage;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javax.imageio.ImageIO;
@@ -164,7 +168,7 @@ class ResultadoV7Test {
         int rounds = ref.pelea().rounds();
 
         for (int r = 1; r <= rounds; r++) {
-            assertTrue(texts.contains("ROUND " + r), "encabezado de round " + r + ": " + texts);
+            assertTrue(texts.contains("R" + r), "encabezado de round " + r + ": " + texts);
         }
         assertTrue(texts.contains("DESC."), texts.toString());
         assertTrue(texts.contains("TOTAL"), texts.toString());
@@ -268,6 +272,91 @@ class ResultadoV7Test {
         var texts = FxTest.onFx(() -> textos(root));
         assertFalse(texts.stream().anyMatch(t -> t.startsWith("GANA ")), "un empate no tiene ganador: " + texts);
         assertTrue(texts.contains("EMPATE"), texts.toString());
+        assertTrue(texts.contains("RESULTADO PENDIENTE"), "con el desempate pendiente: " + texts);
+        assertFalse(texts.contains("RESULTADO FINAL"), "sin resultado final todavía: " + texts);
+    }
+
+    /** Doce rounds, cinco jueces con nombre y 120 para la Roja del juez 1: lo más ancho que puede tener la tabla. */
+    private static void doceRoundsYCincoJueces(Database base, String id) {
+        new PeleaRepository(base).save(new Pelea(id, "Roja Ficticia", "Azul Ficticia", 12, 5,
+                EstadoPelea.TERMINADA, "2026-12-14"));
+        for (int r = 1; r <= 12; r++) {
+            new RoundRepository(base).save(new Round(id, r, EstadoRound.CERRADO, 1L, 2L, false));
+            for (int j = 1; j <= 5; j++) {
+                int roja = j == 1 ? 10 : 9 + (r + j) % 2;
+                int azul = 9 + (r * j) % 2;
+                new TarjetaRoundRepository(base).save(new TarjetaRound(id, j, r, roja, azul, EstadoTarjeta.ENVIADA,
+                        OrigenTarjeta.JUEZ, 1L));
+            }
+        }
+        for (int j = 1; j <= 5; j++) {
+            new LugarJuezRepository(base).save(new LugarJuez(id, j, "Nombre Ficticio " + j, "A", "fp",
+                    EstadoConexion.CONECTADO, "central", 1L));
+            new TarjetaFinalRepository(base).save(new TarjetaFinal(id, j, "ab".repeat(32), 1L), "firma");
+        }
+    }
+
+    /** Ningún texto de la tabla se recorta ni parte, y la tabla cabe en el ancho de la pantalla a 1280. */
+    @Test
+    void laTablaDe12RoundsYCincoJuecesSeLeeCompletaA1280() throws Exception {
+        doceRoundsYCincoJueces(db, F);
+        var scene = FxTest.onFx(() -> escena(ResultStepScreen.build(service, () -> F, Optional::empty, () -> { },
+                (n, s) -> { })));
+        var tabla = FxTest.onFx(() -> nodos(scene.getRoot()).stream()
+                .filter(n -> n.getStyleClass().contains("resultado-tabla")).findFirst().orElseThrow());
+        var recortados = FxTest.onFx(() -> nodos(tabla).stream().filter(Labeled.class::isInstance)
+                .map(Labeled.class::cast)
+                .filter(l -> l.getWidth() + 0.5 < l.prefWidth(-1) || l.getHeight() + 0.5 < l.prefHeight(-1))
+                .map(Labeled::getText).toList());
+        assertEquals(List.of(), recortados, "texto recortado a 1280");
+        var partidos = FxTest.onFx(() -> nodos(tabla).stream()
+                .filter(n -> n.getStyleClass().contains("resultado-juez")).map(Labeled.class::cast)
+                .filter(Labeled::isWrapText).map(Labeled::getText).toList());
+        assertEquals(List.of(), partidos, "el nombre del juez parte en dos líneas");
+        var visible = FxTest.onFx(() -> {
+            var pagina = nodos(scene.getRoot()).stream().filter(ScrollPane.class::isInstance).findFirst().orElseThrow();
+            return pagina.localToScene(pagina.getLayoutBounds()).getMaxX();
+        });
+        var fin = FxTest.onFx(() -> tabla.localToScene(tabla.getBoundsInLocal()).getMaxX());
+        assertTrue(fin <= visible, "la tabla no cabe a 1280: termina en " + fin + " y se ve hasta " + visible);
+    }
+
+    @Test
+    void elConteoDeTarjetasEsVerdeSoloConTodasFirmadas() throws Exception {
+        ref.into(db, EstadoPelea.TERMINADA);
+        firmadas(1, 2);
+        var conteo = FxTest.onFx(() -> nodos(pantalla()).stream()
+                .filter(n -> n instanceof Labeled l && l.getText() != null && l.getText().contains("firmadas"))
+                .findFirst().orElseThrow());
+        assertTrue(conteo.getStyleClass().contains("resultado-firmadas-pendientes"), conteo.getStyleClass().toString());
+        assertFalse(conteo.getStyleClass().contains("resultado-firmadas"), conteo.getStyleClass().toString());
+        assertFalse(((Labeled) conteo).getText().startsWith("✓"), ((Labeled) conteo).getText());
+    }
+
+    @Test
+    void elConteoEsVerdeConTodasFirmadas() throws Exception {
+        ref.into(db, EstadoPelea.TERMINADA);
+        firmadas(1, 2, 3);
+        var conteo = FxTest.onFx(() -> nodos(pantalla()).stream()
+                .filter(n -> n instanceof Labeled l && l.getText() != null && l.getText().contains("firmadas"))
+                .findFirst().orElseThrow());
+        assertTrue(conteo.getStyleClass().contains("resultado-firmadas"), conteo.getStyleClass().toString());
+        assertTrue(((Labeled) conteo).getText().startsWith("✓"), ((Labeled) conteo).getText());
+    }
+
+    /** El estado del encabezado va con un punto de 8 px delante (v7 §5.6), como gráfico de su texto. */
+    @Test
+    void elEstadoDelEncabezadoLlevaSuPunto() throws Exception {
+        ref.into(db, EstadoPelea.TERMINADA);
+        firmadas(1, 2, 3);
+        var contexto = FxTest.onFx(() -> nodos(pantalla()).stream()
+                .filter(n -> n.getStyleClass().contains("page-context")).findFirst().orElseThrow());
+        var punto = FxTest.onFx(() -> ((Labeled) contexto).getGraphic());
+        assertNotNull(punto, "sin punto junto a «" + ((Labeled) contexto).getText() + "»");
+        assertTrue(punto.getStyleClass().contains("estado-punto"), punto.getStyleClass().toString());
+        assertEquals(8.0, FxTest.onFx(() -> ((Region) punto).getPrefWidth()), 0.01);
+        assertEquals(8.0, FxTest.onFx(() -> ((Region) punto).getPrefHeight()), 0.01);
+        assertEquals("Listo para cerrar", ((Labeled) contexto).getText(), "el texto del estado no cambia");
     }
 
     /** Una pantalla del paso Resultado en su estado, con su propia base (datos inventados). */
@@ -312,6 +401,10 @@ class ResultadoV7Test {
                 empateDeTres(base);
                 id = F;
             }
+            case "doce-rounds-cinco-jueces" -> {
+                doceRoundsYCincoJueces(base, F);
+                id = F;
+            }
             default -> throw new IllegalArgumentException(nombre);
         }
         var fightId = id;
@@ -331,7 +424,7 @@ class ResultadoV7Test {
             return null;
         });
         for (var nombre : List.of("listo-para-cerrar", "en-curso", "esperando-tarjetas", "empate-desempate", "cerrada",
-                "sin-pelea")) {
+                "sin-pelea", "doce-rounds-cinco-jueces")) {
             var pantalla = FxTest.onFx(() -> estado(nombre));
             for (var mode : Theme.Mode.values()) {
                 FxTest.onFx(() -> {
@@ -354,23 +447,29 @@ class ResultadoV7Test {
         });
     }
 
+    /** La pantalla dentro de la app (barra lateral y página con desplazamiento) a 1280×800, ya dibujada. */
+    private static Scene escena(Node pantalla) {
+        var root = new BorderPane();
+        root.getStyleClass().add("app-root");
+        var bar = new SideNav(Nav.STEPS, Nav.LINKS, RoundsScreen.ID, x -> { });
+        Nav.apply(bar, ResultStepScreen.ID);
+        root.setLeft(bar);
+        var page = new VBox(pantalla);
+        page.getStyleClass().add("content");
+        page.setAlignment(Pos.TOP_CENTER);
+        var scroll = new ScrollPane(page);
+        scroll.setFitToWidth(true);
+        root.setCenter(new StackPane(scroll));
+        var scene = new Scene(root, 1280, 800);
+        Theme.apply(scene);
+        root.applyCss();
+        root.layout();
+        return scene;
+    }
+
     private static void captura(Path archivo, Node pantalla) throws Exception {
         WritableImage img = FxTest.onFx(() -> {
-            var root = new BorderPane();
-            root.getStyleClass().add("app-root");
-            var bar = new SideNav(Nav.STEPS, Nav.LINKS, RoundsScreen.ID, x -> { });
-            Nav.apply(bar, ResultStepScreen.ID);
-            root.setLeft(bar);
-            var page = new VBox(pantalla);
-            page.getStyleClass().add("content");
-            page.setAlignment(Pos.TOP_CENTER);
-            var scroll = new ScrollPane(page);
-            scroll.setFitToWidth(true);
-            root.setCenter(new StackPane(scroll));
-            var scene = new Scene(root, 1280, 800);
-            Theme.apply(scene);
-            root.applyCss();
-            root.layout();
+            var scene = escena(pantalla);
             scene.snapshot(null); // el primer dibujo de una escena nueva sale a medias: se descarta
             return scene.snapshot(null);
         });

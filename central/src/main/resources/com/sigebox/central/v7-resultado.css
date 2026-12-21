@@ -143,6 +143,12 @@
     -fx-font-size: 14px;
     -fx-text-fill: -sg7-verde;
 }
+/* Mientras falte alguna firma el conteo va neutro: no parece completo. */
+.resultado-v7 .resultado-firmadas-pendientes {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 14px;
+    -fx-text-fill: -sg7-texto-2;
+}
 
 /* La tabla: encabezados en eyebrow de texto-2, filas separadas por línea, totales sobre el fondo. */
 .resultado-v7 .resultado-encabezado {
@@ -151,8 +157,9 @@
     -fx-text-fill: -sg7-texto-2;
 }
 .resultado-v7 .resultado-tabla .total { -fx-background-color: -sg7-fondo; }
+/* Cada celda de una fila lleva la misma línea inferior; con separación 0 forman una sola línea continua (p.5). */
 .resultado-v7 .resultado-tabla .resultado-fila {
-    -fx-padding: 12px 3px 12px 3px;
+    -fx-padding: 10px 0 10px 0;
     -fx-border-color: transparent transparent -sg7-linea transparent;
     -fx-border-width: 0 0 1px 0;
 }
@@ -169,12 +176,17 @@
 .resultado-v7 .numeral {
     -fx-font-family: "Montserrat ExtraBold";
     -fx-font-size: 16px;
-    -fx-padding: 0 2px 0 2px;
-    -fx-min-width: 22px;
+    -fx-padding: 0;
 }
 .resultado-v7 .numeral.red { -fx-text-fill: -sg7-rojo-esquina; }
 .resultado-v7 .numeral.blue { -fx-text-fill: -sg7-azul-esquina; }
 .resultado-v7 .numeral.neutral { -fx-text-fill: -sg7-texto-2; }
+
+/* Punto de estado del encabezado (§5.6): 8 px delante del texto; verde listo, ámbar en espera, neutro en lo demás. */
+.resultado-v7 .estado-punto { -fx-background-radius: 4px; -fx-background-insets: 0; -fx-min-width: 8px; -fx-pref-width: 8px; -fx-max-width: 8px; -fx-min-height: 8px; -fx-pref-height: 8px; -fx-max-height: 8px; }
+.resultado-v7 .estado-punto-listo { -fx-background-color: -sg7-verde; }
+.resultado-v7 .estado-punto-espera { -fx-background-color: -sg7-ambar; }
+.resultado-v7 .estado-punto-neutro { -fx-background-color: -sg7-texto-2; }
 
 /* Punto de la esquina ganadora (§5.6): 8 px, y el texto del ganador en texto. */
 .resultado-v7 .corner-dot-red { -fx-fill: -sg7-rojo-esquina; -fx-background-color: -sg7-rojo-esquina; }

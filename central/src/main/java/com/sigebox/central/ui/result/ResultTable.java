@@ -10,6 +10,7 @@ import java.util.Locale;
 import java.util.stream.Collectors;
 import javafx.geometry.HPos;
 import javafx.geometry.Pos;
+import javafx.geometry.VPos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.layout.ColumnConstraints;
@@ -60,8 +61,9 @@ final class ResultTable {
     static GridPane v7(ResultSheet sheet) {
         var grid = new GridPane();
         grid.getStyleClass().add("resultado-tabla");
-        grid.setHgap(8);
-        grid.setVgap(10);
+        // Sin separación entre celdas: la línea de cada fila y las franjas de TOTAL son continuas (v7 §5.5, p.5).
+        grid.setHgap(0);
+        grid.setVgap(0);
         int rounds = sheet.pelea().rounds();
         int desc = 1 + 2 * rounds; // columna del DESC. R; DESC. A le sigue
         int total = desc + 2; // TOTAL R; TOTAL A le sigue
@@ -70,7 +72,7 @@ final class ResultTable {
         grid.add(encabezado("juez"), 0, 0, 1, 2);
         for (int r = 1; r <= rounds; r++) {
             int x = 1 + 2 * (r - 1);
-            grid.add(encabezado("round " + r), x, 0, 2, 1);
+            grid.add(encabezado("r" + r), x, 0, 2, 1); // «R10» cabe en su par de columnas; «ROUND 10» no
             subencabezado(grid, x);
         }
         grid.add(encabezado("desc."), desc, 0, 2, 1);
@@ -85,6 +87,7 @@ final class ResultTable {
         for (var row : sheet.rows()) {
             var nombre = Ui.body("Juez " + row.seat() + (row.name() == null ? "" : " · " + row.name()));
             nombre.getStyleClass().add("resultado-juez");
+            nombre.setWrapText(false); // el nombre va en una línea: la columna se ensancha con él
             grid.add(nombre, 0, fila);
             for (var c : row.cells()) {
                 int x = 1 + 2 * (c.round() - 1);
@@ -104,19 +107,13 @@ final class ResultTable {
         }
         grid.getChildren().stream().filter(n -> GridPane.getRowIndex(n) >= 2)
                 .forEach(n -> n.getStyleClass().add("resultado-fila")); // filas separadas por línea (§5.5)
-        // La tabla reparte todo el ancho de la tarjeta: el juez 20 %, el ganador 12 % y el resto, igual entre rounds,
-        // descuentos y totales (68 %).
+        // Cada columna mide lo que necesita su contenido (nunca menos: un número o un nombre no se recorta). Las de
+        // rounds, descuentos y totales crecen a la vez para llenar la tarjeta; el juez y el ganador no crecen.
         grid.setMaxWidth(Double.MAX_VALUE);
         for (int c = 0; c <= ganador; c++) {
             var columna = new ColumnConstraints();
-            columna.setHgrow(Priority.ALWAYS);
-            if (c == 0) {
-                columna.setPercentWidth(20);
-            } else if (c == ganador) {
-                columna.setPercentWidth(12);
-            } else {
-                columna.setPercentWidth(68.0 / (ganador - 1));
-            }
+            columna.setHgrow(c == 0 || c == ganador ? Priority.NEVER : Priority.ALWAYS);
+            columna.setFillWidth(true);
             grid.getColumnConstraints().add(columna);
         }
         return grid;
@@ -133,9 +130,19 @@ final class ResultTable {
         return celda(texto.toUpperCase(Locale.ROOT), "resultado-encabezado");
     }
 
+    /** Texto centrado en su celda, que llena de ancho y de alto (así el fondo y la línea de la fila son continuos). */
     private static Label celda(String texto, String... clases) {
         var l = new Label(texto);
         l.getStyleClass().addAll(clases);
+        return centrada(l);
+    }
+
+    private static Label centrada(Label l) {
+        l.setAlignment(Pos.CENTER);
+        l.setMaxWidth(Double.MAX_VALUE);
+        l.setMaxHeight(Double.MAX_VALUE);
+        GridPane.setHalignment(l, HPos.CENTER);
+        GridPane.setValignment(l, VPos.CENTER);
         return l;
     }
 
@@ -145,15 +152,12 @@ final class ResultTable {
         if (total) {
             l.getStyleClass().add("total");
         }
-        GridPane.setHalignment(l, HPos.CENTER);
-        return l;
+        return centrada(l);
     }
 
     /** Descuento de una esquina: «−1», o «—» si no restó nada. */
     private static Label descuento(int puntos, String esquina) {
-        var l = puntos == 0 ? celda("—", "resultado-vacio") : Ui.numeral("−" + puntos, esquina);
-        GridPane.setHalignment(l, HPos.CENTER);
-        return l;
+        return centrada(puntos == 0 ? celda("—", "resultado-vacio") : Ui.numeral("−" + puntos, esquina));
     }
 
     /** Puntos que restaron a la esquina {@code esquina} en la tarjeta del juez {@code seat}. */

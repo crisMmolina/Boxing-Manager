@@ -37,9 +37,11 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
@@ -332,7 +334,9 @@ public final class ResultStepScreen {
             var informe = header.actionNode(); // «Reporte del evento», si ya corresponde (DSK-070)
             card.getChildren().clear();
             bannerSlot.getChildren().clear();
-            header.paso(4, numeroPelea).context(estado(ended, closed, canClose, missing)); // v7 §5.3
+            var estadoTexto = estado(ended, closed, canClose, missing);
+            header.paso(4, numeroPelea).context(estadoTexto); // v7 §5.3
+            punto(header, estadoTexto);
             Ui.next(nextLine, !ended ? "Termina la pelea en En vivo."
                     : closed ? (listo ? "Genera el reporte del evento." : "Sigue con la siguiente pelea en Evento.")
                     : canClose ? "Cierra la pelea."
@@ -461,11 +465,37 @@ public final class ResultStepScreen {
         box.setAlignment(Pos.CENTER_LEFT);
         sheet.ifPresent(s -> {
             var firmadas = s.pelea().jueces() - missing.size();
-            var conteo = Ui.support("✓ Tarjetas finales firmadas: " + firmadas + " de " + s.pelea().jueces());
-            conteo.getStyleClass().add("resultado-firmadas");
+            boolean todas = missing.isEmpty();
+            // El ✓ verde solo cuando firmaron todos; mientras falte alguna firma, el conteo va neutro y sin ✓.
+            var conteo = Ui.support((todas ? "✓ " : "") + "Tarjetas finales firmadas: " + firmadas + " de "
+                    + s.pelea().jueces());
+            conteo.getStyleClass().add(todas ? "resultado-firmadas" : "resultado-firmadas-pendientes");
             box.getChildren().addAll(Ui.grow(), conteo);
         });
         return box;
+    }
+
+    /**
+     * El punto de 8 px delante del estado del encabezado (v7 §5.6), como gráfico de su texto: el texto no cambia. Verde
+     * si la pelea está lista para cerrar, ámbar si espera tarjetas o desempate, neutro en lo demás.
+     */
+    static void punto(PageHeader header, String estado) {
+        header.lookupAll(".page-context").stream().filter(Label.class::isInstance).map(Label.class::cast)
+                .findFirst().ifPresent(l -> {
+                    var punto = new Region();
+                    punto.getStyleClass().add("estado-punto");
+                    punto.getStyleClass().add(switch (estado) {
+                        case "Listo para cerrar" -> "estado-punto-listo";
+                        case "Esperando tarjetas finales", "Falta el desempate" -> "estado-punto-espera";
+                        default -> "estado-punto-neutro";
+                    });
+                    punto.setMinSize(8, 8);
+                    punto.setPrefSize(8, 8);
+                    punto.setMaxSize(8, 8);
+                    l.setGraphic(punto);
+                    l.setContentDisplay(ContentDisplay.LEFT);
+                    l.setGraphicTextGap(8);
+                });
     }
 
     /**
@@ -495,7 +525,9 @@ public final class ResultStepScreen {
             sub = sheet.headline();
         }
 
-        var eyebrow = new Label("RESULTADO FINAL");
+        // Con el desempate pendiente todavía no hay resultado final: el banner lo dice.
+        boolean pendiente = veredicto != null && veredicto.requerido() && !veredicto.listo();
+        var eyebrow = new Label(pendiente ? "RESULTADO PENDIENTE" : "RESULTADO FINAL");
         eyebrow.getStyleClass().add("banner-eyebrow");
         var titular = new Label(titulo.toUpperCase(Locale.ROOT));
         titular.getStyleClass().add("banner-titulo");

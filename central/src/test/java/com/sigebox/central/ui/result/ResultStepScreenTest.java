@@ -144,7 +144,7 @@ class ResultStepScreenTest {
 
         var texts = FxTest.onFx(() -> texts(screen()));
 
-        assertTrue(texts.containsAll(List.of("ROUND 1", "ROUND 4", "DESC.", "TOTAL", "−1", "38", "36")),
+        assertTrue(texts.containsAll(List.of("R1", "R4", "DESC.", "TOTAL", "−1", "38", "36")),
                 texts.toString());
         assertFalse(texts.contains("Terminar pelea"), texts.toString());
         assertFalse(texts.contains("Actualizar"), texts.toString());
