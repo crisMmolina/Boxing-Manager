@@ -5,6 +5,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797821137	dash	-	0	-	4184	-	claude-code
 1797821969	status	-	0	-	4000	-	other
 1797821983	status	DSK-081	0	-	2000	-	other
@@ -180,3 +181,26 @@
 1797831616	hook-digest	-	0	-	2000	-	other
 1797831691
 1797831686	status	DSK-087	1	-	3000	cris-2	claude-code
+1797831761	hook-digest	-	0	-	1000	-	claude-code
+1797831769	next	-	0	-	4000	-	claude-code
+1797831782	claim	DSK-087	0	-	7000	cris-v6b	claude-code
+1797831789	inbox	-	0	-	2000	cris-v6b	claude-code
+1797833113	red	DSK-087	0	-	10000	cris-v6b	claude-code
+1797832208	done	DSK-087	0	-	11000	cris-v6b	claude-code
+1797832222	wait	-	0	-	2338000	cris-standby-1	claude-code
+1797832230	inbox	-	0	-	1000	cris-standby-1	claude-code
+1797832231	next	-	0	-	3000	cris-standby-1	claude-code
+1797832262	review	DSK-087	0	-	7000	cris-standby-1	claude-code
+1797832269	status	DSK-087	0	-	2000	cris-standby-1	claude-code
+1797832473	review	DSK-087	0	-	8000	cris-standby-1	claude-code
+1797832488	wait	DSK-087	0	-	266000	cris-v6b	claude-code
+1797832588	merge	DSK-087	0	-	97000	cris-v6b	claude-code
+1797832626	hook-digest	-	0	-	2000	-	claude-code
+1797833047	done	QA-013	0	-	7000	cris-v6	claude-code
+1797833059	wait	-	0	-	560000	cris-standby-1	claude-code
+1797833064	inbox	-	0	-	1000	cris-standby-1	claude-code
+1797833065	next	-	0	-	3000	cris-standby-1	claude-code
+1797833069	status	QA-013	0	-	2000	cris-2	claude-code
+1797833071	review	QA-013	0	-	7000	cris-2	claude-code
+1797833093	review	QA-013	3	review-locked	5000	cris-standby-1	claude-code
+1797833098	status	QA-013	0	-	4000	cris-standby-1	claude-code
