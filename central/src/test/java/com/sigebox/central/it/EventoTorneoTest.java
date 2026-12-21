@@ -370,8 +370,14 @@ class EventoTorneoTest {
     @Test
     void laBitacoraNombraConSuNumeroLasPeleasDePapel() throws Exception {
         crearEventoConLlaves();
-        var primera = flow.siguientePelea().orElseThrow();
-        capturarPapel(primera, 1);
+        // Hasta una pelea cuyo id de combate no coincida con su número: ahí se ve cuál de los dos dice la Bitácora.
+        int numero = 0;
+        PeleaDelEvento pelea;
+        do {
+            pelea = flow.siguientePelea().orElseThrow();
+            capturarPapel(pelea, ++numero);
+        } while (pelea.combateId() == numero);
+        assertEquals(numero, numeroEnSesiones(pelea.combateId()), "el número que dice Sesiones");
 
         var bitacora = new LogQuery(db); // como en App
         var nombres = bitacora.nombres();
@@ -379,8 +385,9 @@ class EventoTorneoTest {
                 .map(e -> LogQuery.nombre(nombres, e.peleaId()) + " | " + Labels.mensaje(e.tipo(), e.detalle()))
                 .toList();
 
-        var nombre = "Pelea 1 · " + primera.roja().nombre() + " vs " + primera.azul().nombre();
-        assertTrue(textos.stream().anyMatch(t -> t.contains(nombre)), "esperaba «" + nombre + "» en " + textos);
+        var nombre = "Pelea " + numero + " · " + pelea.roja().nombre() + " vs " + pelea.azul().nombre();
+        var mensaje = "Sesiones dice «" + nombre + "» (combate " + pelea.combateId() + "); la Bitácora dice " + textos;
+        assertTrue(textos.stream().anyMatch(t -> t.contains(nombre)), mensaje);
     }
 
     // ------------------------------------------------------------------ el evento
