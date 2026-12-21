@@ -3,6 +3,7 @@ package com.sigebox.central.ui.inicio;
 import com.sigebox.central.db.Database;
 import com.sigebox.central.service.FuncionService;
 import com.sigebox.central.service.FuncionService.Estado;
+import com.sigebox.central.service.PeleasDelEvento;
 import com.sigebox.central.ui.funcion.FuncionView;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -19,7 +20,13 @@ import java.util.Locale;
 public final class InicioQuery {
 
     /** Una fila de Inicio; {@code ultimo} = es el evento en curso (el que edita el paso Evento). */
-    public record Evento(String id, String nombre, String fecha, String resumen, boolean ultimo) {}
+    public record Evento(String id, String nombre, String fecha, String resumen, boolean ultimo, String estado) {
+
+        /** Un evento anterior: sin estado del torneo, se ve como siempre. */
+        public Evento(String id, String nombre, String fecha, String resumen, boolean ultimo) {
+            this(id, nombre, fecha, resumen, ultimo, null);
+        }
+    }
 
     /** A dónde lleva abrir un evento. */
     public enum Destino {
@@ -36,10 +43,17 @@ public final class InicioQuery {
 
     private final Database db;
     private final FuncionService funciones;
+    private final PeleasDelEvento peleas;
 
     public InicioQuery(Database db, FuncionService funciones) {
+        this(db, funciones, null);
+    }
+
+    /** Con las peleas del evento: los eventos de torneo dicen su estado y «N de M peleas · K divisiones». */
+    public InicioQuery(Database db, FuncionService funciones, PeleasDelEvento peleas) {
         this.db = db;
         this.funciones = funciones;
+        this.peleas = peleas;
     }
 
     /** Ids del más reciente al más antiguo (mismo orden que {@code FuncionQuery.latest}). */
@@ -61,10 +75,32 @@ public final class InicioQuery {
         var out = new ArrayList<Evento>();
         for (int i = 0; i < ids.size(); i++) {
             var f = funciones.funcion(ids.get(i));
-            out.add(new Evento(f.id(), nombre(f), fecha(f.fecha()),
-                    FuncionView.resumen(funciones.cartelera(f.id())), i == 0));
+            var torneo = torneo(f.id());
+            out.add(torneo != null ? new Evento(f.id(), nombre(f), fecha(f.fecha()), torneo.resumen(), i == 0,
+                    torneo.estado())
+                    : new Evento(f.id(), nombre(f), fecha(f.fecha()),
+                            FuncionView.resumen(funciones.cartelera(f.id())), i == 0));
         }
         return out;
+    }
+
+    /** Estado y resumen de un evento de torneo, según su lista de peleas; {@code null} si no es de torneo. */
+    private record Avance(String estado, String resumen) {}
+
+    private Avance torneo(String evento) {
+        if (peleas == null) {
+            return null;
+        }
+        var lista = peleas.peleas(evento);
+        if (lista.stream().noneMatch(p -> p.division() != null)) {
+            return null; // sin divisiones: un evento anterior (cartelera a mano)
+        }
+        long resueltas = lista.stream().filter(PeleasDelEvento.PeleaDelEvento::resuelta).count();
+        long divisiones = lista.stream().filter(p -> p.division() != null).map(p -> p.division().id()).distinct().count();
+        boolean empezo = resueltas > 0 || lista.stream().anyMatch(p -> p.estado() == PeleasDelEvento.Estado.EN_VIVO);
+        var estado = peleas.resueltas(evento) ? "Terminado" : empezo ? "En curso" : "Sin empezar";
+        return new Avance(estado, resueltas + " de " + lista.size() + " peleas · " + divisiones
+                + (divisiones == 1 ? " división" : " divisiones"));
     }
 
     public Destino destino(String id) {

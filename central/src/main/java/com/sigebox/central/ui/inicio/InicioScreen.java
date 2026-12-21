@@ -134,7 +134,11 @@ public final class InicioScreen {
         top.setAlignment(Pos.CENTER_LEFT);
         // "Actual": el último evento, el único que se edita (spec 005); no dice si hay una pelea en curso.
         var state = ev.ultimo() ? Ui.chip("Actual", "pending", null) : Ui.support("");
-        var bottom = new HBox(12, Ui.support(ev.resumen()), Ui.grow(), state, Ui.support("›"));
+        var bottom = new HBox(12, Ui.support(ev.resumen()), Ui.grow());
+        if (ev.estado() != null) { // spec 012 §F: el avance del torneo del evento
+            bottom.getChildren().add(Ui.chip(ev.estado(), chip(ev.estado()), null));
+        }
+        bottom.getChildren().addAll(state, Ui.support("›"));
         bottom.setAlignment(Pos.CENTER_LEFT);
         // DESIGN v5: tarjeta de evento con su ícono a la izquierda; se eleva al pasar el mouse.
         var icon = new javafx.scene.layout.StackPane(com.sigebox.central.ui.theme.Icons.icon("calendar", 20));
@@ -157,8 +161,18 @@ public final class InicioScreen {
         b.setFocusTraversable(true);
         b.setStyle("-fx-background-color: transparent; -fx-padding: 0; -fx-cursor: hand;");
         content.prefWidthProperty().bind(b.widthProperty());
-        b.setAccessibleText(ev.nombre() + ", " + ev.fecha() + ", " + ev.resumen());
+        b.setAccessibleText(ev.nombre() + ", " + ev.fecha() + ", "
+                + (ev.estado() == null ? "" : ev.estado() + ", ") + ev.resumen());
         b.setOnAction(e -> onOpen.accept(ev.id()));
         return b;
+    }
+
+    /** «Terminado» en verde, «En curso» en ámbar, «Sin empezar» neutro (DESIGN v5 §5.16). */
+    private static String chip(String estado) {
+        return switch (estado) {
+            case "Terminado" -> "success";
+            case "En curso" -> "pending";
+            default -> "neutral";
+        };
     }
 }
