@@ -1,12 +1,11 @@
 package com.sigebox.central.ui.inicio;
 
 import com.sigebox.central.service.FuncionService;
-import com.sigebox.central.service.FuncionService.Esquinas;
 import com.sigebox.central.ui.theme.PageHeader;
 import com.sigebox.central.ui.theme.Stepper;
 import com.sigebox.central.ui.theme.Ui;
 import java.time.LocalDate;
-import java.util.Collections;
+import java.util.List;
 import java.util.function.Consumer;
 import javafx.scene.Node;
 import javafx.scene.control.DatePicker;
@@ -15,8 +14,9 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 
 /**
- * "Nuevo evento" desde Inicio (DESIGN v4 §7.1): campos con etiqueta arriba y "Crear evento". Las esquinas
- * quedan vacías ("Esquina roja N"); se escriben después en la cartelera.
+ * "Nuevo evento" desde Inicio (DESIGN v4 §7.1, spec 012 §E): nombre, fecha, rounds y jueces del evento, con
+ * etiqueta arriba, y "Crear evento". No pide número de peleas ni crea cartelera: las peleas salen de las llaves de
+ * sus divisiones, después de subir el concentrado en Evento.
  */
 public final class NuevoEventoScreen {
 
@@ -37,25 +37,22 @@ public final class NuevoEventoScreen {
         // DESIGN v5 §5.14: steppers en lugar de Spinner.
         var rounds = stepper(1, 12, 10, "Rounds por pelea");
         var judges = stepper(1, 5, 3, "Jueces");
-        var fights = stepper(1, FuncionService.MAX_PELEAS, 1, "Número de peleas");
         var status = Ui.support("");
         var create = Ui.primary("Crear evento");
         create.setOnAction(e -> {
             try {
                 var f = funciones.crear(name.getText(), date.getValue(), rounds.getValue(), judges.getValue(),
-                        Collections.nCopies(fights.getValue(), new Esquinas("", "")));
+                        List.of());
                 onCreated.accept(f.id());
             } catch (IllegalArgumentException | IllegalStateException ex) {
-                status.setText("No se pudo crear el evento. Revisa la fecha y los números.");
+                status.setText("No se pudo crear el evento. Revisa la fecha, los rounds y los jueces.");
             }
         });
         var card = Ui.card(Ui.cardTitle("Datos del evento"),
                 Ui.field("Nombre (opcional)", name),
                 Ui.field("Fecha", date),
-                new HBox(12, limited("Rounds por pelea", rounds, 1, 12), limited("Jueces", judges, 1, 5),
-                        limited("Número de peleas", fights, 1, FuncionService.MAX_PELEAS)),
-                Ui.support("Las esquinas se escriben después en la cartelera; cada pelea puede cambiar sus rounds "
-                        + "y jueces antes de empezar."),
+                new HBox(12, limited("Rounds por pelea", rounds, 1, 12), limited("Jueces", judges, 1, 5)),
+                Ui.support("Las peleas salen de las llaves: después de crear el evento, sube el concentrado."),
                 create, status);
         var root = new VBox(24, new PageHeader("Nuevo evento").context("Inicio"),
                 Ui.next("Escribe los datos y pulsa Crear evento."), card);
