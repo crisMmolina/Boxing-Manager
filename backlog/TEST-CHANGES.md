@@ -16,3 +16,4 @@ Append-only. Format: - ID | epoch | human | reason. Why: a test is a spec; chang
 - DSK-071 | 1797354797 | zoe | Cambiar los datos de EventoTest:268 y de FuncionUiFlowTest (JudgeSimRig:94): sus peleas suman empate y con la regla de desempate (spec 010) ya no cierran sin desempate; se autoriza cambiar esos datos para que no empaten (pedido #541 de cris-devin-3). Autorizado por zoe en la sesión; lo ejecuta zoe-devin-1 a su pedido expreso
 - DSK-081 | 1797826583 | cris | El tope de 100 % se quitó: cris pidió agrandar llaves chicas
 - DSK-091 | 1797843917 | cris | spec 012/013: las pruebas de la cartelera a mano y del look v6 se reemplazan por las nuevas (cris, 21/12)
+- DSK-092 | 1797843921 | cris | spec 012/013: las pruebas de la cartelera a mano y del look v6 se reemplazan por las nuevas (cris, 21/12)

@@ -195,3 +195,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1797843131 | DSK-095 | sin evento abierto se ve toda la bitácora; LogQuery(db) usa el evento más reciente y arma PeleasDelEvento por sí mismo (App no cambia) | Why: App.java y otras pruebas no están en Paths
 - 1797843204 | DSK-090 | sin cerrar socket en la central: el teléfono cierra; aviso de otra pelea se ignora en SimJudge | Why: spec 012 / ADR 0008 §3
 - 1797843917 | allow | cris | test change: DSK-091 | Why: spec 012/013: las pruebas de la cartelera a mano y del look v6 se reemplazan por las nuevas (cris, 21/12)
+- 1797843921 | allow | cris | test change: DSK-092 | Why: spec 012/013: las pruebas de la cartelera a mano y del look v6 se reemplazan por las nuevas (cris, 21/12)
