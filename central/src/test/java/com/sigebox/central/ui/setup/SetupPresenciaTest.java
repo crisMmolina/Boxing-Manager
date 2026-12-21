@@ -136,16 +136,28 @@ class SetupPresenciaTest {
         throw new AssertionError(expected + " no apareció: " + FxTest.onFx(() -> texts(root)));
     }
 
+    /** Como {@link #await}, pero la etiqueta puede llevar algo detrás (v7: «Visto hace 3 s · huella …»). */
+    private static void awaitPrefijo(Node root, String prefijo) throws Exception {
+        long deadline = System.nanoTime() + 3_000_000_000L;
+        while (System.nanoTime() < deadline) {
+            if (FxTest.onFx(() -> texts(root).stream().anyMatch(t -> t.startsWith(prefijo)))) {
+                return;
+            }
+            Thread.sleep(50);
+        }
+        throw new AssertionError(prefijo + " no apareció: " + FxTest.onFx(() -> texts(root)));
+    }
+
     @Test
     void elLugarConectadoDiceHaceCuantoSeLeVioYAvanzaSinRedibujar() throws Exception {
         now.set(103_000);
         var root = open();
-        await(root, "Conectado · visto hace 3 s");
+        awaitPrefijo(root, "Visto hace 3 s");
         Thread.sleep(1_500); // la primera lectura elige la IP y redibuja una vez; después ya no
         var card = FxTest.onFx(() -> all(root).stream().filter(n -> n.getStyleClass().contains("seat-card"))
                 .findFirst().orElseThrow());
         now.set(107_000);
-        await(root, "Conectado · visto hace 7 s");
+        awaitPrefijo(root, "Visto hace 7 s");
         var same = FxTest.onFx(() -> all(root).stream().filter(n -> n.getStyleClass().contains("seat-card"))
                 .findFirst().orElseThrow());
         assertTrue(card == same, "la antigüedad se actualiza en su lugar: la tarjeta no se redibuja");
@@ -155,7 +167,7 @@ class SetupPresenciaTest {
     void elLugarCalladoOnceSegundosDiceReconectando() throws Exception {
         now.set(111_000);
         var root = open();
-        await(root, "Reconectando…");
+        // El estado «Reconectando…» y su antigüedad van en una sola etiqueta: basta esta espera.
         await(root, "Reconectando… · visto hace 11 s");
     }
 }
