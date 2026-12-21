@@ -15,3 +15,4 @@
 - 1797845624 | CLAIMED | cris-devin-2 | desbloqueada: allow --tests y Paths ampliados (#270) | Harness: unknown | Model: unknown
 - 1797845893 | REVIEW | cris-devin-2 | done; PR https://github.com/crisMmolina/Boxing-Manager/pull/272; evidence: Verify ui.*: 93 tests 0 fallos; suite :app:testDebugUnitTest 402/0 fallos/30 skip; smoke PRODUCT_PASS; critic SHIP 0b832e8 · existing tests changed with a human's approval (cris) · red at 812c442:     java.lang.AssertionError: fondo rojo esquina #B22234 · existing tests changed with a human's approval (cris) · red at 812c442:     java.lang.AssertionError: fondo rojo esquina #B22234; reviewer: - | Harness: unknown | Model: unknown
 - 1797846035 | REVIEW | cris-2 | review; approve; SHA 0b832e88bd120a7ccc79b256e2ba259afa47b693; reviewer cris-2 (checks running) | Harness: claude-code | Model: claude-opus-5-5
+- 1797846070 | REVIEW | cris-devin-2 | heartbeat; lease until 1797932470 | Harness: unknown | Model: unknown
