@@ -14,3 +14,4 @@
 - 1797847349 | REVIEW | cris-2 | review; approve; SHA 3885a94ec892f7be405aca23e7f6969e1f392fb8; reviewer cris-2 (checks running) | Harness: claude-code | Model: claude-opus-5-5
 - 1797847389 | REVIEW | cris-devin-2 | heartbeat; lease until 1797933789 | Harness: unknown | Model: unknown
 - 1797847466 | REVIEW | cris-devin-2 | merge rechazado; Smoke red or product unverified: PRODUCT_FAIL: adapter exit=1 (log: /Users/cristophermmolina/Documents/Projects/box/Boxing-Manager/.git/worktrees/and-046/uak-out/gate-AND-046-smoke-1797847466.log) | Harness: unknown | Model: unknown
+- 1797847506 | REVIEW | cris-devin-2 | heartbeat; lease until 1797933906 | Harness: unknown | Model: unknown
