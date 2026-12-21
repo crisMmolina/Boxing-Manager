@@ -1,11 +1,11 @@
 # cris-v6c
 Agent: cris-v6c
 Started: 1794939605
-Events: 5
-Events-Since-Checkpoint: 1
+Events: 6
+Events-Since-Checkpoint: 2
 Checkpoints: 1
 Sessions: 2
 Last-Checkpoint: 1797840108
 Human: crisMmolina
 Last-Session: cris-v6c-1797839781
-Updated: 1797840207
+Updated: 1797842119
