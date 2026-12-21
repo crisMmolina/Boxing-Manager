@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Puntuar (DESIGN.md v4 §6.4, v6 «Esquina» spec 007): sobre arena negra, "Round N de M" arriba a la
-     izquierda, el anillo de rounds con el round actual al centro, una fila por esquina y "Enviar round" dorado
-     abajo. Nunca totales ni ganador. -->
+<!-- Puntuar v7 (AND-049, docs/design/v7.md §8.1 «Puntuar», referencia juez p. 4): sobre Niebla. Cabecera marino
+     con «PELEA N · ROUND ABIERTO», «Round N de M» y la barra segmentada (§5.10); las tarjetas Roja y Azul lado a lado
+     (§5.13); «Borrar los dos»; la lista de rounds que este juez ya envió (§5.16); el aviso «Revisa los dos números
+     antes de enviar.» y ENVIAR ROUND N marino abajo. Nunca totales ni ganador (principio 3). -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/score_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/arena"
+    android:background="@color/v7_fondo"
     android:clipToPadding="false"
     android:fillViewport="true">
 
@@ -17,7 +18,15 @@
         android:orientation="vertical"
         android:padding="@dimen/screen_margin">
 
-        <include layout="@layout/view_top_bar" />
+        <!-- Sin el margen inferior de la barra: la cabecera de Puntuar la continúa en el mismo marino. -->
+        <include
+            layout="@layout/view_top_bar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/screen_margin_neg"
+            android:layout_marginTop="@dimen/screen_margin_neg"
+            android:layout_marginEnd="@dimen/screen_margin_neg"
+            android:layout_marginBottom="0dp" />
 
         <!-- §5.6: la forma de la pantalla mientras llega el primer STATE. -->
         <com.sigebox.juez.ui.StateSkeleton
@@ -104,90 +113,74 @@
             android:orientation="vertical"
             android:visibility="gone">
 
+            <!-- v7 §8.1: cabecera marino bajo la barra, con el estado del round y la barra segmentada (§5.10). -->
             <LinearLayout
+                android:id="@+id/score_header"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:layout_marginStart="@dimen/screen_margin_neg"
+                android:layout_marginEnd="@dimen/screen_margin_neg"
+                android:background="@color/v7_cabecera"
+                android:orientation="vertical"
+                android:paddingStart="@dimen/screen_margin"
+                android:paddingTop="12dp"
+                android:paddingEnd="@dimen/screen_margin"
+                android:paddingBottom="20dp">
 
-                <TextView
-                    android:id="@+id/score_round"
-                    style="@style/Text.Sigebox.RingLabel"
-                    android:layout_width="0dp"
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-                <!-- "Enviando…" con LoadingIndicator de Material 3 Expressive (DESIGN v3 §5). -->
-                <com.google.android.material.loadingindicator.LoadingIndicator
-                    android:id="@+id/score_sending"
-                    android:layout_width="28dp"
-                    android:layout_height="28dp"
-                    android:layout_marginEnd="4dp"
-                    android:importantForAccessibility="no"
-                    android:visibility="gone"
-                    app:indicatorColor="@color/ink_2" />
+                    <TextView
+                        android:id="@+id/score_status"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:textAppearance="@style/TextAppearance.Sigebox.V7.Eyebrow"
+                        android:textColor="@color/v7_sobre_cabecera_2" />
 
-                <TextView
-                    android:id="@+id/score_status"
-                    style="@style/Text.Sigebox.Pill"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/pill_arena_chip"
-                    android:textColor="@color/on_arena_2" />
+                    <!-- "Enviando…" con LoadingIndicator de Material 3 Expressive (DESIGN v3 §5). -->
+                    <com.google.android.material.loadingindicator.LoadingIndicator
+                        android:id="@+id/score_sending"
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:layout_marginStart="8dp"
+                        android:importantForAccessibility="no"
+                        android:visibility="gone"
+                        app:indicatorColor="@color/v7_sobre_cabecera_2" />
+
+                    <TextView
+                        android:id="@+id/score_round"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:fontFamily="@font/montserrat_extrabold"
+                        android:fontFeatureSettings="tnum"
+                        android:textColor="@color/v7_sobre_cabecera"
+                        android:textSize="20sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/score_round_bar"
+                    android:layout_width="match_parent"
+                    android:layout_height="8dp"
+                    android:layout_marginTop="14dp"
+                    android:gravity="center_vertical"
+                    android:importantForAccessibility="noHideDescendants"
+                    android:orientation="horizontal" />
             </LinearLayout>
 
-            <!-- v5 §5.16: segmentos de rounds. En la v6 los reemplaza el anillo; se conservan ocultos porque
-                 RoundSegments y sus pruebas los siguen usando. -->
+            <!-- v5 §5.16: segmentos de rounds. En la v7 los reemplaza la barra de la cabecera; se conservan ocultos
+                 porque RoundSegments y sus pruebas los siguen usando. -->
             <LinearLayout
                 android:id="@+id/score_progress"
                 style="@style/Widget.Sigebox.RoundSegments"
                 android:visibility="gone" />
 
-            <!-- v6: anillo de rounds con el round actual al centro. -->
-            <FrameLayout
-                android:id="@+id/score_ring_box"
-                android:layout_width="@dimen/round_ring_size"
-                android:layout_height="@dimen/round_ring_size"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginTop="8dp"
-                android:focusable="true">
-
-                <com.sigebox.juez.ui.RoundRing
-                    android:id="@+id/score_ring"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent" />
-
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center"
-                    android:gravity="center_horizontal"
-                    android:importantForAccessibility="noHideDescendants"
-                    android:orientation="vertical">
-
-                    <TextView
-                        style="@style/Text.Sigebox.RingLabel"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/ring_label" />
-
-                    <TextView
-                        android:id="@+id/score_ring_number"
-                        style="@style/Text.Sigebox.RingNumber"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content" />
-
-                    <TextView
-                        android:id="@+id/score_ring_of"
-                        style="@style/Text.Sigebox.RingLabel"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content" />
-                </LinearLayout>
-            </FrameLayout>
-
-            <!-- v5 §6, Round enviado: aparece tras el ACK en lugar de las tarjetas de puntuar. Solo la tarjeta
-                 propia, sin totales ni ganador (principio 3). -->
+            <!-- v5 §6, Round enviado (en tokens v7): aparece tras el ACK en lugar de las tarjetas de puntuar. Solo la
+                 tarjeta propia, sin totales ni ganador (principio 3). -->
             <LinearLayout
                 android:id="@+id/score_sent_panel"
                 android:layout_width="match_parent"
@@ -199,34 +192,37 @@
 
                 <com.sigebox.juez.score.SentCheck
                     android:id="@+id/score_sent_check"
-                    style="@style/Widget.Sigebox.SentCheck"
-                    android:tag="arena" />
+                    style="@style/Widget.Sigebox.SentCheck" />
 
                 <TextView
                     android:id="@+id/score_sent_title"
-                    style="@style/Text.Sigebox.SentTitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
-                    android:textColor="@color/on_arena" />
+                    android:gravity="center"
+                    android:textAppearance="@style/TextAppearance.Sigebox.V7.Titulo" />
 
                 <TextView
                     android:id="@+id/score_sent_support"
-                    style="@style/Text.Sigebox.Body"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
                     android:gravity="center"
-                    android:textColor="@color/on_arena_2" />
+                    android:textAppearance="@style/TextAppearance.Sigebox.V7.Texto"
+                    android:textColor="@color/v7_texto_2" />
 
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/score_sent_card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="24dp"
+                    android:layout_marginTop="20dp"
                     android:focusable="true"
-                    app:cardBackgroundColor="@color/arena_2"
-                    app:cardElevation="0dp">
+                    app:cardBackgroundColor="@color/v7_superficie"
+                    app:cardCornerRadius="16dp"
+                    app:cardElevation="0dp"
+                    app:contentPadding="16dp"
+                    app:strokeColor="@color/v7_linea"
+                    app:strokeWidth="1dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -235,13 +231,10 @@
                         android:orientation="vertical">
 
                         <TextView
-                            style="@style/Text.Sigebox.SentLabel"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:letterSpacing="0"
                             android:text="@string/sent_card_label"
-                            android:textAllCaps="false"
-                            android:textColor="@color/on_arena_2" />
+                            android:textAppearance="@style/TextAppearance.Sigebox.V7.Eyebrow" />
 
                         <LinearLayout
                             android:layout_width="match_parent"
@@ -252,58 +245,283 @@
 
                             <TextView
                                 android:id="@+id/score_sent_red_label"
-                                style="@style/Text.Sigebox.Pill"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:background="@drawable/pill_red"
                                 android:text="@string/corner_red"
-                                android:textColor="@color/on_red" />
+                                android:textAppearance="@style/TextAppearance.Sigebox.V7.Eyebrow"
+                                android:textColor="@color/v7_rojo_esquina" />
 
                             <TextView
                                 android:id="@+id/score_sent_red"
-                                style="@style/Text.Sigebox.SentNumber"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="12dp"
                                 android:layout_weight="1"
-                                android:textColor="@color/arena_red" />
+                                android:textAppearance="@style/TextAppearance.Sigebox.V7.CifraGrande"
+                                android:textColor="@color/v7_rojo_esquina" />
 
                             <TextView
                                 android:id="@+id/score_sent_blue"
-                                style="@style/Text.Sigebox.SentNumber"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_marginEnd="12dp"
                                 android:layout_weight="1"
                                 android:gravity="end"
-                                android:textColor="@color/arena_blue" />
+                                android:textAppearance="@style/TextAppearance.Sigebox.V7.CifraGrande"
+                                android:textColor="@color/v7_azul_esquina" />
 
                             <TextView
                                 android:id="@+id/score_sent_blue_label"
-                                style="@style/Text.Sigebox.Pill"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:background="@drawable/pill_blue"
                                 android:text="@string/corner_blue"
-                                android:textColor="@color/on_blue" />
+                                android:textAppearance="@style/TextAppearance.Sigebox.V7.Eyebrow"
+                                android:textColor="@color/v7_azul_esquina" />
                         </LinearLayout>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
             </LinearLayout>
 
-            <include
-                android:id="@+id/score_red_card"
-                layout="@layout/view_corner_row"
+            <!-- v7 §5.13: las dos esquinas lado a lado, con la misma altura. -->
+            <LinearLayout
+                android:id="@+id/score_corners"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp" />
+                android:layout_marginTop="20dp"
+                android:orientation="horizontal">
 
-            <include
-                android:id="@+id/score_blue_card"
-                layout="@layout/view_corner_row"
+                <!-- v7 §5.13: tarjeta Roja, superficie rojo suave, radio 16, sin borde. CornerCard
+                     pinta etiqueta, cifra, nombre, − y + con los tokens de la esquina (tag "v7"). -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/score_red_card"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="6dp"
+                    android:tag="v7"
+                    app:cardBackgroundColor="@color/v7_rojo_suave"
+                    app:cardCornerRadius="16dp"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:gravity="center_horizontal"
+                        android:orientation="vertical"
+                        android:paddingStart="14dp"
+                        android:paddingTop="16dp"
+                        android:paddingEnd="14dp"
+                        android:paddingBottom="14dp">
+
+                        <!-- CornerScore la busca; en v7 no se ve: la superficie suave ya marca la esquina. -->
+                        <View
+                            android:id="@+id/corner_stripe"
+                            android:layout_width="0dp"
+                            android:layout_height="0dp"
+                            android:visibility="gone" />
+
+                        <TextView
+                            android:id="@+id/corner_label"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="@style/TextAppearance.Sigebox.V7.Eyebrow" />
+
+                        <!-- 88 dp y no sp: con letra al 200 % un «10» de 176 sp no cabe en media pantalla. -->
+                        <TextView
+                            android:id="@+id/corner_value"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:importantForAccessibility="no"
+                            android:maxLines="1"
+                            android:textAppearance="@style/TextAppearance.Sigebox.V7.CifraEsquina"
+                            android:textSize="88dp" />
+
+                        <TextView
+                            android:id="@+id/corner_name"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:ellipsize="end"
+                            android:gravity="center"
+                            android:maxLines="2"
+                            android:textAppearance="@style/TextAppearance.Sigebox.V7.Nombre"
+                            android:textSize="16sp" />
+
+                        <Space
+                            android:layout_width="match_parent"
+                            android:layout_height="0dp"
+                            android:layout_weight="1"
+                            android:minHeight="12dp" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/corner_minus"
+                                style="@style/Widget.Material3.Button"
+                                android:layout_width="0dp"
+                                android:layout_height="56dp"
+                                android:layout_marginEnd="5dp"
+                                android:layout_weight="1"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp"
+                                android:minWidth="56dp"
+                                android:padding="0dp"
+                                app:cornerRadius="14dp"
+                                app:icon="@drawable/ic_minus"
+                                app:iconGravity="textStart"
+                                app:iconPadding="0dp" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/corner_plus"
+                                style="@style/Widget.Material3.Button"
+                                android:layout_width="0dp"
+                                android:layout_height="56dp"
+                                android:layout_marginStart="5dp"
+                                android:layout_weight="1"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp"
+                                android:minWidth="56dp"
+                                android:padding="0dp"
+                                app:cornerRadius="14dp"
+                                app:icon="@drawable/ic_plus"
+                                app:iconGravity="textStart"
+                                app:iconPadding="0dp" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- v7 §5.13: tarjeta Azul, superficie azul suave, radio 16, sin borde. CornerCard
+                     pinta etiqueta, cifra, nombre, − y + con los tokens de la esquina (tag "v7"). -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/score_blue_card"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:layout_marginStart="6dp"
+                    android:tag="v7"
+                    app:cardBackgroundColor="@color/v7_azul_suave"
+                    app:cardCornerRadius="16dp"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:gravity="center_horizontal"
+                        android:orientation="vertical"
+                        android:paddingStart="14dp"
+                        android:paddingTop="16dp"
+                        android:paddingEnd="14dp"
+                        android:paddingBottom="14dp">
+
+                        <!-- CornerScore la busca; en v7 no se ve: la superficie suave ya marca la esquina. -->
+                        <View
+                            android:id="@+id/corner_stripe"
+                            android:layout_width="0dp"
+                            android:layout_height="0dp"
+                            android:visibility="gone" />
+
+                        <TextView
+                            android:id="@+id/corner_label"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="@style/TextAppearance.Sigebox.V7.Eyebrow" />
+
+                        <!-- 88 dp y no sp: con letra al 200 % un «10» de 176 sp no cabe en media pantalla. -->
+                        <TextView
+                            android:id="@+id/corner_value"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:importantForAccessibility="no"
+                            android:maxLines="1"
+                            android:textAppearance="@style/TextAppearance.Sigebox.V7.CifraEsquina"
+                            android:textSize="88dp" />
+
+                        <TextView
+                            android:id="@+id/corner_name"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:ellipsize="end"
+                            android:gravity="center"
+                            android:maxLines="2"
+                            android:textAppearance="@style/TextAppearance.Sigebox.V7.Nombre"
+                            android:textSize="16sp" />
+
+                        <Space
+                            android:layout_width="match_parent"
+                            android:layout_height="0dp"
+                            android:layout_weight="1"
+                            android:minHeight="12dp" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/corner_minus"
+                                style="@style/Widget.Material3.Button"
+                                android:layout_width="0dp"
+                                android:layout_height="56dp"
+                                android:layout_marginEnd="5dp"
+                                android:layout_weight="1"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp"
+                                android:minWidth="56dp"
+                                android:padding="0dp"
+                                app:cornerRadius="14dp"
+                                app:icon="@drawable/ic_minus"
+                                app:iconGravity="textStart"
+                                app:iconPadding="0dp" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/corner_plus"
+                                style="@style/Widget.Material3.Button"
+                                android:layout_width="0dp"
+                                android:layout_height="56dp"
+                                android:layout_marginStart="5dp"
+                                android:layout_weight="1"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp"
+                                android:minWidth="56dp"
+                                android:padding="0dp"
+                                app:cornerRadius="14dp"
+                                app:icon="@drawable/ic_plus"
+                                app:iconGravity="textStart"
+                                app:iconPadding="0dp" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+            </LinearLayout>
+
+            <!-- v7 §5.15: botón de texto en texto_2 con ícono; vacía las dos esquinas del round abierto. -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/score_clear"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="8dp"
+                android:contentDescription="@string/score_v7_clear_a11y"
+                android:minHeight="48dp"
+                android:text="@string/score_v7_clear"
+                android:textAppearance="@style/TextAppearance.Sigebox.V7.Texto"
+                android:textColor="@color/v7_texto_2" />
+
+            <!-- v7 §5.16: rounds que este juez ya envió, con sus dos números. SentRounds arma las filas. -->
+            <LinearLayout
+                android:id="@+id/score_sent_rounds"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp" />
+                android:orientation="vertical"
+                android:visibility="gone" />
 
             <!-- Aviso bajo las esquinas. Sin conexión (DESIGN.md §5.10) ScoreActivity lo vuelve franja de una fila:
                  anillo y texto a la izquierda, "Cómo reconectar" (§5.8) a la derecha; con letra grande el botón
@@ -338,7 +556,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:gravity="center"
-                        android:textColor="@color/on_arena_2"
+                        android:textColor="@color/v7_texto_2"
                         android:visibility="gone" />
                 </LinearLayout>
 
@@ -360,21 +578,44 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/score_correct"
-                style="@style/Widget.Sigebox.Pill.Outline.Arena"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginBottom="12dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:text="@string/sent_correct"
+                android:textAppearance="@style/TextAppearance.Sigebox.V7.Boton"
+                android:textColor="@color/v7_marino"
+                android:visibility="gone"
+                app:cornerRadius="16dp"
+                app:icon="@drawable/ic_rotate_ccw"
+                app:iconGravity="textStart"
+                app:iconTint="@color/v7_marino"
+                app:strokeColor="@color/v7_marino"
+                app:strokeWidth="1.5dp" />
+
+            <TextView
+                android:id="@+id/score_review_hint"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="12dp"
-                android:text="@string/sent_correct"
-                app:icon="@drawable/ic_rotate_ccw"
-                app:iconGravity="textStart"
-                android:visibility="gone" />
+                android:gravity="center"
+                android:text="@string/score_v7_review"
+                android:textAppearance="@style/TextAppearance.Sigebox.V7.Leyenda" />
 
+            <!-- v7 §5.15: principal marino de 56 dp, radio 16; ScoreActivity pone el gris de deshabilitado. -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/score_send"
-                style="@style/Widget.Sigebox.Pill.Arena"
+                style="@style/Widget.Material3.Button"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/score_send" />
+                android:layout_height="56dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:text="@string/score_send"
+                android:textAllCaps="true"
+                android:textAppearance="@style/TextAppearance.Sigebox.V7.Boton"
+                app:cornerRadius="16dp" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

@@ -261,8 +261,6 @@ public class ScoreActivity extends AppCompatActivity {
         RoundSegments.bind(findViewById(R.id.score_progress), rounds, ui.round, ui.card != null);
         // v6: el anillo reemplaza a los segmentos en pantalla (spec 007); RoundSegments los vuelve visibles.
         findViewById(R.id.score_progress).setVisibility(View.GONE);
-        ((com.sigebox.juez.ui.RoundRing) findViewById(R.id.score_ring)).bind(rounds, ui.round, ui.card != null);
-        com.sigebox.juez.ui.RoundRing.bindCenter(findViewById(R.id.score_root), rounds, ui.round);
         boolean sentShown = sentPanel.bind(ui, rounds);
 
         boolean input = ui.inputEnabled();
@@ -330,6 +328,27 @@ public class ScoreActivity extends AppCompatActivity {
                 }
             });
         });
+    }
+
+    /** v7 §5.10: barra segmentada de rounds sobre la cabecera marino (AND-049). */
+    static final class RoundBar {
+        static final int SENT = 0;
+        static final int CURRENT = 1;
+        static final int PENDING = 2;
+
+        private RoundBar() {
+        }
+
+        static int color(android.content.Context ctx, int state) {
+            return 0;
+        }
+
+        static void bind(LinearLayout bar, Integer rounds, int current, boolean currentDone) {
+        }
+
+        static CharSequence title(android.content.Context ctx, int round, Integer rounds) {
+            return "";
+        }
     }
 
     /** AND-040: abre la pantalla de tardío pedida. */
