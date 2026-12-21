@@ -24,6 +24,7 @@
     <string name="join_error_host">Revisa la IP de la central</string>
     <string name="join_error_fight">Escribe la pelea que muestra la central</string>
     <string name="join_error_seat">El lugar va de 1 a 5</string>
+    <string name="join_after_division_announce">Terminó tu división, escribe el código</string>
     <string name="join_error_code">El código tiene 6 dígitos</string>
     <string name="join_code_label">Código</string>
     <string name="join_code_unknown">Ese código no es válido. Pídele a la mesa el código de tu lugar.</string>

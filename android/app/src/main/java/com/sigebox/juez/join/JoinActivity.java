@@ -38,6 +38,10 @@ public class JoinActivity extends AppCompatActivity {
     /** De dónde sale la conexión; las pruebas la cambian por una sin llave del equipo. */
     static Function<Context, JudgeConnection> connections = context -> JudgeRuntime.get(context).connection();
 
+    /** Nombre y IP ya escritos al volver de una división terminada (mismos textos que {@code NextFightActivity}). */
+    public static final String EXTRA_JUDGE_NAME = "judgeName";
+    public static final String EXTRA_HOST = "host";
+
     private EditText name;
     private EditText host;
     private EditText code;
@@ -51,6 +55,8 @@ public class JoinActivity extends AppCompatActivity {
     private boolean codeRejected;
     /** El QR está llenando los campos: no cuenta como escritura a mano. */
     private boolean filling;
+    /** Llegó de una división terminada y aún no se escribe el código: el aviso de 6 dígitos esperaría a que escriba. */
+    private boolean freshAfterDivision;
     private JudgeConnection listening;
     /** Sin respuesta en este tiempo se avisa; está muy por arriba de los reintentos de la conexión. */
     static final long LOOKUP_TIMEOUT_MS = 10_000;
@@ -126,6 +132,9 @@ public class JoinActivity extends AppCompatActivity {
             @Override
             public void afterTextChanged(Editable s) {
                 groupCode(s);
+                if (!filling) {
+                    freshAfterDivision = false;
+                }
                 timeouts.removeCallbacks(autoJoin);
                 askName = false;
                 if (filling || s.length() != JoinRequest.CODE_LENGTH) {
@@ -166,7 +175,32 @@ public class JoinActivity extends AppCompatActivity {
         }
         findViewById(R.id.join_scan).setOnClickListener(v -> scanLauncher.launch(new Intent(this, ScanActivity.class)));
         submit.setOnClickListener(v -> join());
+        prefillAfterDivision();
         render();
+    }
+
+    /**
+     * Spec 012 §C: al terminar la división vuelven Nombre e IP ya escritos; solo falta el código del nuevo lugar, que
+     * queda vacío y con el foco.
+     */
+    private void prefillAfterDivision() {
+        Intent intent = getIntent();
+        String judge = intent.getStringExtra(EXTRA_JUDGE_NAME);
+        String central = intent.getStringExtra(EXTRA_HOST);
+        if (judge == null && central == null) {
+            return;
+        }
+        filling = true;
+        if (judge != null) {
+            name.setText(judge);
+        }
+        if (central != null) {
+            host.setText(central);
+        }
+        filling = false;
+        freshAfterDivision = true;
+        setTitle(R.string.join_after_division_announce); // TalkBack lo anuncia al abrir la ventana
+        code.requestFocus();
     }
 
     @Override
@@ -219,7 +253,8 @@ public class JoinActivity extends AppCompatActivity {
                 : lookupFailed ? R.string.join_lookup_timeout
                 : looking != null ? R.string.join_looking : messageFor(result.error);
         boolean show = message != 0
-                && (codeRejected || lookupFailed || looking != null || askName || !text(name).isEmpty());
+                && (codeRejected || lookupFailed || looking != null || askName || !text(name).isEmpty())
+                && !(freshAfterDivision && message == R.string.join_error_code);
         error.setVisibility(show ? View.VISIBLE : View.GONE);
         if (show) {
             error.setText(message);
