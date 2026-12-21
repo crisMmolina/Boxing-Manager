@@ -1,12 +1,13 @@
 # worklog/WL-1797869609-alexis-omar-2-DSK-093-hack.sgCkek.md · DSK-093
 
 ## Live summary
-- Done: Claim created; implementation pending
-- Decision: Own branch and worktree
-- Why: Parallel work without touching the main checkout
-- Failing: No validation run yet
-- Commands: `central/gradlew -p central test --tests 'com.sigebox.central.ui.inicio.*'`
-- Next: prueba: STEPS_CON_TORNEO da Evento, Divisiones, Sesiones, Jueces, En vivo, Resultado
+- Done: barra nueva, N de M, DESIGN.md, NavTorneoTest; 4478f104 pushed; capturas en .uak-shots/DSK-093
+- Decision: Nav.STEPS intacto; STEPS_CON_TORNEO nuevo orden
+- Why: InicioTest y SideNavTest fijan STEPS/doneBefore
+- Failing: ConcentradoScreenTest:202 y SesionesScreenTest:357 (afirman barra anterior, fuera de Paths)
+- Commands: central/gradlew -p central test --tests 'com.sigebox.central.ui.inicio.*'; bash .uak/bin/smoke
+- Next: tras allow: actualizar esas aserciones, suite+smoke, recapturar, design-critic, done
 
 ## History
 - 1797869609 | CLAIMED | alexis-omar-2 | claim; next: prueba: STEPS_CON_TORNEO da Evento, Divisiones, Sesiones, Jueces, En vivo, Resultado; lessons shown #23,#20,#19,#13 | Harness: unknown | Model: unknown
+- 1797870374 | CLAIMED | alexis-omar-2 | checkpoint; next: tras allow: actualizar esas aserciones, suite+smoke, recapturar, design-critic, done | Harness: unknown | Model: unknown
