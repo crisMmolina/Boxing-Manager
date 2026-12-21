@@ -12,9 +12,11 @@
     android:clipToPadding="false"
     android:fillViewport="true">
 
+    <!-- Sin recorte de hijos: la cabecera de Puntuar se sale del margen hasta los bordes, como la barra. -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:clipChildren="false"
         android:orientation="vertical"
         android:padding="@dimen/screen_margin">
 
@@ -108,6 +110,7 @@
         <LinearLayout
             android:id="@+id/score_content"
             android:layout_width="match_parent"
+            android:clipChildren="false"
             android:layout_height="0dp"
             android:layout_weight="1"
             android:orientation="vertical"
@@ -127,7 +130,9 @@
                 android:paddingEnd="@dimen/screen_margin"
                 android:paddingBottom="20dp">
 
+                <!-- Con letra grande ScoreActivity apila el estado sobre «Round N de M». -->
                 <LinearLayout
+                    android:id="@+id/score_header_row"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center_vertical"
@@ -138,6 +143,8 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
+                        android:fontFamily="@font/montserrat_extrabold"
+                        android:letterSpacing="0.08"
                         android:textAppearance="@style/TextAppearance.Sigebox.V7.Eyebrow"
                         android:textColor="@color/v7_sobre_cabecera_2" />
 
@@ -159,7 +166,7 @@
                         android:fontFamily="@font/montserrat_extrabold"
                         android:fontFeatureSettings="tnum"
                         android:textColor="@color/v7_sobre_cabecera"
-                        android:textSize="20sp" />
+                        android:textSize="18sp" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -200,6 +207,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
                     android:gravity="center"
+                    android:fontFamily="@font/montserrat_extrabold"
                     android:textAppearance="@style/TextAppearance.Sigebox.V7.Titulo" />
 
                 <TextView
@@ -208,6 +216,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
                     android:gravity="center"
+                    android:fontFamily="@font/montserrat_medium"
                     android:textAppearance="@style/TextAppearance.Sigebox.V7.Texto"
                     android:textColor="@color/v7_texto_2" />
 
@@ -234,6 +243,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/sent_card_label"
+                            android:fontFamily="@font/montserrat_extrabold"
                             android:textAppearance="@style/TextAppearance.Sigebox.V7.Eyebrow" />
 
                         <LinearLayout
@@ -248,6 +258,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/corner_red"
+                                android:fontFamily="@font/montserrat_extrabold"
                                 android:textAppearance="@style/TextAppearance.Sigebox.V7.Eyebrow"
                                 android:textColor="@color/v7_rojo_esquina" />
 
@@ -257,6 +268,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="12dp"
                                 android:layout_weight="1"
+                                android:fontFamily="@font/montserrat_extrabold"
                                 android:textAppearance="@style/TextAppearance.Sigebox.V7.CifraGrande"
                                 android:textColor="@color/v7_rojo_esquina" />
 
@@ -267,6 +279,7 @@
                                 android:layout_marginEnd="12dp"
                                 android:layout_weight="1"
                                 android:gravity="end"
+                                android:fontFamily="@font/montserrat_extrabold"
                                 android:textAppearance="@style/TextAppearance.Sigebox.V7.CifraGrande"
                                 android:textColor="@color/v7_azul_esquina" />
 
@@ -275,6 +288,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/corner_blue"
+                                android:fontFamily="@font/montserrat_extrabold"
                                 android:textAppearance="@style/TextAppearance.Sigebox.V7.Eyebrow"
                                 android:textColor="@color/v7_azul_esquina" />
                         </LinearLayout>
@@ -302,6 +316,7 @@
                     app:cardBackgroundColor="@color/v7_rojo_suave"
                     app:cardCornerRadius="16dp"
                     app:cardElevation="0dp"
+                    app:contentPadding="0dp"
                     app:strokeWidth="0dp">
 
                     <LinearLayout
@@ -325,6 +340,7 @@
                             android:id="@+id/corner_label"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:fontFamily="@font/montserrat_extrabold"
                             android:textAppearance="@style/TextAppearance.Sigebox.V7.Eyebrow" />
 
                         <!-- 88 dp y no sp: con letra al 200 % un «10» de 176 sp no cabe en media pantalla. -->
@@ -335,6 +351,7 @@
                             android:layout_marginTop="6dp"
                             android:importantForAccessibility="no"
                             android:maxLines="1"
+                            android:fontFamily="@font/montserrat_extrabold"
                             android:textAppearance="@style/TextAppearance.Sigebox.V7.CifraEsquina"
                             android:textSize="88dp" />
 
@@ -346,6 +363,7 @@
                             android:ellipsize="end"
                             android:gravity="center"
                             android:maxLines="2"
+                            android:fontFamily="@font/montserrat_medium"
                             android:textAppearance="@style/TextAppearance.Sigebox.V7.Nombre"
                             android:textSize="16sp" />
 
@@ -407,6 +425,7 @@
                     app:cardBackgroundColor="@color/v7_azul_suave"
                     app:cardCornerRadius="16dp"
                     app:cardElevation="0dp"
+                    app:contentPadding="0dp"
                     app:strokeWidth="0dp">
 
                     <LinearLayout
@@ -430,6 +449,7 @@
                             android:id="@+id/corner_label"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:fontFamily="@font/montserrat_extrabold"
                             android:textAppearance="@style/TextAppearance.Sigebox.V7.Eyebrow" />
 
                         <!-- 88 dp y no sp: con letra al 200 % un «10» de 176 sp no cabe en media pantalla. -->
@@ -440,6 +460,7 @@
                             android:layout_marginTop="6dp"
                             android:importantForAccessibility="no"
                             android:maxLines="1"
+                            android:fontFamily="@font/montserrat_extrabold"
                             android:textAppearance="@style/TextAppearance.Sigebox.V7.CifraEsquina"
                             android:textSize="88dp" />
 
@@ -451,6 +472,7 @@
                             android:ellipsize="end"
                             android:gravity="center"
                             android:maxLines="2"
+                            android:fontFamily="@font/montserrat_medium"
                             android:textAppearance="@style/TextAppearance.Sigebox.V7.Nombre"
                             android:textSize="16sp" />
 
@@ -512,8 +534,14 @@
                 android:contentDescription="@string/score_v7_clear_a11y"
                 android:minHeight="48dp"
                 android:text="@string/score_v7_clear"
+                android:fontFamily="@font/montserrat_medium"
                 android:textAppearance="@style/TextAppearance.Sigebox.V7.Texto"
-                android:textColor="@color/v7_texto_2" />
+                android:textColor="@color/v7_texto_2"
+                app:icon="@drawable/ic_delete_left"
+                app:iconGravity="textStart"
+                app:iconPadding="8dp"
+                app:iconSize="18dp"
+                app:iconTint="@color/v7_texto_2" />
 
             <!-- v7 §5.16: rounds que este juez ya envió, con sus dos números. SentRounds arma las filas. -->
             <LinearLayout
@@ -567,7 +595,10 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
                     android:text="@string/help_reconnect"
-                    android:visibility="gone" />
+                    android:textColor="@color/v7_texto"
+                    android:visibility="gone"
+                    app:iconTint="@color/v7_texto"
+                    app:strokeColor="@color/v7_texto" />
             </LinearLayout>
 
             <Space
@@ -585,14 +616,15 @@
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:text="@string/sent_correct"
+                android:fontFamily="@font/montserrat_extrabold"
                 android:textAppearance="@style/TextAppearance.Sigebox.V7.Boton"
-                android:textColor="@color/v7_marino"
+                android:textColor="@color/v7_texto"
                 android:visibility="gone"
                 app:cornerRadius="16dp"
                 app:icon="@drawable/ic_rotate_ccw"
                 app:iconGravity="textStart"
-                app:iconTint="@color/v7_marino"
-                app:strokeColor="@color/v7_marino"
+                app:iconTint="@color/v7_texto"
+                app:strokeColor="@color/v7_texto"
                 app:strokeWidth="1.5dp" />
 
             <TextView
@@ -602,6 +634,7 @@
                 android:layout_marginBottom="12dp"
                 android:gravity="center"
                 android:text="@string/score_v7_review"
+                android:fontFamily="@font/montserrat_medium"
                 android:textAppearance="@style/TextAppearance.Sigebox.V7.Leyenda" />
 
             <!-- v7 §5.15: principal marino de 56 dp, radio 16; ScoreActivity pone el gris de deshabilitado. -->
@@ -614,6 +647,7 @@
                 android:insetBottom="0dp"
                 android:text="@string/score_send"
                 android:textAllCaps="true"
+                android:fontFamily="@font/montserrat_extrabold"
                 android:textAppearance="@style/TextAppearance.Sigebox.V7.Boton"
                 app:cornerRadius="16dp" />
         </LinearLayout>

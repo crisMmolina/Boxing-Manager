@@ -106,6 +106,9 @@ public class ScoreActivity extends AppCompatActivity {
         sentPanel = new SentPanel(findViewById(R.id.score_root), vm::startCorrection);
         cornerNames = new com.sigebox.juez.ui.CornerNames(this);
         findViewById(R.id.score_send).setOnClickListener(v -> confirm());
+        findViewById(R.id.score_clear).setOnClickListener(v -> vm.clearBoth());
+        paintSend(findViewById(R.id.score_send));
+        stackHeaderIfLargeText();
         vm.ui().observe(this, this::render);
         connection.state().observe(this, vm::onConnection);
         stillThere = new com.sigebox.juez.ui.StillThereDialog(this, () -> judgeIsScoring(vm.ui().getValue()));
@@ -208,6 +211,41 @@ public class ScoreActivity extends AppCompatActivity {
         super.onDestroy();
     }
 
+    /**
+     * v7 §6 «texto que crece»: con letra de 130 % o más, «PELEA N · ROUND ABIERTO» va en su propia línea, encima de
+     * «Round N de M», para que no se parta a media palabra.
+     */
+    private void stackHeaderIfLargeText() {
+        if (getResources().getConfiguration().fontScale < 1.3f) {
+            return;
+        }
+        LinearLayout row = findViewById(R.id.score_header_row);
+        row.setOrientation(LinearLayout.VERTICAL);
+        row.setGravity(android.view.Gravity.START);
+        View status = findViewById(R.id.score_status);
+        status.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
+        View round = findViewById(R.id.score_round);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = Math.round(4 * getResources().getDisplayMetrics().density);
+        round.setLayoutParams(lp);
+    }
+
+    /** v7 §5.15: ENVIAR ROUND N marino con «sobre color»; deshabilitado en gris suave con texto gris (§2.3). */
+    private static void paintSend(com.google.android.material.button.MaterialButton send) {
+        android.content.Context ctx = send.getContext();
+        int[][] states = {{android.R.attr.state_enabled}, {}};
+        send.setBackgroundTintList(new android.content.res.ColorStateList(states, new int[] {
+            getColor(ctx, R.color.v7_marino), getColor(ctx, R.color.v7_gris_suave)}));
+        send.setTextColor(new android.content.res.ColorStateList(states, new int[] {
+            getColor(ctx, R.color.v7_sobre), getColor(ctx, R.color.v7_gris)}));
+    }
+
+    private static int getColor(android.content.Context ctx, int id) {
+        return androidx.core.content.ContextCompat.getColor(ctx, id);
+    }
+
     /** Enviar pasa siempre por la hoja de confirmación (DESIGN.md v2 §5.6). */
     private void confirm() {
         ScoreUi ui = vm.ui().getValue();
@@ -246,22 +284,16 @@ public class ScoreActivity extends AppCompatActivity {
         TopBar.bind(findViewById(R.id.score_root), online,
                 ui.seat > 0 ? getString(R.string.score_judge, ui.seat) : getString(R.string.status_disconnected));
 
-        TextView round = findViewById(R.id.score_round);
         // Antes del primer STATE, los rounds salen del JOIN_APPROVED guardado.
         Integer rounds = ui.rounds != null ? ui.rounds
                 : currentFightId == null ? null : cornerNames.rounds(currentFightId);
-        if (ui.round > 0 && rounds != null) {
-            round.setText(getString(R.string.score_round_of, ui.round, rounds));
-        } else if (ui.round > 0) {
-            round.setText(getString(R.string.score_round, ui.round));
-        } else {
-            round.setText(R.string.score_title_waiting);
-        }
+        ((TextView) findViewById(R.id.score_round)).setText(RoundBar.title(this, ui.round, rounds));
         renderStatus(ui);
-        RoundSegments.bind(findViewById(R.id.score_progress), rounds, ui.round, ui.card != null);
-        // v6: el anillo reemplaza a los segmentos en pantalla (spec 007); RoundSegments los vuelve visibles.
+        // v7: la barra de la cabecera reemplaza a los segmentos v5, que se quedan ocultos.
         findViewById(R.id.score_progress).setVisibility(View.GONE);
+        RoundBar.bind(findViewById(R.id.score_round_bar), rounds, ui.round, ui.card != null);
         boolean sentShown = sentPanel.bind(ui, rounds);
+        SentRounds.bind(findViewById(R.id.score_sent_rounds), vm.ownCards(), sentShown ? ui.round : 0);
 
         boolean input = ui.inputEnabled();
         boolean opened = input && !wasOpen;
@@ -276,8 +308,14 @@ public class ScoreActivity extends AppCompatActivity {
         red.setDimmed(!input && !showSent);
         blue.setDimmed(!input && !showSent);
 
+        View clear = findViewById(R.id.score_clear);
+        clear.setVisibility(sentShown ? View.GONE : View.VISIBLE);
+        clear.setEnabled(input && (ui.red != null || ui.blue != null));
+        clear.setAlpha(clear.isEnabled() ? 1f : 0.38f);
+
         var send = (com.google.android.material.button.MaterialButton) findViewById(R.id.score_send);
         send.setEnabled(ui.sendEnabled);
+        findViewById(R.id.score_review_hint).setVisibility(send.getVisibility());
         if (showSent && ui.card.status != ScoreUi.CardStatus.SENDING) {
             send.setText(getString(R.string.score_sent_n, ui.round));
         } else if (ui.round > 0) {
@@ -330,24 +368,79 @@ public class ScoreActivity extends AppCompatActivity {
         });
     }
 
-    /** v7 §5.10: barra segmentada de rounds sobre la cabecera marino (AND-049). */
+    /**
+     * v7 §5.10: barra segmentada de rounds sobre la cabecera marino (AND-049). Un segmento por round, iguales, separados
+     * 6 dp: enviado (el round ya pasó o este juez ya mandó el actual) en {@code v7_sobre_cabecera_2} al 60 %, actual en
+     * {@code v7_sobre_cabecera} y 8 dp de alto, pendiente en {@code v7_sobre_cabecera_2} al 22 %. Decorativa: el round
+     * se lee en «Round N de M». El cambio de round se ve al instante, sin animación (§5.4).
+     */
     static final class RoundBar {
         static final int SENT = 0;
         static final int CURRENT = 1;
         static final int PENDING = 2;
+        private static final int GAP_DP = 6;
+        private static final int HEIGHT_DP = 6;
+        private static final int CURRENT_HEIGHT_DP = 8;
 
         private RoundBar() {
         }
 
         static int color(android.content.Context ctx, int state) {
-            return 0;
+            if (state == CURRENT) {
+                return androidx.core.content.ContextCompat.getColor(ctx, R.color.v7_sobre_cabecera);
+            }
+            int base = androidx.core.content.ContextCompat.getColor(ctx, R.color.v7_sobre_cabecera_2);
+            return androidx.core.graphics.ColorUtils.setAlphaComponent(base, state == SENT ? 153 : 56);
         }
 
+        /**
+         * @param current round actual (1..rounds); 0 si aún no empieza
+         * @param currentDone el juez ya envió el round actual: cuenta como enviado
+         */
         static void bind(LinearLayout bar, Integer rounds, int current, boolean currentDone) {
+            bar.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+            int n = rounds == null ? 0 : rounds;
+            float density = bar.getResources().getDisplayMetrics().density;
+            if (bar.getChildCount() != n) {
+                bar.removeAllViews();
+                for (int i = 0; i < n; i++) {
+                    View segment = new View(bar.getContext());
+                    android.graphics.drawable.GradientDrawable shape = new android.graphics.drawable.GradientDrawable();
+                    shape.setCornerRadius(CURRENT_HEIGHT_DP * density / 2f);
+                    segment.setBackground(shape);
+                    bar.addView(segment);
+                }
+            }
+            for (int i = 0; i < n; i++) {
+                int round = i + 1;
+                int state = round < current || (round == current && currentDone) ? SENT
+                        : round == current ? CURRENT : PENDING;
+                View segment = bar.getChildAt(i);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
+                        Math.round((state == CURRENT ? CURRENT_HEIGHT_DP : HEIGHT_DP) * density), 1f);
+                lp.setMarginEnd(i == n - 1 ? 0 : Math.round(GAP_DP * density));
+                segment.setLayoutParams(lp);
+                ((android.graphics.drawable.GradientDrawable) segment.getBackground())
+                        .setColor(color(bar.getContext(), state));
+            }
+            bar.setVisibility(n == 0 ? View.GONE : View.VISIBLE);
         }
 
+        /** «Round 2 de 3»: «Round 2» en blanco y « de 3» en el secundario de la cabecera. */
         static CharSequence title(android.content.Context ctx, int round, Integer rounds) {
-            return "";
+            if (round <= 0) {
+                return ctx.getString(R.string.score_title_waiting);
+            }
+            android.text.SpannableStringBuilder out =
+                    new android.text.SpannableStringBuilder(ctx.getString(R.string.score_round, round));
+            if (rounds != null) {
+                int start = out.length();
+                out.append(ctx.getString(R.string.score_v7_of, rounds));
+                out.setSpan(new android.text.style.ForegroundColorSpan(
+                                androidx.core.content.ContextCompat.getColor(ctx, R.color.v7_sobre_cabecera_2)),
+                        start, out.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+            return out;
         }
     }
 
@@ -394,7 +487,17 @@ public class ScoreActivity extends AppCompatActivity {
         } else {
             text = R.string.status_waiting_round;
         }
-        pill.setText(text);
+        // v7: eyebrow de la cabecera, «PELEA N · ROUND ABIERTO» (mayúsculas por estilo).
+        pill.setText(currentFightId == null ? getString(text)
+                : getString(R.string.score_v7_eyebrow, currentFightId, getString(text)));
+    }
+
+    /** v7 §2.3: sin conexión, franja gris suave con texto gris (5,67:1), radio 14. */
+    private android.graphics.drawable.Drawable offlineStrip() {
+        android.graphics.drawable.GradientDrawable strip = new android.graphics.drawable.GradientDrawable();
+        strip.setColor(getColor(R.color.v7_gris_suave));
+        strip.setCornerRadius(14 * getResources().getDisplayMetrics().density);
+        return strip;
     }
 
     /** @param sentShown "Round N enviado" ya dice qué esperar: aquí solo errores y sin conexión. */
@@ -425,7 +528,7 @@ public class ScoreActivity extends AppCompatActivity {
         float density = getResources().getDisplayMetrics().density;
         LinearLayout notice = findViewById(R.id.score_notice);
         notice.setVisibility(message.getVisibility());
-        notice.setBackgroundResource(offline ? R.drawable.score_offline_strip : 0);
+        notice.setBackground(offline ? offlineStrip() : null);
         notice.setOrientation(row ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
         int side = offline ? Math.round(12 * density) : 0;
         int edge = offline ? Math.round((row ? 8 : 12) * density) : 0;
@@ -435,7 +538,7 @@ public class ScoreActivity extends AppCompatActivity {
         textRow.setLayoutParams(new LinearLayout.LayoutParams(
                 row ? 0 : LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, row ? 1 : 0));
         message.setGravity(offline ? android.view.Gravity.START : android.view.Gravity.CENTER);
-        message.setTextColor(getColor(offline ? R.color.on_arena : R.color.on_arena_2));
+        message.setTextColor(getColor(offline ? R.color.v7_gris : R.color.v7_texto_2));
         findViewById(R.id.score_offline_dot).setVisibility(offline ? View.VISIBLE : View.GONE);
         com.google.android.material.button.MaterialButton reconnect = findViewById(R.id.score_reconnect);
         reconnect.setVisibility(offline ? View.VISIBLE : View.GONE);
