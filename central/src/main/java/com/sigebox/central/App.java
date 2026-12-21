@@ -14,6 +14,7 @@ import com.sigebox.central.service.FightService;
 import com.sigebox.central.service.FuncionService;
 import com.sigebox.central.service.ResultService;
 import com.sigebox.central.service.RoundService;
+import com.sigebox.central.service.PeleasDelEvento;
 import com.sigebox.central.service.SesionService;
 import com.sigebox.central.service.TerminationService;
 import com.sigebox.central.ui.LiveRefresh;
@@ -193,12 +194,12 @@ public final class App {
             // DSK-070: el reporte del evento es la exportación principal, en Evento y en Resultado.
             var reporte = new ReporteDelEvento(service, results::sheet, export, flow::funcionId);
             FuncionScreen.register(screens, flow, () -> show(screens, root, content, JUECES), reporte);
-            ResultStepScreen.register(screens, results, export, fightId,
-                    flow::peek, () -> {
+            // DSK-091: Resultado sigue con la siguiente pelea del evento (spec 012 §D); un evento anterior, con su cartelera.
+            ResultStepScreen.register(screens, results, export, fightId, flow, () -> {
                         flow.start();
                         show(screens, root, content, JUECES);
-                    }, ResultStepScreen.numero(() -> flow.funcionId().map(service::cartelera).orElse(List.of())),
-                    reporte);
+                    }, () -> show(screens, root, content, SesionesScreen.ID),
+                    () -> show(screens, root, content, FuncionScreen.ID), reporte);
             LogScreen.register(screens, new LogQuery(db));
             var torneo = new TorneoQuery(db, flow::funcionId);
             // DSK-084: las descargas de la llave y el avance usan el mismo servicio de combates que Sesiones.
@@ -212,6 +213,7 @@ public final class App {
             LlaveScreen.register(screens, torneo, db, id -> show(screens, root, content, id));
             // DSK-082: Sesiones, la ronda de todo el evento; «Pelear en vivo» lleva a Jueces con la pelea creada.
             var sesiones = new SesionService(db, torneo.torneo(), combates);
+            flow.conTorneo(new PeleasDelEvento(db, torneo.torneo(), combates, sesiones, service), combates);
             SesionesScreen.register(screens, torneo, sesiones, id -> show(screens, root, content, id),
                     SesionesScreen.acciones(() -> show(screens, root, content, JUECES)));
             var current = new String[1];

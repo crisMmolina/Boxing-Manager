@@ -3,10 +3,13 @@ package com.sigebox.central.ui.result;
 import com.sigebox.central.export.ExportService;
 import com.sigebox.central.export.ResultSheet;
 import com.sigebox.central.service.FuncionService.Fila;
+import com.sigebox.central.service.PeleasDelEvento;
 import com.sigebox.central.service.ResultService;
 import com.sigebox.central.ui.Labels;
 import com.sigebox.central.ui.Screens;
+import com.sigebox.central.ui.funcion.FuncionFlow;
 import com.sigebox.central.ui.funcion.FuncionView;
+import com.sigebox.central.ui.theme.Icons;
 import com.sigebox.central.ui.theme.Theme;
 import com.sigebox.central.ui.theme.Ui;
 import com.sigebox.core.model.Descuento;
@@ -79,6 +82,21 @@ public final class ResultStepScreen {
         screens.register(ID, "Resultado", () -> build(service, fightId, next, startNext,
                 (node, sheet) -> ResultScreen.show(node.getScene().getWindow(), sheet, export), numero, DIALOGS,
                 reporte));
+    }
+
+    /**
+     * Resultado de la app con las peleas del evento (DSK-091, spec 012 §D): «Cerrar pelea N» y el encabezado usan el
+     * número de pelea del evento; tras cerrar ofrece «Iniciar pelea N» ({@code startNext}, que crea la pelea por el
+     * camino de {@link FuncionFlow#start}) o «Capturar en papel» ({@code alPapel}, a Sesiones); con todas resueltas,
+     * «Reporte del evento» ({@code alEvento}). Un evento anterior sigue con su cartelera a mano.
+     */
+    public static void register(Screens<Node> screens, ResultService service, ExportService export,
+            Supplier<String> fightId, FuncionFlow flow, Runnable startNext, Runnable alPapel, Runnable alEvento,
+            ReporteDelEvento reporte) {
+        screens.register(ID, "Resultado", () -> build(service, fightId, flow::peek, startNext,
+                (node, sheet) -> ResultScreen.show(node.getScene().getWindow(), sheet, export),
+                numero(() -> flow.funcionId().map(flow.service()::cartelera).orElse(List.of())), DIALOGS, reporte,
+                DesempatePanel.DIALOGO, new Torneo(flow, alPapel, alEvento)));
     }
 
     /** El número de una pelea es su orden en la cartelera del evento; null si no está en ella. */
@@ -178,7 +196,22 @@ public final class ResultStepScreen {
     static Node build(ResultService service, Supplier<String> fightId, Supplier<Optional<Fila>> next,
             Runnable startNext, BiConsumer<Node, ResultSheet> show, Function<String, Integer> numero, Ask ask,
             ReporteDelEvento reporte, DesempatePanel.Confirma confirma) {
+        return build(service, fightId, next, startNext, show, numero, ask, reporte, confirma, null);
+    }
+
+    /**
+     * Las peleas del torneo (DSK-091, spec 012 §D): el flujo del evento y a dónde van «Capturar en papel» (Sesiones)
+     * y «Reporte del evento» (Evento). Con un evento anterior ({@code flow.esTorneo()} falso) todo sigue con la
+     * cartelera a mano.
+     */
+    record Torneo(FuncionFlow flow, Runnable alPapel, Runnable alEvento) {}
+
+    /** Con {@code torneo} (null: solo la cartelera a mano). */
+    static Node build(ResultService service, Supplier<String> fightId, Supplier<Optional<Fila>> next,
+            Runnable startNext, BiConsumer<Node, ResultSheet> show, Function<String, Integer> numero, Ask ask,
+            ReporteDelEvento reporte, DesempatePanel.Confirma confirma, Torneo torneo) {
         var status = Ui.support("");
+        var flow = torneo == null ? null : torneo.flow();
         var card = Ui.card();
         card.setMaxWidth(860);
         var nextLine = Ui.next("Ve a Evento para ver cómo va.");
@@ -192,12 +225,23 @@ public final class ResultStepScreen {
         Runnable[] refresh = new Runnable[1];
         refresh[0] = () -> {
             var f = fightId.get();
-            var evento = evento(reporte, f);
+            boolean deTorneo = flow != null && flow.esTorneo();
+            var evento = deTorneo ? eventoDelTorneo(flow, f) : evento(reporte, f);
             boolean listo = evento.isPresent() && evento.get().motivo().isEmpty();
+            Function<String, Integer> numeroDe = id -> deTorneo ? flow.numero(id).orElse(null) : numero.apply(id);
             Runnable drawReport = () -> {
                 header.action(null);
                 reportSlot.getChildren().clear();
                 evento.ifPresent(e -> {
+                    if (deTorneo) {
+                        var accion = reporteDelTorneo(e, torneo.alEvento());
+                        if (accion.listo()) {
+                            header.action(accion.boton());
+                        } else {
+                            reportSlot.getChildren().setAll(accion.fila());
+                        }
+                        return;
+                    }
                     var accion = reporte.accion(e.funcionId(), status);
                     if (accion.listo()) {
                         header.action(accion.boton());
@@ -207,6 +251,26 @@ public final class ResultStepScreen {
                 });
             };
             if (f == null) {
+                var siguientePelea = deTorneo ? flow.siguientePelea() : Optional.<PeleasDelEvento.PeleaDelEvento>empty();
+                if (deTorneo) {
+                    // Spec 012 §D: la siguiente pelea es la del evento (en el orden de las sesiones), no la cartelera.
+                    if (!changed(shown, "torneo " + siguientePelea.map(p -> p.numero() + "/" + p.combateId())
+                            + " " + evento)) {
+                        return;
+                    }
+                    drawReport.run();
+                    card.getChildren().clear();
+                    if (siguientePelea.isPresent()) {
+                        Ui.next(nextLine, "Inicia la siguiente pelea o captúrala en papel.");
+                        card.getChildren().addAll(
+                                siguienteDelEvento(flow, siguientePelea.get(), startNext, torneo.alPapel(), status));
+                        return;
+                    }
+                    Ui.next(nextLine, listo ? "Genera el reporte del evento." : "Ve a Evento para ver cómo va.");
+                    card.getChildren().addAll(Ui.cardTitle("Sin pelea activa"),
+                            Ui.support("El resultado de cada pelea se abre al cerrarla."));
+                    return;
+                }
                 var following = next.get();
                 if (!changed(shown, "sin pelea " + following + " " + evento)) {
                     return;
@@ -228,11 +292,19 @@ public final class ResultStepScreen {
             boolean canClose = service.canClose(f);
             var missing = service.missingFinalCards(f);
             var sheet = service.scoreSheet(f);
-            sheet.ifPresent(s -> header.fight(s.pelea().esquinaRoja(), s.pelea().esquinaAzul()));
+            var numeroPelea = numeroDe.apply(f);
+            sheet.ifPresent(s -> {
+                header.fight(s.pelea().esquinaRoja(), s.pelea().esquinaAzul());
+                if (deTorneo && numeroPelea != null) { // spec 012 §D: el encabezado dice la pelea del evento
+                    header.context("Pelea " + numeroPelea + " · " + s.pelea().esquinaRoja() + " vs "
+                            + s.pelea().esquinaAzul());
+                }
+            });
             boolean desempate = !closed && DesempatePanel.pendiente(service, f);
             if (!changed(shown, String.join("|", f, String.valueOf(ended), String.valueOf(closed),
                     String.valueOf(canClose), missing.toString(), sheet.map(ResultStepScreen::scores).orElse(""),
-                    evento.toString(), desempate ? DesempatePanel.estado(service, f) : ""))) {
+                    evento.toString(), String.valueOf(numeroPelea),
+                    desempate ? DesempatePanel.estado(service, f) : ""))) {
                 return;
             }
             drawReport.run();
@@ -273,7 +345,7 @@ public final class ResultStepScreen {
                         confirma, status, refresh[0]));
                 return;
             }
-            var close = Ui.primary("Cerrar pelea");
+            var close = Ui.primary(deTorneo && numeroPelea != null ? "Cerrar pelea " + numeroPelea : "Cerrar pelea");
             close.setId("cerrar-pelea");
             close.setDisable(!canClose);
             close.setOnAction(e -> {
@@ -283,7 +355,7 @@ public final class ResultStepScreen {
                     var firmadas = IntStream.rangeClosed(1, hoja.pelea().jueces()).boxed()
                             .filter(seat -> !faltan.contains(seat)).toList();
                     var owner = root.getScene() == null ? null : root.getScene().getWindow();
-                    if (!ask.confirma(owner, new Sellado(numero.apply(f), hoja.pelea(), firmadas, hoja.descuentos()))) {
+                    if (!ask.confirma(owner, new Sellado(numeroDe.apply(f), hoja.pelea(), firmadas, hoja.descuentos()))) {
                         return;
                     }
                     service.close(f);
@@ -335,6 +407,38 @@ public final class ResultStepScreen {
         return Optional.of(new Evento(id.get(), ReporteDelEvento.motivo(rows)));
     }
 
+    /**
+     * El evento del torneo para el reporte: sin pelea activa o con una pelea de sus combates (una pelea suelta no
+     * lo muestra). El motivo cuenta las peleas del evento sin resultado.
+     */
+    private static Optional<Evento> eventoDelTorneo(FuncionFlow flow, String fightId) {
+        var id = flow.funcionId();
+        if (id.isEmpty() || fightId != null && flow.numero(fightId).isEmpty()) {
+            return Optional.empty();
+        }
+        int faltan = flow.faltan();
+        return Optional.of(new Evento(id.get(), faltan == 0 ? "" : faltan == 1 ? "Falta 1 pelea por cerrar"
+                : "Faltan " + faltan + " peleas por cerrar"));
+    }
+
+    /**
+     * «Reporte del evento» de un torneo: principal con todas las peleas resueltas; si no, deshabilitado con su
+     * motivo. Se abre en Evento, donde está el reporte con sus formatos.
+     */
+    private static ReporteDelEvento.Accion reporteDelTorneo(Evento evento, Runnable alEvento) {
+        boolean listo = evento.motivo().isEmpty();
+        var boton = listo ? Ui.primary(ReporteDelEvento.TEXTO) : Ui.secondary(ReporteDelEvento.TEXTO);
+        boton.setId("reporte-evento");
+        if (listo) {
+            var icon = Icons.icon("file-text", 16);
+            icon.getStyleClass().add("on-primary");
+            boton.setGraphic(icon);
+        }
+        boton.setDisable(!listo);
+        boton.setOnAction(e -> alEvento.run());
+        return new ReporteDelEvento.Accion(boton, Ui.why(evento.motivo(), boton), listo);
+    }
+
     private static boolean changed(String[] shown, String key) {
         if (key.equals(shown[0])) {
             return false;
@@ -364,6 +468,38 @@ public final class ResultStepScreen {
         return List.of(Ui.cardTitle("Pelea " + fila.orden() + " del evento"), red, blue,
                 Ui.support(FuncionView.detalle(fila.rounds(), fila.jueces())
                         + ". Los jueces conectados pasan solos; solo los lugares nuevos usan QR."), start);
+    }
+
+    /**
+     * Tarjeta de la siguiente pelea del evento (spec 012 §D): su número, división, esquinas, rounds y jueces, y las dos
+     * maneras de resolverla: «Iniciar pelea N» (en vivo) o «Capturar en papel» (Sesiones).
+     */
+    static List<Node> siguienteDelEvento(FuncionFlow flow, PeleasDelEvento.PeleaDelEvento pelea, Runnable startNext,
+            Runnable alPapel, Label status) {
+        var red = new HBox(8, Ui.cornerDot(true), Ui.body(pelea.roja().nombre()));
+        red.setAlignment(Pos.CENTER_LEFT);
+        var blue = new HBox(8, Ui.cornerDot(false), Ui.body(pelea.azul().nombre()));
+        blue.setAlignment(Pos.CENTER_LEFT);
+        var base = flow.funcionId().map(flow.service()::funcion);
+        var detalle = base.map(b -> FuncionView.detalle(b.baseRounds(), b.baseJueces()) + ". ").orElse("");
+        var start = Ui.primary("Iniciar pelea " + pelea.numero());
+        start.setId("iniciar-pelea");
+        start.setOnAction(e -> {
+            try {
+                startNext.run();
+            } catch (RuntimeException ex) {
+                status.setText(ex.getMessage());
+            }
+        });
+        var papel = Ui.secondary("Capturar en papel");
+        papel.setId("capturar-en-papel");
+        papel.setOnAction(e -> alPapel.run());
+        var actions = new HBox(12, start, papel);
+        actions.setAlignment(Pos.CENTER_LEFT);
+        return List.of(Ui.cardTitle("Pelea " + pelea.numero() + " del evento"), red, blue,
+                Ui.support(pelea.division().nombre() + ". " + detalle
+                        + "Los jueces de la misma división pasan solos; al cambiar de división, se unen de nuevo."),
+                actions);
     }
 
     /**
