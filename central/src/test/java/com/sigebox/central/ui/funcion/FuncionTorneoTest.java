@@ -356,6 +356,26 @@ class FuncionTorneoTest {
         });
     }
 
+    @Test
+    void conElReporteConectadoUnEventoAnteriorSigueSaliendoDeSuCartelera() throws Exception {
+        var id = funciones.crear("Velada anterior", LocalDate.of(2026, 10, 1), 4, 3,
+                List.of(new Esquinas("Ana", "Bea"), new Esquinas("Caro", "Dani"))).id();
+        funciones.saltar(id, 1);
+        funciones.saltar(id, 2);
+        var reporte = reporteComoEnApp();
+        FxTest.onFx(() -> {
+            var accion = reporte.accion(id, new Label());
+            assertTrue(accion.listo(), "hay reporte; dice: " + accion.motivo().getText());
+            accion.boton().getContextMenu().getItems().stream().filter(i -> "CSV".equals(i.getText())).findFirst()
+                    .orElseThrow().fire();
+            return null;
+        });
+        var csv = new String(guardados.get(0), StandardCharsets.UTF_8);
+        for (var nombre : List.of("Ana", "Bea", "Caro", "Dani")) {
+            assertTrue(csv.contains(nombre), nombre + " en el reporte: " + csv);
+        }
+    }
+
     /** La ventana conecta el reporte al torneo y ese mismo llega a Evento y a Resultado. */
     @Test
     void elCableadoDeAppConectaElReporteAlTorneo() throws Exception {
