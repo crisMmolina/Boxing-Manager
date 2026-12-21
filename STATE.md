@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1797843998
+Updated: 1797844003
 AVAILABLE: (29; last 12) ... DSK-100 DSK-101 DSK-102 DSK-103 DSK-104 DSK-105 DSK-106 DSK-107 DSK-108 DSK-109 DSK-110 QA-015 
 CLAIMED: AND-043 DSK-095 
 BLOCKED: AND-045 
@@ -19,11 +19,11 @@ DSK-099 | REVIEW | cris-devin-1 | until 1797929863
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
-- 1797843967 | allow | cris | test change: AND-046 | Why: spec 012/013: las pruebas de la cartelera a mano y del look v6 se reemplazan por las nuevas (cris, 21/12)
 - 1797843971 | allow | cris | test change: AND-047 | Why: spec 012/013: las pruebas de la cartelera a mano y del look v6 se reemplazan por las nuevas (cris, 21/12)
 - 1797843980 | allow | cris | test change: AND-048 | Why: spec 012/013: las pruebas de la cartelera a mano y del look v6 se reemplazan por las nuevas (cris, 21/12)
 - 1797843994 | allow | cris | test change: AND-049 | Why: spec 012/013: las pruebas de la cartelera a mano y del look v6 se reemplazan por las nuevas (cris, 21/12)
 - 1797843998 | allow | cris | test change: AND-050 | Why: spec 012/013: las pruebas de la cartelera a mano y del look v6 se reemplazan por las nuevas (cris, 21/12)
+- 1797844003 | allow | cris | test change: AND-051 | Why: spec 012/013: las pruebas de la cartelera a mano y del look v6 se reemplazan por las nuevas (cris, 21/12)
 
 Global next step: available P0; else review PRs, tests, demo, rehearsal.
 Why: bounded snapshot to resume without rereading history.

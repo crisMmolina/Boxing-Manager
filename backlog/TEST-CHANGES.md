@@ -31,3 +31,4 @@ Append-only. Format: - ID | epoch | human | reason. Why: a test is a spec; chang
 - AND-048 | 1797843980 | cris | spec 012/013: las pruebas de la cartelera a mano y del look v6 se reemplazan por las nuevas (cris, 21/12)
 - AND-049 | 1797843994 | cris | spec 012/013: las pruebas de la cartelera a mano y del look v6 se reemplazan por las nuevas (cris, 21/12)
 - AND-050 | 1797843998 | cris | spec 012/013: las pruebas de la cartelera a mano y del look v6 se reemplazan por las nuevas (cris, 21/12)
+- AND-051 | 1797844003 | cris | spec 012/013: las pruebas de la cartelera a mano y del look v6 se reemplazan por las nuevas (cris, 21/12)
