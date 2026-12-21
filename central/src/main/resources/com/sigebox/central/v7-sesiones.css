@@ -1,1 +1,221 @@
-/* SIGEBOX · Central v7 (docs/design/v7.md). Sesiones. Nace vacía en DSK-099; la llena DSK-109. Solo variables -sg7-, sin cursiva. Se importa desde app.css. */
+/* SIGEBOX · Central v7 (docs/design/v7.md §8.2 receta 16, DSK-109). Sesiones: una tarjeta por sesión, tabla con franjas de esquina y resultado en el color del ganador. Solo variables -sg7-, sin cursiva. Se importa desde app.css; los selectores llevan .sesiones-v7 para ganarles a las reglas v5. */
+
+/* Texto de la pantalla: Montserrat Medium en el color de texto; los pesos fuertes los pide cada clase. */
+.sesiones-v7 .label {
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-weight: normal;
+    -fx-text-fill: -sg7-texto;
+}
+
+/* Ayuda bajo el título: texto secundario de 14 px (§3.2). */
+.sesiones-v7 .label.support {
+    -fx-font-size: 14px;
+    -fx-text-fill: -sg7-texto-2;
+}
+
+/* «Qué sigue»: un aviso neutro de §5.14, en la superficie con borde de línea. */
+.sesiones-v7 .label.next-step {
+    -fx-font-size: 14px;
+    -fx-text-fill: -sg7-texto-2;
+    -fx-background-color: -sg7-superficie;
+    -fx-background-radius: 12px;
+    -fx-border-color: -sg7-linea;
+    -fx-border-radius: 12px;
+    -fx-padding: 10px 16px 10px 16px;
+}
+.sesiones-v7 .label.next-step .icon-shape { -fx-stroke: -sg7-texto-2; }
+
+/* Botones: de contorno marino (§5.15); la acción roja no aparece aquí (la regla de una acción roja por pantalla, §9). */
+.sesiones-v7 .button.secondary {
+    -fx-background-color: -sg7-superficie;
+    -fx-background-radius: 12px;
+    -fx-background-insets: 0;
+    -fx-border-color: -sg7-texto;
+    -fx-border-width: 1.5px;
+    -fx-border-radius: 12px;
+    -fx-text-fill: -sg7-texto;
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 14px;
+    -fx-font-weight: normal;
+    -fx-min-height: 40px;
+    -fx-padding: 0 16px 0 16px;
+}
+.sesiones-v7 .button.secondary:hover { -fx-background-color: -sg7-fondo; }
+.sesiones-v7 .button.secondary:focused {
+    -fx-border-color: -sg7-texto;
+    -fx-border-width: 2px;
+    -fx-border-insets: 0;
+    -fx-border-radius: 12px;
+}
+.sesiones-v7 .sesion-descarga-icono .icon-shape { -fx-stroke: -sg7-texto-2; }
+
+/* Tarjeta por sesión (§5.5 sobre superficie, radio 16, borde de línea). */
+.sesiones-v7 .sesion-card {
+    -fx-background-color: -sg7-superficie;
+    -fx-background-radius: 16px;
+    -fx-border-color: -sg7-linea;
+    -fx-border-radius: 16px;
+    -fx-border-width: 1px;
+    -fx-padding: 16px 20px 16px 20px;
+}
+
+/* Número de la sesión en un cuadro de borde de línea (receta 16). */
+.sesiones-v7 .label.sesion-numero {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 26px;
+    -fx-text-fill: -sg7-texto;
+    -fx-background-color: -sg7-superficie;
+    -fx-background-radius: 12px;
+    -fx-border-color: -sg7-linea;
+    -fx-border-radius: 12px;
+    -fx-border-width: 1.5px;
+    -fx-min-width: 56px;
+    -fx-min-height: 56px;
+    -fx-max-width: 56px;
+    -fx-max-height: 56px;
+    -fx-alignment: center;
+}
+.sesiones-v7 .label.sesion-titulo {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 22px;
+    -fx-text-fill: -sg7-texto;
+}
+.sesiones-v7 .label.sesion-avance {
+    -fx-font-size: 14px;
+    -fx-text-fill: -sg7-texto-2;
+}
+.sesiones-v7 .label.sesion-guardado {
+    -fx-font-size: 13px;
+    -fx-text-fill: -sg7-texto-2;
+}
+.sesiones-v7 .label.sesion-espera {
+    -fx-font-size: 13px;
+    -fx-text-fill: -sg7-texto-2;
+}
+
+/* Tabla: encabezado en eyebrow de texto-2 y filas separadas por línea (§5.5). */
+.sesiones-v7 .sesion-encabezado-fila {
+    -fx-padding: 0 12px 0 12px;
+    -fx-min-height: 32px;
+}
+.sesiones-v7 .label.sesion-encabezado {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 12px;
+    -fx-text-fill: -sg7-texto-2;
+}
+.sesiones-v7 .sesion-fila {
+    -fx-background-color: transparent;
+    -fx-border-color: -sg7-linea transparent transparent transparent;
+    -fx-border-width: 1px 0 0 0;
+    -fx-background-radius: 8px;
+    -fx-border-radius: 0;
+    -fx-min-height: 56px;
+}
+/* Foco por borde (no solo por color): un marco de 2 px en el texto. */
+.sesiones-v7 .sesion-fila:focused {
+    -fx-border-color: -sg7-texto;
+    -fx-border-width: 2px;
+    -fx-border-radius: 8px;
+}
+.sesiones-v7 .label.sesion-numero-fila {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 20px;
+    -fx-text-fill: -sg7-texto;
+}
+.sesiones-v7 .label.sesion-division {
+    -fx-font-size: 14px;
+    -fx-text-fill: -sg7-texto;
+}
+/* La fila que sigue: superficie rojo suave y número en rojo de la esquina (§5.5). */
+.sesiones-v7 .siguiente-red {
+    -fx-background-color: -sg7-rojo-suave;
+}
+.sesiones-v7 .siguiente-red .label.sesion-numero-fila { -fx-text-fill: -sg7-rojo-esquina; }
+
+/* Franja de esquina: 4 px a la izquierda del nombre (§5.5). */
+.sesiones-v7 .esquina-franja { -fx-background-radius: 2px; }
+.sesiones-v7 .esquina-red { -fx-background-color: -sg7-rojo-esquina; }
+.sesiones-v7 .esquina-blue { -fx-background-color: -sg7-azul-esquina; }
+
+.sesiones-v7 .label.esquina-nombre {
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 16px;
+    -fx-text-fill: -sg7-texto;
+}
+/* El ganador: Montserrat ExtraBold (su negrita en línea sigue ahí para quien la lee). */
+.sesiones-v7 .label.esquina-ganadora {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-text-fill: -sg7-texto;
+}
+.sesiones-v7 .label.esquina-perdedor {
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 16px;
+    -fx-text-fill: -sg7-texto-2;
+}
+.sesiones-v7 .label.esquina-pendiente {
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 16px;
+    -fx-text-fill: -sg7-texto-2;
+}
+.sesiones-v7 .label.esquina-club,
+.sesiones-v7 .label.esquina-explica {
+    -fx-font-size: 13px;
+    -fx-text-fill: -sg7-texto-2;
+}
+
+/* Resultado: en el color del ganador (§5.12); el empate, en texto. */
+.sesiones-v7 .label.resultado-red {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 14px;
+    -fx-text-fill: -sg7-rojo-esquina;
+}
+.sesiones-v7 .label.resultado-blue {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 14px;
+    -fx-text-fill: -sg7-azul-esquina;
+}
+.sesiones-v7 .label.resultado-neutro {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 14px;
+    -fx-text-fill: -sg7-texto;
+}
+/* Insignia «papel»: pastilla con contorno punteado de campo y texto secundario (§5.12). */
+.sesiones-v7 .label.insignia-papel {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 11px;
+    -fx-text-fill: -sg7-texto-2;
+    -fx-border-color: -sg7-campo;
+    -fx-border-style: dashed;
+    -fx-border-width: 1px;
+    -fx-border-radius: 999px;
+    -fx-padding: 2px 8px 2px 8px;
+}
+
+/* En vivo: fondo rojo suave, texto rojo de la esquina y punto rojo (§5.12, §10). */
+.sesiones-v7 .label.en-vivo-red {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 13px;
+    -fx-text-fill: -sg7-rojo-esquina;
+    -fx-background-color: -sg7-rojo-suave;
+    -fx-background-radius: 999px;
+    -fx-padding: 4px 10px 4px 10px;
+}
+.sesiones-v7 .punto-en-vivo-red { -fx-fill: -sg7-rojo-esquina; }
+
+/* Estado con punto (§5.6): Por pelear en azul de la esquina; Por definir en gris. */
+.sesiones-v7 .label.estado {
+    -fx-font-size: 13px;
+    -fx-font-family: "Montserrat Medium";
+    -fx-text-fill: -sg7-texto;
+}
+.sesiones-v7 .punto-blue { -fx-fill: -sg7-azul-esquina; }
+.sesiones-v7 .punto-gris { -fx-fill: -sg7-gris; }
+
+/* Aviso de error de la pantalla: atención (§5.14). */
+.sesiones-v7 .sesiones-aviso {
+    -fx-background-color: -sg7-ambar-suave;
+    -fx-background-radius: 12px;
+    -fx-padding: 12px 16px 12px 16px;
+}
+.sesiones-v7 .sesiones-aviso .label { -fx-text-fill: -sg7-ambar; }
+.sesiones-v7 .sesiones-aviso .icon-shape { -fx-stroke: -sg7-ambar; }

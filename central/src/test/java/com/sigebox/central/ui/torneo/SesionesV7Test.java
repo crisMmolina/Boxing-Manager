@@ -1,0 +1,408 @@
+package com.sigebox.central.ui.torneo;
+
+import static com.sigebox.central.ui.torneo.ConcentradoScreenTest.all;
+import static com.sigebox.central.ui.torneo.ConcentradoScreenTest.boton;
+import static com.sigebox.central.ui.torneo.ConcentradoScreenTest.textos;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.sigebox.central.db.Database;
+import com.sigebox.central.db.FuncionRepository;
+import com.sigebox.central.server.SeatTokens;
+import com.sigebox.central.service.CombateService;
+import com.sigebox.central.service.FightService;
+import com.sigebox.central.service.ResultService;
+import com.sigebox.central.service.SesionService;
+import com.sigebox.central.service.SesionService.PeleaSesion;
+import com.sigebox.central.service.TorneoService;
+import com.sigebox.central.ui.theme.FxTest;
+import com.sigebox.central.ui.theme.PageHeader;
+import com.sigebox.central.ui.theme.Theme;
+import com.sigebox.core.model.MotivoTerminacion;
+import com.sigebox.core.torneo.FilaConcentrado;
+import com.sigebox.core.torneo.Metodo;
+import com.sigebox.core.torneo.ResultadoCombate.Ganador;
+import com.sigebox.core.torneo.ResultadoCombate.Votos;
+import java.awt.image.BufferedImage;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.OptionalInt;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.Label;
+import javafx.scene.image.WritableImage;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.scene.text.Text;
+import javax.imageio.ImageIO;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.junit.jupiter.api.io.TempDir;
+
+/**
+ * DSK-109 · Sesiones v7 (docs/design/v7.md §8.2 receta 16, §5.5, §5.6, §5.12; referencia torneo.pdf p.3): una tarjeta
+ * por sesión, la tabla con franjas de esquina, el resultado en el color del ganador con su insignia «papel» y la fila
+ * «Por definir» con su explicación. Datos inventados.
+ */
+class SesionesV7Test {
+
+    private static final String EVENTO = "ev-sesiones-v7";
+    private static final String DEFINE = "Espera el resultado que define esta esquina";
+    private static final Color ROJA = Color.web("#B22234");
+    private static final Color AZUL = Color.web("#1F4FA8");
+
+    @TempDir
+    Path dir;
+
+    private Database db;
+    private TorneoQuery query;
+    private TorneoService torneo;
+    private SesionService sesiones;
+    private final List<Scene> scenes = new ArrayList<>();
+
+    private final SesionesScreen.Acciones acciones = new SesionesScreen.Acciones() {
+        @Override
+        public void enVivo(com.sigebox.core.model.Pelea pelea) {
+        }
+
+        @Override
+        public Optional<SesionesScreen.Papel> papel(PeleaSesion pelea) {
+            return Optional.empty();
+        }
+
+        @Override
+        public OptionalInt sesion(PeleaSesion pelea, int cuantas) {
+            return OptionalInt.empty();
+        }
+
+        @Override
+        public String guardar(javafx.stage.Window owner, String nombre, byte[] datos) {
+            return null;
+        }
+    };
+
+    @BeforeAll
+    static void fx() throws Exception {
+        FxTest.start();
+    }
+
+    @BeforeEach
+    void setUp() throws Exception {
+        db = Database.open(dir.resolve("sigebox.db"));
+        new FuncionRepository(db).save(new FuncionRepository.FuncionRow(EVENTO, "Copa Inventada", "2026-12-20", 3, 3));
+        query = new TorneoQuery(db, () -> Optional.of(EVENTO));
+        torneo = query.torneo();
+        var fights = new FightService(db, new SeatTokens(), () -> LocalDate.of(2026, 12, 20));
+        var resultados = new ResultService(db, new ResultService.Broadcaster() {
+            @Override
+            public void fightEnded(String fightId, MotivoTerminacion reason) {
+            }
+
+            @Override
+            public void fightClosed(String fightId) {
+            }
+        });
+        sesiones = new SesionService(db, torneo, new CombateService(db, torneo, fights, resultados));
+        FxTest.onFx(() -> {
+            Theme.setReducedMotion(true);
+            return null;
+        });
+    }
+
+    @AfterEach
+    void tearDown() throws Exception {
+        FxTest.onFx(() -> {
+            scenes.forEach(s -> s.setRoot(new StackPane()));
+            Theme.setReducedMotion(null);
+            return null;
+        });
+        db.close();
+    }
+
+    // ------------------------------------------------------------------ datos
+
+    private static FilaConcentrado inscrito(int fila, String nombre, String club, String peso) {
+        return FilaConcentrado.cruda(fila, nombre, club, "Femenil", "SUB 15", peso);
+    }
+
+    /** Cinco divisiones de dos inscritos: cinco combates en la primera ronda, es decir, en la sesión 1. */
+    private void cincoCombates() {
+        var filas = new ArrayList<FilaConcentrado>();
+        var pesos = List.of("54", "57", "60", "63", "66");
+        for (int k = 0; k < pesos.size(); k++) {
+            filas.add(inscrito(2 + 2 * k, "Ana Ficticia " + k, "Club Norte", pesos.get(k)));
+            filas.add(inscrito(3 + 2 * k, "Berta Ficticia " + k, "Club Sur", pesos.get(k)));
+        }
+        torneo.revisar(EVENTO, filas);
+        torneo.confirmar(EVENTO);
+        torneo.divisiones(EVENTO).forEach(d -> torneo.sortear(EVENTO, d.id()));
+    }
+
+    /** Una división de tres inscritos: la final de la sesión 2 espera a la esquina que define el combate de la 1. */
+    private void tresInscritos() {
+        torneo.revisar(EVENTO, List.of(
+                inscrito(2, "Ana Ficticia Uno", "Club Norte", "54"),
+                inscrito(3, "Berta Ficticia Dos", "Club Sur", "54"),
+                inscrito(4, "Carla Ficticia Tres", "Club Este", "54")));
+        torneo.confirmar(EVENTO);
+        torneo.divisiones(EVENTO).forEach(d -> torneo.sortear(EVENTO, d.id()));
+    }
+
+    private List<PeleaSesion> peleas(int sesion) {
+        return sesiones.sesiones(EVENTO).get(sesion - 1).peleas();
+    }
+
+    // ------------------------------------------------------------------ tarjetas
+
+    @Test
+    void cadaSesionDiceNDeMConResultado() throws Exception {
+        cincoCombates();
+        var p = peleas(1);
+        for (int i = 0; i < 3; i++) {
+            sesiones.capturarPapel(EVENTO, p.get(i).combateId(), Ganador.ROJA, Metodo.WP, null, new Votos(3, 0));
+        }
+        var root = open();
+        FxTest.onFx(() -> {
+            var t = textos(root);
+            assertTrue(t.contains("SESIÓN 1"), t.toString());
+            assertTrue(t.contains("Primera ronda · 3 de 5 con resultado"), t.toString());
+            return null;
+        });
+    }
+
+    @Test
+    void elResultadoVaEnElColorDelGanadorConMetodo() throws Exception {
+        cincoCombates();
+        var p = peleas(1);
+        sesiones.capturarPapel(EVENTO, p.get(0).combateId(), Ganador.ROJA, Metodo.WP, null, new Votos(3, 0));
+        sesiones.capturarPapel(EVENTO, p.get(1).combateId(), Ganador.AZUL, Metodo.RSC, 2, null);
+        var root = open();
+        FxTest.onFx(() -> {
+            var roja = etiqueta(root, "Gana Roja · WP 3:0");
+            assertTrue(roja.getStyleClass().contains("resultado-red"), roja.getStyleClass().toString());
+            assertEquals(ROJA, roja.getTextFill(), "el resultado de la Roja va en su color");
+            var azul = etiqueta(root, "Gana Azul · RSC R2");
+            assertTrue(azul.getStyleClass().contains("resultado-blue"), azul.getStyleClass().toString());
+            assertEquals(AZUL, azul.getTextFill(), "el resultado de la Azul va en su color");
+            return null;
+        });
+    }
+
+    @Test
+    void elResultadoDePapelLlevaSuInsignia() throws Exception {
+        cincoCombates();
+        sesiones.capturarPapel(EVENTO, peleas(1).get(0).combateId(), Ganador.ROJA, Metodo.WP, null, new Votos(3, 0));
+        var root = open();
+        FxTest.onFx(() -> {
+            var insignia = etiqueta(root, "PAPEL");
+            assertTrue(insignia.getStyleClass().contains("insignia-papel"), insignia.getStyleClass().toString());
+            // Sin resultado de papel no hay insignia: la pelea 2 aún no tiene resultado.
+            assertEquals(1, all(root).stream().filter(n -> n instanceof Label l && "PAPEL".equals(l.getText()))
+                    .count(), "solo el resultado de papel lleva insignia");
+            return null;
+        });
+    }
+
+    @Test
+    void unaEsquinaPorDefinirExplicaQueEspera() throws Exception {
+        tresInscritos();
+        var root = open();
+        FxTest.onFx(() -> {
+            var t = textos(root);
+            assertTrue(t.contains(DEFINE), t.toString());
+            assertTrue(t.contains("Por definir"), t.toString());
+            return null;
+        });
+    }
+
+    // ------------------------------------------------------------------ encabezado y descarga
+
+    @Test
+    void encabezadoTorneoSesionesConSuAyuda() throws Exception {
+        cincoCombates();
+        var root = open();
+        FxTest.onFx(() -> {
+            var encabezado = all(root).stream().filter(n -> n instanceof PageHeader).map(PageHeader.class::cast)
+                    .findFirst().orElseThrow();
+            assertEquals("TORNEO", encabezado.eyebrowText());
+            assertEquals("SESIONES", encabezado.titleShown());
+            var t = textos(root);
+            assertTrue(t.contains("La sesión 1 reúne la primera ronda de todas las divisiones; la 2, la segunda. "
+                    + "Reordena con Alt + flecha."), t.toString());
+            return null;
+        });
+    }
+
+    @Test
+    void descargaEnPdfYEnExcelDesdeLaTarjeta() throws Exception {
+        cincoCombates();
+        var root = open();
+        FxTest.onFx(() -> {
+            assertTrue(boton(root, "PDF").isPresent(), "falta el botón PDF");
+            assertTrue(boton(root, "Excel").isPresent(), "falta el botón Excel");
+            return null;
+        });
+    }
+
+    // ------------------------------------------------------------------ anchos
+
+    /** Una sesión larga (doce combates) con nombres y clubes largos: la prueba de que nada se corta. */
+    private void sesionLarga() {
+        var filas = new ArrayList<FilaConcentrado>();
+        var pesos = List.of("54", "57", "60", "63", "66", "70");
+        for (int k = 0; k < pesos.size(); k++) {
+            filas.add(inscrito(2 + 2 * k, "Ana Maria Fernanda de la Santisima Trinidad " + k, "Club Deportivo Norte "
+                    + "Inventado de la Colonia Centro", pesos.get(k)));
+            filas.add(inscrito(3 + 2 * k, "Berta Josefina Rosario del Carmen Ficticia " + k, "Club Sur "
+                    + "Inventado Numero Dos", pesos.get(k)));
+        }
+        torneo.revisar(EVENTO, filas);
+        torneo.confirmar(EVENTO);
+        torneo.divisiones(EVENTO).forEach(d -> torneo.sortear(EVENTO, d.id()));
+    }
+
+    @Test
+    void ningunTextoSeCortaConPuntosASuAncho() throws Exception {
+        sesionLarga();
+        sesiones.capturarPapel(EVENTO, peleas(1).get(0).combateId(), Ganador.ROJA, Metodo.WP, null, new Votos(3, 0));
+        var root = open();
+        FxTest.onFx(() -> {
+            var cortados = all(root).stream().filter(n -> n instanceof Text t && t.getText().contains("…"))
+                    .map(n -> ((Text) n).getText()).toList();
+            assertEquals(List.of(), cortados, "ningún texto se corta a 1280 px");
+            return null;
+        });
+    }
+
+    @Test
+    void losEncabezadosQuedanSobreSuColumna() throws Exception {
+        cincoCombates();
+        var root = open();
+        FxTest.onFx(() -> {
+            var encabezado = etiqueta(root, "DIVISIÓN");
+            var celda = all(root).stream().filter(n -> n instanceof Label l && "Fem · Sub 15 · 54 kg".equals(l.getText()))
+                    .findFirst().orElseThrow(() -> new AssertionError("sin la división " + textos(root)));
+            // La celda y su encabezado comparten el mismo borde izquierdo (una columna, no dos).
+            assertEquals(encabezado.localToScene(0, 0).getX(), celda.localToScene(0, 0).getX(), 2.0);
+            return null;
+        });
+    }
+
+    // ------------------------------------------------------------------ capturas (solo con SIGEBOX_SCREENSHOTS)
+
+    @Test
+    @EnabledIfEnvironmentVariable(named = "SIGEBOX_SCREENSHOTS", matches = ".+")
+    void capturaLasSesionesEnClaroYOscuro() throws Exception {
+        var out = Path.of(System.getenv("SIGEBOX_SCREENSHOTS"));
+        Files.createDirectories(out);
+        FxTest.onFx(() -> {
+            Theme.loadFonts();
+            return null;
+        });
+        var vacia = FxTest.onFx(this::pantalla);
+        capturar(out, "sesiones-vacia", vacia);
+        cincoCombates();
+        var p = peleas(1);
+        sesiones.capturarPapel(EVENTO, p.get(0).combateId(), Ganador.ROJA, Metodo.WP, null, new Votos(3, 0));
+        sesiones.capturarPapel(EVENTO, p.get(1).combateId(), Ganador.AZUL, Metodo.RSC, 2, null);
+        sesiones.pelearEnVivo(EVENTO, p.get(2).combateId());
+        var llena = FxTest.onFx(this::pantalla);
+        capturar(out, "sesiones-1", llena);
+        Files.copy(out.resolve("sesiones-1-claro.png"), out.resolve("1280.png"),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    @Test
+    @EnabledIfEnvironmentVariable(named = "SIGEBOX_SCREENSHOTS", matches = ".+")
+    void capturaLaSesionLarga() throws Exception {
+        var out = Path.of(System.getenv("SIGEBOX_SCREENSHOTS"));
+        Files.createDirectories(out);
+        FxTest.onFx(() -> {
+            Theme.loadFonts();
+            return null;
+        });
+        sesionLarga();
+        sesiones.capturarPapel(EVENTO, peleas(1).get(0).combateId(), Ganador.ROJA, Metodo.WP, null, new Votos(3, 0));
+        capturar(out, "sesiones-larga", FxTest.onFx(this::pantalla));
+    }
+
+    // ------------------------------------------------------------------ auxiliares
+
+    private static Label etiqueta(Node raiz, String texto) {
+        return all(raiz).stream().filter(n -> n instanceof Label l && texto.equals(l.getText())).map(Label.class::cast)
+                .findFirst().orElseThrow(() -> new AssertionError("sin «" + texto + "» en " + textos(raiz)));
+    }
+
+    private Node pantalla() {
+        var page = new VBox(new SesionesScreen(query, sesiones, s -> { }, acciones).build());
+        page.getStyleClass().add("content");
+        return page;
+    }
+
+    private Parent open() throws Exception {
+        return FxTest.onFx(() -> {
+            var root = new StackPane(new SesionesScreen(query, sesiones, s -> { }, acciones).build());
+            root.getStyleClass().add("app-root");
+            var scene = new Scene(root, 1280, 800);
+            Theme.apply(scene);
+            scenes.add(scene);
+            root.applyCss();
+            root.layout();
+            return root;
+        });
+    }
+
+    private void capturar(Path out, String nombre, Node pantalla) throws Exception {
+        for (var mode : Theme.Mode.values()) {
+            String sufijo = mode == Theme.Mode.LIGHT ? "claro" : "oscuro";
+            var img = FxTest.onFx(() -> {
+                if (Theme.mode() != mode) {
+                    Theme.toggle();
+                }
+                return captura(pantalla);
+            });
+            write(out.resolve(nombre + "-" + sufijo + ".png"), img);
+        }
+    }
+
+    private WritableImage captura(Node pantalla) {
+        Parent root;
+        if (pantalla.getScene() == null) {
+            var scroll = new javafx.scene.control.ScrollPane(pantalla);
+            scroll.setFitToWidth(true);
+            root = new BorderPane(scroll);
+            root.getStyleClass().add("app-root");
+            var scene = new Scene(root, 1280, 800);
+            scenes.add(scene);
+        } else {
+            root = pantalla.getScene().getRoot();
+        }
+        Theme.apply(root.getScene());
+        root.applyCss();
+        root.layout();
+        return root.getScene().snapshot(null);
+    }
+
+    private static void write(Path file, WritableImage img) throws Exception {
+        int w = (int) img.getWidth();
+        int h = (int) img.getHeight();
+        var buf = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+        var px = img.getPixelReader();
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                buf.setRGB(x, y, px.getArgb(x, y));
+            }
+        }
+        ImageIO.write(buf, "png", file.toFile());
+    }
+}
