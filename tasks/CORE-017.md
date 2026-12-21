@@ -16,7 +16,7 @@ Next: prueba: decodificar el fixture DIVISION_ENDED.json da fightId y division
 PR: -
 Evidence: -
 Participants: author cris-v6b (unknown)
-Events: 1
+Events: 2
 Checkpoints: 0
 Sessions: 1
 Last-Checkpoint: 0
