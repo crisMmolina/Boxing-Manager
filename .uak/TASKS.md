@@ -2913,3 +2913,21 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
   - Sin cambios de API pública ni de resultados: `pelea_referencia.json` y las pruebas de `scoring` siguen verdes
 - **Verify:** `core/gradlew -p core build`
 - **Next step:** prueba: ApiAndroid26Test señala torneo/Acomodo.java:18 (List.copyOf)
+
+## DSK-087 · Sesiones no relee el WO que calcula la llave: un DWO no rompe la vista de sesiones
+
+- **Type:** bug
+- **Priority:** P1
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/011-torneos/spec.md §D–§E, ADR 0007 (el avance se calcula, no se guarda); hallado por QA-013 (cris-v6): `IllegalArgumentException: el combate IdCombate[ronda=2, posicion=9] no tiene sus dos esquinas` en `Avance.calcular` (Avance.java:176) ← `SesionService.leer` (SesionService.java:281)
+- **Depends on:** DSK-082
+- **Paths:** central/src/main/java/com/sigebox/central/service/SesionService.java, central/src/test/java/com/sigebox/central/service/SesionServiceDwoTest.java
+- **Reads:** core/src/main/java/com/sigebox/core/torneo/Avance.java, central/src/main/java/com/sigebox/central/service/CombateService.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Con un DWO en la ronda 1 y el combate hermano ya decidido, `SesionService.sesiones(evento)` no lanza y la ronda 2 muestra el WO que calcula `core` a favor del ganador del hermano (prueba)
+  - `SesionService.leer` arma los resultados para `Avance.calcular` solo con los resultados guardados (en vivo cerrados y de papel, como `CombateService.llave` con `resultadoDe`), nunca con los WO que `Avance` sintetiza (prueba)
+  - Capturar papel en otro combate del mismo evento después de ese DWO sigue funcionando (prueba)
+  - Las pruebas existentes de `SesionServiceTest` siguen pasando sin tocarlas
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.service.*'`
+- **Next step:** prueba: división de 4, DWO en (1,1), papel WP en (1,2), luego sesiones(evento) → hoy lanza IllegalArgumentException
