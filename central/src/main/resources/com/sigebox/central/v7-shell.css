@@ -40,7 +40,7 @@
 
 /* Ítems de 40 px: ícono de 18, texto de 14 px Medium. */
 .side-nav.v7 .side-steps { -fx-spacing: 2px; }
-.side-nav.v7 .side-step, .side-nav.v7 .side-link {
+.side-nav.v7 .side-step, .side-nav.v7 .side-link, .side-nav.v7 .side-help {
     -fx-background-color: transparent;
     -fx-background-radius: 8px;
     -fx-font-family: "Montserrat Medium";
@@ -49,33 +49,37 @@
     -fx-text-fill: -sg7-texto-2;
     -fx-min-height: 40px;
     -fx-pref-height: 40px;
-    -fx-padding: 0 12px 0 12px;
+    -fx-border-color: transparent;
+    -fx-border-width: 2px;
+    -fx-border-radius: 8px;
+    -fx-padding: 0 10px 0 10px;
     -fx-graphic-text-gap: 10px;
     -fx-cursor: hand;
 }
-.side-nav.v7 .side-step:hover, .side-nav.v7 .side-link:hover {
+.side-nav.v7 .side-step:hover, .side-nav.v7 .side-link:hover, .side-nav.v7 .side-help:hover {
     -fx-background-color: -sg7-fondo;
     -fx-text-fill: -sg7-texto;
 }
 /* Activo: fondo suave y franja de 3 px marino a la izquierda (decisión de cris: marino, no roja). */
 .side-nav.v7 .side-step.current, .side-nav.v7 .side-link.current {
-    -fx-background-color: -sg7-texto, -sg7-fondo;
-    -fx-background-insets: 0, 0 0 0 3px;
-    -fx-background-radius: 8px, 0 8px 8px 0;
+    -fx-background-color: -sg7-fondo;
+    -fx-background-radius: 0 8px 8px 0;
+    -fx-border-color: transparent transparent transparent -sg7-texto;
+    -fx-border-width: 0 0 0 3px;
+    -fx-border-radius: 0;
+    -fx-padding: 0 12px 0 9px;
     -fx-text-fill: -sg7-texto;
 }
 .side-nav.v7 .side-step.done { -fx-text-fill: -sg7-texto; }
-.side-nav.v7 .side-step:focused, .side-nav.v7 .side-link:focused {
+.side-nav.v7 .side-step:focused, .side-nav.v7 .side-link:focused, .side-nav.v7 .side-help:focused {
     -fx-border-color: -sg7-texto;
-    -fx-border-width: 2px;
-    -fx-border-radius: 8px;
 }
 
 /* Íconos con la tinta de la barra: -sg7-texto-2 y, activos o con el puntero, -sg7-texto. */
 .side-nav.v7 .icon-shape { -fx-stroke: -sg7-texto-2; }
 .side-nav.v7 .side-step:hover .icon-shape, .side-nav.v7 .side-step.current .icon-shape,
 .side-nav.v7 .side-step.done .icon-shape, .side-nav.v7 .side-link:hover .icon-shape,
-.side-nav.v7 .side-link.current .icon-shape { -fx-stroke: -sg7-texto; }
+.side-nav.v7 .side-help:hover .icon-shape, .side-nav.v7 .side-link.current .icon-shape { -fx-stroke: -sg7-texto; }
 /* ✓ verde a la derecha del paso terminado. */
 .side-nav.v7 .side-check { -fx-padding: 0 8px 0 0; }
 .side-nav.v7 .side-check .icon-shape { -fx-stroke: -sg7-verde; }
@@ -118,10 +122,12 @@
 .side-nav.v7 .conexion-chip.chip-ninguno .cifra-celda { -fx-text-fill: -sg7-gris; }
 .side-nav.v7 .conexion-direccion {
     -fx-font-family: "Montserrat Medium";
-    -fx-font-size: 11px;
+    -fx-font-size: 12px;
     -fx-text-fill: -sg7-texto-2;
     -fx-text-overrun: ellipsis;
 }
+/* Las celdas de Cifra miden lo que la cifra más ancha medida a 15 px; con elipsis el «0» (más ancha) se borraba. */
+.side-nav.v7 .conexion-chip .cifra-celda { -fx-text-overrun: clip; }
 
 /* §5.3 Encabezado de página: eyebrow arriba y título en ExtraBold mayúsculas de 32 px. */
 .page-header.v7 {

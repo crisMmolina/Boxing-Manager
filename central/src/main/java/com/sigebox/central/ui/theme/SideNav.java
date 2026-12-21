@@ -133,16 +133,24 @@ public final class SideNav extends VBox implements PageHeader.NavBar {
             links.put(item.id(), b);
             bottom.getChildren().add(b);
         }
+        // Ayuda y tema, cada uno en su fila con su etiqueta a la izquierda (alineada con Inicio y Bitácora) y su ícono a la
+        // derecha. La ayuda reutiliza el botón de HelpButton (abre el panel) sin su zona de 36 px ni su estilo v5.
+        var help = HelpButton.bar();
+        help.getStyleClass().setAll("button", "side-help");
+        help.setText("Ayuda de conexión");
+        help.setGraphic(Icons.icon("circle-question-mark", 18));
+        fila(help);
         var theme = new Button(Theme.mode().toggleLabel());
         theme.getStyleClass().setAll("side-link", "theme-toggle");
+        theme.setGraphic(Icons.icon(temaIcono(Theme.mode()), 18));
+        fila(theme);
         theme.setOnAction(e -> {
             var mode = Theme.toggle();
             Logo.recolor(getScene() != null ? getScene().getRoot() : this, mode);
             theme.setText(mode.toggleLabel());
+            theme.setGraphic(Icons.icon(temaIcono(mode), 18));
         });
-        var tools = new HBox(4, HelpButton.bar(), theme);
-        tools.setAlignment(Pos.CENTER_LEFT);
-        bottom.getChildren().add(tools);
+        bottom.getChildren().addAll(help, theme);
         var spacer = new Region();
         VBox.setVgrow(spacer, javafx.scene.layout.Priority.ALWAYS);
         var brand = new HBox(Logo.sigebox(BRAND_HEIGHT));
@@ -157,6 +165,18 @@ public final class SideNav extends VBox implements PageHeader.NavBar {
         getChildren().addAll(brand, eventBox, stepsBox, spacer, bottom, chip);
         show(eventBox, false);
         show(chip, false);
+    }
+
+    /** El botón de tema ofrece el otro tema: luna para ir al oscuro, sol para ir al claro. */
+    private static String temaIcono(Theme.Mode actual) {
+        return actual == Theme.Mode.DARK ? "sun" : "moon";
+    }
+
+    /** Fila de la zona de abajo: texto a la izquierda y el ícono a su derecha. */
+    private static void fila(Button b) {
+        b.setMaxWidth(Double.MAX_VALUE);
+        b.setAlignment(Pos.CENTER_LEFT);
+        b.setContentDisplay(javafx.scene.control.ContentDisplay.RIGHT);
     }
 
     /** Alto en px del logo de la barra. */

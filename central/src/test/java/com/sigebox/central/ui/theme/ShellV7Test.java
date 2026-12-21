@@ -204,6 +204,58 @@ class ShellV7Test {
         });
     }
 
+    @Test
+    void elChipSinJuecesMuestraElCeroCompleto() throws Exception {
+        FxTest.onFx(() -> {
+            Theme.loadFonts();
+            var nav = barra();
+            nav.conexion(new HubFalso());
+            nav.showEvent(true, null);
+            nav.showConexion("p1", 3, DIRECCION);
+            var root = new BorderPane(new VBox());
+            root.setLeft(nav);
+            var escena = new Scene(root, 1280, 800);
+            Theme.apply(escena);
+            root.applyCss();
+            root.layout();
+            assertEquals("0/3 " + DIRECCION, nav.chipText());
+            var celdas = todos(nav).stream().filter(n -> n.getStyleClass().contains("cifra-celda"))
+                    .map(n -> (javafx.scene.control.Label) n).toList();
+            assertEquals(List.of("0", "/", "3"), celdas.stream().map(javafx.scene.control.Label::getText).toList());
+            // Con elipsis el «0» (la cifra más ancha) no cabía en su celda y se borraba entero: se recorta, no se elide.
+            for (var c : celdas) {
+                assertEquals(javafx.scene.control.OverrunStyle.CLIP, c.getTextOverrun(), c.getText());
+            }
+            return null;
+        });
+    }
+
+    @Test
+    void ayudaYTemaTienenSuFilaConSuIconoYElTextoAlineado() throws Exception {
+        FxTest.onFx(() -> {
+            var nav = barra();
+            var ayuda = botones(nav, "side-help");
+            assertEquals(1, ayuda.size());
+            assertEquals("Ayuda de conexión", ayuda.get(0).getText());
+            assertFalse(ayuda.get(0).getStyleClass().contains("help-button"), "sin la zona de 36 px de la v5");
+            var tema = botones(nav, "theme-toggle");
+            assertEquals(1, tema.size());
+            assertNotNull(tema.get(0).getGraphic(), "el tema lleva su ícono (sol o luna)");
+            assertTrue(tema.get(0).getText().startsWith("Tema"));
+            for (var b : List.of(ayuda.get(0), tema.get(0))) {
+                assertEquals(javafx.scene.control.ContentDisplay.RIGHT, b.getContentDisplay());
+                assertEquals(javafx.geometry.Pos.CENTER_LEFT, b.getAlignment());
+            }
+            assertTrue(!trazos(ayuda.get(0).getGraphic()).equals(trazos(tema.get(0).getGraphic())),
+                    "el tema no lleva el ícono de la ayuda");
+            return null;
+        });
+    }
+
+    private static List<String> trazos(Node icono) {
+        return todos(icono).stream().filter(n -> n instanceof SVGPath).map(n -> ((SVGPath) n).getContent()).toList();
+    }
+
     // ---- Encabezado ----
 
     @Test
