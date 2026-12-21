@@ -3296,7 +3296,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 0.5 d
 - **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Inventario · ref: juez p.1
 - **Depends on:** DSN-010, AND-045
-- **Paths:** android/app/src/main/java/com/sigebox/juez/terms/TermsActivity.java, android/app/src/main/res/layout/activity_terms.xml, android/app/src/main/res/values/strings_terms_v7.xml, android/app/src/test/java/com/sigebox/juez/terms/TermsV7Test.java, android/app/src/test/java/com/sigebox/juez/join/TermsPolishV6Test.java
+- **Paths:** android/app/src/main/java/com/sigebox/juez/terms/TermsActivity.java, android/app/src/main/res/layout/activity_terms.xml, android/app/src/main/res/values/strings_terms_v7.xml, android/app/src/test/java/com/sigebox/juez/terms/TermsV7Test.java, android/app/src/test/java/com/sigebox/juez/join/TermsPolishV6Test.java, android/app/src/main/res/drawable/ic_monitor.xml, android/app/src/main/res/drawable/ic_key_round.xml, android/app/src/main/res/drawable/ic_ban.xml, android/app/src/main/res/color/v7_boton_principal_bg.xml, android/app/src/main/res/color/v7_boton_principal_texto.xml, android/app/src/test/java/com/sigebox/juez/shots/TermsV7Shot.java, android/app/src/test/java/com/sigebox/juez/join/FlowV6Test.java, android/app/src/main/res/layout/view_terms_full.xml
 - **Reads:** android/app/src/main/java/com/sigebox/juez/terms/TermsStore.java, android/app/src/main/res/values/strings_join.xml
 - **Freeze-Allowed:** no
 - **Acceptance:**
