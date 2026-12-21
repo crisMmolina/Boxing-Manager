@@ -2931,3 +2931,260 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
   - Las pruebas existentes de `SesionServiceTest` siguen pasando sin tocarlas
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.service.*'`
 - **Next step:** prueba: división de 4, DWO en (1,1), papel WP en (1,2), luego sesiones(evento) → hoy lanza IllegalArgumentException
+
+## DSK-088 · Las peleas del evento: una sola lista, en orden de sesión y con un solo número
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/012-evento-torneo/spec.md §A, docs/adr/0008-evento-es-torneo.md §2
+- **Depends on:** —
+- **Paths:** central/src/main/java/com/sigebox/central/service/PeleasDelEvento.java, central/src/test/java/com/sigebox/central/service/PeleasDelEventoTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/service/SesionService.java, central/src/main/java/com/sigebox/central/service/CombateService.java, central/src/main/java/com/sigebox/central/service/FuncionService.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Un evento inventado de 3 divisiones y 2 sesiones da sus peleas en el orden de las sesiones, con el mismo número que `SesionService`, su división, esquinas, estado (por pelear, por definir, en vivo, resultado en vivo, resultado de papel) y `peleaId` si la tiene (prueba)
+  - `siguiente()` da la primera pelea sin resultado, sin pelea en vivo y con sus dos esquinas; `progreso()` da «N de M» (prueba)
+  - `numero(peleaId)` da el número del evento de la pelea en vivo de un combate, y vacío si la pelea no es del evento (prueba)
+  - Un evento anterior (cartelera a mano, sin divisiones) devuelve su cartelera, con su orden como número (prueba)
+  - 300 divisiones y 5 000 inscritos inventados se leen en menos de 50 ms (prueba)
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.service.*'`
+- **Next step:** prueba: evento de 2 divisiones → la pelea 3 es la primera de la división B en la sesión 1
+
+## CORE-017 · Mensaje DIVISION_ENDED: la central avisa al teléfono que su división terminó
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/012-evento-torneo/spec.md §B–§C, docs/adr/0008-evento-es-torneo.md §3
+- **Depends on:** —
+- **Paths:** core/schemas/division_ended.schema.json, core/schemas/README.md, core/src/main/java/com/sigebox/core/protocol/DivisionEnded.java, core/src/main/java/com/sigebox/core/protocol/MessageType.java, core/src/main/java/com/sigebox/core/protocol/Messages.java, demo_data/mensajes/DIVISION_ENDED.json, core/src/test/java/com/sigebox/core/protocol/DivisionEndedTest.java
+- **Reads:** core/src/main/java/com/sigebox/core/protocol/EventEnded.java, core/src/main/java/com/sigebox/core/protocol/NextFight.java, core/src/test/java/com/sigebox/core/protocol/ProtocolSchemaTest.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - `DIVISION_ENDED { v, type, id, fightId, division }` con schema, record y fixture; `ProtocolSchemaTest` pasa con el fixture nuevo sin cambiar sus aserciones (prueba)
+  - `Messages.decode` es estricto: sin `division`, con `division` vacía o con `v != 1` lanza `ProtocolException`; ida y vuelta igual (prueba)
+  - Sin APIs fuera de Android 8 (`ApiAndroid26Test` verde)
+  - Antes de empujar: `uak msg impact:CORE-017 --kind contract` (lo consumen DSK-090 y AND-043)
+- **Verify:** `core/gradlew -p core build`
+- **Next step:** prueba: decodificar el fixture DIVISION_ENDED.json da fightId y division
+
+## DSK-090 · La central avisa DIVISION_ENDED a los teléfonos de la pelea que cierra una división
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/012-evento-torneo/spec.md §B, docs/adr/0008-evento-es-torneo.md §3, docs/adr/0002-mensaje-next-fight.md
+- **Depends on:** CORE-017
+- **Paths:** central/src/main/java/com/sigebox/central/server/JudgeHub.java, central/src/test/java/com/sigebox/central/server/JudgeHubDivisionTest.java, central/judge-sim/src/main/java/com/sigebox/judgesim/SimJudge.java, central/judge-sim/src/test/java/com/sigebox/judgesim/SimJudgeDivisionTest.java
+- **Reads:** core/src/main/java/com/sigebox/core/protocol/DivisionEnded.java, central/src/test/java/com/sigebox/central/server/JudgeHubNextFightTest.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - `divisionTerminada(fightId, division)` manda `DIVISION_ENDED` a cada teléfono aprobado de esa pelea y deja `DIVISION_ENDED_SENT` en `event_log` por teléfono; los de otras peleas no reciben nada (prueba)
+  - Un `DIVISION_ENDED` que llega de un teléfono se rechaza y queda en la bitácora, como `NEXT_FIGHT` (prueba)
+  - `SimJudge` acepta `DIVISION_ENDED`: entrega lo pendiente, cierra su sesión y lo reporta, sin error (prueba)
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.server.*' --tests 'com.sigebox.judgesim.*'`
+- **Next step:** prueba: dos jueces aprobados en la pelea A reciben DIVISION_ENDED con «Femenil · Sub 15 · 50 kg»
+
+## AND-043 · Al terminar su división, el teléfono vuelve a Unirse con su nombre y la IP ya escritos
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/012-evento-torneo/spec.md §C, docs/adr/0008-evento-es-torneo.md §3
+- **Depends on:** CORE-017
+- **Paths:** android/app/src/main/java/com/sigebox/juez/wait/, android/app/src/main/java/com/sigebox/juez/join/JoinActivity.java, android/app/src/main/res/values/strings_wait.xml, android/app/src/main/res/values/strings_join.xml, android/app/src/test/java/com/sigebox/juez/wait/FightEndDivisionTest.java, android/app/src/test/java/com/sigebox/juez/join/JoinDivisionTest.java, android/app/src/test/java/com/sigebox/juez/shots/
+- **Reads:** android/app/src/main/java/com/sigebox/juez/net/, android/app/src/main/java/com/sigebox/juez/data/, android/app/src/test/java/com/sigebox/juez/wait/FightEndFlowTest.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Con `DIVISION_ENDED` y tarjetas pendientes en la bandeja, el teléfono espera sus `ACK` antes de salir, igual que con `EVENT_ENDED` (prueba)
+  - Muestra «Terminó tu división», el nombre de la división y «Únete con el código de tu lugar en la siguiente división.» (prueba)
+  - Vuelve a Unirse con Nombre e IP de la central ya escritos y el Código vacío y con el foco (prueba)
+  - `EVENT_ENDED` y `NEXT_FIGHT` siguen igual: `FightEndFlowTest` y `NextFightActivityTest` verdes sin tocarlas
+  - TalkBack lee el aviso; capturas claro, oscuro y texto al 200 % revisadas por design-critic
+- **Verify:** `android/gradlew -p android :app:testDebugUnitTest`
+- **Next step:** prueba: FightEndFlow con DIVISION_ENDED y 1 envío pendiente no sale hasta el ACK
+
+## DSK-089 · Un solo camino para pelear en vivo: los jueces siguen su división
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/012-evento-torneo/spec.md §B, docs/adr/0008-evento-es-torneo.md §3
+- **Depends on:** DSK-088, DSK-090
+- **Paths:** central/src/main/java/com/sigebox/central/service/CombateService.java, central/src/main/java/com/sigebox/central/service/FuncionService.java, central/src/main/java/com/sigebox/central/service/LugaresCopiados.java, central/src/main/java/com/sigebox/central/App.java, central/src/test/java/com/sigebox/central/service/CombateEnVivoJuecesTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/server/JudgeHub.java, central/src/main/java/com/sigebox/central/service/PeleasDelEvento.java, docs/adr/0002-mensaje-next-fight.md
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Pelear en vivo un combate de la misma división que la pelea en vivo anterior del evento copia sus lugares aprobados y avisa `NEXT_FIGHT` con su lugar (prueba con hub falso)
+  - Si la anterior es de otra división, no copia lugares, avisa `DIVISION_ENDED` a la anterior con el nombre de su división y la nueva pelea tiene códigos nuevos (prueba)
+  - Un combate capturado en papel entre dos en vivo no cuenta como pelea anterior (prueba)
+  - Copiar lugares sale de `FuncionService` a `LugaresCopiados` sin cambiar su comportamiento: `FuncionServiceTest`, `FuncionCambioTest` y `it.FuncionFlowTest` verdes sin tocarlas
+  - `COMBATE_EN_VIVO` en la bitácora dice «misma división» o «cambio de división» (prueba)
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.service.*' --tests 'com.sigebox.central.it.FuncionFlowTest'`
+- **Next step:** prueba: dos combates seguidos de la división A en vivo → la segunda pelea tiene los 3 lugares aprobados copiados
+
+## DSK-091 · Resultado sigue con la siguiente pelea del evento, no con la cartelera
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/012-evento-torneo/spec.md §D
+- **Depends on:** DSK-089
+- **Paths:** central/src/main/java/com/sigebox/central/ui/result/ResultStepScreen.java, central/src/main/java/com/sigebox/central/ui/funcion/FuncionFlow.java, central/src/test/java/com/sigebox/central/ui/result/ResultadoTorneoTest.java, central/src/test/java/com/sigebox/central/ui/result/ResultStepScreenTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/service/PeleasDelEvento.java, central/src/main/java/com/sigebox/central/service/CombateService.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - «Cerrar pelea N» y el encabezado de Resultado usan el número de pelea del evento (prueba)
+  - Tras cerrar, si la siguiente pelea del evento va en vivo, «Iniciar pelea N» la crea por el camino de DSK-089 y lleva a Jueces; si se quiere en papel, «Capturar en papel» lleva a Sesiones con esa pelea (prueba)
+  - Con todas las peleas resueltas, ofrece «Reporte del evento» (prueba)
+  - Un evento anterior sigue igual. Si `ResultStepScreenTest` afirma textos de la cartelera a mano, cris corre `allow DSK-091 --tests` antes de cambiarlos
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.result.*'`
+- **Next step:** prueba: cerrar la pelea 4 (división A) ofrece «Iniciar pelea 5» y no la pelea 1 de la cartelera
+
+## DSK-092 · Nuevo evento sin número de peleas; Evento es la puerta del torneo
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/012-evento-torneo/spec.md §E, docs/DESIGN.md §7.2 y §7.6
+- **Depends on:** DSK-091
+- **Paths:** central/src/main/java/com/sigebox/central/ui/inicio/NuevoEventoScreen.java, central/src/main/java/com/sigebox/central/ui/funcion/FuncionScreen.java, central/src/main/java/com/sigebox/central/ui/funcion/FuncionView.java, central/src/main/java/com/sigebox/central/App.java, central/src/test/java/com/sigebox/central/ui/funcion/FuncionTorneoTest.java, central/src/test/java/com/sigebox/central/ui/inicio/NuevoEventoTorneoTest.java, central/src/test/java/com/sigebox/central/ui/funcion/FuncionV5Test.java, central/src/test/java/com/sigebox/central/ui/inicio/InicioTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/service/PeleasDelEvento.java, central/src/main/java/com/sigebox/central/ui/torneo/TorneoQuery.java, central/src/main/java/com/sigebox/central/service/FuncionService.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - «Nuevo evento» pide nombre, fecha, rounds y jueces; crea el evento sin cartelera y lleva a Evento (prueba)
+  - Evento sin concentrado: «Subir concentrado» es la acción principal y lleva a Concentrado (prueba)
+  - Evento con divisiones: resumen (cuántas, sorteadas, bloqueadas, con campeón), la sesión en curso con su avance, y la siguiente pelea con «Iniciar pelea N» o «Capturar en papel» (prueba)
+  - Un evento anterior muestra su cartelera de consulta como hoy (prueba)
+  - Las aserciones de `FuncionV5Test` e `InicioTest` sobre «Número de peleas» y la cartelera a mano cambian: cris corre `allow DSK-092 --tests` antes
+  - Capturas 1280 y 390 y design-critic SHIP
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.funcion.*' --tests 'com.sigebox.central.ui.inicio.*'`
+- **Next step:** prueba: crear un evento nuevo no deja filas en funcion_card
+
+## DSK-093 · La barra lateral sigue el orden del evento: Evento → Divisiones → Sesiones → Jueces → En vivo → Resultado
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/012-evento-torneo/spec.md §E
+- **Depends on:** DSK-092
+- **Paths:** central/src/main/java/com/sigebox/central/ui/inicio/Nav.java, central/src/main/java/com/sigebox/central/App.java, docs/DESIGN.md, central/src/test/java/com/sigebox/central/ui/inicio/NavTest.java, central/src/test/java/com/sigebox/central/ui/inicio/NavModeTest.java, central/src/test/java/com/sigebox/central/ui/inicio/NavTorneoTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/ui/theme/SideNav.java, central/src/main/java/com/sigebox/central/service/PeleasDelEvento.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Pasos en orden: Evento, Divisiones, Sesiones, Jueces, En vivo, Resultado; enlaces Inicio y Bitácora (prueba)
+  - «Divisiones» abre Concentrado si no hay concentrado y Divisiones si lo hay; en Concentrado y en una Llave, «Divisiones» queda activa (prueba)
+  - «N de M» cuenta las peleas del evento con `PeleasDelEvento.progreso()` (prueba)
+  - DESIGN.md §5.11 y §7.6 dicen el orden nuevo
+  - `NavTest` y `NavModeTest` afirman el orden actual: cris corre `allow DSK-093 --tests` antes
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.inicio.*'`
+- **Next step:** prueba: STEPS_CON_TORNEO da Evento, Divisiones, Sesiones, Jueces, En vivo, Resultado
+
+## DSK-094 · Inicio muestra el avance de cada evento con sus peleas del torneo
+
+- **Type:** feature
+- **Priority:** P2
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/012-evento-torneo/spec.md §F
+- **Depends on:** DSK-093
+- **Paths:** central/src/main/java/com/sigebox/central/ui/inicio/InicioQuery.java, central/src/main/java/com/sigebox/central/ui/inicio/InicioScreen.java, central/src/test/java/com/sigebox/central/ui/inicio/InicioTorneoTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/service/PeleasDelEvento.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Cada evento dice «Sin empezar», «En curso» o «Terminado» según sus peleas del evento (prueba)
+  - El resumen dice «12 de 40 peleas · 6 divisiones» (prueba)
+  - Un evento anterior se ve como hoy (prueba)
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.inicio.*'`
+- **Next step:** prueba: un evento con 1 combate en papel y 3 por pelear sale «En curso · 1 de 4 peleas»
+
+## DSK-095 · La Bitácora es la del evento: peleas y torneo juntos, con el número de pelea del evento
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/012-evento-torneo/spec.md §F, docs/specs/011-torneos/spec.md §F
+- **Depends on:** DSK-088
+- **Paths:** central/src/main/java/com/sigebox/central/ui/log/LogQuery.java, central/src/main/java/com/sigebox/central/ui/log/LogScreen.java, central/src/main/java/com/sigebox/central/ui/Labels.java, central/src/test/java/com/sigebox/central/ui/log/LogEventoTest.java, central/src/test/java/com/sigebox/central/ui/log/LogNombresTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/service/PeleasDelEvento.java, central/src/main/java/com/sigebox/central/service/TorneoService.java, central/src/main/java/com/sigebox/central/service/CombateService.java, central/src/main/java/com/sigebox/central/service/SesionService.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Muestra solo el evento abierto: el `event_log` de sus peleas y su `funcion_log`, juntos por hora (prueba)
+  - Cada pelea sale «Pelea N · Roja vs Azul» con el número del evento (prueba)
+  - Filtros por pelea, por división y por tipo (prueba)
+  - Cada tipo que escriben TorneoService, CombateService y SesionService tiene su nombre en español en `Labels` (prueba que recorre los tipos)
+  - Si `LogNombresTest` afirma el número de la cartelera a mano, cris corre `allow DSK-095 --tests` antes
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.log.*'`
+- **Next step:** prueba: tras sortear y bloquear una llave, la Bitácora del evento muestra «Sorteo» y «Sorteo bloqueado»
+
+## DSK-096 · El Reporte del evento trae todas las peleas del torneo y los campeones
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/012-evento-torneo/spec.md §F
+- **Depends on:** DSK-091
+- **Paths:** central/src/main/java/com/sigebox/central/ui/result/ReporteDelEvento.java, central/src/main/java/com/sigebox/central/export/ReporteEvento.java, central/src/main/java/com/sigebox/central/export/ExportService.java, central/src/test/java/com/sigebox/central/ui/result/ReporteDelEventoTorneoTest.java, central/src/test/java/com/sigebox/central/export/ReporteEventoTorneoTest.java, central/src/test/java/com/sigebox/central/ui/result/ReporteDelEventoTest.java, central/src/test/java/com/sigebox/central/export/ReporteEventoTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/service/PeleasDelEvento.java, central/src/main/java/com/sigebox/central/export/ReporteSesion.java, central/src/main/java/com/sigebox/central/export/ReporteAvance.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Cada pelea del evento sale con número, división, Roja y Azul (con club), ganador, método, decisión y la marca «papel», y al final el campeón de cada división (prueba)
+  - Se genera cuando todas las peleas tienen resultado; antes, el botón dice «Faltan N peleas» (prueba)
+  - PDF, CSV y Excel traen las mismas filas (prueba)
+  - Un evento anterior sale como hoy. Si `ReporteDelEventoTest` o `ReporteEventoTest` afirman la cartelera a mano, cris corre `allow DSK-096 --tests` antes
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.export.*' --tests 'com.sigebox.central.ui.result.*'`
+- **Next step:** prueba: un evento de 2 divisiones terminadas da 2 campeones y todas sus peleas en orden
+
+## DSK-097 · Desbloquear el sorteo desde la Llave, con motivo
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/012-evento-torneo/spec.md §G, docs/specs/011-torneos/spec.md §C
+- **Depends on:** —
+- **Paths:** central/src/main/java/com/sigebox/central/ui/torneo/LlaveScreen.java, central/src/main/java/com/sigebox/central/ui/torneo/DivisionesScreen.java, central/src/test/java/com/sigebox/central/ui/torneo/LlaveDesbloquearTest.java, central/src/test/java/com/sigebox/central/ui/torneo/DivisionesScreenTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/service/TorneoService.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - En una llave bloqueada, ⋯ › «Desbloquear sorteo» pide confirmación y motivo, llama a `TorneoService.desbloquear` y vuelve a ofrecer «Sortear» (prueba)
+  - Si un combate de la división tiene resultado o pelea en vivo, la opción está deshabilitada con su motivo (prueba)
+  - El desbloqueo queda en la bitácora con su motivo (prueba)
+  - El aviso de Divisiones con la llave bloqueada dice dónde desbloquearla («Ábrela y usa ⋯ › Desbloquear sorteo»). Si `DivisionesScreenTest` afirma el texto viejo, cris corre `allow DSK-097 --tests` antes
+  - Capturas y design-critic SHIP
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.torneo.*'`
+- **Next step:** prueba: llave bloqueada sin resultados → «Desbloquear sorteo» con motivo deja la llave sorteada sin bloquear
+
+## DSK-098 · «Pelear en vivo» desde la Llave lleva a Jueces, igual que desde Sesiones
+
+- **Type:** bug
+- **Priority:** P2
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/012-evento-torneo/spec.md §B
+- **Depends on:** DSK-093, DSK-097
+- **Paths:** central/src/main/java/com/sigebox/central/ui/torneo/LlaveScreen.java, central/src/main/java/com/sigebox/central/App.java, central/src/test/java/com/sigebox/central/ui/torneo/LlaveEnVivoTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/ui/torneo/SesionesScreen.java, central/src/main/java/com/sigebox/central/service/CombateService.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - «Pelear en vivo» en la Llave crea la pelea por el camino de DSK-089 y lleva a Jueces (prueba)
+  - Si no se puede (ya hay una pelea en vivo), se queda en la Llave con el aviso y nada cambia (prueba)
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.torneo.*'`
+- **Next step:** prueba: pelear en vivo desde la Llave cambia la pantalla a «jueces»
+
+## QA-014 · Un evento de punta a punta como una sola cosa: jueces por división, un número y una bitácora
+
+- **Type:** test
+- **Priority:** P0
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/012-evento-torneo/spec.md (todo), docs/specs/012-evento-torneo/plan.md §Tasks
+- **Depends on:** DSK-094, DSK-095, DSK-096, DSK-098, AND-043
+- **Paths:** central/src/test/java/com/sigebox/central/it/EventoTorneoTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/service/, central/judge-sim/, central/src/test/java/com/sigebox/central/it/TorneoTest.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Un evento nuevo (sin cartelera) con un concentrado inventado de 3 divisiones se sortea, se bloquea y se juega en el orden de sus sesiones, en vivo (`SimJudge` contra la central real) y en papel (prueba)
+  - Dentro de una división, los jueces se unen una sola vez: las peleas en vivo siguientes los reciben con `NEXT_FIGHT`, sin código nuevo (prueba: cuenta de `JOIN` = jueces × divisiones jugadas en vivo)
+  - Al cambiar de división, cada `SimJudge` recibe `DIVISION_ENDED` y se une con el código nuevo (prueba)
+  - El número de cada pelea es el mismo en Sesiones, en «Cerrar pelea N», en la Bitácora y en el Reporte del evento (prueba)
+  - «N de M» de la barra e Inicio cuadran con lo jugado; la Bitácora del evento trae sorteo, bloqueo, papel y en vivo (prueba)
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.it.EventoTorneoTest'`
+- **Next step:** prueba: evento nuevo con 3 divisiones → 0 filas en funcion_card y PeleasDelEvento da todas las peleas de la sesión 1
