@@ -5,22 +5,32 @@ import com.sigebox.central.ui.LiveRefresh;
 import com.sigebox.central.ui.Screens;
 import com.sigebox.central.ui.funcion.FuncionScreen;
 import com.sigebox.central.ui.rounds.RoundsScreen;
+import com.sigebox.central.ui.help.HelpButton;
+import com.sigebox.central.ui.terms.TermsScreen;
+import com.sigebox.central.ui.theme.Icons;
+import com.sigebox.central.ui.theme.Logo;
 import com.sigebox.central.ui.theme.Skeleton;
 import com.sigebox.central.ui.theme.Ui;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ContentDisplay;
+import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
 /**
- * Inicio (DESIGN v4 §7.1): eventos del historial, del más reciente al más antiguo, y "Nuevo evento" como
- * acción principal. Cada fila es un botón: se abre con clic, Tab/flechas y Enter o Espacio.
+ * Inicio (docs/design/v7.md §8.2 · 9): el evento en curso en una tarjeta con sus cifras y los anteriores en una lista,
+ * del más reciente al más antiguo, con "Nuevo evento" como acción principal. La tarjeta y cada fila son botones: se
+ * abren con clic, Tab/flechas y Enter o Espacio.
  */
 public final class InicioScreen {
 
@@ -53,6 +63,11 @@ public final class InicioScreen {
             go.accept(NuevoEventoScreen.ID);
         }
 
+        /** Los términos y el aviso de privacidad, desde la barra superior. */
+        public void terminos() {
+            go.accept(TermsScreen.ID);
+        }
+
         /** El evento anterior que muestra {@link CarteleraScreen}. */
         public String selected() {
             return selected;
@@ -63,6 +78,7 @@ public final class InicioScreen {
     private final Consumer<String> onOpen;
     private final Runnable onNuevo;
     private final Executor reads;
+    private Runnable onTerminos = () -> { };
 
     public InicioScreen(InicioQuery query, Consumer<String> onOpen, Runnable onNuevo) {
         this(query, onOpen, onNuevo, LiveRefresh.DIRECT);
@@ -83,7 +99,8 @@ public final class InicioScreen {
     public static Routes register(Screens<Node> screens, InicioQuery query, FuncionService funciones,
             Consumer<String> go) {
         var routes = new Routes(query, go);
-        var inicio = new InicioScreen(query, routes::open, routes::nuevo, LiveRefresh.BACKGROUND);
+        var inicio = new InicioScreen(query, routes::open, routes::nuevo, LiveRefresh.BACKGROUND)
+                .conTerminos(routes::terminos);
         screens.register(ID, "Inicio", inicio::build);
         var nuevo = new NuevoEventoScreen(funciones, id -> go.accept(FuncionScreen.ID));
         screens.register(NuevoEventoScreen.ID, "Nuevo evento", nuevo::build);
@@ -92,87 +109,223 @@ public final class InicioScreen {
         return routes;
     }
 
+    /** Qué hace «Términos» de la barra superior; sin llamarlo, no hace nada. */
+    public InicioScreen conTerminos(Runnable onTerminos) {
+        this.onTerminos = onTerminos;
+        return this;
+    }
+
+    /**
+     * Eventos v7 (docs/design/v7.md §8.2 · 9): la barra superior con la marca, el título con «+ Nuevo evento» como
+     * única acción roja, la tarjeta «En curso» con sus tres cifras y la lista «ANTERIORES».
+     */
     public Node build() {
         var nuevo = Ui.primary("Nuevo evento");
+        nuevo.getStyleClass().add("accion-principal"); // v7 §5.3: la única acción roja de la pantalla
+        nuevo.setGraphic(Icons.icon("plus", 16));
         nuevo.setOnAction(e -> onNuevo.run());
-        var head = new HBox(16, Ui.screenTitle("Eventos"), Ui.grow(), nuevo);
+        var titulo = Ui.screenTitle(mayusculas("Eventos"));
+        titulo.getStyleClass().add("inicio-titulo");
+        var subtitulo = new Label("Abre un evento o crea uno nuevo.");
+        subtitulo.getStyleClass().add("inicio-subtitulo");
+        var textos = new VBox(2, titulo, subtitulo);
+        var head = new HBox(16, textos, Ui.grow(), nuevo);
         head.setAlignment(Pos.CENTER_LEFT);
-        var list = new VBox(8, Skeleton.lines(3));
-        var next = Ui.next("Abre un evento o crea uno nuevo.");
-        var root = new VBox(24, head, next, list);
+        var lista = new VBox(24, Skeleton.lines(3));
+        lista.getStyleClass().add("inicio-lista");
+        var root = new VBox(24, barra(), head, lista);
+        root.getStyleClass().add("inicio");
         root.setMaxWidth(900);
         LiveRefresh.watch(root, reads, query::eventos, eventos -> {
-            Ui.next(next, eventos.isEmpty() ? "Crea tu primer evento con Nuevo evento." : "Abre un evento o crea uno nuevo.");
-            LiveRefresh.swap(list, rows(eventos));
+            subtitulo.setText(eventos.isEmpty() ? "Crea tu primer evento con Nuevo evento."
+                    : "Abre un evento o crea uno nuevo.");
+            LiveRefresh.swap(lista, secciones(eventos));
         });
         return root;
     }
 
-    private List<Node> rows(List<InicioQuery.Evento> eventos) {
+    /** La barra superior: el logo, «Box Central», «Términos» y el «?» de la ayuda de conexión. */
+    private Node barra() {
+        var logo = new HBox(Logo.sigebox(24));
+        logo.getStyleClass().add("inicio-logo");
+        logo.setAlignment(Pos.CENTER_LEFT);
+        var sep = new Region();
+        sep.getStyleClass().add("inicio-barra-sep");
+        sep.setMinSize(1, 20);
+        sep.setPrefSize(1, 20);
+        sep.setMaxSize(1, 20);
+        var marca = new Label("Box Central");
+        marca.getStyleClass().add("inicio-barra-marca");
+        var terminos = new Button("Términos");
+        terminos.getStyleClass().setAll("button", "inicio-terminos");
+        terminos.setOnAction(e -> onTerminos.run());
+        var barra = new HBox(14, logo, sep, marca, Ui.grow(), terminos, HelpButton.bar());
+        barra.getStyleClass().add("inicio-barra");
+        barra.setAlignment(Pos.CENTER_LEFT);
+        // Con la barra lateral en la ventana, la marca ya está arriba a la izquierda: aquí no se repite.
+        barra.sceneProperty().addListener((o, antes, escena) -> {
+            boolean lateral = escena != null && escena.getRoot().lookup(".side-nav") != null;
+            for (var n : List.of(logo, sep)) {
+                n.setVisible(!lateral);
+                n.setManaged(!lateral);
+            }
+        });
+        return barra;
+    }
+
+    private List<Node> secciones(List<InicioQuery.Evento> eventos) {
         var out = new ArrayList<Node>();
         if (eventos.isEmpty()) {
             // DESIGN v5: estado vacío dibujado, con el ícono del evento en una insignia.
-            var badge = new javafx.scene.layout.StackPane(com.sigebox.central.ui.theme.Icons.icon("calendar", 48));
+            var badge = new StackPane(Icons.icon("calendar", 48));
             badge.getStyleClass().add("empty-badge");
             badge.setMinSize(96, 96);
             badge.setMaxSize(96, 96);
-            var empty = Ui.card(badge, Ui.body("Aún no hay eventos.")); // el aviso "Qué sigue" ya dice cómo empezar
+            var empty = Ui.card(badge, Ui.body("Aún no hay eventos.")); // el subtítulo ya dice cómo empezar
             empty.setAlignment(Pos.CENTER);
             empty.getStyleClass().add("empty-state");
             out.add(empty);
+            return out;
         }
-        for (var ev : eventos) {
-            out.add(row(ev));
+        var enCurso = eventos.stream().filter(InicioQuery.Evento::enCurso).findFirst();
+        enCurso.ifPresent(ev -> out.add(tarjeta(ev)));
+        var anteriores = eventos.stream().filter(ev -> enCurso.isEmpty() || ev != enCurso.get()).toList();
+        if (!anteriores.isEmpty()) {
+            out.add(anteriores(anteriores));
         }
         return out;
     }
 
-    private Button row(InicioQuery.Evento ev) {
-        var name = Ui.body(ev.nombre());
-        name.setStyle("-fx-font-weight: 600; -fx-font-size: 16px;");
-        var top = new HBox(12, name, Ui.grow(), Ui.support(ev.fecha()));
-        top.setAlignment(Pos.CENTER_LEFT);
-        // "Actual": el último evento, el único que se edita (spec 005); no dice si hay una pelea en curso.
-        var state = ev.ultimo() ? Ui.chip("Actual", "pending", null) : Ui.support("");
-        var bottom = new HBox(12, Ui.support(ev.resumen()), Ui.grow());
-        if (ev.estado() != null) { // spec 012 §F: el avance del torneo del evento
-            bottom.getChildren().add(Ui.chip(ev.estado(), chip(ev.estado()), null));
-        }
-        bottom.getChildren().addAll(state, Ui.support("›"));
-        bottom.setAlignment(Pos.CENTER_LEFT);
-        // DESIGN v5: tarjeta de evento con su ícono a la izquierda; se eleva al pasar el mouse.
-        var icon = new javafx.scene.layout.StackPane(com.sigebox.central.ui.theme.Icons.icon("calendar", 20));
-        icon.getStyleClass().add("event-icon");
-        icon.setMinSize(44, 44);
-        icon.setMaxSize(44, 44);
-        var text = new VBox(4, top, bottom);
-        HBox.setHgrow(text, javafx.scene.layout.Priority.ALWAYS);
-        var line = new HBox(16, icon, text);
-        line.setAlignment(Pos.CENTER_LEFT);
-        var content = Ui.card(line);
-        content.setPadding(new javafx.geometry.Insets(16, 20, 16, 20));
-        content.setSpacing(4);
-        com.sigebox.central.ui.theme.Motion.lift(content);
+    /** La tarjeta «En curso»: franja roja, nombre, fecha · rounds · jueces por pelea y tres cifras (v7 §5.4). */
+    private Button tarjeta(InicioQuery.Evento ev) {
+        var franja = new Region();
+        franja.getStyleClass().addAll("inicio-franja", "inicio-franja-red");
+        franja.setMinWidth(6);
+        franja.setPrefWidth(6);
+        franja.setMaxWidth(6);
+        var estado = new HBox(6, punto("red"), texto("En curso", "inicio-curso-estado"));
+        estado.setAlignment(Pos.CENTER_LEFT);
+        var nombre = texto(ev.nombre(), "inicio-curso-nombre");
+        nombre.setWrapText(true);
+        var info = new VBox(6, estado, nombre, texto(ev.detalle(), "inicio-curso-detalle"),
+                texto(ev.resumen(), "inicio-curso-resumen"));
+        info.getStyleClass().add("inicio-curso-info");
+        info.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(info, Priority.ALWAYS);
+        var c = ev.cifras();
+        var cifras = new HBox(36, cifra(c.peleas(), "peleas", false), cifra(c.conResultado(), "con resultado", false),
+                cifra(c.actual(), "pelea actual", true));
+        cifras.getStyleClass().add("inicio-cifras");
+        cifras.setAlignment(Pos.CENTER_LEFT);
+        var contenido = new HBox(franja, info, cifras);
+        contenido.getStyleClass().add("inicio-curso-card");
         var b = new Button();
-        b.getStyleClass().setAll("event-row");
-        b.setGraphic(content);
+        b.getStyleClass().setAll("event-row", "inicio-curso");
+        b.setGraphic(contenido);
         b.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
         b.setMaxWidth(Double.MAX_VALUE);
         b.setFocusTraversable(true);
         b.setStyle("-fx-background-color: transparent; -fx-padding: 0; -fx-cursor: hand;");
-        content.prefWidthProperty().bind(b.widthProperty());
-        b.setAccessibleText(ev.nombre() + ", " + ev.fecha() + ", "
-                + (ev.estado() == null ? "" : ev.estado() + ", ") + ev.resumen());
+        contenido.prefWidthProperty().bind(b.widthProperty());
+        b.setAccessibleText("Abrir " + ev.nombre() + ", en curso, " + ev.detalle() + ", " + c.peleas() + " peleas, "
+                + c.conResultado() + " con resultado, pelea actual " + c.actual());
         b.setOnAction(e -> onOpen.accept(ev.id()));
         return b;
     }
 
-    /** «Terminado» en verde, «En curso» en ámbar, «Sin empezar» neutro (DESIGN v5 §5.16). */
-    private static String chip(String estado) {
-        return switch (estado) {
-            case "Terminado" -> "success";
-            case "En curso" -> "pending";
-            default -> "neutral";
+    /** Una cifra grande con su leyenda; la de la pelea actual va en rojo. */
+    private static VBox cifra(int valor, String leyenda, boolean actual) {
+        var caja = new VBox(2, texto(String.valueOf(valor), "inicio-cifra-valor"), texto(leyenda, "inicio-cifra-leyenda"));
+        caja.getStyleClass().add("inicio-cifra");
+        if (actual) {
+            caja.getStyleClass().add("inicio-cifra-red");
+        }
+        caja.setAlignment(Pos.CENTER_LEFT);
+        return caja;
+    }
+
+    /** «ANTERIORES»: una fila por evento con su fecha, su estado con punto y a dónde lleva. */
+    private Node anteriores(List<InicioQuery.Evento> eventos) {
+        var filas = new VBox();
+        filas.getStyleClass().add("inicio-anteriores");
+        for (var ev : eventos) {
+            if (!filas.getChildren().isEmpty()) {
+                var linea = new Region();
+                linea.getStyleClass().add("inicio-linea");
+                linea.setMinHeight(1);
+                linea.setPrefHeight(1);
+                linea.setMaxHeight(1);
+                filas.getChildren().add(linea);
+            }
+            filas.getChildren().add(fila(ev));
+        }
+        var seccion = new VBox(10, texto(mayusculas("Anteriores"), "inicio-seccion"), filas);
+        seccion.getStyleClass().add("inicio-seccion-caja");
+        return seccion;
+    }
+
+    private Button fila(InicioQuery.Evento ev) {
+        var nombre = texto(ev.nombre(), "inicio-fila-nombre");
+        var textos = new VBox(2, nombre, texto(ev.resumenDeAnterior(), "inicio-fila-resumen"));
+        textos.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(textos, Priority.ALWAYS);
+        var fecha = texto(ev.fecha(), "inicio-fila-fecha");
+        fecha.setMinWidth(Region.USE_PREF_SIZE);
+        var estado = estado(ev.estado());
+        var enlace = texto(ev.ultimo() ? "Abrir" : "Ver cartelera", "inicio-enlace");
+        enlace.setMinWidth(Region.USE_PREF_SIZE);
+        var contenido = new HBox(24, textos, fecha, estado, enlace);
+        contenido.getStyleClass().add("inicio-fila-contenido");
+        contenido.setAlignment(Pos.CENTER_LEFT);
+        var b = new Button();
+        b.getStyleClass().setAll("event-row", "inicio-fila");
+        b.setGraphic(contenido);
+        b.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
+        b.setMaxWidth(Double.MAX_VALUE);
+        b.setFocusTraversable(true);
+        b.setStyle("-fx-background-color: transparent; -fx-padding: 0; -fx-cursor: hand;");
+        contenido.prefWidthProperty().bind(b.widthProperty());
+        b.setAccessibleText(enlace.getText() + " " + ev.nombre() + ", " + ev.fecha() + ", "
+                + ((Label) estado.getChildren().get(1)).getText() + ", " + ev.resumenDeAnterior());
+        b.setOnAction(e -> onOpen.accept(ev.id()));
+        return b;
+    }
+
+    /**
+     * Estado con punto (v7 §5.6): «En curso» en rojo, «Sin empezar» en azul, «Terminado» y «Cerrada» en gris. Un evento
+     * sin torneo (cartelera a mano) ya pasó: «Cerrada».
+     */
+    private static HBox estado(String estado) {
+        var texto = estado == null ? "Cerrada" : estado;
+        var color = switch (texto) {
+            case "En curso" -> "red";
+            case "Sin empezar" -> "blue";
+            default -> "gris";
         };
+        var caja = new HBox(8, punto(color), texto(texto, "inicio-estado"));
+        caja.setAlignment(Pos.CENTER_LEFT);
+        caja.setMinWidth(110);
+        caja.setPrefWidth(110);
+        return caja;
+    }
+
+    private static Region punto(String color) {
+        var p = new Region();
+        p.getStyleClass().addAll("inicio-punto", "inicio-punto-" + color);
+        p.setMinSize(8, 8);
+        p.setPrefSize(8, 8);
+        p.setMaxSize(8, 8);
+        return p;
+    }
+
+    /** Título y sección en mayúsculas (v7 §5.3), como {@code PageHeader}: el texto se escribe normal y se muestra así. */
+    private static String mayusculas(String texto) {
+        return texto.toUpperCase(Locale.ROOT);
+    }
+
+    private static Label texto(String texto, String clase) {
+        var l = new Label(texto);
+        l.getStyleClass().add(clase);
+        return l;
     }
 }

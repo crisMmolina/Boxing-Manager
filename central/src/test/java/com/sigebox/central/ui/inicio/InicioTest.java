@@ -136,7 +136,7 @@ class InicioTest {
         FxTest.onFx(() -> {
             var root = screen.build();
             var t = texts(root);
-            assertTrue(t.contains("Eventos"));
+            assertTrue(t.contains("EVENTOS"));
             assertTrue(t.indexOf("Tercero") < t.indexOf("Segundo") && t.indexOf("Segundo") < t.indexOf("Primero"), t.toString());
             var primary = all(root).stream().filter(n -> n instanceof Button b && b.getStyleClass().contains("primary"))
                     .map(n -> (Button) n).toList();

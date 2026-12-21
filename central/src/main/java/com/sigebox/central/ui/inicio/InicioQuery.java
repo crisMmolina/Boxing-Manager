@@ -19,12 +19,45 @@ import java.util.Locale;
  */
 public final class InicioQuery {
 
-    /** Una fila de Inicio; {@code ultimo} = es el evento en curso (el que edita el paso Evento). */
-    public record Evento(String id, String nombre, String fecha, String resumen, boolean ultimo, String estado) {
+    /**
+     * Las tres cifras de la tarjeta «En curso» (DSK-101), de {@link PeleasDelEvento}: las peleas del evento, las que ya
+     * tienen resultado (o se saltaron) y la pelea actual (la que está en vivo o la siguiente por pelear).
+     */
+    public record Cifras(int peleas, int conResultado, int actual) {
+
+        /** Sin peleas: un evento recién creado. */
+        public static final Cifras VACIAS = new Cifras(0, 0, 0);
+    }
+
+    /**
+     * Una fila de Inicio; {@code ultimo} = es el evento más reciente (el que edita el paso Evento). {@code detalle} es
+     * «fecha · rounds · jueces por pelea», la línea de la tarjeta «En curso».
+     */
+    public record Evento(String id, String nombre, String fecha, String resumen, boolean ultimo, String estado,
+            String detalle, Cifras cifras) {
 
         /** Un evento anterior: sin estado del torneo, se ve como siempre. */
         public Evento(String id, String nombre, String fecha, String resumen, boolean ultimo) {
             this(id, nombre, fecha, resumen, ultimo, null);
+        }
+
+        public Evento(String id, String nombre, String fecha, String resumen, boolean ultimo, String estado) {
+            this(id, nombre, fecha, resumen, ultimo, estado, "", Cifras.VACIAS);
+        }
+
+        /**
+         * Lo que dice la fila de un evento anterior: un evento de cartelera a mano ya cerró, así que no cuenta
+         * «N cerradas» (decía «Cerrada» y «0 cerradas»); uno de torneo conserva su «N de M peleas · K divisiones».
+         */
+        public String resumenDeAnterior() {
+            return estado == null ? resumen.split(" · ")[0] : resumen;
+        }
+
+        /** El evento en curso: el más reciente mientras le falte una pelea por resolver. */
+        public boolean enCurso() {
+            boolean terminado = "Terminado".equals(estado)
+                    || (cifras.peleas() > 0 && cifras.conResultado() == cifras.peleas());
+            return ultimo && !terminado;
         }
     }
 
@@ -76,12 +109,27 @@ public final class InicioQuery {
         for (int i = 0; i < ids.size(); i++) {
             var f = funciones.funcion(ids.get(i));
             var torneo = torneo(f.id());
-            out.add(torneo != null ? new Evento(f.id(), nombre(f), fecha(f.fecha()), torneo.resumen(), i == 0,
-                    torneo.estado())
-                    : new Evento(f.id(), nombre(f), fecha(f.fecha()),
-                            FuncionView.resumen(funciones.cartelera(f.id())), i == 0));
+            var resumen = torneo != null ? torneo.resumen() : FuncionView.resumen(funciones.cartelera(f.id()));
+            var detalle = fechaLarga(f.fecha()) + " · " + FuncionView.detalle(f.baseRounds(), f.baseJueces())
+                    + " por pelea";
+            // Las cifras solo las usa la tarjeta «En curso», que es la del evento más reciente.
+            out.add(new Evento(f.id(), nombre(f), fecha(f.fecha()), resumen, i == 0,
+                    torneo != null ? torneo.estado() : null, detalle, i == 0 ? cifras(f.id()) : Cifras.VACIAS));
         }
         return out;
+    }
+
+    /** Las tres cifras de la tarjeta «En curso», de las peleas del evento (o de su cartelera sin ellas). */
+    private Cifras cifras(String evento) {
+        if (peleas == null) {
+            var cartelera = funciones.cartelera(evento);
+            long resueltas = cartelera.stream()
+                    .filter(f -> f.estado() == Estado.CERRADA || f.estado() == Estado.SALTADA).count();
+            return new Cifras(cartelera.size(), (int) resueltas, Nav.progress(cartelera)[0]);
+        }
+        var lista = peleas.peleas(evento);
+        long resueltas = lista.stream().filter(PeleasDelEvento.PeleaDelEvento::resuelta).count();
+        return new Cifras(lista.size(), (int) resueltas, peleas.progreso(evento).actual());
     }
 
     /** Estado y resumen de un evento de torneo, según su lista de peleas; {@code null} si no es de torneo. */
@@ -115,6 +163,17 @@ public final class InicioQuery {
     /** El nombre guardado o, si no tiene, "Evento 27 oct 2026" (DESIGN v4 §7.1). */
     static String nombre(FuncionService.Funcion f) {
         return f.nombre() == null || f.nombre().isBlank() ? "Evento " + fecha(f.fecha()) : f.nombre();
+    }
+
+    /** "Sábado 17 de mayo de 2026": la fecha de la tarjeta «En curso». */
+    static String fechaLarga(String iso) {
+        try {
+            var largo = DateTimeFormatter.ofPattern("EEEE d 'de' MMMM 'de' yyyy", Locale.forLanguageTag("es-MX"))
+                    .format(LocalDate.parse(iso));
+            return Character.toUpperCase(largo.charAt(0)) + largo.substring(1);
+        } catch (DateTimeParseException e) {
+            return iso;
+        }
     }
 
     /** "3 nov 2026" (sin el punto que Java pone a la abreviatura del mes). */
