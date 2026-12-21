@@ -18,6 +18,7 @@ import java.nio.file.Path;
 import java.util.Optional;
 import javafx.scene.Scene;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.BorderPane;
 import javax.imageio.ImageIO;
@@ -100,6 +101,26 @@ class ResultadoPapelDialogTest {
         });
     }
 
+    /** El rótulo «Round» solo se ve con los métodos que lo piden (DSK-081): ni la caja ni su rótulo sobran. */
+    @Test
+    void elRoundSeVeSoloConLosMetodosQueLoPiden() throws Exception {
+        FxTest.onFx(() -> {
+            var pane = new ResultadoPapelDialog("Ana López", "Bea Ruiz", 3).dialogo().getDialogPane();
+            var comboMetodo = all(pane.getContent()).stream()
+                    .filter(n -> n instanceof ComboBox<?> c && c.getItems().contains(Metodo.WP))
+                    .map(n -> (ComboBox<?>) n).findFirst().orElseThrow();
+            var rotuloRound = all(pane.getContent()).stream()
+                    .filter(n -> n instanceof Label l && "Round".equals(l.getText())).findFirst().orElseThrow();
+            elegir(comboMetodo, Metodo.WP);
+            // El rótulo va dentro de su campo: se oculta el campo entero (rótulo y combo).
+            var campoRound = rotuloRound.getParent();
+            assertFalse(campoRound.isVisible(), "con WP no se pide round");
+            elegir(comboMetodo, Metodo.RSC);
+            assertTrue(campoRound.isVisible(), "con RSC sí se pide round");
+            return null;
+        });
+    }
+
     @SuppressWarnings("unchecked")
     private static <T> void elegir(ComboBox<?> c, T valor) {
         ((ComboBox<T>) c).setValue(valor);
@@ -132,7 +153,7 @@ class ResultadoPapelDialogTest {
             pane.setPrefWidth(480);
             var root = new BorderPane(pane);
             root.getStyleClass().add("app-root");
-            var scene = new Scene(root, 480, 360);
+            var scene = new Scene(root, 480, 520);
             Theme.apply(scene);
             root.applyCss();
             root.layout();

@@ -166,17 +166,20 @@ public final class ResultadoPapelDialog {
         votacion.setPromptText("Ej. 3:2");
         votacion.textProperty().addListener((o, x, y) -> votos(y));
 
+        // Cada campo entero (con su rótulo) se muestra solo si el método lo usa (DSK-081).
+        var roundCampo = Ui.field("Round", rounds);
+        var votacionCampo = Ui.field("Votación de los jueces", votacion);
         var falta = Ui.support("");
         falta.getStyleClass().add("why");
         Runnable refrescar = () -> {
             falta.setText(falta());
             falta.setVisible(!listo());
             falta.setManaged(!listo());
-            rounds.setVisible(metodo == Metodo.RSC || metodo == Metodo.KO || metodo == Metodo.WO
+            roundCampo.setVisible(metodo == Metodo.RSC || metodo == Metodo.KO || metodo == Metodo.WO
                     || metodo == Metodo.DSQ || metodo == Metodo.ABD);
-            rounds.setManaged(rounds.isVisible());
-            votacion.setVisible(metodo == Metodo.WP);
-            votacion.setManaged(metodo == Metodo.WP);
+            roundCampo.setManaged(roundCampo.isVisible());
+            votacionCampo.setVisible(metodo == Metodo.WP);
+            votacionCampo.setManaged(metodo == Metodo.WP);
         };
         esquinas.valueProperty().addListener((o, x, y) -> refrescar.run());
         metodos.valueProperty().addListener((o, x, y) -> refrescar.run());
@@ -189,8 +192,7 @@ public final class ResultadoPapelDialog {
         HBox.setHgrow(ganadorCampo, Priority.ALWAYS);
         HBox.setHgrow(metodoCampo, Priority.ALWAYS);
         var box = new VBox(16, Ui.body("Lo que escribió la mesa de papel. Queda marcado como papel, con quién y cuándo."),
-                new HBox(16, ganadorCampo, metodoCampo), Ui.field("Round", rounds), Ui.field("Votación de los jueces",
-                        votacion), falta);
+                new HBox(16, ganadorCampo, metodoCampo), roundCampo, votacionCampo, falta);
         box.setPrefWidth(512);
         return box;
     }
