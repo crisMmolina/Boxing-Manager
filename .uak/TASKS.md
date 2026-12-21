@@ -3577,7 +3577,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 1 d
 - **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Inventario, plan.md §Threat model (Spoofing) · ref: central p.3
 - **Depends on:** DSN-010, DSK-100, DSK-090
-- **Paths:** central/src/main/java/com/sigebox/central/ui/setup/SetupScreen.java, central/src/main/java/com/sigebox/central/server/JudgeHub.java, central/src/main/resources/com/sigebox/central/v7-jueces.css, central/src/test/java/com/sigebox/central/ui/setup/SetupV7Test.java
+- **Paths:** central/src/main/java/com/sigebox/central/ui/setup/SetupScreen.java, central/src/main/java/com/sigebox/central/server/JudgeHub.java, central/src/main/resources/com/sigebox/central/v7-jueces.css, central/src/test/java/com/sigebox/central/ui/setup/SetupV7Test.java, central/src/test/java/com/sigebox/central/ui/setup/SetupScreenTest.java, central/src/test/java/com/sigebox/central/ui/setup/SetupPresenciaTest.java, central/src/test/java/com/sigebox/central/ui/setup/SetupVueltaTest.java
 - **Reads:** core/src/main/java/com/sigebox/core/protocol/DeviceProof.java, central/src/main/java/com/sigebox/central/ui/setup/QrCode.java, central/src/main/java/com/sigebox/central/server/SeatTokens.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
@@ -3600,7 +3600,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 1 d
 - **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Inventario, principio 3 · ref: central p.4
 - **Depends on:** DSN-010, DSK-100
-- **Paths:** central/src/main/java/com/sigebox/central/ui/rounds/RoundsScreen.java, central/src/main/java/com/sigebox/central/ui/rounds/DescuentosPanel.java, central/src/main/resources/com/sigebox/central/v7-envivo.css, central/src/test/java/com/sigebox/central/ui/rounds/EnVivoV7Test.java
+- **Paths:** central/src/main/java/com/sigebox/central/ui/rounds/RoundsScreen.java, central/src/main/java/com/sigebox/central/ui/rounds/DescuentosPanel.java, central/src/main/resources/com/sigebox/central/v7-envivo.css, central/src/test/java/com/sigebox/central/ui/rounds/EnVivoV7Test.java, central/src/test/java/com/sigebox/central/ui/rounds/EnVivoCabeTest.java
 - **Reads:** central/src/main/java/com/sigebox/central/ui/rounds/RoundShortcuts.java, central/src/main/java/com/sigebox/central/service/RoundService.java, central/src/main/java/com/sigebox/central/service/DescuentoService.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
@@ -3621,7 +3621,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 1 d
 - **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Inventario, principio 2 · ref: central p.5
 - **Depends on:** DSN-010, DSK-100, DSK-091
-- **Paths:** central/src/main/java/com/sigebox/central/ui/result/ResultStepScreen.java, central/src/main/java/com/sigebox/central/ui/result/ResultTable.java, central/src/main/java/com/sigebox/central/ui/result/Exportar.java, central/src/main/resources/com/sigebox/central/v7-resultado.css, central/src/test/java/com/sigebox/central/ui/result/ResultadoV7Test.java, central/src/test/java/com/sigebox/central/ui/result/ResultV5Test.java
+- **Paths:** central/src/main/java/com/sigebox/central/ui/result/ResultStepScreen.java, central/src/main/java/com/sigebox/central/ui/result/ResultTable.java, central/src/main/java/com/sigebox/central/ui/result/Exportar.java, central/src/main/resources/com/sigebox/central/v7-resultado.css, central/src/test/java/com/sigebox/central/ui/result/ResultadoV7Test.java, central/src/test/java/com/sigebox/central/ui/result/ResultV5Test.java, central/src/test/java/com/sigebox/central/ui/result/ResultStepScreenTest.java, central/src/test/java/com/sigebox/central/ui/result/ResultadoTorneoTest.java, central/src/test/java/com/sigebox/central/ui/ConsistencyTest.java, central/src/test/java/com/sigebox/central/ui/ScreensTourTest.java, central/src/test/java/com/sigebox/central/ui/LiveRefreshTest.java, central/src/test/java/com/sigebox/central/it/EventoTorneoTest.java
 - **Reads:** core/src/main/java/com/sigebox/core/scoring/ResultCalculator.java, central/src/main/java/com/sigebox/central/service/ResultService.java, central/src/main/java/com/sigebox/central/ui/result/DesempatePanel.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
@@ -3775,3 +3775,22 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
   - Un evento anterior, con cartelera, sigue igual
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.funcion.*' --tests 'com.sigebox.central.ui.log.*'`
 - **Next step:** prueba: papel en un combate cuyo id no es su número sale «Pelea N · Roja vs Azul» en la Bitácora
+
+## DSK-112 · Divisiones nombra «Desbloquear sorteo» igual que la Llave
+
+- **Type:** fix
+- **Priority:** P2
+- **Estimate:** 0.25 d
+- **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Inventario · decisión de cris (21/12): «Desbloquear sorteo es lo mejor» · menor que dejó el design-critic en DSK-107
+- **Depends on:** DSK-107
+- **Paths:** central/src/main/java/com/sigebox/central/ui/torneo/DivisionesScreen.java, central/src/test/java/com/sigebox/central/ui/torneo/DivisionesV7Test.java, docs/specs/013-rediseno-v7/spec.md, docs/specs/013-rediseno-v7/plan.md
+- **Reads:** central/src/main/java/com/sigebox/central/ui/torneo/LlaveScreen.java, central/src/test/java/com/sigebox/central/ui/torneo/DivisionesScreenTest.java, central/src/test/java/com/sigebox/central/ui/torneo/LlaveDesbloquearTest.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - La entrada del menú ⋯ de Divisiones dice «Desbloquear sorteo» (sin «llave…»), igual que la Llave y que la nota «Ábrela y usa ⋯ › Desbloquear sorteo» (prueba)
+  - Sigue abriendo el mismo diálogo de DSK-097, y sigue desactivada con su motivo si no se puede desbloquear (las pruebas actuales)
+  - Solo cambia el valor de la constante `DESBLOQUEAR` en `DivisionesV7Test` (línea 74); ninguna otra aserción de `DivisionesV7Test` cambia; `DivisionesScreenTest`, `DivisionesLlaveTest` y `LlaveDesbloquearTest` siguen verdes sin tocarlos
+  - `spec.md` y `plan.md` de 013 nombran «Desbloquear sorteo» donde decían «Desbloquear llave…» (solo ese texto)
+- **Tests:** elMenuDeDivisionesNombraLaAccionComoLaLlave
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.torneo.*'`
+- **Next step:** cris corre `uak allow DSK-112 --tests`; luego cambiar `DESBLOQUEAR` en `DivisionesV7Test.java:74` a «Desbloquear sorteo» (rojo) y la constante en `DivisionesScreen.java:61` (verde)
