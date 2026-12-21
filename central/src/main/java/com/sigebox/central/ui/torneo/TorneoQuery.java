@@ -10,8 +10,10 @@ import com.sigebox.central.service.TorneoService.Fila;
 import com.sigebox.central.service.TorneoService.Inscrito;
 import com.sigebox.central.ui.theme.Theme;
 import com.sigebox.central.ui.theme.Ui;
+import com.sigebox.core.torneo.Avance;
 import com.sigebox.core.torneo.Concentrado;
 import com.sigebox.core.torneo.FilaConcentrado;
+import com.sigebox.core.torneo.Llave;
 import com.sigebox.core.torneo.Observacion;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -72,6 +74,93 @@ public final class TorneoQuery {
         public boolean femenil() {
             return "femenil".equalsIgnoreCase(division.rama());
         }
+    }
+
+    /** En qué va una división en la lista v7 (DSK-107): la etapa que se rotula y se pinta con su punto. */
+    public enum Etapa {
+        SIN_SORTEAR, SORTEADA, BLOQUEADA, EN_CURSO,
+        /** Ya tiene campeón: la llave terminó, o es una división de un solo inscrito. */
+        TERMINADA
+    }
+
+    /**
+     * El avance de una división para su fila (DSK-107). {@code tamano} es el de su llave (2, 4, 8…; 0 con menos de dos
+     * inscritos); {@code decididos} de {@code total} son sus combates con resultado (0 y 0 si no se pudo leer la llave);
+     * {@code ronda} es la ronda en la que va; {@code campeon}, el nombre del campeón o {@code null}.
+     */
+    public record AvanceDivision(Etapa etapa, int tamano, int decididos, int total, String ronda, String campeon,
+            boolean conResultado, boolean enVivo) {}
+
+    /** Las cuatro cifras del torneo (DSK-107): divisiones, inscritos, llaves bloqueadas y campeones. */
+    public record Cifras(int divisiones, int inscritos, int bloqueadas, int campeones) {}
+
+    /** El avance de {@code v}: sale de su llave y de sus combates ({@link CombateService}), si hay servicio. */
+    public AvanceDivision avance(String id, VistaDivision v) {
+        int n = v.inscritos().size();
+        int tamano = n < 2 ? 0 : Llave.para(n).tamano();
+        if (v.estado() == EstadoDivision.CON_CAMPEON) {
+            return new AvanceDivision(Etapa.TERMINADA, tamano, 0, 0, null, nombreDe(v, v.inscritos().get(0).id()), false,
+                    false);
+        }
+        var etapa = switch (v.estado()) {
+            case SIN_SORTEAR -> Etapa.SIN_SORTEAR;
+            case SORTEADA -> Etapa.SORTEADA;
+            case BLOQUEADA -> Etapa.BLOQUEADA;
+            default -> Etapa.EN_CURSO;
+        };
+        if (combates == null || etapa == Etapa.SIN_SORTEAR || etapa == Etapa.SORTEADA) {
+            return new AvanceDivision(etapa, tamano, 0, 0, null, null, false, false);
+        }
+        try {
+            var lv = combates.llave(id, v.division().id());
+            int decididos = (int) lv.combates().stream()
+                    .filter(c -> c.combate().estado() == Avance.Estado.DECIDIDO).count();
+            boolean conResultado = lv.combates().stream()
+                    .anyMatch(c -> c.papel() || c.combate().estado() == Avance.Estado.DECIDIDO);
+            boolean enVivo = lv.combates().stream().anyMatch(c -> c.peleaId() != null);
+            var campeon = lv.campeon().map(ganador -> nombreDe(v, ganador)).orElse(null);
+            var ronda = campeon == null && !lv.combates().isEmpty() ? DivisionesScreen.rondaDe(lv) : null;
+            return new AvanceDivision(campeon == null ? etapa : Etapa.TERMINADA, tamano, decididos,
+                    lv.combates().size(), ronda, campeon, conResultado, enVivo);
+        } catch (RuntimeException ex) {
+            return new AvanceDivision(etapa, tamano, 0, 0, null, null, false, false);
+        }
+    }
+
+    private static String nombreDe(VistaDivision v, long inscritoId) {
+        return v.inscritos().stream().filter(i -> i.id() == inscritoId).map(i -> bonito(i.nombre())).findFirst()
+                .orElse("—");
+    }
+
+    /** Las cifras de la lista: lo bloqueado cuenta la llave, y un campeón es una división {@link Etapa#TERMINADA}. */
+    public static Cifras cifras(List<VistaDivision> vistas, java.util.Map<Long, AvanceDivision> avances) {
+        int inscritos = vistas.stream().mapToInt(v -> v.inscritos().size()).sum();
+        int bloqueadas = (int) vistas.stream().filter(v -> v.division().bloqueada()).count();
+        int campeones = (int) vistas.stream().filter(v -> {
+            var a = avances.get(v.division().id());
+            return a != null && a.etapa() == Etapa.TERMINADA;
+        }).count();
+        return new Cifras(vistas.size(), inscritos, bloqueadas, campeones);
+    }
+
+    /**
+     * Por qué no se puede desbloquear la llave de {@code v}; vacío si sí se puede. Los motivos de un combate con
+     * resultado o con pelea en vivo dicen lo mismo que la Llave (DSK-097).
+     */
+    public static Optional<String> motivoSinDesbloqueo(VistaDivision v, AvanceDivision a) {
+        if (!v.division().bloqueada()) {
+            return Optional.of("La llave no está bloqueada.");
+        }
+        if (a != null && a.conResultado()) {
+            return Optional.of("No se puede desbloquear la llave: ya hay un combate con resultado.");
+        }
+        if (a != null && a.enVivo()) {
+            return Optional.of("No se puede desbloquear la llave: hay una pelea en vivo de esta división.");
+        }
+        if (v.estado() == EstadoDivision.EN_CURSO) {
+            return Optional.of("No se puede desbloquear la llave: ya hay un combate con resultado o una pelea en vivo.");
+        }
+        return Optional.empty();
     }
 
     /** Diálogos del torneo; las pruebas pasan respuestas fijas. */

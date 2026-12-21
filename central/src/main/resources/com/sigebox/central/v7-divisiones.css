@@ -1,1 +1,231 @@
-/* SIGEBOX · Central v7 (docs/design/v7.md). Divisiones. Nace vacía en DSK-099; la llena DSK-107. Solo variables -sg7-, sin cursiva. Se importa desde app.css. */
+/* SIGEBOX · Central v7 (docs/design/v7.md §8.14, DSK-107). Divisiones: cuatro cifras, filtros, tabla con estado y avance. Solo variables -sg7-, sin cursiva. Se importa desde app.css antes que las reglas v5: los selectores llevan .divisiones-v7 para ganarles. */
+
+/* Texto de la pantalla: Montserrat Medium en el color de texto; los pesos fuertes los pide cada clase. */
+.divisiones-v7 .label {
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-weight: normal;
+    -fx-text-fill: -sg7-texto;
+}
+
+/* «Qué sigue»: un aviso neutro de §5.14, en la superficie con borde de línea. */
+.divisiones-v7 .label.next-step {
+    -fx-font-size: 14px;
+    -fx-text-fill: -sg7-texto-2;
+    -fx-background-color: -sg7-superficie;
+    -fx-background-radius: 12px;
+    -fx-border-color: -sg7-linea;
+    -fx-border-radius: 12px;
+    -fx-padding: 10px 16px 10px 16px;
+}
+.divisiones-v7 .label.next-step .icon-shape { -fx-stroke: -sg7-texto-2; }
+
+/* Botones: la acción principal es roja (v7.css); los secundarios, de contorno marino (§5.15). */
+.divisiones-v7 .button.accion-principal .icon-shape { -fx-stroke: -sg7-sobre; }
+.divisiones-v7 .button.secondary {
+    -fx-background-color: -sg7-superficie;
+    -fx-background-radius: 12px;
+    -fx-background-insets: 0;
+    -fx-border-color: -sg7-texto;
+    -fx-border-width: 1.5px;
+    -fx-border-radius: 12px;
+    -fx-text-fill: -sg7-texto;
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 14px;
+    -fx-font-weight: normal;
+    -fx-min-height: 44px;
+    -fx-padding: 0 18px 0 18px;
+}
+.divisiones-v7 .button.secondary:hover { -fx-background-color: -sg7-fondo; }
+.divisiones-v7 .button.secondary:focused,
+.divisiones-v7 .button.accion-principal:focused {
+    -fx-border-color: -sg7-texto;
+    -fx-border-width: 2px;
+    -fx-border-insets: 0;
+    -fx-border-radius: 12px;
+}
+
+/* Cuatro cifras del torneo (§5.4): número grande y leyenda de texto-2. */
+.divisiones-v7 .divisiones-cifras { -fx-spacing: 16px; }
+.divisiones-v7 .divisiones-cifra {
+    -fx-background-color: -sg7-superficie;
+    -fx-background-radius: 16px;
+    -fx-border-color: -sg7-linea;
+    -fx-border-radius: 16px;
+    -fx-padding: 14px 20px 14px 20px;
+}
+.divisiones-v7 .divisiones-cifra .cifra .cifra-celda { -fx-text-fill: -sg7-texto; }
+.divisiones-v7 .cifra-leyenda {
+    -fx-font-size: 14px;
+    -fx-text-fill: -sg7-texto-2;
+}
+
+/* La tabla: una tarjeta con la barra de búsqueda arriba, las columnas y las filas separadas por línea. */
+.divisiones-v7 .divisiones-tabla {
+    -fx-background-color: -sg7-superficie;
+    -fx-background-radius: 16px;
+    -fx-border-color: -sg7-linea;
+    -fx-border-radius: 16px;
+}
+.divisiones-v7 .divisiones-barra {
+    -fx-spacing: 8px;
+    -fx-padding: 16px 20px 16px 20px;
+}
+.divisiones-v7 .divisiones-buscar {
+    -fx-background-color: -sg7-superficie;
+    -fx-background-radius: 12px;
+    -fx-border-color: -sg7-campo;
+    -fx-border-width: 1px;
+    -fx-border-radius: 12px;
+    -fx-border-insets: 0;
+    -fx-text-fill: -sg7-texto;
+    -fx-prompt-text-fill: -sg7-campo;
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 14px;
+    -fx-min-height: 44px;
+    -fx-padding: 0 14px 0 14px;
+}
+.divisiones-v7 .divisiones-buscar:focused {
+    -fx-border-color: -sg7-texto;
+    -fx-border-width: 2px;
+    -fx-border-insets: 0;
+}
+
+/* Filtros: píldoras de contorno; la activa va rellena con el color del texto (marino en claro) y el texto sobre la superficie. */
+.divisiones-v7 .filtro-chip {
+    -fx-background-color: -sg7-superficie;
+    -fx-background-radius: 999px;
+    -fx-background-insets: 0;
+    -fx-border-color: -sg7-linea;
+    -fx-border-width: 1.5px;
+    -fx-border-radius: 999px;
+    -fx-text-fill: -sg7-texto;
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 14px;
+    -fx-font-weight: normal;
+    -fx-min-height: 44px;
+    -fx-padding: 0 18px 0 18px;
+}
+.divisiones-v7 .filtro-chip:hover { -fx-background-color: -sg7-fondo; }
+.divisiones-v7 .filtro-chip.activo {
+    -fx-background-color: -sg7-texto;
+    -fx-border-color: -sg7-texto;
+    -fx-text-fill: -sg7-superficie;
+}
+.divisiones-v7 .filtro-chip:focused {
+    -fx-border-color: -sg7-texto;
+    -fx-border-width: 2px;
+    -fx-border-insets: 0;
+    -fx-border-radius: 999px;
+}
+/* «Más filtros»: un enlace (§5.15): texto con subrayado, sin relleno. */
+.divisiones-v7 .filtro-mas {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-text-fill: -sg7-texto;
+    -fx-underline: true;
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 14px;
+    -fx-font-weight: normal;
+    -fx-min-height: 44px;
+    -fx-padding: 0 8px 0 8px;
+}
+.divisiones-v7 .filtro-mas:focused {
+    -fx-border-color: -sg7-texto;
+    -fx-border-width: 2px;
+    -fx-border-insets: 0;
+    -fx-border-radius: 12px;
+}
+
+/* Columnas: eyebrow de texto-2, con la misma rejilla que las filas. */
+.divisiones-v7 .divisiones-columnas {
+    -fx-padding: 12px 20px 12px 20px;
+    -fx-border-color: -sg7-linea transparent -sg7-linea transparent;
+    -fx-border-width: 1px 0 1px 0;
+}
+.divisiones-v7 .divisiones-columna {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 12px;
+    -fx-text-fill: -sg7-texto-2;
+}
+
+/* Grupo (rama y categoría): una banda suave que parte la lista. */
+.divisiones-v7 .division-grupo {
+    -fx-background-color: -sg7-fondo;
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 12px;
+    -fx-text-fill: -sg7-texto-2;
+    -fx-padding: 8px 20px 8px 20px;
+}
+
+/* Fila: 56 px con su línea inferior; el puntero la marca con el fondo suave. */
+.divisiones-v7 .divisiones-tabla .cartelera-row {
+    -fx-background-radius: 0;
+    -fx-padding: 10px 20px 10px 20px;
+    -fx-border-color: transparent transparent -sg7-linea transparent;
+    -fx-border-width: 0 0 1px 0;
+}
+.divisiones-v7 .divisiones-tabla .cartelera-row:hover { -fx-background-color: -sg7-fondo; }
+.divisiones-v7 .division-nombre {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 15px;
+}
+.divisiones-v7 .division-llave {
+    -fx-font-size: 13px;
+    -fx-text-fill: -sg7-texto-2;
+}
+.divisiones-v7 .division-inscritos { -fx-font-size: 14px; }
+.divisiones-v7 .division-aviso {
+    -fx-font-size: 12px;
+    -fx-text-fill: -sg7-texto-2;
+}
+.divisiones-v7 .divisiones-vacio { -fx-padding: 20px 20px 20px 20px; }
+
+/* Estado con punto (§5.6): el punto de 8 px y el texto de 13 px; nunca solo el color. El rojo y el azul son de las
+   esquinas: aquí el punto va en ámbar, marino, verde o gris. */
+.divisiones-v7 .estado-texto { -fx-font-size: 13px; }
+.divisiones-v7 .estado-punto.etapa-sin-sortear { -fx-fill: -sg7-ambar; }
+.divisiones-v7 .estado-punto.etapa-sorteada { -fx-fill: -sg7-texto-2; }
+.divisiones-v7 .estado-punto.etapa-bloqueada { -fx-fill: -sg7-texto; }
+.divisiones-v7 .estado-punto.etapa-en-curso { -fx-fill: -sg7-verde; }
+.divisiones-v7 .estado-punto.etapa-terminada { -fx-fill: -sg7-gris; }
+
+/* Avance: barra de 6 px en el color del texto (marino en claro) sobre línea, con «N de M · ronda» al lado. */
+.divisiones-v7 .avance-texto {
+    -fx-font-size: 14px;
+    -fx-text-fill: -sg7-texto-2;
+}
+.divisiones-v7 .avance-campeon {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 14px;
+}
+.divisiones-v7 .avance-barra {
+    -fx-pref-height: 6px;
+    -fx-min-height: 6px;
+    -fx-max-height: 6px;
+    -fx-padding: 0;
+}
+.divisiones-v7 .avance-barra > .track {
+    -fx-background-color: -sg7-linea;
+    -fx-background-radius: 3px;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+.divisiones-v7 .avance-barra > .bar {
+    -fx-background-color: -sg7-texto;
+    -fx-background-radius: 3px;
+    -fx-background-insets: 0;
+    -fx-padding: 3px;
+}
+
+/* Sin evento, sin divisiones o con error: la tarjeta vacía con el mismo borde. */
+.divisiones-v7 .card {
+    -fx-background-color: -sg7-superficie;
+    -fx-background-radius: 16px;
+    -fx-border-color: -sg7-linea;
+    -fx-border-radius: 16px;
+    -fx-effect: null;
+}
+.divisiones-v7 .card-title {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 18px;
+}
