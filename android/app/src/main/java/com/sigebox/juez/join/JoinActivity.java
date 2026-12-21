@@ -38,6 +38,10 @@ public class JoinActivity extends AppCompatActivity {
     /** De dónde sale la conexión; las pruebas la cambian por una sin llave del equipo. */
     static Function<Context, JudgeConnection> connections = context -> JudgeRuntime.get(context).connection();
 
+    /** Nombre y IP ya escritos al volver de una división terminada (mismos textos que {@code NextFightActivity}). */
+    public static final String EXTRA_JUDGE_NAME = "judgeName";
+    public static final String EXTRA_HOST = "host";
+
     private EditText name;
     private EditText host;
     private EditText code;
@@ -166,7 +170,30 @@ public class JoinActivity extends AppCompatActivity {
         }
         findViewById(R.id.join_scan).setOnClickListener(v -> scanLauncher.launch(new Intent(this, ScanActivity.class)));
         submit.setOnClickListener(v -> join());
+        prefillAfterDivision();
         render();
+    }
+
+    /**
+     * Spec 012 §C: al terminar la división vuelven Nombre e IP ya escritos; solo falta el código del nuevo lugar, que
+     * queda vacío y con el foco.
+     */
+    private void prefillAfterDivision() {
+        Intent intent = getIntent();
+        String judge = intent.getStringExtra(EXTRA_JUDGE_NAME);
+        String central = intent.getStringExtra(EXTRA_HOST);
+        if (judge == null && central == null) {
+            return;
+        }
+        filling = true;
+        if (judge != null) {
+            name.setText(judge);
+        }
+        if (central != null) {
+            host.setText(central);
+        }
+        filling = false;
+        code.requestFocus();
     }
 
     @Override

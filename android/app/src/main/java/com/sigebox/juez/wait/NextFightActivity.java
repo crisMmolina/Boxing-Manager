@@ -28,6 +28,10 @@ public final class NextFightActivity extends AppCompatActivity {
     public static final String EXTRA_EVENT_ENDED = "eventEnded";
     /** Nombre del juez para Unirse. */
     public static final String EXTRA_JUDGE_NAME = "judgeName";
+    /** La división terminó (spec 012): nombre de la división que se muestra. */
+    public static final String EXTRA_DIVISION = "division";
+    /** IP de la central como se escribe en Unirse; vuelve a Unirse ya escrita. */
+    public static final String EXTRA_HOST = "host";
 
     static final long BACK_TO_JOIN_MS = 4_000;
     /** Unirse se abre por nombre, como la puntuación en {@code JudgeRuntime}. */
@@ -64,6 +68,12 @@ public final class NextFightActivity extends AppCompatActivity {
                 app.startActivity(intent(app).putExtra(EXTRA_EVENT_ENDED, true)
                         .putExtra(EXTRA_JUDGE_NAME, judgeName));
             }
+
+            @Override
+            public void divisionEnded(String judgeName, String host, String division) {
+                app.startActivity(intent(app).putExtra(EXTRA_DIVISION, division)
+                        .putExtra(EXTRA_JUDGE_NAME, judgeName).putExtra(EXTRA_HOST, host));
+            }
         };
     }
 
@@ -78,13 +88,20 @@ public final class NextFightActivity extends AppCompatActivity {
         setContentView(R.layout.activity_next_fight);
         Screen.setup(this);
         corners = findViewById(R.id.next_fight_corners);
-        ended = getIntent().getBooleanExtra(EXTRA_EVENT_ENDED, false);
+        String division = getIntent().getStringExtra(EXTRA_DIVISION);
+        ended = getIntent().getBooleanExtra(EXTRA_EVENT_ENDED, false) || division != null;
         if (ended) {
             // La sesión ya se borró: esta pantalla no toca la conexión.
             findViewById(R.id.next_fight_loading).setVisibility(View.GONE);
             showEndedBadge();
-            ((TextView) findViewById(R.id.next_fight_title)).setText(R.string.next_fight_event_ended);
-            ((TextView) findViewById(R.id.next_fight_support)).setText(R.string.next_fight_event_ended_support);
+            TextView title = findViewById(R.id.next_fight_title);
+            TextView support = findViewById(R.id.next_fight_support);
+            if (division != null) {
+                showDivisionNotice(title, support, division);
+            } else {
+                title.setText(R.string.next_fight_event_ended);
+                support.setText(R.string.next_fight_event_ended_support);
+            }
             View back = findViewById(R.id.next_fight_back);
             back.setVisibility(View.VISIBLE);
             back.setOnClickListener(view -> backToJoin());
@@ -147,10 +164,27 @@ public final class NextFightActivity extends AppCompatActivity {
         icon.setTag("check");
     }
 
+    /**
+     * Spec 012: «Terminó tu división», con su nombre y cómo seguir. TalkBack lee el aviso entero al abrirse (zona viva
+     * en el título), no solo el título.
+     */
+    private void showDivisionNotice(TextView title, TextView support, String division) {
+        title.setText(R.string.next_fight_division_ended);
+        support.setText(R.string.next_fight_division_ended_support);
+        corners.setText(division);
+        corners.setVisibility(View.VISIBLE);
+        title.setContentDescription(getString(R.string.next_fight_division_ended_spoken, title.getText(), division,
+                support.getText()));
+        androidx.core.view.ViewCompat.setAccessibilityLiveRegion(title,
+                androidx.core.view.ViewCompat.ACCESSIBILITY_LIVE_REGION_POLITE);
+        androidx.core.view.ViewCompat.setAccessibilityHeading(title, true);
+    }
+
     private void backToJoin() {
         handler.removeCallbacks(backToJoin);
         startActivity(new Intent().setClassName(this, JOIN_ACTIVITY)
                 .putExtra(EXTRA_JUDGE_NAME, getIntent().getStringExtra(EXTRA_JUDGE_NAME))
+                .putExtra(EXTRA_HOST, getIntent().getStringExtra(EXTRA_HOST))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         finish();
     }
