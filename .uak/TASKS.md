@@ -2896,3 +2896,20 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
   - Capturas de Divisiones → Llave en claro y oscuro, revisadas por design-critic
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.torneo.*'`
 - **Next step:** prueba: en Divisiones, «Ver llave» de una división muestra la pantalla Llave con su título
+
+## CORE-016 · core/torneo corre en Android 8: sin APIs de Java 9 a 17
+
+- **Type:** bug
+- **Priority:** P2
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** CLAUDE.md §Constraints (core/src/main corre en API 26)
+- **Depends on:** —
+- **Paths:** core/src/main/java/com/sigebox/core/torneo/Acomodo.java, core/src/main/java/com/sigebox/core/torneo/Avance.java, core/src/main/java/com/sigebox/core/torneo/Concentrado.java, core/src/main/java/com/sigebox/core/torneo/FilaConcentrado.java, core/src/main/java/com/sigebox/core/torneo/Llave.java, core/src/main/java/com/sigebox/core/torneo/Sorteo.java, core/src/test/java/com/sigebox/core/ApiAndroid26Test.java
+- **Reads:** core/src/main/java/com/sigebox/core/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - `ApiAndroid26Test` recorre `core/src/main/java` y falla si encuentra `List.of`, `List.copyOf`, `Set.of`, `Set.copyOf`, `Map.of`, `Map.copyOf`, `Map.entry`, `.toList()`, `.isBlank()`, `.strip()`, `.repeat(` o `HexFormat` en código (no en comentarios), nombrando archivo y línea (prueba; hoy falla en torneo/)
+  - Acomodo, Avance, Concentrado, FilaConcentrado, Llave y Sorteo usan `Collections.unmodifiableList(new ArrayList<>(…))`, `Collections.emptyList()`, `Collectors.toList()` y `trim()` con el mismo comportamiento: las listas devueltas siguen sin poder modificarse y las pruebas de torneo existentes siguen verdes sin cambiar aserciones (prueba)
+  - Sin cambios de API pública ni de resultados: `pelea_referencia.json` y las pruebas de `scoring` siguen verdes
+- **Verify:** `core/gradlew -p core build`
+- **Next step:** prueba: ApiAndroid26Test señala torneo/Acomodo.java:18 (List.copyOf)
