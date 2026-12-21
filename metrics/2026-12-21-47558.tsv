@@ -14,6 +14,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797821137	dash	-	0	-	4184	-	claude-code
 1797821969	status	-	0	-	4000	-	other
 1797821983	status	DSK-081	0	-	2000	-	other
@@ -525,3 +526,63 @@
 1797844269	wait	DSK-099	3	-	3000	cris-2	claude-code
 1797844272	inbox	-	0	-	1000	cris-devin-1	other
 1797844276	status	-	0	-	6000	cris-2	claude-code
+1797844293	hook-digest	-	0	-	3000	-	claude-code
+1797844306	done	DSK-099	0	-	21000	cris-devin-1	other
+1797844313	wait	-	0	-	177000	cris-standby-1	claude-code
+1797844312	status	-	0	-	5000	cris-2	claude-code
+1797844319	inbox	-	0	-	2000	cris-standby-1	claude-code
+1797844320	next	-	0	-	4000	cris-standby-1	claude-code
+1797844321	status	DSK-099	0	-	7000	cris-2	claude-code
+1797844327	review	DSK-099	0	-	11000	cris-2	claude-code
+1797844340	checkpoint	AND-043	0	-	3000	cris-terminal-3	claude-code
+1797844347	status	DSK-099	0	-	3000	cris-standby-1	claude-code
+1797844346	review	DSK-099	0	-	10000	cris-2	claude-code
+1797844369	wait	DSK-099	3	-	51000	cris-devin-1	other
+1797844373	inbox	-	0	-	2000	cris-devin-1	other
+1797844385	status	DSK-099	0	-	3000	cris-2	claude-code
+1797844391	msg	-	0	-	4000	cris-devin-1	other
+1797844396	log	DSK-099	3	conflict	2000	cris-devin-1	other
+1797844397	wait	DSK-095	0	-	42000	cris-2	claude-code
+1797844395	msg	-	0	-	7000	cris-2	claude-code
+1797844404	status	-	0	-	2000	cris-2	claude-code
+1797844402	msg	-	0	-	9000	cris-devin-1	other
+1797844409	wait	DSK-099	0	-	95000	cris-2	claude-code
+1797844409	inbox	-	0	-	7000	cris-devin-1	other
+1797844411	status	-	0	-	7000	cris-2	claude-code
+1797844418	status	-	0	-	2000	cris-2	claude-code
+1797844420	status	CORE-018	0	-	3000	cris-2	claude-code
+1797844423	status	DSK-090	0	-	2000	cris-2	claude-code
+1797844425	status	DSK-099	0	-	3000	cris-2	claude-code
+1797844439	status	AND-045	0	-	5000	cris-2	claude-code
+1797844445	status	DSK-099	0	-	3000	cris-2	claude-code
+1797844448	digest	-	0	-	3000	-	claude-code
+1797844451	allow	-	0	-	3000	crisMmolina	other
+1797844470	status	-	0	-	3000	cris-2	claude-code
+1797844473	status	-	0	-	1000	cris-2	claude-code
+1797844475	status	-	0	-	1000	cris-2	claude-code
+1797844468	review	DSK-099	0	-	9000	cris-2	claude-code
+1797844481	status	-	0	-	3000	cris-2	claude-code
+1797844486	msg	-	0	-	7000	cris-2	claude-code
+1797844494	msg	-	0	-	6000	cris-2	claude-code
+1797844501	inbox	-	0	-	24000	cris-2	claude-code
+1797844515	inbox	-	0	-	3000	cris-2	claude-code
+1797844518	inbox	-	0	-	4000	cris-2	claude-code
+1797844900	board	-	0	-	1000	-	claude-code
+1797844581	pace	-	0	-	0	-	claude-code
+1797844597	checkpoint	AND-043	0	-	8000	cris-terminal-3	claude-code
+1797844704	done	AND-043	0	-	7000	cris-terminal-3	claude-code
+1797844711	wait	-	0	-	338000	cris-standby-1	claude-code
+1797844716	inbox	-	0	-	1000	cris-standby-1	claude-code
+1797844718	wait	DSK-095	0	-	194000	cris-2	claude-code
+1797844718	next	-	0	-	4000	cris-standby-1	claude-code
+1797844725	status	-	0	-	1000	cris-2	claude-code
+1797844743	review	AND-043	0	-	2000	cris-standby-1	claude-code
+1797844737	review	AND-043	0	-	17000	cris-2	claude-code
+1797844747	status	AND-043	0	-	3000	cris-2	claude-code
+1797844762	review	AND-043	0	-	6000	cris-2	claude-code
+1797844900
+1797844768	status	AND-043	1	-	1000	cris-2	claude-code
+1797844595	merge	DSK-090	0	-	275000	cris-terminal-2	claude-code
+1797844879	review	AND-043	0	-	4000	cris-2	claude-code
+1797844890	inbox	-	0	-	2000	cris-2	claude-code
+1797844892	status	-	0	-	1000	cris-2	claude-code
