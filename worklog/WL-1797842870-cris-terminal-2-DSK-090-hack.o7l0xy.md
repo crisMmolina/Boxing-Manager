@@ -6,10 +6,11 @@
 - Why: spec 012 / ADR 0008 §3
 - Failing: ninguno
 - Commands: central/gradlew -p central --no-daemon cleanTest test --tests 'com.sigebox.central.server.*' --tests 'com.sigebox.judgesim.*'
-- Next: Another agent reviews branch feat/dsk-090 (no PR); run .uak/bin/smoke
+- Next: Humano: Smoke red or product unverified: BUILD FAILED in 3m 10s (log: /Users/cristophermmolina/Documents/Projects/box/Boxing-Manager/.git/worktrees/dsk-090/uak-out/gate-DSK-090-smoke-1797844595.log)
 
 ## History
 - 1797842870 | CLAIMED | cris-terminal-2 | claim; next: prueba: dos jueces aprobados en la pelea A reciben DIVISION_ENDED con «Femenil · Sub 15 · 50 kg»; lessons shown #21,#20,#13,#11 | Harness: unknown | Model: unknown
 - 1797843204 | CLAIMED | cris-terminal-2 | checkpoint; next: uak done | Harness: unknown | Model: unknown
 - 1797843208 | REVIEW | cris-terminal-2 | done; PR none; evidence: central/gradlew -p central --no-daemon cleanTest test --tests 'com.sigebox.central.server.*' --tests 'com.sigebox.judgesim.*' -> BUILD OK, 141 tests, 0 fallos (JudgeHubDivisionTest 2, SimJudgeDivisionTest 2); rojo previo por aserción; SHA 877493d2 · red at 48991b1:     org.opentest4j.AssertionFailedError at SimJudgeDivisionTest.java:61; reviewer: - | Harness: unknown | Model: unknown
 - 1797844205 | REVIEW | cris-2 | review; approve; SHA 877493d2d0e92fdddd01d01814621186a3027270; reviewer cris-2 (checks unknown) | Harness: claude-code | Model: claude-sonnet-5-5
+- 1797844595 | REVIEW | cris-terminal-2 | merge rechazado; Smoke red or product unverified: BUILD FAILED in 3m 10s (log: /Users/cristophermmolina/Documents/Projects/box/Boxing-Manager/.git/worktrees/dsk-090/uak-out/gate-DSK-090-smoke-1797844595.log) | Harness: unknown | Model: unknown
