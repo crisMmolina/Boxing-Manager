@@ -6,7 +6,7 @@
 - Why: Parallel work without touching the main checkout
 - Failing: No validation run yet
 - Commands: `android/gradlew -p android :app:testDebugUnitTest --tests 'com.sigebox.juez.ui.*'`
-- Next: Humano: Smoke red or product unverified: PRODUCT_FAIL: adapter exit=1 (log: /Users/cristophermmolina/Documents/Projects/box/Boxing-Manager/.git/worktrees/and-050/uak-out/gate-AND-050-smoke-1797847658.log)
+- Next: Integrated in main: 3fe9120da938dab18940c6e6f0360e2407263283
 
 ## History
 - 1797846252 | CLAIMED | cris-devin-3 | claim; next: prueba: a mitad del tiempo de mantener, la parte roja ocupa cerca de la mitad del botón; lessons shown #20,#13,#11 | Harness: unknown | Model: unknown
@@ -15,3 +15,4 @@
 - 1797847266 | REVIEW | cris-devin-3 | heartbeat; lease until 1797933666 | Harness: unknown | Model: unknown
 - 1797847658 | REVIEW | cris-devin-3 | merge rechazado; Smoke red or product unverified: PRODUCT_FAIL: adapter exit=1 (log: /Users/cristophermmolina/Documents/Projects/box/Boxing-Manager/.git/worktrees/and-050/uak-out/gate-AND-050-smoke-1797847658.log) | Harness: unknown | Model: unknown
 - 1797847693 | REVIEW | cris-devin-3 | heartbeat; lease until 1797934093 | Harness: unknown | Model: unknown
+- 1797847828 | INTEGRATED | cris-devin-3 | merge; smoke and Verify PASS (smoke: full); commit 3fe9120da938dab18940c6e6f0360e2407263283; reviewer cris-2 | Harness: unknown | Model: unknown
