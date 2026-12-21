@@ -256,6 +256,7 @@ public final class FuncionScreen {
             icono.getStyleClass().add("on-primary");
             subir.setGraphic(icono);
             subir.setOnAction(e -> ir.accept(ConcentradoScreen.ID));
+            subir.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE); // en ventana angosta no se corta
             header.action(subir);
             Ui.next(next, subido ? "Revisa el concentrado y crea las divisiones."
                     : "Sube el concentrado: las peleas salen de sus llaves.");
