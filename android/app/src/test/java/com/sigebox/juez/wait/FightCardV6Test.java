@@ -86,7 +86,9 @@ public class FightCardV6Test {
         assertEquals("Roja", text(card, R.id.fight_red_pill));
         assertEquals("Azul", text(card, R.id.fight_blue_pill));
         assertEquals("3 rounds", text(card, R.id.fight_rounds));
-        assertEquals("Rojo vs Azul", text(activity.getWindow().getDecorView(), R.id.next_fight_corners));
+        // AND-053 (spec 013, v7 §5.18): los nombres van dentro de la tarjeta, no en la línea «Rojo vs Azul».
+        assertEquals("Rojo", text(card, R.id.fight_red_name));
+        assertEquals("Azul", text(card, R.id.fight_blue_name));
     }
 
     @Test
