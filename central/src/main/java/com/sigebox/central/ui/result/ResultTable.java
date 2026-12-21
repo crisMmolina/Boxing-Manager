@@ -3,10 +3,22 @@ package com.sigebox.central.ui.result;
 import com.sigebox.central.export.ResultSheet;
 import com.sigebox.central.ui.Labels;
 import com.sigebox.central.ui.theme.Ui;
+import com.sigebox.core.model.Esquina;
+import com.sigebox.core.model.Ganador;
+import java.util.HashMap;
+import java.util.Locale;
 import java.util.stream.Collectors;
+import javafx.geometry.HPos;
+import javafx.geometry.Pos;
+import javafx.geometry.VPos;
 import javafx.scene.Node;
+import javafx.scene.control.Label;
+import javafx.scene.control.Tooltip;
+import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 
 /**
  * Tabla de puntos de una pelea: una columna por juez con cada round, sus descuentos y la suma de cada
@@ -40,6 +52,141 @@ final class ResultTable {
             x++;
         }
         return grid;
+    }
+
+    /**
+     * Tabla v7 (docs/design/v7.md §5.5, referencia p.5): por round, R y A de cada juez; después DESC. (descuentos de
+     * cada esquina), TOTAL R y A, y GANADOR con su punto de color. Todo viene de {@code core}: los puntos ya llevan los
+     * descuentos y el ganador de cada juez es el de su tarjeta. Aquí solo se acomodan y se suman los descuentos por
+     * esquina para mostrarlos.
+     */
+    static GridPane v7(ResultSheet sheet) {
+        var grid = new GridPane();
+        grid.getStyleClass().add("resultado-tabla");
+        // Sin separación entre celdas: la línea de cada fila y las franjas de TOTAL son continuas (v7 §5.5, p.5).
+        grid.setHgap(0);
+        grid.setVgap(0);
+        int rounds = sheet.pelea().rounds();
+        int desc = 1 + 2 * rounds; // columna del DESC. R; DESC. A le sigue
+        int total = desc + 2; // TOTAL R; TOTAL A le sigue
+        int ganador = total + 2;
+
+        grid.add(encabezado("juez"), 0, 0, 1, 2);
+        for (int r = 1; r <= rounds; r++) {
+            int x = 1 + 2 * (r - 1);
+            grid.add(encabezado("r" + r), x, 0, 2, 1); // «R10» cabe en su par de columnas; «ROUND 10» no
+            subencabezado(grid, x);
+        }
+        grid.add(encabezado("desc."), desc, 0, 2, 1);
+        subencabezado(grid, desc);
+        grid.add(encabezado("total"), total, 0, 2, 1);
+        subencabezado(grid, total);
+        grid.add(encabezado("ganador"), ganador, 0, 1, 2);
+
+        var ganadores = new HashMap<Integer, Ganador>();
+        sheet.resultado().totales().forEach(t -> ganadores.put(t.juez(), t.ganador()));
+        int fila = 2;
+        for (var row : sheet.rows()) {
+            var texto = "Juez " + row.seat() + (row.name() == null ? "" : " · " + row.name());
+            var nombre = Ui.body(texto);
+            nombre.getStyleClass().add("resultado-juez");
+            nombre.setWrapText(false); // el nombre va en una línea; si no cabe, se recorta con «…»
+            nombre.setMaxWidth(ANCHO_JUEZ);
+            nombre.setMaxHeight(Double.MAX_VALUE); // llena la altura de la fila: su línea queda con las demás
+            nombre.setAlignment(Pos.CENTER_LEFT);
+            nombre.setTooltip(new Tooltip(texto)); // el nombre completo, por si se recorta
+            grid.add(nombre, 0, fila);
+            for (var c : row.cells()) {
+                int x = 1 + 2 * (c.round() - 1);
+                if (c.red() == null) {
+                    grid.add(celda("—", "resultado-vacio"), x, fila, 2, 1);
+                } else {
+                    grid.add(puntos(c.red(), "red", false), x, fila);
+                    grid.add(puntos(c.blue(), "blue", false), x + 1, fila);
+                }
+            }
+            grid.add(descuento(restado(sheet, row.seat(), Esquina.ROJA), "red"), desc, fila);
+            grid.add(descuento(restado(sheet, row.seat(), Esquina.AZUL), "blue"), desc + 1, fila);
+            grid.add(puntos(row.totalRed(), "red", true), total, fila);
+            grid.add(puntos(row.totalBlue(), "blue", true), total + 1, fila);
+            grid.add(ganador(ganadores.get(row.seat())), ganador, fila);
+            fila++;
+        }
+        grid.getChildren().stream().filter(n -> GridPane.getRowIndex(n) >= 2)
+                .forEach(n -> n.getStyleClass().add("resultado-fila")); // filas separadas por línea (§5.5)
+        // Cada columna mide lo que necesita su contenido (nunca menos: un número o un nombre no se recorta). Las de
+        // rounds, descuentos y totales crecen a la vez para llenar la tarjeta; el juez y el ganador no crecen.
+        grid.setMaxWidth(Double.MAX_VALUE);
+        for (int c = 0; c <= ganador; c++) {
+            var columna = new ColumnConstraints();
+            columna.setHgrow(c == 0 || c == ganador ? Priority.NEVER : Priority.ALWAYS);
+            columna.setFillWidth(true);
+            grid.getColumnConstraints().add(columna);
+        }
+        return grid;
+    }
+
+    /** R y A bajo el encabezado de un par de columnas. */
+    private static void subencabezado(GridPane grid, int x) {
+        grid.add(celda("R", "resultado-red-texto"), x, 1);
+        grid.add(celda("A", "resultado-blue-texto"), x + 1, 1);
+    }
+
+    /** Encabezado de la tabla: el texto va en minúsculas en el código y se pinta en mayúsculas (v7). */
+    private static Label encabezado(String texto) {
+        return celda(texto.toUpperCase(Locale.ROOT), "resultado-encabezado");
+    }
+
+    /** Texto centrado en su celda, que llena de ancho y de alto (así el fondo y la línea de la fila son continuos). */
+    private static Label celda(String texto, String... clases) {
+        var l = new Label(texto);
+        l.getStyleClass().addAll(clases);
+        return centrada(l);
+    }
+
+    /** Ancho máximo de la columna JUEZ: un nombre más largo se recorta con «…» y su nombre completo va en un tooltip. */
+    private static final double ANCHO_JUEZ = 210;
+
+    private static Label centrada(Label l) {
+        l.setAlignment(Pos.CENTER);
+        l.setMaxWidth(Double.MAX_VALUE);
+        l.setMaxHeight(Double.MAX_VALUE);
+        // Una cifra nunca baja de lo que mide: sin esto, JavaFX la recorta a «…» antes que el nombre.
+        l.setMinWidth(Region.USE_PREF_SIZE);
+        GridPane.setHalignment(l, HPos.CENTER);
+        GridPane.setValignment(l, VPos.CENTER);
+        return l;
+    }
+
+    /** Un número de la tabla en el color de su esquina; {@code total} lo marca para la columna de totales. */
+    private static Label puntos(int valor, String esquina, boolean total) {
+        var l = Ui.numeral(String.valueOf(valor), esquina);
+        if (total) {
+            l.getStyleClass().add("total");
+        }
+        return centrada(l);
+    }
+
+    /** Descuento de una esquina: «−1», o «—» si no restó nada. */
+    private static Label descuento(int puntos, String esquina) {
+        return centrada(puntos == 0 ? celda("—", "resultado-vacio") : Ui.numeral("−" + puntos, esquina));
+    }
+
+    /** Puntos que restaron a la esquina {@code esquina} en la tarjeta del juez {@code seat}. */
+    private static int restado(ResultSheet sheet, int seat, Esquina esquina) {
+        return sheet.descuentos(seat).stream().filter(d -> d.esquina() == esquina).mapToInt(d -> d.puntos()).sum();
+    }
+
+    /** Punto de color de la esquina que gana la tarjeta del juez, con su texto; sin punto si no gana una esquina. */
+    private static HBox ganador(Ganador g) {
+        var box = new HBox(8);
+        box.setAlignment(Pos.CENTER_LEFT);
+        box.setMinWidth(Region.USE_PREF_SIZE);
+        if (g == Ganador.ROJA || g == Ganador.AZUL) {
+            box.getChildren().add(Ui.cornerDot(g == Ganador.ROJA));
+        }
+        box.getChildren().add(Ui.body(g == null ? "—" : Labels.of(g)));
+        return box;
     }
 
     private static Node score(int red, int blue) {
