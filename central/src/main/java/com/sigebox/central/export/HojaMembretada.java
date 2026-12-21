@@ -5,9 +5,9 @@ import java.io.OutputStream;
 import org.openpdf.text.Document;
 import org.openpdf.text.Element;
 import org.openpdf.text.Font;
-import org.openpdf.text.FontFactory;
 import org.openpdf.text.PageSize;
 import org.openpdf.text.Phrase;
+import org.openpdf.text.pdf.BaseFont;
 import org.openpdf.text.pdf.ColumnText;
 import org.openpdf.text.pdf.PdfContentByte;
 import org.openpdf.text.pdf.PdfGState;
@@ -17,9 +17,10 @@ import org.openpdf.text.pdf.PdfPageEventHelper;
 import org.openpdf.text.pdf.PdfWriter;
 
 /**
- * Hoja membretada de Box Central para cualquier PDF que exporte la central: en cada página el logo
- * grande y desvanecido detrás del contenido, el encabezado (logo pequeño, «Box Central», subtítulo y
- * dos datos a la derecha, línea fina) y el pie con la fecha de emisión y el número de página. Quien
+ * Hoja membretada de Box Central para cualquier PDF que exporte la central, con la marca v7 (spec 013): en
+ * cada página el logo SIGEBOX grande y desvanecido detrás del contenido, el encabezado en marino (logo, «Box
+ * Central» en Montserrat, subtítulo y dos datos a la derecha, filete marino con la esquina roja y la azul) y el
+ * pie con la fecha de emisión y el número de página. Quien
  * necesite algo más en el pie (las firmas de la hoja de resultado) extiende {@link #pie}.
  */
 class HojaMembretada extends PdfPageEventHelper {
@@ -34,7 +35,20 @@ class HojaMembretada extends PdfPageEventHelper {
     /** Ancho del logo de fondo respecto al ancho útil de la página. */
     static final float MARCA_ANCHO = 0.6f;
 
-    static final Color MUTED = new Color(0x5C, 0x5A, 0x55);
+    /** Colores de la marca v7 (docs/design/v7.md §2.1, tema claro: el papel es blanco). */
+    static final Color MARINO = new Color(0x0A, 0x1F, 0x44);
+    static final Color ROJO = new Color(0xB2, 0x22, 0x34);
+    static final Color AZUL = new Color(0x1F, 0x4F, 0xA8);
+    static final Color ROJO_SUAVE = new Color(0xF7, 0xE9, 0xEA);
+    static final Color AZUL_SUAVE = new Color(0xE7, 0xED, 0xF7);
+    static final Color NIEBLA = new Color(0xF3, 0xF5, 0xF9);
+    static final Color LINEA = new Color(0xE5, 0xE9, 0xEE);
+    /** Texto secundario v7 ({@code texto-2}): subtítulos, pie y notas. */
+    static final Color MUTED = new Color(0x2E, 0x3D, 0x5F);
+
+    /** Montserrat de la central (DSK-099), incrustada: ExtraBold para títulos, Medium para el texto. */
+    private static final BaseFont MONTSERRAT_EXTRABOLD = fuente("Montserrat-ExtraBold.ttf");
+    private static final BaseFont MONTSERRAT_MEDIUM = fuente("Montserrat-Medium.ttf");
 
     private String subtitulo;
     private String derechaArriba;
@@ -93,25 +107,46 @@ class HojaMembretada extends PdfPageEventHelper {
 
         var cb = writer.getDirectContent();
 
-        float logoH = 46;
-        logo.draw(cb, left, top - logoH, logoH, false);
-        float textX = left + (float) logo.widthFor(logoH) + 10;
-        text(cb, "Box Central", FontFactory.getFont(FontFactory.HELVETICA_BOLD, 22), textX, top - 24, Element.ALIGN_LEFT);
-        text(cb, subtitulo, FontFactory.getFont(FontFactory.HELVETICA, 10, MUTED), textX, top - 40, Element.ALIGN_LEFT);
-        text(cb, derechaArriba, FontFactory.getFont(FontFactory.HELVETICA_BOLD, 16), right, top - 22, Element.ALIGN_RIGHT);
-        if (derechaAbajo != null) {
-            text(cb, derechaAbajo, FontFactory.getFont(FontFactory.HELVETICA, 11), right, top - 40, Element.ALIGN_RIGHT);
-        }
+        // Logo SIGEBOX a la izquierda, un filete marino y el nombre de la app: la marca y Box Central.
+        float logoH = 30;
+        float logoY = top - 40;
+        logo.draw(cb, left, logoY, logoH, false);
+        float sepX = left + (float) logo.widthFor(logoH) + 12;
         cb.saveState();
-        cb.setLineWidth(0.5f);
-        cb.setColorStroke(MUTED);
-        cb.moveTo(left, top - HEADER_H + 8);
-        cb.lineTo(right, top - HEADER_H + 8);
+        cb.setLineWidth(0.75f);
+        cb.setColorStroke(LINEA);
+        cb.moveTo(sepX, logoY - 2);
+        cb.lineTo(sepX, logoY + logoH + 2);
         cb.stroke();
+        cb.restoreState();
+        float textX = sepX + 12;
+        text(cb, "Box Central", new Font(MONTSERRAT_EXTRABOLD, 18, Font.NORMAL, MARINO), textX, top - 22,
+                Element.ALIGN_LEFT);
+        text(cb, subtitulo, new Font(MONTSERRAT_MEDIUM, 10, Font.NORMAL, MUTED), textX, top - 38, Element.ALIGN_LEFT);
+        text(cb, derechaArriba, new Font(MONTSERRAT_EXTRABOLD, 16, Font.NORMAL, MARINO), right, top - 22,
+                Element.ALIGN_RIGHT);
+        if (derechaAbajo != null) {
+            text(cb, derechaAbajo, new Font(MONTSERRAT_MEDIUM, 10, Font.NORMAL, MUTED), right, top - 38,
+                    Element.ALIGN_RIGHT);
+        }
+        // Filete marino bajo el encabezado, con la esquina roja y la azul en sus extremos.
+        float y = top - HEADER_H + 8;
+        cb.saveState();
+        cb.setLineWidth(0.75f);
+        cb.setColorStroke(MARINO);
+        cb.moveTo(left, y);
+        cb.lineTo(right, y);
+        cb.stroke();
+        cb.setColorFill(ROJO);
+        cb.rectangle(left, y - 1, 28, 2.5f);
+        cb.fill();
+        cb.setColorFill(AZUL);
+        cb.rectangle(right - 28, y - 1, 28, 2.5f);
+        cb.fill();
         cb.restoreState();
 
         pie(cb, left, right, MARGIN + FOOTER_H);
-        var small = FontFactory.getFont(FontFactory.HELVETICA, 9, MUTED);
+        var small = new Font(MONTSERRAT_MEDIUM, 8, Font.NORMAL, MUTED);
         text(cb, "Generado " + emitido + " · Box Central", small, left, MARGIN, Element.ALIGN_LEFT);
         text(cb, "Página " + writer.getPageNumber(), small, right, MARGIN, Element.ALIGN_RIGHT);
     }
@@ -145,6 +180,18 @@ class HojaMembretada extends PdfPageEventHelper {
 
     /** Lo que va en el pie por encima de la fecha y la página; {@code base} es su borde inferior. */
     protected void pie(PdfContentByte cb, float left, float right, float base) {
+    }
+
+    private static BaseFont fuente(String archivo) {
+        var ruta = "/com/sigebox/central/fonts/" + archivo;
+        try (var in = HojaMembretada.class.getResourceAsStream(ruta)) {
+            if (in == null) {
+                throw new IllegalStateException("falta " + ruta);
+            }
+            return BaseFont.createFont(archivo, BaseFont.CP1252, BaseFont.EMBEDDED, false, in.readAllBytes(), null);
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException("no se pudo leer " + ruta, e);
+        }
     }
 
     static void text(PdfContentByte cb, String s, Font font, float x, float y, int align) {

@@ -140,8 +140,8 @@ class XlsxExportTest {
         assertTrue(tarjetas.contains("customWidth=\"true\"") || tarjetas.contains("customWidth=\"1\""),
                 "anchos fijos");
         var styles = xml.get("xl/styles.xml");
-        assertTrue(styles.contains("FF9F2241"), "esquina roja");
-        assertTrue(styles.contains("FF266CB4"), "esquina azul");
+        assertTrue(styles.contains("FFB22234"), "esquina roja (Rojo esquina v7)");
+        assertTrue(styles.contains("FF1F4FA8"), "esquina azul (Azul esquina v7)");
         assertTrue(styles.contains("<b/>") || styles.contains("<b val=\"true\"/>"), "encabezados en negrita");
     }
 
