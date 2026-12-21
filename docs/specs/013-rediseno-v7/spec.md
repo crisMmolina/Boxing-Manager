@@ -64,7 +64,7 @@ La v5 (central) y la v6 «Esquina» (juez) dejaron dos looks distintos: la centr
 | Resultado (central p.5) | `ResultStepScreen` + `ResultTable` + exportar | Banner del ganador en el color de su esquina con marcador «2:1»; tabla R/A por round; «Tarjetas finales firmadas: N de M»; PDF · CSV · Excel juntos | DSK-105 |
 | PDF y reportes | Hoja membretada con el logo anterior (DSK-068) | Logo y colores v7 en las exportaciones | DSK-106 |
 | Divisiones (torneo p.1) | `DivisionesScreen`: filtros Todas / Sin sortear / En curso / Terminadas, buscador | **4 cifras** (divisiones, inscritos, llaves bloqueadas, campeones); filtros **Varonil / Femenil**; **barra de avance**; menú ⋯ | DSK-107 |
-| Desbloquear llave (torneo p.1, «(nuevo)») | DSK-097 lo pone en la Llave | Entrada «Desbloquear llave…» también en el ⋯ de Divisiones, con el mismo diálogo | DSK-107 |
+| Desbloquear llave (torneo p.1, «(nuevo)») | DSK-097 lo pone en la Llave | Entrada «Desbloquear sorteo» también en el ⋯ de Divisiones, con el mismo diálogo | DSK-107 |
 | Llave (torneo p.2) | `LlaveScreen` + `LlaveView` (zoom, Mover de lugar, papel) | Línea de bloqueo «Bloqueada el … · sorteo N · motivo»; tarjetas con insignia de método; barra «Combate seleccionado» | DSK-108 |
 | Sesiones (torneo p.3) | `SesionesScreen` (Alt + flecha, PDF, Excel) | Tarjeta por sesión con «N de M con resultado»; resultado en el color del ganador; insignia «papel»; «Por definir» con explicación | DSK-109 |
 
@@ -78,7 +78,7 @@ La v5 (central) y la v6 «Esquina» (juez) dejaron dos looks distintos: la centr
 - The system shall listar en Puntuar los rounds ya enviados por este juez con sus dos números, sin totales.
 - While una pelea está en curso, the system shall no mostrar totales ni ganador en ninguna pantalla (principio 3; las pruebas actuales lo siguen comprobando).
 - The system shall mostrar en la barra lateral de la central los jueces conectados sobre los esperados y la dirección `IP:puerto` en todas las pantallas de un evento.
-- When la mesa elige «Desbloquear llave…», the system shall pedir confirmación, desbloquear con `TorneoService.desbloquear`, registrarlo en la bitácora y negarlo con su motivo si un combate ya tiene resultado (DSK-085).
+- When la mesa elige «Desbloquear sorteo», the system shall pedir confirmación, desbloquear con `TorneoService.desbloquear`, registrarlo en la bitácora y negarlo con su motivo si un combate ya tiene resultado (DSK-085).
 - When el sistema pide reducir movimiento, the system shall mostrar sin animación los puntos de espera, la barra de mantener y los números.
 - The system shall conservar los ids de vista, los textos y el comportamiento que prueban las pruebas actuales, salvo las aserciones visuales que esta spec retira (abajo).
 - The system shall dejar capturas de cada pantalla en `.uak-shots/<ID>/`, con su página de referencia, y el SHIP de design-critic.

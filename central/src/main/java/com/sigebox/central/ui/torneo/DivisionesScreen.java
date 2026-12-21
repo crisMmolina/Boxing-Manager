@@ -58,7 +58,7 @@ public final class DivisionesScreen {
     static final String DONDE_DESBLOQUEAR = "Ábrela y usa ⋯ › Desbloquear sorteo";
     static final String BLOQUEADA = "La llave ya está bloqueada: desbloquéala para cambiar sus inscritos.";
     /** La entrada del menú ⋯ que desbloquea la llave de la división (DSK-107). */
-    static final String DESBLOQUEAR = "Desbloquear llave…";
+    static final String DESBLOQUEAR = "Desbloquear sorteo";
 
     private static final String FOCO = "-fx-border-color: -sg-accent; -fx-border-width: 2px; -fx-border-radius: 8px;"
             + " -fx-padding: 10px 18px 10px 18px;"; // el borde ocupa 2 px: el contenido no se mueve
