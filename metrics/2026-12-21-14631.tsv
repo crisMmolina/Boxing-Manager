@@ -7,6 +7,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797837678	hook-digest	-	0	-	1000	-	claude-code
 1797839278	map	-	0	-	2000	-	claude-code
 1797839278	lint	-	0	-	29000	-	claude-code
@@ -170,3 +171,9 @@
 1797867447	review	DSK-091	0	-	4000	alexis-omar-2	claude-code
 1797867468	msg	-	0	-	4000	alexis-omar-2	claude-code
 1797867473	inbox	-	0	-	5000	alexis-omar-2	claude-code
+1797867591	bb	-	0	-	3000	alexis-omar-2	claude-code
+1797867480	wait	DSK-091	130	-	5320000	alexis-omar-2	claude-code
+1797867565	status	DSK-091	0	-	3000	alexis-omar-2	claude-code
+1797867568	msg	-	0	-	4000	alexis-omar-2	claude-code
+1797867578	timeline	DSK-091	0	-	2328	alexis-omar-2	claude-code
+1797867585	wait	DSK-091	130	-	103000	alexis-omar-2	claude-code
