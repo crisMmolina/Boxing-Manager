@@ -11,7 +11,8 @@ import java.util.List;
  * <p>Estado de la pelea filtrado para un juez: solo sus propias tarjetas, nunca totales ni ganador.
  *
  * <p>Opcionales ({@code null} se omite): {@code roundStatus} y {@code tiebreakPending} (CORE-009: el juez aún debe
- * elegir ganador del desempate; un STATE sin él es de antes del desempate).
+ * elegir ganador del desempate; un STATE sin él es de antes del desempate), {@code redClub} y {@code blueClub}
+ * (CORE-018, ADR 0009: club de cada esquina, 1 a 60 caracteres).
  */
 public record State(
         int v,
@@ -28,7 +29,9 @@ public record State(
         EstadoRound roundStatus,
         List<State.OwnCard> cards,
         Boolean finalCardSent,
-        Boolean tiebreakPending) implements Message {
+        Boolean tiebreakPending,
+        String redClub,
+        String blueClub) implements Message {
 
     public static final String TYPE = "STATE";
 
@@ -54,6 +57,12 @@ public record State(
         Fields.range(currentRound, "currentRound", 0, 12);
         cards = Fields.copy(Fields.require(cards, "cards"));
         Fields.require(finalCardSent, "finalCardSent");
+        if (redClub != null) {
+            Fields.text(redClub, "redClub", 1, 60);
+        }
+        if (blueClub != null) {
+            Fields.text(blueClub, "blueClub", 1, 60);
+        }
     }
 
     /** Mensaje nuevo con {@code v = 1} e {@code id} aleatorio. */
@@ -84,6 +93,8 @@ public record State(
                 roundStatus,
                 cards,
                 finalCardSent,
+                null,
+                null,
                 null);
     }
 
@@ -116,6 +127,44 @@ public record State(
                 roundStatus,
                 cards,
                 finalCardSent,
-                tiebreakPending);
+                tiebreakPending,
+                null,
+                null);
+    }
+
+    /** Mensaje nuevo con el club de cada esquina (CORE-018, ADR 0009; {@code null} = sin club). */
+    public State(
+            String fightId,
+            Integer seat,
+            String judgeName,
+            String redCorner,
+            String blueCorner,
+            Integer rounds,
+            EstadoPelea fightStatus,
+            Integer currentRound,
+            EstadoRound roundStatus,
+            List<State.OwnCard> cards,
+            Boolean finalCardSent,
+            Boolean tiebreakPending,
+            String redClub,
+            String blueClub) {
+        this(
+                VERSION,
+                Fields.newId(),
+                TYPE,
+                fightId,
+                seat,
+                judgeName,
+                redCorner,
+                blueCorner,
+                rounds,
+                fightStatus,
+                currentRound,
+                roundStatus,
+                cards,
+                finalCardSent,
+                tiebreakPending,
+                redClub,
+                blueClub);
     }
 }
