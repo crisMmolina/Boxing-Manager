@@ -25,6 +25,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797821137	dash	-	0	-	4184	-	claude-code
 1797821969	status	-	0	-	4000	-	other
 1797821983	status	DSK-081	0	-	2000	-	other
@@ -1237,3 +1238,12 @@
 1797860786	pace	-	0	-	0	-	claude-code
 1797860632	wait	-	4	-	3601000	cris-2	claude-code
 1797861757	status	-	0	-	3000	cris-2	claude-code
+1797862388	status	-	0	-	4000	cris-2	claude-code
+1797862392	status	DSK-091	0	-	3000	cris-2	claude-code
+1797862395	digest	-	0	-	3000	-	claude-code
+1797864193	board	-	0	-	2000	-	claude-code
+1797862582	status	DSK-091	0	-	4000	-	claude-code
+1797862586	pace	-	0	-	0	-	claude-code
+1797862611	wait	-	4	-	3000000	cris-standby-1	claude-code
+1797862899	inbox	-	0	-	3000	cris-standby-1	claude-code
+1797862902	next	-	0	-	4000	cris-standby-1	claude-code
