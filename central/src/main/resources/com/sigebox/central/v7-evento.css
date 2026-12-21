@@ -1,1 +1,159 @@
 /* SIGEBOX · Central v7 (docs/design/v7.md). Datos del evento. Nace vacía en DSK-099; la llena DSK-102. Solo variables -sg7-, sin cursiva. Se importa desde app.css. */
+
+/* DSK-102 · referencia box-central-laptop.pdf p.2. Regla v7: -sg7-rojo-* solo en selectores con «red» o «.accion-principal»; -sg7-azul-* solo con «blue». */
+
+/* §5.5 Tarjetas: superficie blanca, borde de línea, radio 16. */
+.evento-v7 .tarjeta-v7 {
+    -fx-background-color: -sg7-superficie;
+    -fx-background-radius: 16px;
+    -fx-border-color: -sg7-linea;
+    -fx-border-radius: 16px;
+    -fx-border-width: 1px;
+    -fx-padding: 18px 20px 18px 20px;
+}
+
+.evento-v7 .tarjeta-v7 .card-title {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 13px;
+    -fx-text-fill: -sg7-texto-2;
+}
+
+/* §5.4 Cifra grande: el número en el color del texto. */
+.evento-v7 .cifra .cifra-celda {
+    -fx-text-fill: -sg7-texto;
+}
+
+/* §5.3 Acción principal: la única acción roja de la pantalla (§10). */
+.evento-v7 .button.primary.accion-principal {
+    -fx-background-color: -sg7-rojo-accion;
+    -fx-border-color: transparent;
+    -fx-text-fill: -sg7-sobre;
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 14px;
+    -fx-background-radius: 12px;
+    -fx-border-radius: 12px;
+    -fx-min-height: 44px;
+    -fx-padding: 10px 20px 10px 20px;
+}
+
+.evento-v7 .button.primary.accion-principal:hover {
+    -fx-opacity: 0.92;
+}
+
+.evento-v7 .button.accion-principal .icon-shape {
+    -fx-stroke: -sg7-sobre;
+}
+
+/* §5.15 Enlace («Cambiar»): texto y subrayado, sin azul. */
+.evento-v7 .enlace-v7 {
+    -fx-text-fill: -sg7-texto;
+    -fx-underline: true;
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 13px;
+}
+
+.evento-v7 .enlace-v7:hover {
+    -fx-text-fill: -sg7-texto-2;
+}
+
+/* §5.5 Encabezado de la tabla: eyebrow en texto secundario, con una línea debajo. */
+.evento-v7 .cabecera-tabla-v7 {
+    -fx-padding: 0 10px 6px 10px;
+    -fx-border-color: transparent transparent -sg7-linea transparent;
+    -fx-border-width: 0 0 1px 0;
+}
+
+.evento-v7 .eyebrow-tabla-v7 {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 12px;
+    -fx-text-fill: -sg7-texto-2;
+}
+
+/* §5.5 Fila: una línea por pelea. La siguiente va con el rojo suave de la esquina Roja. */
+.evento-v7 .fila-evento {
+    -fx-padding: 8px 10px 8px 10px;
+    -fx-border-color: transparent transparent -sg7-linea transparent;
+    -fx-border-width: 0 0 1px 0;
+    -fx-background-radius: 10px;
+}
+
+.evento-v7 .fila-evento .numero-evento {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 16px;
+    -fx-text-fill: -sg7-texto;
+}
+
+.evento-v7 .fila-evento.siguiente.red {
+    -fx-background-color: -sg7-rojo-suave;
+}
+
+.evento-v7 .fila-evento.siguiente.red .numero-evento {
+    -fx-text-fill: -sg7-rojo-esquina;
+}
+
+/* §5.5 Franja de esquina: 4 px a la izquierda del nombre. */
+.evento-v7 .franja {
+    -fx-background-radius: 2px;
+}
+
+.evento-v7 .franja.red {
+    -fx-background-color: -sg7-rojo-esquina;
+}
+
+.evento-v7 .franja.blue {
+    -fx-background-color: -sg7-azul-esquina;
+}
+
+/* §5.6 Estado con punto: el color sale del estado; el texto va siempre. */
+.evento-v7 .punto-estado {
+    -fx-stroke: transparent;
+}
+
+.evento-v7 .punto-estado.red {
+    -fx-fill: -sg7-rojo-esquina;
+}
+
+.evento-v7 .punto-estado.blue {
+    -fx-fill: -sg7-azul-esquina;
+}
+
+.evento-v7 .punto-estado.ambar {
+    -fx-fill: -sg7-ambar;
+}
+
+.evento-v7 .punto-estado.gris {
+    -fx-fill: -sg7-gris;
+}
+
+/* Avance de la sesión: texto 2 sobre la línea (en oscuro el marino no se ve sobre la línea; el dorado de la v5 no va en v7). */
+.evento-v7 .progress-bar > .track {
+    -fx-background-color: -sg7-linea;
+    -fx-background-radius: 6px;
+    -fx-border-color: transparent;
+}
+
+.evento-v7 .progress-bar > .bar {
+    -fx-background-color: -sg7-texto-2;
+    -fx-background-radius: 6px;
+    -fx-border-color: transparent;
+}
+
+/* Siguiente pelea: el nombre de cada esquina en ExtraBold, con su cuadro de color delante (v7 §5.5). */
+.evento-v7 .nombre-esquina-v7 {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 22px;
+    -fx-text-fill: -sg7-texto;
+}
+
+/* Cuadro de 12 px del color de su esquina: rojo solo con «red», azul solo con «blue». */
+.evento-v7 .cuadro-esquina {
+    -fx-background-radius: 2px;
+}
+
+.evento-v7 .cuadro-esquina.red {
+    -fx-background-color: -sg7-rojo-esquina;
+}
+
+.evento-v7 .cuadro-esquina.blue {
+    -fx-background-color: -sg7-azul-esquina;
+}
