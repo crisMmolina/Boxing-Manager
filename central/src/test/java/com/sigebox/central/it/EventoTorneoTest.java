@@ -262,7 +262,7 @@ class EventoTorneoTest {
                 divisionAnterior = division;
 
                 jugar(fight);
-                assertEquals("Cerrar pelea " + k, textoDelBoton(resultado, "cerrar-pelea"), "Resultado numera igual");
+                assertEquals("CERRAR PELEA " + k, textoDelBoton(resultado, "cerrar-pelea"), "Resultado numera igual");
                 results.close(fight); // lo que hace «Cerrar pelea» tras confirmar
                 await(() -> judges.stream().filter(j -> fight.equals(j.fightId()))
                         .allMatch(j -> j.phase() == SimJudge.Phase.DONE), "FIGHT_CLOSED de la pelea " + k);

@@ -481,7 +481,7 @@ public final class ResultStepScreen {
         String titulo = switch (g) {
             case ROJA -> "GANA ROJA";
             case AZUL -> "GANA AZUL";
-            case EMPATE -> "EMPATE";
+            case EMPATE -> "empate"; // se pinta en mayúsculas (ver titular)
             case SIN_DECISION -> "SIN DECISIÓN";
         };
         String sub;
@@ -497,7 +497,7 @@ public final class ResultStepScreen {
 
         var eyebrow = new Label("RESULTADO FINAL");
         eyebrow.getStyleClass().add("banner-eyebrow");
-        var titular = new Label(titulo);
+        var titular = new Label(titulo.toUpperCase(Locale.ROOT));
         titular.getStyleClass().add("banner-titulo");
         var detalle = new Label(sub);
         detalle.getStyleClass().add("banner-sub");

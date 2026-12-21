@@ -6,6 +6,7 @@ import com.sigebox.central.ui.theme.Ui;
 import com.sigebox.core.model.Esquina;
 import com.sigebox.core.model.Ganador;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.stream.Collectors;
 import javafx.geometry.HPos;
 import javafx.geometry.Pos;
@@ -66,17 +67,17 @@ final class ResultTable {
         int total = desc + 2; // TOTAL R; TOTAL A le sigue
         int ganador = total + 2;
 
-        grid.add(celda("JUEZ", "resultado-encabezado"), 0, 0, 1, 2);
+        grid.add(encabezado("juez"), 0, 0, 1, 2);
         for (int r = 1; r <= rounds; r++) {
             int x = 1 + 2 * (r - 1);
-            grid.add(celda("ROUND " + r, "resultado-encabezado"), x, 0, 2, 1);
+            grid.add(encabezado("round " + r), x, 0, 2, 1);
             subencabezado(grid, x);
         }
-        grid.add(celda("DESC.", "resultado-encabezado"), desc, 0, 2, 1);
+        grid.add(encabezado("desc."), desc, 0, 2, 1);
         subencabezado(grid, desc);
-        grid.add(celda("TOTAL", "resultado-encabezado"), total, 0, 2, 1);
+        grid.add(encabezado("total"), total, 0, 2, 1);
         subencabezado(grid, total);
-        grid.add(celda("GANADOR", "resultado-encabezado"), ganador, 0, 1, 2);
+        grid.add(encabezado("ganador"), ganador, 0, 1, 2);
 
         var ganadores = new HashMap<Integer, Ganador>();
         sheet.resultado().totales().forEach(t -> ganadores.put(t.juez(), t.ganador()));
@@ -125,6 +126,11 @@ final class ResultTable {
     private static void subencabezado(GridPane grid, int x) {
         grid.add(celda("R", "resultado-red-texto"), x, 1);
         grid.add(celda("A", "resultado-blue-texto"), x + 1, 1);
+    }
+
+    /** Encabezado de la tabla: el texto va en minúsculas en el código y se pinta en mayúsculas (v7). */
+    private static Label encabezado(String texto) {
+        return celda(texto.toUpperCase(Locale.ROOT), "resultado-encabezado");
     }
 
     private static Label celda(String texto, String... clases) {
