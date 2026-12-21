@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1797893128
+Updated: 1797893264
 AVAILABLE: DSK-110 QA-015 
 CLAIMED: DSK-102 DSK-103 DSK-104 DSK-109 
 BLOCKED: -
@@ -14,15 +14,15 @@ DSK-102 | CLAIMED | cris-terminal-20 | until 1797907431
 DSK-103 | CLAIMED | cris-terminal-16 | until 1797904179
 DSK-104 | CLAIMED | cris-terminal-17 | until 1797904196
 DSK-105 | REVIEW | cris-terminal-18 | until 1797979399
-DSK-109 | CLAIMED | cris-terminal-19 | until 1797906636
+DSK-109 | CLAIMED | cris-terminal-19 | until 1797907664
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
-- 1797892236 | deadline decision/DSK-104-1797890913/1797891813 | BLOCKED_OTHER_TASK | Option: Ampliar Paths de DSK-104 con central/src/test/java/com/sigebox/central/ui/rounds/EnViv
 - 1797892236 | deadline decision/DSK-105-1797891230/1797892130 | BLOCKED_OTHER_TASK | Option: Ampliar Paths de DSK-105 con central/src/test/java/com/sigebox/central/ui/LiveRefreshT
 - 1797893026 | deadline decision/DSK-103-1797892066/1797892966 | BLOCKED_OTHER_TASK | Option: Ampliar Paths de DSK-103 con central/src/main/java/com/sigebox/central/App.java, solo 
 - 1797893026 | deadline decision/DSK-103-1797892069/1797892969 | REVERSIBLE_AND_LOG | Option: La tarjeta del juez conectado va sin «Nuevo código», aunque el criterio y la refere
 - 1797893026 | deadline decision/DSK-104-1797892073/1797892973 | BLOCKED_OTHER_TASK | Option: Ampliar Paths de DSK-104 con central/src/main/java/com/sigebox/central/service/RoundSe
+- 1797893264 | DSK-109 | Sin selector de sesión: todas las tarjetas a la vista (referencia p.3) | Why: referencia torneo p.3 y receta 16
 
 Global next step: available P0; else review PRs, tests, demo, rehearsal.
 Why: bounded snapshot to resume without rereading history.
