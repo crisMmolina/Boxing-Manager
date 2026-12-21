@@ -77,9 +77,13 @@ public class FlowV6Test {
         assertEquals("terms_accept es llena (sin contorno)", 0, b.getStrokeWidth());
     }
 
+    /** AND-048 (spec 013, v7 §5.15): Esperando ya es v7; Cancelar es de contorno, de 56 dp, con radio 16 dp. */
     @Test
     public void esperandoYSiguienteSoloTienenSecundarias() {
-        assertOutline(button(R.layout.activity_waiting, R.id.waiting_cancel), "waiting_cancel");
+        MaterialButton cancel = button(R.layout.activity_waiting, R.id.waiting_cancel);
+        assertTrue("waiting_cancel mide " + cancel.getMinHeight(), cancel.getMinHeight() >= dp(56) - 1);
+        assertEquals("waiting_cancel radio v7", dp(16), cancel.getCornerRadius(), 1f);
+        assertTrue("waiting_cancel es de contorno", cancel.getStrokeWidth() >= dp(1.5f) - 1);
         assertOutline(button(R.layout.activity_next_fight, R.id.next_fight_back), "next_fight_back");
     }
 }
