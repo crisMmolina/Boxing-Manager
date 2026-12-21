@@ -2,6 +2,7 @@ package com.sigebox.central.ui.torneo;
 
 import com.sigebox.central.export.ReporteSesion;
 import com.sigebox.central.service.SesionService;
+import com.sigebox.central.service.TorneoService;
 import com.sigebox.central.service.SesionService.Esquina;
 import com.sigebox.central.service.SesionService.PeleaSesion;
 import com.sigebox.central.service.SesionService.Sesion;
@@ -23,27 +24,28 @@ import java.io.IOException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.function.Consumer;
-import javafx.beans.value.ChangeListener;
+import java.util.stream.Collectors;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.geometry.Side;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ChoiceDialog;
 import javafx.scene.control.ComboBox;
-import javafx.scene.control.ContextMenu;
 import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
-import javafx.scene.control.MenuItem;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.input.KeyCode;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -53,11 +55,12 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Window;
 
 /**
- * Sesiones del evento (spec 011 §E, DESIGN §7.12): una sesión a la vez, con sus combates en el orden de la sesión.
- * Cada fila dice el número de pelea, la división, Roja arriba y Azul abajo, y a la derecha el resultado explícito
- * (§7.6) o el chip de estado. Desde ⋯ se pelea en vivo, se captura el resultado de papel, se sube, se baja o se
- * mueve a otra sesión; Alt+↑/↓ sube y baja la fila con el foco, y arrastrar por la agarradera la suelta en el lugar
- * de otra fila. Todo lo guarda {@link SesionService}.
+ * Sesiones del evento (spec 011 §E, spec 013, docs/design/v7.md §8.2 receta 16, DSK-109): una tarjeta por sesión, con
+ * su número, «<ronda> · N de M con resultado», la descarga en PDF y Excel y la tabla de sus combates. Cada fila dice el
+ * número de pelea, la división abreviada, la esquina Roja y la Azul con su franja y su club, y a la derecha el
+ * resultado (en el color del ganador, con la insignia «papel» si vino de papel) o el estado con punto. Desde ⋯ se pelea
+ * en vivo, se captura el resultado de papel, se sube, se baja o se mueve a otra sesión; Alt+↑/↓ sube y baja la fila con
+ * el foco, y arrastrar por la agarradera la suelta en el lugar de otra fila. Todo lo guarda {@link SesionService}.
  */
 public final class SesionesScreen {
 
@@ -66,12 +69,31 @@ public final class SesionesScreen {
     static final String VACIO = "Aún no hay sesiones. Aparecen cuando una llave tiene su sorteo.";
     static final String ERROR_ORDEN = "No se guardó el nuevo orden. Quedó como estaba.";
     static final String YA_EN_VIVO = "Ya hay una pelea en vivo.";
-    static final String DESCARGAR = "Descargar sesión (PDF / Excel)";
+    static final String AYUDA = "La sesión 1 reúne la primera ronda de todas las divisiones; la 2, la segunda."
+            + " Reordena con Alt + flecha.";
+    /** Lo que se dice bajo el nombre de una esquina que todavía no sale del combate anterior (referencia torneo p.3). */
+    static final String DEFINE = "Espera el resultado que define esta esquina";
 
     private static final DateTimeFormatter FECHA_HORA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
-    private static final String FOCO = "-fx-border-color: -sg-accent; -fx-border-width: 2px; -fx-border-radius: 16px;"
-            + " -fx-padding: 6px 10px 6px 10px;";
+    /** Anchos de las columnas: el encabezado y cada fila usan los mismos, para que queden alineados (§5.5). */
+    private static final double ANCHO_MANIJA = 20;
+    private static final double ANCHO_NUMERO = 44;
+    // Mínimos (a 1100 px, el ancho mínimo de la app, la fila entera debe caber) y preferidos (con espacio, los nombres
+    // van en una línea). Encabezado y filas usan los mismos, para que las columnas queden alineadas.
+    private static final double ANCHO_DIVISION = 110;
+    private static final double PREF_DIVISION = 150;
+    private static final double ANCHO_ESQUINA = 120;
+    private static final double PREF_ESQUINA = 200;
+    private static final double ANCHO_RESULTADO = 170;
+    private static final double ANCHO_MENU = 44;
+    private static final double SEPARACION = 10;
+
+    private static final Map<String, String> ABREVIADAS = Map.of("Femenil", "Fem", "Varonil", "Var", "Juvenil", "Juv");
+
+    private static final Map<Integer, String> RONDAS = Map.of(1, "Primera ronda", 2, "Segunda ronda", 3,
+            "Tercera ronda", 4, "Cuarta ronda", 5, "Quinta ronda", 6, "Sexta ronda", 7, "Séptima ronda", 8,
+            "Octava ronda");
 
     /** Resultado de papel elegido en el diálogo. */
     public record Papel(Ganador ganador, Metodo metodo, Integer round, Votos votos) {}
@@ -103,7 +125,6 @@ public final class SesionesScreen {
     private final Acciones acciones;
 
     private final VBox raiz = new VBox(16);
-    private Integer elegida;
     private String aviso;
     private Runnable reintentar;
     /** La pelea que tenía el foco antes de pintar de nuevo (Alt+↑/↓ la sigue). */
@@ -116,7 +137,7 @@ public final class SesionesScreen {
         this.sesiones = sesiones;
         this.go = go;
         this.acciones = acciones;
-        raiz.getStyleClass().add("torneo-sesiones");
+        raiz.getStyleClass().addAll("torneo-sesiones", "sesiones-v7");
     }
 
     /** Registra Sesiones; cada vez que se abre lee las sesiones de nuevo. */
@@ -164,7 +185,7 @@ public final class SesionesScreen {
     // ------------------------------------------------------------------ pintar
 
     private void pintar() {
-        var header = new PageHeader("Sesiones");
+        var header = new PageHeader("Sesiones").eyebrow("Torneo");
         var next = Ui.next("");
         var evento = query.evento().orElse(null);
         if (evento == null) {
@@ -173,7 +194,6 @@ public final class SesionesScreen {
                     Ui.support("Las sesiones salen de las llaves de un evento.")));
             return;
         }
-        header.context(query.nombreEvento(evento) + " · Sesiones");
         List<Sesion> todas;
         try {
             todas = sesiones.sesiones(evento);
@@ -186,188 +206,302 @@ public final class SesionesScreen {
         }
         if (todas.isEmpty()) {
             Ui.next(next, "Sortea una llave en Divisiones.");
-            var ir = Ui.primary("Ir a Divisiones");
+            var ir = Ui.secondary("Ir a Divisiones");
             ir.setOnAction(e -> go.accept(DivisionesScreen.ID));
             header.action(ir);
-            var vacio = Ui.card(Ui.cardTitle(VACIO),
-                    Ui.support("La sesión 1 reúne la primera ronda de todas las divisiones; la 2, la segunda."));
+            var vacio = new VBox(8, Ui.cardTitle(VACIO), Ui.support(AYUDA));
+            vacio.getStyleClass().add("sesion-card");
             raiz.getChildren().setAll(header, next, vacio);
             return;
         }
-        if (elegida == null || elegida > todas.size()) {
-            elegida = todas.stream().filter(s -> !s.resuelta() && !s.peleas().isEmpty()).map(Sesion::numero)
-                    .findFirst().orElse(1);
-        }
-        var sesion = todas.get(elegida - 1);
         boolean hayEnVivo = sesiones.hayPeleaEnVivo();
-        Ui.next(next, siguiente(sesion, todas));
+        Ui.next(next, siguiente(todas));
+        var proxima = proxima(todas);
 
         var hijos = new ArrayList<Node>();
         hijos.add(header);
+        hijos.add(Ui.support(AYUDA));
         hijos.add(next);
         if (aviso != null) {
             hijos.add(aviso());
         }
-        hijos.add(selector(todas));
-        var titulo = Ui.screenTitle("Sesión " + sesion.numero());
-        titulo.getStyleClass().add("sesion-titulo");
-        var avance = Ui.support(combates(sesion.peleas().size()) + " · " + sesion.conResultado() + " con resultado");
-        var guardado = Ui.support("");
-        var nombre = new HBox(16, titulo, avance);
-        nombre.setAlignment(Pos.BASELINE_LEFT);
-        var cabeza = new HBox(16, nombre, Ui.grow(), guardado, descargar(evento, sesion, guardado));
-        cabeza.setAlignment(Pos.CENTER_LEFT);
-        hijos.add(cabeza);
-
-        var lista = new VBox(8);
-        if (sesion.peleas().isEmpty()) {
-            lista.getChildren().add(Ui.body("Esta sesión todavía no tiene peleas."));
-        }
-        Node conFoco = null;
-        for (var p : sesion.peleas()) {
-            var fila = fila(evento, p, sesion, todas.size(), hayEnVivo);
-            if (foco != null && foco == p.combateId()) {
-                conFoco = fila;
-            }
-            lista.getChildren().add(fila);
-        }
-        hijos.add(lista);
-        if (sesion.esperan() > 0) {
-            hijos.add(Ui.support(sesion.esperan() == 1 ? "1 combate espera a sus dos esquinas."
-                    : sesion.esperan() + " combates esperan a sus dos esquinas."));
+        var pendientes = pendientes(evento);
+        for (var sesion : todas) {
+            hijos.add(tarjeta(evento, sesion, todas.size(), hayEnVivo, proxima, pendientes));
         }
         raiz.getChildren().setAll(hijos);
-        if (conFoco != null) {
-            conFoco.requestFocus();
+        if (foco != null) {
+            // Alt+↑/↓ deja el foco en la fila que se movió, con su nuevo número.
+            raiz.lookupAll(".sesion-fila").stream().filter(n -> foco.equals(n.getUserData())).findFirst()
+                    .ifPresent(Node::requestFocus);
         }
         foco = null;
     }
 
-    private static String combates(int n) {
-        return n == 1 ? "1 combate" : n + " combates";
+    /** Una tarjeta por sesión (receta 16): número en cuadro, «SESIÓN N», la ronda y el avance, y la tabla. */
+    private Node tarjeta(String evento, Sesion sesion, int cuantas, boolean hayEnVivo, Long proxima,
+            List<Pendiente> pendientes) {
+        var numero = new Label(String.valueOf(sesion.numero()));
+        numero.getStyleClass().add("sesion-numero");
+        var titulo = new Label(("Sesión " + sesion.numero()).toUpperCase(Locale.ROOT));
+        titulo.getStyleClass().add("sesion-titulo");
+        var avance = new Label(subtitulo(sesion));
+        avance.getStyleClass().add("sesion-avance");
+        avance.setWrapText(true);
+        var textos = new VBox(4, titulo, avance);
+        textos.setAlignment(Pos.CENTER_LEFT);
+        var guardado = new Label();
+        guardado.getStyleClass().add("sesion-guardado");
+        guardado.setWrapText(true);
+        mostrar(guardado, "");
+        var cabeza = new HBox(16, numero, textos, Ui.grow(), descarga(evento, sesion, guardado));
+        cabeza.setAlignment(Pos.CENTER_LEFT);
+
+        var tabla = new VBox();
+        tabla.getStyleClass().add("sesion-tabla");
+        tabla.getChildren().add(encabezado());
+        for (var p : sesion.peleas()) {
+            tabla.getChildren().add(fila(evento, p, sesion, cuantas, hayEnVivo, proxima));
+        }
+        // Los combates de esta ronda con una esquina definida y la otra por definir (sin número todavía).
+        var propios = pendientes.stream().filter(x -> x.sesion() == sesion.numero()).toList();
+        for (var x : propios) {
+            tabla.getChildren().add(filaPendiente(x));
+        }
+        if (sesion.peleas().isEmpty() && propios.isEmpty()) {
+            tabla.getChildren().add(Ui.body("Esta sesión todavía no tiene peleas."));
+        }
+
+        var tarjeta = new VBox(12, cabeza, tabla, guardado);
+        tarjeta.getStyleClass().add("sesion-card");
+        // Los que esperan a las dos esquinas: los de una esquina ya tienen su fila; aquí, el resto.
+        int dosVacias = Math.max(0, sesion.esperan() - propios.size());
+        if (dosVacias > 0) {
+            tarjeta.getChildren().add(Ui.support(dosVacias == 1 ? "1 combate espera a sus dos esquinas."
+                    : dosVacias + " combates esperan a sus dos esquinas."));
+        }
+        return tarjeta;
     }
 
-    /** «Pelea o captura la pelea 37.»: la primera de la sesión sin resultado. */
-    private static String siguiente(Sesion sesion, List<Sesion> todas) {
-        var enVivo = sesion.peleas().stream().filter(PeleaSesion::enVivo).findFirst();
+    /**
+     * Un combate de la ronda con una esquina definida y la otra por definir (referencia torneo p.3). Es de solo lectura:
+     * {@code CombateService.llave} da su avance sin tocar el sorteo ni el orden de las peleas.
+     */
+    record Pendiente(int sesion, TorneoService.Division division, Esquina roja, Esquina azul) {}
+
+    private List<Pendiente> pendientes(String evento) {
+        var servicio = query.combates();
+        if (servicio.isEmpty()) {
+            return List.of();
+        }
+        var inscritos = new HashMap<Long, TorneoService.Inscrito>();
+        for (var i : query.torneo().inscritos(evento)) {
+            inscritos.put(i.id(), i);
+        }
+        var out = new ArrayList<Pendiente>();
+        for (var d : query.torneo().divisiones(evento)) {
+            for (var v : servicio.get().llave(evento, d.id()).combates()) {
+                var c = v.combate();
+                if (c.estado() != Avance.Estado.PENDIENTE || (c.roja() == null && c.azul() == null)) {
+                    continue;
+                }
+                out.add(new Pendiente(c.id().ronda(), d, esquina(inscritos, c.roja()), esquina(inscritos, c.azul())));
+            }
+        }
+        return out;
+    }
+
+    private static Esquina esquina(Map<Long, TorneoService.Inscrito> inscritos, Long id) {
+        if (id == null || !inscritos.containsKey(id)) {
+            return null;
+        }
+        var i = inscritos.get(id);
+        return new Esquina(i.id(), i.nombre(), i.club());
+    }
+
+    private static Node filaPendiente(Pendiente x) {
+        var numero = new Label("—");
+        numero.getStyleClass().add("sesion-numero-fila");
+        var division = new Label(abreviada(TorneoQuery.titulo(x.division())));
+        division.getStyleClass().add("sesion-division");
+        division.setWrapText(true);
+        var linea = new HBox(SEPARACION, celda(new Region(), ANCHO_MANIJA, false),
+                celda(numero, ANCHO_NUMERO, false), celda(division, ANCHO_DIVISION, PREF_DIVISION, false),
+                columnaEsquina(esquina(x.roja(), true, false, false)),
+                columnaEsquina(esquina(x.azul(), false, false, false)),
+                celda(alIzquierda(punto("Por definir", "punto-gris")), ANCHO_RESULTADO, false),
+                celda(new Label(""), ANCHO_MENU, false));
+        linea.setAlignment(Pos.CENTER_LEFT);
+        linea.setMinHeight(56);
+        linea.getStyleClass().add("sesion-pendiente");
+        linea.setPadding(new Insets(8, 12, 8, 12));
+        linea.setAccessibleText("Combate por definir, " + TorneoQuery.titulo(x.division()) + ", esquina roja "
+                + (x.roja() == null ? "por definir" : x.roja().nombre()) + ", esquina azul "
+                + (x.azul() == null ? "por definir" : x.azul().nombre()));
+        return linea;
+    }
+
+    /**
+     * «Primera ronda · 3 de 5 con resultado»: la ronda de la sesión y cuántos de sus combates ya tienen resultado. Los
+     * combates son sus peleas más los que esperan a sus esquinas (no tienen fila de pelea, pero sí aparecen en la tarjeta).
+     */
+    static String subtitulo(Sesion sesion) {
+        var ronda = RONDAS.getOrDefault(sesion.numero(), "Ronda " + sesion.numero());
+        int total = sesion.peleas().size() + sesion.esperan();
+        if (total == 0) {
+            return ronda + " · sin peleas listas todavía";
+        }
+        return ronda + " · " + sesion.conResultado() + " de " + total + " con resultado";
+    }
+
+    /**
+     * La pelea en vivo si la hay (es la que sigue, aunque otra sea la primera sin resultado); si no, la primera sin
+     * resultado. Es la fila resaltada (§5.5).
+     */
+    private static Long proxima(List<Sesion> todas) {
+        var peleas = todas.stream().flatMap(s -> s.peleas().stream()).toList();
+        return peleas.stream().filter(PeleaSesion::enVivo).findFirst()
+                .or(() -> peleas.stream().filter(p -> !p.conResultado()).findFirst())
+                .map(PeleaSesion::combateId).orElse(null);
+    }
+
+    /** «Pelea o captura la pelea 37.»: la primera pelea sin resultado de cualquier sesión. */
+    static String siguiente(List<Sesion> todas) {
+        var enVivo = todas.stream().flatMap(s -> s.peleas().stream()).filter(PeleaSesion::enVivo).findFirst();
         if (enVivo.isPresent()) {
             return "Termina la pelea " + enVivo.get().numero() + " en En vivo.";
         }
-        var pendiente = sesion.peleas().stream().filter(p -> !p.conResultado()).findFirst();
+        var pendiente = todas.stream().flatMap(s -> s.peleas().stream()).filter(p -> !p.conResultado()).findFirst();
         if (pendiente.isPresent()) {
             return "Pelea o captura la pelea " + pendiente.get().numero() + ".";
         }
-        if (sesion.esperan() > 0) {
+        if (todas.stream().anyMatch(s -> s.esperan() > 0)) {
             return "Espera los resultados que definen las esquinas que faltan.";
         }
-        if (sesion.numero() < todas.size()) {
-            return "Sesión " + sesion.numero() + " resuelta. Sigue con la sesión " + (sesion.numero() + 1) + ".";
-        }
         return "Todas las sesiones tienen resultado.";
-    }
-
-    private Node selector(List<Sesion> todas) {
-        var box = new HBox(8);
-        box.setAlignment(Pos.CENTER_LEFT);
-        for (var s : todas) {
-            var b = new Button("Sesión " + s.numero());
-            boolean esta = s.numero() == elegida;
-            b.getStyleClass().setAll("chip", esta ? "pending" : "neutral");
-            if (esta) {
-                // La elegida se distingue también por su borde: en claro, el relleno se parece al neutro.
-                b.setStyle("-fx-border-color: -sg-accent; -fx-border-width: 1.5px; -fx-border-radius: 999px;");
-            }
-            if (s.resuelta()) {
-                b.setGraphic(Icons.icon("check", 14));
-                b.setGraphicTextGap(6);
-                b.setContentDisplay(ContentDisplay.RIGHT);
-            }
-            b.setAccessibleText("Sesión " + s.numero() + (s.resuelta() ? ", resuelta" : ""));
-            b.setOnAction(e -> {
-                elegida = s.numero();
-                aviso = null;
-                pintar();
-            });
-            box.getChildren().add(b);
-        }
-        return box;
     }
 
     // ------------------------------------------------------------------ descargar
 
     /**
-     * «Descargar sesión (PDF / Excel)»: un menú con PDF y Excel del reporte de la sesión elegida (spec 011 §F.1),
-     * armado al momento con lo que dice {@link SesionService}. En {@code status} queda qué se guardó o por qué no.
+     * «PDF» y «Excel» de la sesión (spec 011 §F.1; receta 16): el reporte se arma al momento con lo que dice
+     * {@link SesionService}. En {@code status} queda qué se guardó o por qué no.
      */
-    private Button descargar(String evento, Sesion sesion, Label status) {
-        var boton = Ui.secondary(DESCARGAR);
-        boton.setGraphic(Icons.icon("file-text", 16));
-        boton.setAccessibleText("Descargar la sesión " + sesion.numero() + " en PDF o en Excel");
-        var menu = new ContextMenu(
-                item("PDF", "pdf", boton, evento, sesion, status),
-                item("Excel", "xlsx", boton, evento, sesion, status));
-        boton.setContextMenu(menu);
-        boton.setOnAction(e -> {
-            if (boton.getScene() != null && boton.getScene().getWindow() != null) {
-                menu.show(boton, Side.BOTTOM, 0, 4);
-            }
-        });
-        return boton;
+    private Node descarga(String evento, Sesion sesion, Label status) {
+        var pdf = Ui.secondary("PDF");
+        pdf.setAccessibleText("Descargar la sesión " + sesion.numero() + " en PDF");
+        pdf.setOnAction(e -> guardar(evento, sesion, "pdf", pdf, status));
+        var excel = Ui.secondary("Excel");
+        excel.setAccessibleText("Descargar la sesión " + sesion.numero() + " en Excel");
+        excel.setOnAction(e -> guardar(evento, sesion, "xlsx", excel, status));
+        var grupo = new HBox(8, pdf, excel);
+        grupo.setAlignment(Pos.CENTER_RIGHT);
+        grupo.getStyleClass().add("sesion-descarga");
+        return grupo;
     }
 
-    private MenuItem item(String texto, String ext, Button boton, String evento, Sesion sesion, Label status) {
-        var item = new MenuItem(texto);
-        item.setOnAction(e -> {
-            try {
-                var reporte = ReporteSesion.de(query.nombreEvento(evento), LocalDateTime.now().format(FECHA_HORA),
-                        sesion);
-                byte[] datos = "pdf".equals(ext) ? reporte.pdf(java.time.Clock.systemDefaultZone()) : reporte.xlsx();
-                var owner = boton.getScene() == null ? null : boton.getScene().getWindow();
-                var nombre = acciones.guardar(owner, reporte.nombreArchivo() + "." + ext, datos);
-                if (nombre != null) {
-                    status.setText("Guardado: " + nombre);
-                }
-            } catch (IOException | RuntimeException ex) {
-                status.setText("No se pudo guardar: " + ex.getMessage());
+    private void guardar(String evento, Sesion sesion, String ext, Button boton, Label status) {
+        try {
+            var reporte = ReporteSesion.de(query.nombreEvento(evento), LocalDateTime.now().format(FECHA_HORA), sesion);
+            byte[] datos = "pdf".equals(ext) ? reporte.pdf(java.time.Clock.systemDefaultZone()) : reporte.xlsx();
+            var owner = boton.getScene() == null ? null : boton.getScene().getWindow();
+            var nombre = acciones.guardar(owner, reporte.nombreArchivo() + "." + ext, datos);
+            if (nombre != null) {
+                mostrar(status, "Guardado: " + nombre);
             }
-        });
-        return item;
+        } catch (IOException | RuntimeException ex) {
+            mostrar(status, "No se pudo guardar: " + ex.getMessage());
+        }
+    }
+
+    /** Un aviso de una línea bajo la tarjeta; vacío lo oculta. */
+    private static void mostrar(Label l, String texto) {
+        l.setText(texto);
+        l.setVisible(!texto.isEmpty());
+        l.setManaged(!texto.isEmpty());
     }
 
     // ------------------------------------------------------------------ fila
 
-    private Node fila(String evento, PeleaSesion p, Sesion sesion, int cuantas, boolean hayEnVivo) {
+    /** Los encabezados de la tabla, con los mismos anchos que cada fila (§5.5). */
+    private static Node encabezado() {
+        var manija = celda(new Label(""), ANCHO_MANIJA, false);
+        var numero = celda(encabezadoTexto("#"), ANCHO_NUMERO, false);
+        var division = celda(encabezadoTexto("división"), ANCHO_DIVISION, PREF_DIVISION, false);
+        var roja = columnaEsquina(encabezadoTexto("roja"));
+        var azul = columnaEsquina(encabezadoTexto("azul"));
+        var resultado = celda(encabezadoTexto("resultado"), ANCHO_RESULTADO, false);
+        var menu = celda(new Label(""), ANCHO_MENU, false);
+        var fila = new HBox(SEPARACION, manija, numero, division, roja, azul, resultado, menu);
+        fila.setAlignment(Pos.CENTER_LEFT);
+        fila.getStyleClass().add("sesion-encabezado-fila");
+        fila.setPadding(new Insets(0, 12, 0, 12));
+        return fila;
+    }
+
+    /** Pega el nodo a la izquierda de su celda: una pastilla no se estira hasta el ancho de la columna. */
+    private static Node alIzquierda(Node n) {
+        var caja = new HBox(n);
+        caja.setAlignment(Pos.CENTER_LEFT);
+        return caja;
+    }
+
+    /** Un ancho fijo, o uno que crece (y tiene el mismo mínimo que su pareja, para que la Roja y la Azul queden iguales). */
+    private static Node celda(Node n, double ancho, boolean crece) {
+        return celda(n, ancho, ancho, crece);
+    }
+
+    /**
+     * Una columna entre {@code minimo} y {@code preferido}: con espacio ocupa su preferido (y crece si {@code crece}), y
+     * sin él se encoge hasta su mínimo.
+     */
+    private static Node celda(Node n, double minimo, double preferido, boolean crece) {
+        if (n instanceof Region r) {
+            r.setMinWidth(minimo);
+            r.setPrefWidth(preferido);
+        }
+        if (crece) {
+            HBox.setHgrow(n, Priority.ALWAYS);
+            if (n instanceof Region r) {
+                r.setMaxWidth(Double.MAX_VALUE);
+            }
+        } else if (n instanceof Region r) {
+            r.setMaxWidth(preferido);
+        }
+        return n;
+    }
+
+    /** La columna de una esquina (encabezado o fila). */
+    private static Node columnaEsquina(Node n) {
+        return celda(n, ANCHO_ESQUINA, PREF_ESQUINA, true);
+    }
+
+    private Node fila(String evento, PeleaSesion p, Sesion sesion, int cuantas, boolean hayEnVivo, Long proxima) {
         var agarradera = Icons.icon("grip-vertical", 18);
         agarradera.setOpacity(p.bloqueada() ? 0.3 : 1);
-        var numero = Ui.numeral(String.valueOf(p.numero()), "neutral");
-        numero.setStyle("-fx-font-size: 24px;");
-        numero.setMinWidth(44);
-        var division = Ui.body(TorneoQuery.titulo(p.division()));
-        division.setWrapText(false);
-        division.setMinWidth(220);
-        division.setPrefWidth(220);
-        var esquinas = new VBox(4, esquina(p, true), esquina(p, false));
-        HBox.setHgrow(esquinas, Priority.ALWAYS);
-        var estado = estado(p);
+        var numero = new Label(String.valueOf(p.numero()));
+        numero.getStyleClass().add("sesion-numero-fila");
+        var division = new Label(abreviada(TorneoQuery.titulo(p.division())));
+        division.getStyleClass().add("sesion-division");
+        division.setWrapText(true);
         var menu = menu(evento, p, sesion, cuantas, hayEnVivo);
-        var linea = new HBox(16, agarradera, numero, division, esquinas, estado, menu);
+        var linea = new HBox(SEPARACION, celda(agarradera, ANCHO_MANIJA, false), celda(numero, ANCHO_NUMERO, false),
+                celda(division, ANCHO_DIVISION, PREF_DIVISION, false), columnaEsquina(esquina(p, true)),
+                columnaEsquina(esquina(p, false)), celda(alIzquierda(estado(p)), ANCHO_RESULTADO, false),
+                celda(menu, ANCHO_MENU, false));
         linea.setAlignment(Pos.CENTER_LEFT);
         linea.setMinHeight(56);
-        linea.getStyleClass().addAll("cartelera-row", "sesion-fila");
+        linea.getStyleClass().add("sesion-fila");
+        if (proxima != null && proxima == p.combateId()) {
+            // La fila que sigue: fondo rojo suave y número en rojo (§5.5).
+            linea.getStyleClass().add("siguiente-red");
+        }
         linea.setPadding(new Insets(8, 12, 8, 12));
+        linea.setUserData(p.combateId());
         linea.setAccessibleText("Pelea " + p.numero() + ", " + TorneoQuery.titulo(p.division()) + ", "
                 + accesible(p));
         linea.setAccessibleHelp(p.bloqueada() ? null : "Alt más flecha arriba o abajo cambia su lugar.");
         linea.setFocusTraversable(true);
-        ChangeListener<Node> anillo = (o, a, dueno) -> linea.setStyle(dueno == linea ? FOCO : "");
-        linea.sceneProperty().addListener((o, antes, ahora) -> {
-            if (antes != null) {
-                antes.focusOwnerProperty().removeListener(anillo);
-            }
-            if (ahora != null) {
-                ahora.focusOwnerProperty().addListener(anillo);
-            }
-        });
         // Arrastrar por la agarradera: se suelta sobre otra fila y toma su lugar.
         if (!p.bloqueada()) {
             agarradera.setCursor(javafx.scene.Cursor.OPEN_HAND);
@@ -399,28 +533,63 @@ public final class SesionesScreen {
         return linea;
     }
 
-    /** Una esquina: punto, nombre y club; el ganador en negrita con ✓, el perdedor en {@code ink_2}. */
+    /** Encabezado de columna: texto en mayúsculas (el literal va en minúsculas). */
+    private static Label encabezadoTexto(String texto) {
+        var l = new Label(texto.toUpperCase(Locale.ROOT));
+        l.getStyleClass().add("sesion-encabezado");
+        return l;
+    }
+
+    /** «Femenil · Sub 15 · 54 kg» → «Fem · Sub 15 · 54 kg»: la división abreviada de la tabla (receta 16). */
+    static String abreviada(String titulo) {
+        return java.util.Arrays.stream(titulo.split(" · ")).map(t -> ABREVIADAS.getOrDefault(t, t))
+                .collect(Collectors.joining(" · "));
+    }
+
+    /**
+     * Una esquina (§5.5): franja de 4 px del color de la esquina, nombre y club. El ganador va en negrita con ✓; el
+     * perdedor, en texto secundario. Sin esquina definida dice «Por definir» y por qué (referencia torneo p.3).
+     */
     private static Node esquina(PeleaSesion p, boolean roja) {
-        Esquina e = roja ? p.roja() : p.azul();
-        var nombre = new Label(e == null ? "Por definir" : e.nombre());
-        nombre.setMinWidth(Region.USE_PREF_SIZE);
         var r = p.resultado();
         boolean gano = r != null && r.ganador() == (roja ? Ganador.ROJA : Ganador.AZUL);
         boolean perdio = r != null && !gano;
+        return esquina(roja ? p.roja() : p.azul(), roja, gano, perdio);
+    }
+
+    /** La esquina de un combate por definir, o de una pelea: el mismo formato (franja, nombre, club o explicación). */
+    private static Node esquina(Esquina e, boolean roja, boolean gano, boolean perdio) {
+        var franja = new Region();
+        franja.getStyleClass().addAll("esquina-franja", roja ? "esquina-red" : "esquina-blue");
+        franja.setMinWidth(4);
+        franja.setPrefWidth(4);
+        franja.setMaxWidth(4);
+        franja.setMaxHeight(Double.MAX_VALUE);
+        var nombre = new Label(e == null ? "Por definir" : e.nombre());
+        nombre.getStyleClass().add(e == null ? "esquina-pendiente" : perdio ? "esquina-perdedor" : "esquina-nombre");
+        nombre.setWrapText(true);
+        nombre.setMinHeight(Region.USE_PREF_SIZE);
         if (gano) {
-            nombre.setStyle("-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: -sg-ink;");
+            nombre.getStyleClass().add("esquina-ganadora");
+            nombre.setStyle("-fx-font-weight: bold;");
             nombre.setGraphic(Icons.icon("check", 16));
             nombre.setContentDisplay(ContentDisplay.RIGHT);
             nombre.setGraphicTextGap(6);
-        } else {
-            nombre.setStyle("-fx-font-size: 15px; -fx-text-fill: " + (perdio ? "-sg-ink-2" : "-sg-ink") + ";");
         }
-        var fila = new HBox(8, Ui.cornerDot(roja), nombre);
-        if (e != null && e.club() != null && !e.club().isBlank()) {
+        var textos = new VBox(2, nombre);
+        if (e == null) {
+            var explica = new Label(DEFINE);
+            explica.getStyleClass().add("esquina-explica");
+            explica.setWrapText(true);
+            textos.getChildren().add(explica);
+        } else if (e.club() != null && !e.club().isBlank()) {
             var club = new Label(e.club());
-            club.setStyle("-fx-font-size: 13px; -fx-text-fill: -sg-ink-2;");
-            fila.getChildren().add(club);
+            club.getStyleClass().add("esquina-club");
+            club.setWrapText(true);
+            textos.getChildren().add(club);
         }
+        var fila = new HBox(10, franja, textos);
+        HBox.setHgrow(textos, Priority.ALWAYS);
         fila.setAlignment(Pos.CENTER_LEFT);
         fila.setAccessibleText("Esquina " + (roja ? "roja" : "azul") + ", " + nombre.getText()
                 + (gano ? ", ganó" : ""));
@@ -431,12 +600,14 @@ public final class SesionesScreen {
     private static Node estado(PeleaSesion p) {
         Node out;
         if (p.enVivo()) {
-            // §7.6: chip «En vivo» con un punto que late (quieto con movimiento reducido).
-            var chip = Ui.chip("En vivo", "pending", null);
-            var punto = new Circle(3.5);
-            punto.setStyle("-fx-fill: -sg-pending-ink;");
-            var latido = new Circle(3.5);
-            latido.setStyle("-fx-fill: -sg-pending-ink; -fx-opacity: 0;");
+            // §5.6 y §10: «En vivo» en rojo con un punto que late (quieto con movimiento reducido).
+            var chip = new Label("En vivo");
+            chip.getStyleClass().add("en-vivo-red");
+            var punto = new Circle(4);
+            punto.getStyleClass().add("punto-en-vivo-red");
+            var latido = new Circle(4);
+            latido.getStyleClass().add("punto-en-vivo-red");
+            latido.setOpacity(0);
             var graf = new StackPane(latido, punto);
             graf.setMinSize(10, 10);
             graf.setMaxSize(10, 10);
@@ -445,24 +616,42 @@ public final class SesionesScreen {
             chip.setGraphicTextGap(6);
             out = chip;
         } else if (p.resultado() != null) {
-            var linea = new Label(Labels.resultado(p.resultado()));
-            linea.setStyle("-fx-font-size: 13px; -fx-font-weight: 500; -fx-text-fill: -sg-ink-2;");
+            // §5.12: el resultado en el color del ganador (Roja o Azul; el empate, en texto).
+            var resultado = p.resultado();
+            var clase = resultado.ganador() == Ganador.ROJA ? "resultado-red"
+                    : resultado.ganador() == Ganador.AZUL ? "resultado-blue" : "resultado-neutro";
+            // Sin recorte: el resultado y la insignia toman su ancho natural (no dicen «…»). Si no caben en la columna,
+            // la insignia baja a otra línea en vez de encimarse con el menú.
+            var linea = new Label(Labels.resultado(resultado));
+            linea.getStyleClass().add(clase);
             linea.setMinWidth(Region.USE_PREF_SIZE);
-            var box = new HBox(8, linea);
-            box.setAlignment(Pos.CENTER_RIGHT);
+            var box = new FlowPane(8, 4, linea);
+            box.setAlignment(Pos.CENTER_LEFT);
             if (p.papel()) {
-                box.getChildren().add(Ui.chip("Papel", "neutral", null));
+                // Insignia «papel»: contorno punteado, texto secundario (§5.12).
+                var insignia = new Label("papel".toUpperCase(Locale.ROOT));
+                insignia.getStyleClass().add("insignia-papel");
+                insignia.setMinWidth(Region.USE_PREF_SIZE);
+                box.getChildren().add(insignia);
             }
             out = box;
         } else if (p.estado() == Avance.Estado.LISTO) {
-            out = Ui.chip("Por pelear", "neutral", null);
+            out = punto("Por pelear", "punto-blue");
         } else {
-            out = Ui.chip("Por definir", "neutral", null);
-        }
-        if (out instanceof Region r) {
-            r.setMinWidth(Region.USE_PREF_SIZE);
+            out = punto("Por definir", "punto-gris");
         }
         return out;
+    }
+
+    /** Estado con punto (§5.6): un punto de 8 px del color del estado y su texto. */
+    private static Label punto(String texto, String color) {
+        var l = new Label(texto);
+        l.getStyleClass().add("estado");
+        var punto = new Circle(4);
+        punto.getStyleClass().add(color);
+        l.setGraphic(punto);
+        l.setGraphicTextGap(8);
+        return l;
     }
 
     private static String accesible(PeleaSesion p) {
@@ -548,13 +737,10 @@ public final class SesionesScreen {
     private Node aviso() {
         var texto = new Label(aviso);
         texto.setWrapText(true);
-        texto.setStyle("-fx-font-size: 14px; -fx-text-fill: -sg-ink;");
         var icono = Icons.icon("circle-alert", 18);
-        icono.getStyleClass().add("pending");
         var fila = new HBox(10, icono, texto);
         fila.setAlignment(Pos.CENTER_LEFT);
         fila.getStyleClass().add("sesiones-aviso");
-        fila.setStyle("-fx-background-color: -sg-surface-2; -fx-background-radius: 12px; -fx-padding: 12px 16px;");
         if (reintentar != null) {
             var b = Ui.secondary("Reintentar");
             var r = reintentar;

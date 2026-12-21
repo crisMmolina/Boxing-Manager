@@ -131,7 +131,9 @@ class SesionesScreenTest {
             public void fightClosed(String fightId) {
             }
         });
-        sesiones = new SesionService(db, torneo, new CombateService(db, torneo, fights, resultados));
+        var combates = new CombateService(db, torneo, fights, resultados);
+        query.conCombates(combates);
+        sesiones = new SesionService(db, torneo, combates);
         FxTest.onFx(() -> {
             Theme.setReducedMotion(true);
             return null;
@@ -166,11 +168,13 @@ class SesionesScreenTest {
         var root = open();
         FxTest.onFx(() -> {
             var t = textos(root);
-            assertTrue(boton(root, "Sesión 1").isPresent(), "falta el selector de la sesión 1");
-            assertTrue(boton(root, "Sesión 2").isPresent(), "falta el selector de la sesión 2");
-            assertTrue(t.contains("4 combates · 0 con resultado"), t.toString());
+            // V7 (DSK-109): una tarjeta por sesión, todas a la vista, en vez de un selector.
+            assertTrue(t.contains("SESIÓN 1"), "falta la tarjeta de la sesión 1: " + t);
+            assertTrue(t.contains("SESIÓN 2"), "falta la tarjeta de la sesión 2: " + t);
+            assertTrue(t.contains("Primera ronda · 0 de 4 con resultado"), t.toString());
             assertTrue(t.contains("Qué sigue: Pelea o captura la pelea 1."), t.toString());
-            var filas = filas(root);
+            var tarjetas = cartas(root);
+            var filas = filas(tarjetas.get(0));
             assertEquals(4, filas.size());
             var p = peleas(1);
             for (int i = 0; i < 4; i++) {
@@ -182,12 +186,12 @@ class SesionesScreenTest {
                 // Roja arriba, Azul abajo.
                 assertTrue(fila.indexOf(p.get(i).roja().nombre()) < fila.indexOf(p.get(i).azul().nombre()));
             }
-            assertTrue(textos(filas.get(0)).contains("Femenil · Sub 15 · 54 kg"), textos(filas.get(0)).toString());
-            assertTrue(textos(filas.get(3)).contains("Varonil · Sub 15 · 60 kg"), textos(filas.get(3)).toString());
+            assertTrue(textos(filas.get(0)).contains("Fem · Sub 15 · 54 kg"), textos(filas.get(0)).toString());
+            assertTrue(textos(filas.get(3)).contains("Var · Sub 15 · 60 kg"), textos(filas.get(3)).toString());
             // La sesión 2 todavía no tiene peleas: sus dos finales esperan.
-            boton(root, "Sesión 2").orElseThrow().fire();
-            assertTrue(textos(root).contains("2 combates esperan a sus dos esquinas."), textos(root).toString());
-            assertTrue(filas(root).isEmpty());
+            assertTrue(textos(tarjetas.get(1)).contains("2 combates esperan a sus dos esquinas."),
+                    textos(tarjetas.get(1)).toString());
+            assertTrue(filas(tarjetas.get(1)).isEmpty(), "la tarjeta de la sesión 2 no tiene filas");
             return null;
         });
     }
@@ -202,14 +206,14 @@ class SesionesScreenTest {
             var fila = filas(root).get(0);
             var t = textos(fila);
             assertTrue(t.contains("Gana Roja · WP 3:0"), t.toString());
-            assertTrue(t.contains("Papel"), t.toString());
+            assertTrue(t.contains("PAPEL"), t.toString());
             assertFalse(t.contains("Por pelear"), t.toString());
             var ganador = etiqueta(fila, p.roja().nombre());
             assertTrue(ganador.getStyle().contains("bold") || ganador.getStyle().contains("700"), ganador.getStyle());
             assertNotNull(ganador.getGraphic(), "el ganador lleva su ✓");
             var perdedor = etiqueta(fila, p.azul().nombre());
             assertFalse(perdedor.getStyle().contains("bold"), perdedor.getStyle());
-            assertTrue(textos(root).contains("4 combates · 1 con resultado"), textos(root).toString());
+            assertTrue(textos(root).contains("Primera ronda · 1 de 4 con resultado"), textos(root).toString());
             assertTrue(textos(root).contains("Qué sigue: Pelea o captura la pelea 2."), textos(root).toString());
             return null;
         });
@@ -224,11 +228,12 @@ class SesionesScreenTest {
         sesiones.capturarPapel(EVENTO, p.combateId(), Ganador.ROJA, Metodo.WP, null, new Votos(3, 0));
         var root = open();
         FxTest.onFx(() -> {
-            var boton = boton(root, "Descargar sesión (PDF / Excel)").orElseThrow(
-                    () -> new AssertionError("falta «Descargar sesión (PDF / Excel)»: " + textos(root)));
-            var opciones = boton.getContextMenu().getItems().stream().map(MenuItem::getText).toList();
-            assertEquals(List.of("PDF", "Excel"), opciones);
-            boton.getContextMenu().getItems().forEach(MenuItem::fire);
+            // V7 (DSK-109): PDF y Excel son dos botones de la tarjeta, como en la referencia (torneo p.3).
+            var pdf = boton(root, "PDF").orElseThrow(() -> new AssertionError("falta el botón PDF: " + textos(root)));
+            var excel = boton(root, "Excel").orElseThrow(
+                    () -> new AssertionError("falta el botón Excel: " + textos(root)));
+            pdf.fire();
+            excel.fire();
             assertTrue(textos(root).contains("Guardado: sesion-1-copa-inventada.xlsx"), textos(root).toString());
             return null;
         });
@@ -320,10 +325,11 @@ class SesionesScreenTest {
         var root = open();
         FxTest.onFx(() -> {
             elegir(menu(root, "Más acciones de la pelea 1"), "Mover a otra sesión");
-            assertEquals(3, filas(root).size(), "la sesión 1 se queda con tres");
-            boton(root, "Sesión 2").orElseThrow().fire();
-            assertEquals(1, filas(root).size());
-            assertTrue(textos(root).contains("1 combate · 0 con resultado"), textos(root).toString());
+            var tarjetas = cartas(root);
+            assertEquals(3, filas(tarjetas.get(0)).size(), "la sesión 1 se queda con tres");
+            assertEquals(1, filas(tarjetas.get(1)).size(), "la sesión 2 recibe la pelea movida");
+            // La pelea movida más los dos combates de la ronda que esperan a sus esquinas: el total que la tarjeta muestra.
+            assertTrue(textos(root).contains("Segunda ronda · 0 de 3 con resultado"), textos(root).toString());
             return null;
         });
         assertEquals(movido, peleas(2).get(0).combateId());
@@ -380,11 +386,6 @@ class SesionesScreenTest {
         sesiones.pelearEnVivo(EVENTO, p.get(2).combateId());
         var llena = FxTest.onFx(this::pantalla);
         capturar(out, "sesiones-1", llena);
-        FxTest.onFx(() -> {
-            boton(llena, "Sesión 2").orElseThrow().fire();
-            return null;
-        });
-        capturar(out, "sesiones-2", llena);
     }
 
     // ------------------------------------------------------------------ auxiliares
@@ -392,6 +393,11 @@ class SesionesScreenTest {
     private static MenuItem item(com.sigebox.central.ui.theme.ActionMenu menu, String texto) {
         return menu.getItems().stream().filter(i -> texto.equals(i.getText())).findFirst()
                 .orElseThrow(() -> new AssertionError("sin opción " + texto));
+    }
+
+    /** Las tarjetas de sesión (una por sesión, DSK-109), en orden. */
+    private static List<Node> cartas(Node root) {
+        return all(root).stream().filter(n -> n.getStyleClass().contains("sesion-card")).toList();
     }
 
     private static List<Node> filas(Node root) {
