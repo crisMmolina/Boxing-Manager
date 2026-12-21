@@ -15,10 +15,10 @@ Task-Base: 48991b1f37e452a2e21cf1f367b7e3adaff5ae08
 Next: Another agent reviews https://github.com/crisMmolina/Boxing-Manager/pull/267; run .uak/bin/smoke
 PR: https://github.com/crisMmolina/Boxing-Manager/pull/267
 Evidence: core/gradlew -p core build exit 0 (473 tests, 0 fallas; ClubOpcionalTest 5/5); central compileTestJava OK; criterios: club opcional 1-60 en 3 schemas y records, constructores previos conservados, mensaje sin club igual · red at 48991b1:     org.opentest4j.AssertionFailedError at ClubOpcionalTest.java:149
-Participants: author vigia-2 (unknown)
-Events: 2
+Participants: author vigia-2 (unknown); reviewer cris-2 (claude-sonnet-5-5) approve
+Events: 3
 Checkpoints: 0
-Sessions: 1
+Sessions: 2
 Last-Checkpoint: 0
 Task-Tip: 14b74778bb2cd224bd8a93fb0fff896070c45b2a
 Reads-Changed-Since-Claim: none
