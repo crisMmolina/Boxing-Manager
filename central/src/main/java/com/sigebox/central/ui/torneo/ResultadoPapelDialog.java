@@ -131,6 +131,8 @@ public final class ResultadoPapelDialog {
         dialogo.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, GUARDAR);
         dialogo.getDialogPane().setContent(contenido());
         guardar = (Button) dialogo.getDialogPane().lookupButton(GUARDAR);
+        // «Guardar» es el único botón principal del diálogo (DSK-081); «Cancelar» queda secundario.
+        guardar.getStyleClass().add("primary");
         actualizar();
         return dialogo;
     }
