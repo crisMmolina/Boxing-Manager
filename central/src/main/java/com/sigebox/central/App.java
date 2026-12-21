@@ -201,12 +201,14 @@ public final class App {
                     reporte);
             LogScreen.register(screens, new LogQuery(db));
             var torneo = new TorneoQuery(db, flow::funcionId);
+            // DSK-084: las descargas de la llave y el avance usan el mismo servicio de combates que Sesiones.
+            var combates = new CombateService(db, torneo.torneo(), fights, results);
+            torneo.conCombates(combates);
             ConcentradoScreen.register(screens, torneo, id -> show(screens, root, content, id));
             // DSK-086: la Llave de una división se abre desde Divisiones (clic en la fila o ⋯ › «Ver llave»).
             LlaveScreen.register(screens, torneo, db, id -> show(screens, root, content, id));
             // DSK-082: Sesiones, la ronda de todo el evento; «Pelear en vivo» lleva a Jueces con la pelea creada.
-            var sesiones = new SesionService(db, torneo.torneo(),
-                    new CombateService(db, torneo.torneo(), fights, results));
+            var sesiones = new SesionService(db, torneo.torneo(), combates);
             SesionesScreen.register(screens, torneo, sesiones, id -> show(screens, root, content, id),
                     SesionesScreen.acciones(() -> show(screens, root, content, JUECES)));
             var current = new String[1];
