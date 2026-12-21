@@ -141,8 +141,10 @@ class PeleasDelEventoTest {
         assertEquals(3, tres.numero());
         assertEquals(1, tres.sesion());
         assertEquals(b.id(), tres.division().id());
-        assertEquals("Elio Ficticio Cinco", nombresDe(tres).get(0));
-        assertEquals("Fito Ficticio Seis", nombresDe(tres).get(1));
+        // Sus esquinas son dos inscritos de la división B (el sorteo decide cuáles).
+        var deB = List.of("ELIO FICTICIO CINCO", "FITO FICTICIO SEIS", "GAEL FICTICIO SIETE", "HUGO FICTICIO OCHO");
+        assertTrue(deB.containsAll(nombresDe(tres).stream().map(String::toUpperCase).toList()), nombresDe(tres).toString());
+        assertFalse(nombresDe(tres).get(0).equalsIgnoreCase(nombresDe(tres).get(1)));
     }
 
     @Test
@@ -161,7 +163,7 @@ class PeleasDelEventoTest {
         assertEquals(Estado.RESULTADO_EN_VIVO, estadoDe(1));
         assertEquals(Origen.SISTEMA, peleas.peleas(EVENTO).get(0).resultado().origen());
 
-        sesiones.capturarPapel(EVENTO, dos.combateId(), Ganador.AZUL, Metodo.WP, null, new Votos(1, 4));
+        sesiones.capturarPapel(EVENTO, dos.combateId(), Ganador.AZUL, Metodo.WP, null, new Votos(3, 2));
         assertEquals(Estado.RESULTADO_PAPEL, estadoDe(2));
         assertEquals(Origen.PAPEL, peleas.peleas(EVENTO).get(1).resultado().origen());
 
@@ -218,7 +220,7 @@ class PeleasDelEventoTest {
 
         cerrarConKo(sesiones.sesion(EVENTO, 1).orElseThrow().peleas().get(0).peleaId(), Esquina.ROJA);
         assertEquals("3 de 7", peleas.progreso(EVENTO).texto());
-        assertFalse(peleas.progreso(EVENTO).completo());
+        assertFalse(peleas.resueltas(EVENTO));
     }
 
     @Test
@@ -230,7 +232,7 @@ class PeleasDelEventoTest {
         }
         assertTrue(peleas.siguiente(EVENTO).isEmpty());
         assertEquals(new PeleasDelEvento.Progreso(7, 7), peleas.progreso(EVENTO));
-        assertTrue(peleas.progreso(EVENTO).completo());
+        assertTrue(peleas.resueltas(EVENTO));
         assertEquals("7 de 7", peleas.progreso(EVENTO).texto());
     }
 
@@ -322,14 +324,17 @@ class PeleasDelEventoTest {
             torneo.sortear(grande, d.id());
         }
 
-        var primera = peleas.peleas(grande); // la primera lectura guarda las sesiones
+        // Armarla desde cero recorre cada llave y es más lenta; la barra lee la lista ya armada en cada cambio de
+        // pantalla. La primera lectura guarda las sesiones y la segunda las confirma sin escribir.
+        var primera = peleas.peleas(grande);
         assertTrue(primera.size() > 2_000);
+        assertEquals(primera, peleas.peleas(grande));
         long mejor = Long.MAX_VALUE;
         for (int i = 0; i < 3; i++) {
             long t0 = System.nanoTime();
             var lista = peleas.peleas(grande);
             mejor = Math.min(mejor, (System.nanoTime() - t0) / 1_000_000);
-            assertEquals(primera.size(), lista.size());
+            assertEquals(primera, lista);
         }
         assertTrue(mejor < 50, "leer las peleas tardó " + mejor + " ms");
     }
