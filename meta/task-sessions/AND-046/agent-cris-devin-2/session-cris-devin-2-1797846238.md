@@ -1,0 +1,5 @@
+Agent: cris-devin-2
+Session: cris-devin-2-1797846238
+Started: 1797846239
+Harness: unknown
+Model: unknown
