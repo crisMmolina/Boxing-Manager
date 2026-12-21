@@ -1,12 +1,13 @@
 # worklog/WL-1797843014-vigia-2-CORE-018-hack.jykfGQ.md · CORE-018
 
 ## Live summary
-- Done: Claim created; implementation pending
+- Done: core/gradlew -p core build exit 0 (473 tests, 0 fallas; ClubOpcionalTest 5/5); central compileTestJava OK; criterios: club opcional 1-60 en 3 schemas y records, constructores previos conservados, mensaje sin club igual · red at 48991b1:     org.opentest4j.AssertionFailedError at ClubOpcionalTest.java:149
 - Decision: Own branch and worktree
 - Why: Parallel work without touching the main checkout
 - Failing: No validation run yet
 - Commands: `core/gradlew -p core build`
-- Next: prueba: `NEXT_FIGHT` con `"redClub": "Tlalpan"` decodifica y vuelve a codificar igual
+- Next: Another agent reviews https://github.com/crisMmolina/Boxing-Manager/pull/267; run .uak/bin/smoke
 
 ## History
 - 1797843014 | CLAIMED | vigia-2 | claim; next: prueba: `NEXT_FIGHT` con `"redClub": "Tlalpan"` decodifica y vuelve a codificar igual; lessons shown #22,#20,#13,#11 | Harness: unknown | Model: unknown
+- 1797843141 | REVIEW | vigia-2 | done; PR https://github.com/crisMmolina/Boxing-Manager/pull/267; evidence: core/gradlew -p core build exit 0 (473 tests, 0 fallas; ClubOpcionalTest 5/5); central compileTestJava OK; criterios: club opcional 1-60 en 3 schemas y records, constructores previos conservados, mensaje sin club igual · red at 48991b1:     org.opentest4j.AssertionFailedError at ClubOpcionalTest.java:149; reviewer: - | Harness: unknown | Model: unknown

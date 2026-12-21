@@ -1,6 +1,6 @@
 # CORE-018
 ID: CORE-018
-State: CLAIMED
+State: REVIEW
 Owner: vigia-2
 Branch: feat/core-018
 Worktree: /Users/alexis/Documents/Proyectos/box/Boxing-Manager-wt/core-018
@@ -9,14 +9,20 @@ Priority: P2
 Paths: core/schemas/join_approved.schema.json, core/schemas/state.schema.json, core/schemas/next_fight.schema.json, core/src/main/java/com/sigebox/core/protocol/JoinApproved.java, core/src/main/java/com/sigebox/core/protocol/State.java, core/src/main/java/com/sigebox/core/protocol/NextFight.java, demo_data/mensajes/JOIN_APPROVED.json, demo_data/mensajes/STATE.json, demo_data/mensajes/NEXT_FIGHT.json, core/src/test/java/com/sigebox/core/protocol/ClubOpcionalTest.java
 Depends: CORE-017
 Verify: `core/gradlew -p core build`
-Lease-Until: 1797857414
-Updated: 1797843014
+Lease-Until: 1797929541
+Updated: 1797843141
 Task-Base: 48991b1f37e452a2e21cf1f367b7e3adaff5ae08
-Next: prueba: `NEXT_FIGHT` con `"redClub": "Tlalpan"` decodifica y vuelve a codificar igual
-PR: -
-Evidence: -
+Next: Another agent reviews https://github.com/crisMmolina/Boxing-Manager/pull/267; run .uak/bin/smoke
+PR: https://github.com/crisMmolina/Boxing-Manager/pull/267
+Evidence: core/gradlew -p core build exit 0 (473 tests, 0 fallas; ClubOpcionalTest 5/5); central compileTestJava OK; criterios: club opcional 1-60 en 3 schemas y records, constructores previos conservados, mensaje sin club igual · red at 48991b1:     org.opentest4j.AssertionFailedError at ClubOpcionalTest.java:149
 Participants: author vigia-2 (unknown)
-Events: 1
+Events: 2
 Checkpoints: 0
 Sessions: 1
 Last-Checkpoint: 0
+Task-Tip: 14b74778bb2cd224bd8a93fb0fff896070c45b2a
+Reads-Changed-Since-Claim: none
+Holds: core/schemas/join_approved.schema.json, core/schemas/next_fight.schema.json, core/schemas/state.schema.json, core/src/main/java/com/sigebox/core/protocol/joinapproved.java, core/src/main/java/com/sigebox/core/protocol/nextfight.java, core/src/main/java/com/sigebox/core/protocol/state.java, core/src/test/java/com/sigebox/core/protocol/clubopcionaltest.java
+Held: core/schemas/join_approved.schema.json, core/schemas/state.schema.json, core/schemas/next_fight.schema.json, core/src/main/java/com/sigebox/core/protocol/JoinApproved.java, core/src/main/java/com/sigebox/core/protocol/State.java, core/src/main/java/com/sigebox/core/protocol/NextFight.java, demo_data/mensajes/JOIN_APPROVED.json, demo_data/mensajes/STATE.json, demo_data/mensajes/NEXT_FIGHT.json, core/src/test/java/com/sigebox/core/protocol/ClubOpcionalTest.java
+Narrowed: 1797843141
+Not-Narrowed: 
