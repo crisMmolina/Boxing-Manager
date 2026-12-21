@@ -1,5 +1,5 @@
 ID: CORE-018
 State: WAITING
-Owner: alexis-omar-2
-Queued: 1797845439
+Owner: cris-2
+Queued: 1797845591
 Reason: Waiting for queue
