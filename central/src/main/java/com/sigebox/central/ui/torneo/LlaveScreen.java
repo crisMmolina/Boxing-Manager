@@ -67,10 +67,12 @@ public final class LlaveScreen {
 
     static final double ANCHO_PANEL = 280;
     /** Alto del área donde se ve la llave; la llave se desplaza dentro de ella. */
-    static final double ALTO_LLAVE = 520;
+    static final double ALTO_LLAVE = 400;
     static final double[] ZOOM = {0.5, 0.75, 1.0, 1.25, 1.5};
     /** Lo mínimo al ajustar a lo ancho: más chico, el texto de las cajas no se lee; lo demás se desplaza. */
     static final double ZOOM_AJUSTE_MIN = 0.85;
+    /** Tope del ajuste automático: una llave chica crece hasta llenar el alto, pero no más de 250 % (DSK-081). */
+    static final double ZOOM_AJUSTE_MAX = 2.5;
     /** Ancho que se resta al ajustar: la barra vertical del desplazamiento. */
     static final double MARGEN_BARRA = 16;
 
@@ -353,10 +355,14 @@ public final class LlaveScreen {
                 : new LlaveView(Llave.para(n), nombres, vista.femenil(), cajas, campeon);
         var zoomBotones = new ArrayList<Button>();
         ScrollPane[] desplazable = new ScrollPane[1];
-        // Los combates van en la columna izquierda, bajo los inscritos: la llave gana alto y ancho (DSK-081).
-        var columna = new VBox(16, panel);
-        lv.flatMap(this::panelCombates).ifPresent(columna.getChildren()::add);
-        var cuerpo = new HBox(16, columna, lienzo(llave, zoomBotones, desplazable));
+        // La llave va a todo el ancho; inscritos y combates van debajo, en una fila (DSK-081).
+        var pie = new HBox(16, panel);
+        pie.setAlignment(Pos.TOP_LEFT);
+        lv.flatMap(this::panelCombates).ifPresent(combates -> {
+            HBox.setHgrow(combates, Priority.ALWAYS);
+            pie.getChildren().add(combates);
+        });
+        var cuerpo = new VBox(16, lienzo(llave, zoomBotones, desplazable), pie);
         cuerpo.setAlignment(Pos.TOP_LEFT);
         var capas = new StackPane(cuerpo, capa);
         capas.setAlignment(Pos.TOP_LEFT);
@@ -480,14 +486,21 @@ public final class LlaveScreen {
         return Optional.of(new VBox(8, titulo, filas));
     }
 
-    /** Una fila de la lista de combates: el texto arriba, las acciones debajo, dentro de la columna de 280 px. */
+    /** Una fila compacta de la lista de combates: el texto y, a la derecha, sus acciones (DSK-081). */
     private static Node fila(String texto, Node acciones) {
         var t = Ui.body(texto);
         if (t instanceof Label l) {
             l.setWrapText(true);
         }
-        t.setMaxWidth(ANCHO_PANEL);
-        return acciones == null ? t : new VBox(6, t, acciones);
+        HBox.setHgrow(t, Priority.ALWAYS);
+        if (acciones == null) {
+            return t;
+        }
+        var hilera = new HBox(12, t, acciones);
+        hilera.setAlignment(Pos.CENTER_LEFT);
+        // Los botones no se encogen: el texto es el que se parte (DSK-081).
+        hilera.setMinWidth(Region.USE_PREF_SIZE);
+        return hilera;
     }
 
     private String tituloCombate(CombateService.Vista v) {
@@ -754,8 +767,13 @@ public final class LlaveScreen {
     }
 
     private static void ajustar(LlaveView llave, Label etiqueta, double ancho) {
-        double z = Math.max(ZOOM_AJUSTE_MIN, Math.min(ZOOM[2], ancho / llave.getPrefWidth()));
-        poner(llave, etiqueta, z);
+        poner(llave, etiqueta, escalaAjustada(llave.getPrefWidth(), llave.getPrefHeight(), ancho, ALTO_LLAVE));
+    }
+
+    /** Escala para que la llave quepa en el área (DSK-081): {@code min(ancho, alto)}, entre 85 % y 250 %. */
+    static double escalaAjustada(double anchoLlave, double altoLlave, double ancho, double alto) {
+        double z = Math.min(ancho / anchoLlave, alto / altoLlave);
+        return Math.max(ZOOM_AJUSTE_MIN, Math.min(ZOOM_AJUSTE_MAX, z));
     }
 
     private static void poner(LlaveView llave, Label etiqueta, double z) {

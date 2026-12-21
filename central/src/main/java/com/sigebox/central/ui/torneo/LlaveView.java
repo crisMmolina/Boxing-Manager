@@ -37,8 +37,8 @@ public final class LlaveView extends Pane {
     /** Ancho mínimo de una columna (DESIGN §7.9: 208 px). */
     static final double BOX_MIN_W = 208;
     static final double COL_GAP = 40;
-    /** Distancia vertical entre los centros de dos combates de la primera ronda. */
-    static final double PITCH = 80;
+    /** Distancia vertical entre los centros de dos combates de la primera ronda: deja sitio a la línea de resultado y al chip «Papel». */
+    static final double PITCH = 96;
     /** Espacio arriba de la primera ronda para su nombre. */
     static final double TOP = 40;
     static final double CHAMP_W = 232;
@@ -362,21 +362,31 @@ public final class LlaveView extends Pane {
      * La línea bajo una caja con resultado (DSK-081): «Papel · ✓ Gana Roja · WP 3:2», o «Sin ganador · DWO» con DWO.
      * Vacía sin resultado. Cabe en el hueco entre cajas: no mueve las cajas ni sus líneas.
      */
-    private Label lineaDeResultado(Combate c, double x, double y, double ancho) {
+    private Node lineaDeResultado(Combate c, double x, double y, double ancho) {
         var caja = cajas.get(new IdCombate(c.k(), c.numero()));
         if (caja == null || caja.detalle() == null) {
             return null;
         }
         String quien = caja.ganadora() == null ? "Sin ganador" : "✓ Gana "
                 + (caja.ganadora() == Esquina.ROJA ? "Roja" : "Azul");
-        var linea = new Label((caja.papel() ? "Papel · " : "") + quien + " · " + caja.detalle());
+        var linea = new Label(quien + " · " + caja.detalle());
         linea.getStyleClass().add("llave-resultado");
         linea.setStyle(ESTILO_RESULTADO);
-        linea.setLayoutX(x);
-        linea.setLayoutY(y + BOX_H + 2);
-        linea.setPrefWidth(ancho);
-        linea.setMaxWidth(ancho);
-        return linea;
+        // «Papel» es un chip neutro junto al resultado (DESIGN §10, DSK-081), no texto de la línea.
+        Node fila = linea;
+        if (caja.papel()) {
+            var chip = Ui.chip("Papel", "neutral", null);
+            var hilera = new HBox(6, chip, linea);
+            hilera.setAlignment(Pos.CENTER_LEFT);
+            fila = hilera;
+        }
+        fila.setLayoutX(x);
+        fila.setLayoutY(y + BOX_H + 2);
+        if (fila instanceof javafx.scene.layout.Region r) {
+            r.setPrefWidth(ancho);
+            r.setMaxWidth(ancho);
+        }
+        return fila;
     }
 
     private static HBox renglon(Renglon r, boolean roja) {

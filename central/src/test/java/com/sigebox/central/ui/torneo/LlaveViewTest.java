@@ -220,8 +220,10 @@ class LlaveViewTest {
             var root = montar(new LlaveScreen(division(List.of("Ana Ficticia", "Berta Ficticia")), x -> { }).build());
             var view = all(root).stream().filter(n -> n instanceof LlaveView).map(LlaveView.class::cast).findFirst();
             assertTrue(view.isPresent(), "falta la llave");
-            assertTrue(view.get().getScaleX() >= LlaveScreen.ZOOM_AJUSTE_MIN && view.get().getScaleX() <= 1.0,
-                    "el ajuste de una llave chica queda entre 85 % y 100 %: " + view.get().getScaleX());
+            // Una llave chica crece hasta llenar el alto, con tope del 250 % (DSK-081; TEST-CHANGES: cris).
+            assertTrue(view.get().getScaleX() >= LlaveScreen.ZOOM_AJUSTE_MIN
+                            && view.get().getScaleX() <= LlaveScreen.ZOOM_AJUSTE_MAX,
+                    "el ajuste de una llave chica queda entre 85 % y 250 %: " + view.get().getScaleX());
             return null;
         });
     }
@@ -386,6 +388,36 @@ class LlaveViewTest {
             });
         }
 
+    /** DSK-081: una llave chica llena el alto de la ventana; una grande no pasa del 100 % (spec 011, DESIGN §5). */
+    @Test
+    void unaLlaveChicaLlenaElAltoDeLaVentana() throws Exception {
+        FxTest.onFx(() -> {
+            var llave = new LlaveView(Llave.para(4), List.of("Ana", "Bea", "Cy", "Di"), false);
+            double z = LlaveScreen.escalaAjustada(llave.getPrefWidth(), llave.getPrefHeight(), 5000,
+                    LlaveScreen.ALTO_LLAVE);
+            assertTrue(z * llave.getPrefHeight() >= 0.9 * LlaveScreen.ALTO_LLAVE,
+                    "N=4 llena el alto: escala " + z + " de " + llave.getPrefHeight() + " px");
+            assertTrue(z <= LlaveScreen.ZOOM_AJUSTE_MAX, "tope del 250 %: " + z);
+            return null;
+        });
+    }
+
+    @Test
+    void unaLlaveGrandeNoPasaDelCienPorCiento() throws Exception {
+        FxTest.onFx(() -> {
+            var nombres = new ArrayList<String>();
+            for (int i = 1; i <= 23; i++) {
+                nombres.add("Inscrita " + i);
+            }
+            var llave = new LlaveView(Llave.para(23), nombres, false);
+            double z = LlaveScreen.escalaAjustada(llave.getPrefWidth(), llave.getPrefHeight(), 5000,
+                    LlaveScreen.ALTO_LLAVE);
+            assertTrue(z <= 1.0, "N=23 no pasa del 100 %: " + z);
+            assertTrue(z >= LlaveScreen.ZOOM_AJUSTE_MIN, "y no baja del 85 %: " + z);
+            return null;
+        });
+    }
+
         @Test
         void conUnResultadoLaLlaveEstaBloqueadaYQueSigueApuntaAlSiguienteCombate() throws Exception {
             var papel = new ResultadoCombate(Ganador.ROJA, Metodo.WP, null, new Votos(3, 2), Origen.PAPEL);
@@ -471,8 +503,9 @@ class LlaveViewTest {
                 var img = FxTest.onFx(() -> {
                     var vista = query.divisiones(EVENTO).stream().filter(v -> v.division().id() == division)
                             .findFirst().orElseThrow();
+                    // 1000 px de alto: la llave y, debajo, inscritos y combates (DSK-081).
                     return captura(new LlaveScreen(query, db, vista, x -> { }, new DivisionesScreenTest.Dialogos(),
-                            MoverLugarDialog::mostrar, acciones).build());
+                            MoverLugarDialog::mostrar, acciones).build(), 1280, 1000);
                 });
                 // Nombres de .uak-shots: 1280.png (claro) y 390.png; el oscuro va aparte.
                 write(out.resolve(mode == Theme.Mode.LIGHT ? "1280.png" : "1280-oscuro.png"), img);
