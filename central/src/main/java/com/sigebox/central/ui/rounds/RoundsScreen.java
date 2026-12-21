@@ -158,6 +158,16 @@ public final class RoundsScreen {
     /** DSK-059: con {@code presencias}, cada juez dice su enlace y desde cuándo; sin ellas, lo que guarda la base. */
     static Node build(RoundService service, DescuentoService descuentos, DescuentosPanel.Ask ask,
             Supplier<String> fightId, Runnable onFinish, TerminarEnVivo terminar, JudgeHub.Presencias presencias) {
+        return build(service, descuentos, ask, fightId, onFinish, terminar, presencias, () -> "");
+    }
+
+    /**
+     * DSK-104: {@code numeroPelea} (p. ej. «3») dice «Pelea 3» en el encabezado; vacío, «Pelea en curso». Lo cablea
+     * App cuando se integre (DSK-103); aquí solo se recibe.
+     */
+    static Node build(RoundService service, DescuentoService descuentos, DescuentosPanel.Ask ask,
+            Supplier<String> fightId, Runnable onFinish, TerminarEnVivo terminar, JudgeHub.Presencias presencias,
+            Supplier<String> numeroPelea) {
         // Encabezado v7 (docs/design/v7.md §5.3): el estado de la pelea arriba y «Terminar pelea» a la derecha.
         var header = new PageHeader("En vivo");
         // La pantalla existe antes que su contenido: acomodar a los jueces mide cuánto ocupa entera.
@@ -292,8 +302,13 @@ public final class RoundsScreen {
                 }
                 return;
             }
-            header.eyebrow("Pelea en curso");
+            var numero = numeroPelea.get();
+            header.eyebrow(numero == null || numero.isBlank() ? "Pelea en curso" : "Pelea " + numero.strip());
             var live = service.live(f);
+            if (panel != null) {
+                var esquinas = service.esquinas(f); // nombres de solo lectura para las tarjetas de esquina
+                panel.esquinas(esquinas.roja(), esquinas.azul());
+            }
             var pres = presencias == null ? List.<JudgeHub.Presencia>of() : presencias.presencia(f);
             long ahora = presencias == null ? 0 : presencias.ahora();
             var enlaces = new TreeMap<Integer, Enlace>();
@@ -399,6 +414,15 @@ public final class RoundsScreen {
 
     /** Ancho de una columna de round en la matriz (v7 §5.5): cabe «ROUND 3» y la marca de 28 px. */
     static final double CELDA = 96;
+    /** Ancho máximo de las marcas de un juez: con más rounds cada columna se estrecha sin pasar de aquí (DSK-104). */
+    static final double MARCAS_MAX = 600;
+    /** Desde este ancho de columna cabe «ROUND n» entero; por debajo, el encabezado es solo el número. */
+    static final double ANCHO_ROTULO_COMPLETO = 80;
+
+    /** Ancho de cada columna de round: hasta {@link #CELDA}; con muchos rounds, menos, para caber a 1280×720. */
+    static double celdaPara(int rounds) {
+        return Math.min(CELDA, Math.floor(MARCAS_MAX / Math.max(1, rounds)));
+    }
 
     /**
      * DSK-059: aviso fijo bajo el encabezado mientras un juez está caído con el round abierto. No tiene botón para
@@ -480,8 +504,9 @@ public final class RoundsScreen {
             Map<Integer, String> ultimos, VBox judges, HBox columnas, boolean compact) {
         int n = live.judges().size();
         var current = live.rows().stream().filter(r -> r.round() == live.current()).findFirst().orElse(null);
-        double ancho = live.rows().size() * CELDA;
-        encabezado(columnas, live.rows().size(), ancho);
+        double ancheCelda = celdaPara(live.rows().size());
+        double ancho = live.rows().size() * ancheCelda;
+        encabezado(columnas, live.rows().size(), ancheCelda);
         judges.getChildren().clear();
         estados.clear();
         for (int i = 0; i < n; i++) {
@@ -510,26 +535,27 @@ public final class RoundsScreen {
             estados.put(j.seat(), estado);
             var celdas = new ArrayList<Node>();
             for (var row : live.rows()) {
-                celdas.add(celda(i < row.cells().size() ? row.cells().get(i).casilla() : null, row.estado()));
+                celdas.add(celda(i < row.cells().size() ? row.cells().get(i).casilla() : null, row.estado(), ancheCelda));
             }
             judges.getChildren().add(fila(name, who, enlace, estado, chip, celdas, ancho, compact));
         }
     }
 
     /** Encabezado de la matriz: «JUEZ» y una columna por round, a la misma anchura que sus celdas. */
-    private static void encabezado(HBox columnas, int rounds, double ancho) {
+    private static void encabezado(HBox columnas, int rounds, double ancheCelda) {
         var juez = new Label("juez".toUpperCase(Locale.ROOT)); // en minúsculas en el código; se pinta en mayúsculas
         juez.getStyleClass().add("envivo-columna");
         juez.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(juez, Priority.ALWAYS);
         var cabeceras = new HBox();
-        cabeceras.setMinWidth(ancho);
-        cabeceras.setPrefWidth(ancho);
+        cabeceras.setMinWidth(rounds * ancheCelda);
+        cabeceras.setPrefWidth(rounds * ancheCelda);
         for (int r = 1; r <= rounds; r++) {
-            var round = new Label("ROUND " + r);
+            // «ROUND 3» si cabe; con muchos rounds, solo el número («10», «12»): nunca «…» (DSK-105).
+            var round = new Label(ancheCelda >= ANCHO_ROTULO_COMPLETO ? "ROUND " + r : String.valueOf(r));
             round.getStyleClass().add("envivo-columna");
-            round.setMinWidth(CELDA);
-            round.setPrefWidth(CELDA);
+            round.setMinWidth(ancheCelda);
+            round.setPrefWidth(ancheCelda);
             round.setAlignment(Pos.CENTER);
             cabeceras.getChildren().add(round);
         }
@@ -576,12 +602,12 @@ public final class RoundsScreen {
     }
 
     /** La marca de una casilla del round, o un guion si no hay tarjeta que marcar (pendiente o sin tarjeta). */
-    private static Node celda(RoundService.Casilla c, EstadoRound estado) {
+    private static Node celda(RoundService.Casilla c, EstadoRound estado, double ancheCelda) {
         if (estado == EstadoRound.PENDIENTE) {
-            return guion("Pendiente");
+            return guion("Pendiente", ancheCelda);
         }
         if (c == null) {
-            return guion("Sin tarjeta");
+            return guion("Sin tarjeta", ancheCelda);
         }
         var marca = switch (c) {
             case ENVIADO -> marca("Enviado");
@@ -590,19 +616,19 @@ public final class RoundsScreen {
             case PENDIENTE -> marca("Calificando");
         };
         var caja = new StackPane(marca);
-        caja.setMinWidth(CELDA);
-        caja.setPrefWidth(CELDA);
+        caja.setMinWidth(ancheCelda);
+        caja.setPrefWidth(ancheCelda);
         caja.setAlignment(Pos.CENTER);
         return caja;
     }
 
-    private static Node guion(String nombre) {
+    private static Node guion(String nombre, double ancheCelda) {
         var guion = new Label("–");
         guion.getStyleClass().add("envivo-guion");
         guion.setAccessibleText(nombre);
         var caja = new StackPane(guion);
-        caja.setMinWidth(CELDA);
-        caja.setPrefWidth(CELDA);
+        caja.setMinWidth(ancheCelda);
+        caja.setPrefWidth(ancheCelda);
         caja.setAlignment(Pos.CENTER);
         return caja;
     }

@@ -32,7 +32,9 @@ import java.util.regex.Pattern;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.control.Labeled;
+import javafx.scene.layout.HBox;
 import javafx.scene.image.WritableImage;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.AfterEach;
@@ -50,6 +52,9 @@ import org.junit.jupiter.api.io.TempDir;
 class EnVivoV7Test {
 
     private static final String F = "pelea-1";
+    /** Nombres de las esquinas: el Azul es largo a propósito, para probar el ajuste de línea (DSK-104). */
+    private static final String ROJA = "Carlos Ramírez Ortega";
+    private static final String AZUL = "Miguel Ángel Fernández de la Torre";
 
     /** "10–9", "10 - 9": un marcador. "gana", "total", "ganador": un resultado. */
     private static final Pattern SCORE = Pattern.compile("\\d+\\s*[–-]\\s*\\d+");
@@ -74,7 +79,7 @@ class EnVivoV7Test {
     @BeforeEach
     void setUp() {
         db = Database.open(dir.resolve("sigebox.db"));
-        new PeleaRepository(db).save(new Pelea(F, "Rojo", "Azul", 3, 3, EstadoPelea.EN_CURSO, "2026-11-04"));
+        new PeleaRepository(db).save(new Pelea(F, ROJA, AZUL, 3, 3, EstadoPelea.EN_CURSO, "2026-11-04"));
         var seats = new LugarJuezRepository(db);
         seats.save(new LugarJuez(F, 1, "Ana", "A", "fp", EstadoConexion.CONECTADO, "central", 1L));
         seats.save(new LugarJuez(F, 2, "María López", "B", "fp", EstadoConexion.CONECTADO, "central", 1L));
@@ -254,6 +259,27 @@ class EnVivoV7Test {
         Files.copy(out.resolve("en-vivo-claro.png"), out.resolve("1280.png"), StandardCopyOption.REPLACE_EXISTING);
     }
 
+    /** Pelea de 12 rounds y 5 jueces (válida), con el round 1 abierto. */
+    private void peleaDeDoceRounds() {
+        new PeleaRepository(db).save(new Pelea("pelea-12", ROJA, AZUL, 12, 5, EstadoPelea.EN_CURSO, "2026-11-04"));
+        var seats = new LugarJuezRepository(db);
+        var nombres = List.of("Ana", "María López", "Tomás Vela", "Lucía Paz", "Diego Cruz");
+        for (int i = 0; i < 5; i++) {
+            seats.save(new LugarJuez("pelea-12", i + 1, nombres.get(i), "X", "fp", EstadoConexion.CONECTADO,
+                    "central", 1L));
+        }
+        service.openRound("pelea-12", 1);
+    }
+
+    @Test
+    @EnabledIfEnvironmentVariable(named = "SIGEBOX_SCREENSHOTS", matches = ".+")
+    void capturaDeDoceRoundsYCincoJueces() throws Exception {
+        var out = Path.of(System.getenv("SIGEBOX_SCREENSHOTS"));
+        Files.createDirectories(out);
+        peleaDeDoceRounds();
+        captura(out, "en-vivo-doce-rounds", () -> RoundsScreen.build(service, () -> "pelea-12"));
+    }
+
     private static void captura(Path out, String nombre, Supplier<Node> pantalla) throws Exception {
         for (var mode : Theme.Mode.values()) {
             FxTest.onFx(() -> {
@@ -292,5 +318,94 @@ class EnVivoV7Test {
             }
         }
         ImageIO.write(buf, "png", file.toFile());
+    }
+
+    @Test
+    void cadaTarjetaDeEsquinaLlevaElNombreDeSuEsquina() throws Exception {
+        var m = FxTest.onFx(() -> {
+            var screen = RoundsScreen.build(service, descuentos, DescuentosPanel.DIALOGS, () -> F, () -> { },
+                    null, null);
+            var escena = EnVivoEscena.montar(screen, 1280, 720);
+            try {
+                return List.of(texts(withClass(screen, "envivo-esquina-red").get(0)),
+                        texts(withClass(screen, "envivo-esquina-blue").get(0)));
+            } finally {
+                escena.desmontar();
+            }
+        });
+        assertTrue(m.get(0).contains(ROJA), "la tarjeta Roja dice su esquina: " + m.get(0));
+        assertTrue(m.get(1).contains(AZUL), "la tarjeta Azul dice su esquina: " + m.get(1));
+        assertFalse(m.get(0).stream().anyMatch(t -> t.contains(AZUL)), "cada tarjeta dice solo su esquina");
+    }
+
+    @Test
+    void unNombreLargoBajaDeLineaYLaPantallaCabeA1280x720() throws Exception {
+        var ok = FxTest.onFx(() -> {
+            var screen = RoundsScreen.build(service, descuentos, DescuentosPanel.DIALOGS, () -> F, () -> { },
+                    null, null);
+            var escena = EnVivoEscena.montar(screen, 1280, 720);
+            try {
+                var nombre = all(screen).stream().filter(n -> n instanceof Label l && AZUL.equals(l.getText()))
+                        .map(Label.class::cast).findFirst().orElseThrow();
+                assertTrue(nombre.isWrapText(), "el nombre largo puede bajar de línea");
+                return escena.seVeEntero(nombre) && escena.desborde() <= 0;
+            } finally {
+                escena.desmontar();
+            }
+        });
+        assertTrue(ok, "a 1280×720 el nombre se ve entero y la pantalla no se desplaza");
+    }
+
+    @Test
+    void laPeleaNumeradaSeNombraEnElEncabezado() throws Exception {
+        var conNumero = FxTest.onFx(() -> texts(RoundsScreen.build(service, descuentos, DescuentosPanel.DIALOGS,
+                () -> F, () -> { }, null, null, () -> "3")));
+        var sinNumero = FxTest.onFx(() -> texts(RoundsScreen.build(service, () -> F)));
+        assertTrue(conNumero.stream().anyMatch(t -> t.equalsIgnoreCase("Pelea 3")), conNumero.toString());
+        assertTrue(sinNumero.stream().anyMatch(t -> t.equalsIgnoreCase("Pelea en curso")), sinNumero.toString());
+        assertFalse(sinNumero.stream().anyMatch(t -> t.equalsIgnoreCase("Pelea 3")), "sin número no inventa uno");
+    }
+
+    @Test
+    void conDoceRoundsYCincoJuecesLaMatrizNoElideYQuedaAlineada() throws Exception {
+        peleaDeDoceRounds();
+        var m = FxTest.onFx(() -> {
+            var screen = RoundsScreen.build(service, () -> "pelea-12");
+            var escena = EnVivoEscena.montar(screen, 1280, 720);
+            try {
+                var cabeceras = withClass(screen, "envivo-columna").stream().filter(n -> n instanceof Label l
+                        && !"JUEZ".equals(l.getText())).map(Label.class::cast).toList();
+                var eliden = new ArrayList<String>();
+                var fuera = new ArrayList<String>();
+                for (var l : cabeceras) {
+                    if (l.getWidth() + 0.5 < l.prefWidth(-1) || l.getText().contains("…")) {
+                        eliden.add(l.getText());
+                    }
+                    if (l.localToScene(l.getBoundsInLocal()).getMaxX() > escena.scene.getWidth()) {
+                        fuera.add(l.getText());
+                    }
+                }
+                var fila = withClass(screen, "envivo-fila").get(0);
+                var marcas = ((HBox) ((HBox) fila).getChildren().get(1)).getChildren();
+                var desfase = new ArrayList<String>();
+                for (int r = 0; r < cabeceras.size() && r < marcas.size(); r++) {
+                    var a = cabeceras.get(r).localToScene(cabeceras.get(r).getBoundsInLocal()).getMinX();
+                    var b = marcas.get(r).localToScene(marcas.get(r).getBoundsInLocal()).getMinX();
+                    if (Math.abs(a - b) > 1.0) {
+                        desfase.add(cabeceras.get(r).getText() + ":" + Math.round(a - b));
+                    }
+                }
+                return List.of(cabeceras.size(), withClass(screen, "envivo-fila").size(), marcas.size(), eliden,
+                        fuera, desfase);
+            } finally {
+                escena.desmontar();
+            }
+        });
+        assertEquals(12, m.get(0), "doce encabezados de round");
+        assertEquals(5, m.get(1), "cinco filas de juez");
+        assertEquals(12, m.get(2), "doce marcas por juez");
+        assertEquals(List.of(), m.get(3), "ningún encabezado sale elidido con «…» a 1280");
+        assertEquals(List.of(), m.get(4), "ningún encabezado queda fuera de la ventana a 1280");
+        assertEquals(List.of(), m.get(5), "las columnas de encabezado y de marcas van alineadas");
     }
 }

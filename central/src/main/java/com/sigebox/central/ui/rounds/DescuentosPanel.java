@@ -74,6 +74,8 @@ final class DescuentosPanel {
     private final Label status = Ui.support("");
     private final VBox listaRoja = new VBox(4);
     private final VBox listaAzul = new VBox(4);
+    private final Label nombreRoja = nombreDeEsquina();
+    private final Label nombreAzul = nombreDeEsquina();
     private final Node tarjetaRoja;
     private final Node tarjetaAzul;
 
@@ -98,8 +100,8 @@ final class DescuentosPanel {
         status.visibleProperty().bind(status.textProperty().isNotEmpty());
         listaRoja.managedProperty().bind(javafx.beans.binding.Bindings.isNotEmpty(listaRoja.getChildren()));
         listaAzul.managedProperty().bind(javafx.beans.binding.Bindings.isNotEmpty(listaAzul.getChildren()));
-        tarjetaRoja = tarjetaDeEsquina(Esquina.ROJA, roja, listaRoja);
-        tarjetaAzul = tarjetaDeEsquina(Esquina.AZUL, azul, listaAzul);
+        tarjetaRoja = tarjetaDeEsquina(Esquina.ROJA, roja, listaRoja, nombreRoja);
+        tarjetaAzul = tarjetaDeEsquina(Esquina.AZUL, azul, listaAzul, nombreAzul);
     }
 
     /**
@@ -129,11 +131,26 @@ final class DescuentosPanel {
     }
 
     /** Sin pelea activa: botones apagados y listas vacías. */
+    /** Nombres de las dos esquinas de la pelea en curso (DSK-104); vacíos si no hay pelea. */
+    void esquinas(String roja, String azul) {
+        nombreRoja.setText(roja == null ? "" : roja);
+        nombreAzul.setText(azul == null ? "" : azul);
+    }
+
+    private static Label nombreDeEsquina() {
+        var nombre = Ui.body("");
+        nombre.setWrapText(true); // un nombre largo baja de línea y no empuja la pantalla
+        nombre.getStyleClass().add("envivo-nombre");
+        return nombre;
+    }
+
     void clear() {
         open = false;
         shown = null;
         fight = null;
         status.setText("");
+        nombreRoja.setText("");
+        nombreAzul.setText("");
         listaRoja.getChildren().clear();
         listaAzul.getChildren().clear();
         setButtons();
@@ -197,7 +214,7 @@ final class DescuentosPanel {
     }
 
     /** Tarjeta de una esquina (v7 §8.2 «En vivo»): franja de su color, «Descuentos», sus renglones y su botón. */
-    private static Node tarjetaDeEsquina(Esquina esquina, Button boton, VBox lista) {
+    private static Node tarjetaDeEsquina(Esquina esquina, Button boton, VBox lista, Label nombre) {
         boolean roja = esquina == Esquina.ROJA;
         var franja = new Region();
         franja.getStyleClass().add("envivo-franja");
@@ -205,11 +222,12 @@ final class DescuentosPanel {
         eyebrow.getStyleClass().add("envivo-eyebrow");
         var titulo = Ui.cardTitle("Descuentos");
         titulo.getStyleClass().add("envivo-seccion");
+        // El nombre de la esquina (DSK-104) baja de línea si es largo; el club no va aquí (DSK-110).
         // «Los descuentos se aplican…» aparece solo mientras el botón está apagado (Ui.why).
         var porque = Ui.why("Los descuentos se aplican con la pelea en curso.", boton);
         boton.getStyleClass().add(roja ? "envivo-red" : "envivo-blue");
         boton.setMaxWidth(Double.MAX_VALUE);
-        var card = Ui.card(franja, eyebrow, titulo, lista, porque, boton);
+        var card = Ui.card(franja, eyebrow, nombre, titulo, lista, porque, boton);
         card.getStyleClass().addAll("envivo-card", roja ? "envivo-esquina-red" : "envivo-esquina-blue");
         return card;
     }

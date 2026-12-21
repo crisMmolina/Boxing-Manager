@@ -255,6 +255,15 @@ public final class RoundService {
         return lastClosed < pelea.rounds() ? lastClosed + 1 : 0;
     }
 
+    /** Nombres de las dos esquinas de una pelea, de solo lectura (DSK-104): el tablero en vivo los muestra. */
+    public record Esquinas(String roja, String azul) {}
+
+    /** Esquinas de la pelea {@code fightId}. No toca ni el tablero ni los puntos. */
+    public synchronized Esquinas esquinas(String fightId) {
+        var pelea = pelea(fightId);
+        return new Esquinas(pelea.esquinaRoja(), pelea.esquinaAzul());
+    }
+
     /** Tablero en vivo de la pelea: solo estados, así que no se registra en la bitácora. */
     public synchronized Live live(String fightId) {
         var pelea = pelea(fightId);
