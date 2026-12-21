@@ -47,7 +47,8 @@ import javafx.scene.layout.VBox;
  * Sesiones del evento (spec 011 §E, DESIGN §7.12): una sesión a la vez, con sus combates en el orden de la sesión.
  * Cada fila dice el número de pelea, la división, Roja arriba y Azul abajo, y a la derecha el resultado explícito
  * (§7.6) o el chip de estado. Desde ⋯ se pelea en vivo, se captura el resultado de papel, se sube, se baja o se
- * mueve a otra sesión; Alt+↑/↓ sube y baja la fila con el foco. Todo lo guarda {@link SesionService}.
+ * mueve a otra sesión; Alt+↑/↓ sube y baja la fila con el foco, y arrastrar por la agarradera la suelta en el lugar
+ * de otra fila. Todo lo guarda {@link SesionService}.
  */
 public final class SesionesScreen {
 
@@ -87,6 +88,8 @@ public final class SesionesScreen {
     private Runnable reintentar;
     /** La pelea que tenía el foco antes de pintar de nuevo (Alt+↑/↓ la sigue). */
     private Long foco;
+    /** La pelea que se arrastra por su agarradera. */
+    private PeleaSesion arrastrada;
 
     public SesionesScreen(TorneoQuery query, SesionService sesiones, Consumer<String> go, Acciones acciones) {
         this.query = query;
@@ -299,6 +302,22 @@ public final class SesionesScreen {
             }
             if (ahora != null) {
                 ahora.focusOwnerProperty().addListener(anillo);
+            }
+        });
+        // Arrastrar por la agarradera: se suelta sobre otra fila y toma su lugar.
+        if (!p.bloqueada()) {
+            agarradera.setCursor(javafx.scene.Cursor.OPEN_HAND);
+            agarradera.setOnDragDetected(e -> {
+                arrastrada = p;
+                agarradera.startFullDrag();
+                e.consume();
+            });
+        }
+        linea.setOnMouseDragReleased(e -> {
+            var origen = arrastrada;
+            arrastrada = null;
+            if (origen != null && origen.combateId() != p.combateId() && origen.sesion() == p.sesion()) {
+                mover(evento, origen, p.orden());
             }
         });
         linea.setOnKeyPressed(e -> {
