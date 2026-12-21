@@ -13,10 +13,12 @@ import javafx.geometry.Pos;
 import javafx.geometry.VPos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 
 /**
  * Tabla de puntos de una pelea: una columna por juez con cada round, sus descuentos y la suma de cada
@@ -85,9 +87,14 @@ final class ResultTable {
         sheet.resultado().totales().forEach(t -> ganadores.put(t.juez(), t.ganador()));
         int fila = 2;
         for (var row : sheet.rows()) {
-            var nombre = Ui.body("Juez " + row.seat() + (row.name() == null ? "" : " · " + row.name()));
+            var texto = "Juez " + row.seat() + (row.name() == null ? "" : " · " + row.name());
+            var nombre = Ui.body(texto);
             nombre.getStyleClass().add("resultado-juez");
-            nombre.setWrapText(false); // el nombre va en una línea: la columna se ensancha con él
+            nombre.setWrapText(false); // el nombre va en una línea; si no cabe, se recorta con «…»
+            nombre.setMaxWidth(ANCHO_JUEZ);
+            nombre.setMaxHeight(Double.MAX_VALUE); // llena la altura de la fila: su línea queda con las demás
+            nombre.setAlignment(Pos.CENTER_LEFT);
+            nombre.setTooltip(new Tooltip(texto)); // el nombre completo, por si se recorta
             grid.add(nombre, 0, fila);
             for (var c : row.cells()) {
                 int x = 1 + 2 * (c.round() - 1);
@@ -137,10 +144,15 @@ final class ResultTable {
         return centrada(l);
     }
 
+    /** Ancho máximo de la columna JUEZ: un nombre más largo se recorta con «…» y su nombre completo va en un tooltip. */
+    private static final double ANCHO_JUEZ = 210;
+
     private static Label centrada(Label l) {
         l.setAlignment(Pos.CENTER);
         l.setMaxWidth(Double.MAX_VALUE);
         l.setMaxHeight(Double.MAX_VALUE);
+        // Una cifra nunca baja de lo que mide: sin esto, JavaFX la recorta a «…» antes que el nombre.
+        l.setMinWidth(Region.USE_PREF_SIZE);
         GridPane.setHalignment(l, HPos.CENTER);
         GridPane.setValignment(l, VPos.CENTER);
         return l;
@@ -169,6 +181,7 @@ final class ResultTable {
     private static HBox ganador(Ganador g) {
         var box = new HBox(8);
         box.setAlignment(Pos.CENTER_LEFT);
+        box.setMinWidth(Region.USE_PREF_SIZE);
         if (g == Ganador.ROJA || g == Ganador.AZUL) {
             box.getChildren().add(Ui.cornerDot(g == Ganador.ROJA));
         }

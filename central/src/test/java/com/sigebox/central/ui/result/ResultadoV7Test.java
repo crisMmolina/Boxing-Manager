@@ -41,6 +41,7 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.IntFunction;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
@@ -50,6 +51,7 @@ import javafx.scene.control.Labeled;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.image.WritableImage;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -278,6 +280,10 @@ class ResultadoV7Test {
 
     /** Doce rounds, cinco jueces con nombre y 120 para la Roja del juez 1: lo más ancho que puede tener la tabla. */
     private static void doceRoundsYCincoJueces(Database base, String id) {
+        doceRoundsYCincoJueces(base, id, j -> "Nombre Ficticio " + j);
+    }
+
+    private static void doceRoundsYCincoJueces(Database base, String id, IntFunction<String> nombre) {
         new PeleaRepository(base).save(new Pelea(id, "Roja Ficticia", "Azul Ficticia", 12, 5,
                 EstadoPelea.TERMINADA, "2026-12-14"));
         for (int r = 1; r <= 12; r++) {
@@ -290,7 +296,7 @@ class ResultadoV7Test {
             }
         }
         for (int j = 1; j <= 5; j++) {
-            new LugarJuezRepository(base).save(new LugarJuez(id, j, "Nombre Ficticio " + j, "A", "fp",
+            new LugarJuezRepository(base).save(new LugarJuez(id, j, nombre.apply(j), "A", "fp",
                     EstadoConexion.CONECTADO, "central", 1L));
             new TarjetaFinalRepository(base).save(new TarjetaFinal(id, j, "ab".repeat(32), 1L), "firma");
         }
@@ -319,6 +325,50 @@ class ResultadoV7Test {
         });
         var fin = FxTest.onFx(() -> tabla.localToScene(tabla.getBoundsInLocal()).getMaxX());
         assertTrue(fin <= visible, "la tabla no cabe a 1280: termina en " + fin + " y se ve hasta " + visible);
+    }
+
+    /**
+     * Un nombre de 80 caracteres (el máximo del esquema) no puede recortar cifras ni totales: si no cabe, se recorta el
+     * nombre, con su nombre completo en un tooltip. La línea de la columna JUEZ queda alineada con la de su fila.
+     */
+    @Test
+    void conUnNombreDeOchentaCaracteresNoSeRecortaNingunaCifra() throws Exception {
+        doceRoundsYCincoJueces(db, F, j -> (j + " " + "Nombre de juez de ochenta caracteres ".repeat(3))
+                .substring(0, 80));
+        var scene = FxTest.onFx(() -> escena(ResultStepScreen.build(service, () -> F, Optional::empty, () -> { },
+                (n, s) -> { })));
+        var tabla = FxTest.onFx(() -> nodos(scene.getRoot()).stream()
+                .filter(n -> n.getStyleClass().contains("resultado-tabla")).findFirst().orElseThrow());
+        var recortadas = FxTest.onFx(() -> nodos(tabla).stream().filter(Labeled.class::isInstance)
+                .map(Labeled.class::cast).filter(l -> !l.getStyleClass().contains("resultado-juez"))
+                .filter(l -> l.getWidth() + 0.5 < l.prefWidth(-1) || l.getHeight() + 0.5 < l.prefHeight(-1))
+                .map(Labeled::getText).toList());
+        assertEquals(List.of(), recortadas, "cifra o total recortado con un nombre de 80 caracteres");
+        var visible = FxTest.onFx(() -> {
+            var pagina = nodos(scene.getRoot()).stream().filter(ScrollPane.class::isInstance).findFirst().orElseThrow();
+            return pagina.localToScene(pagina.getLayoutBounds()).getMaxX();
+        });
+        var fin = FxTest.onFx(() -> tabla.localToScene(tabla.getBoundsInLocal()).getMaxX());
+        assertTrue(fin <= visible, "la tabla no cabe a 1280: termina en " + fin + " y se ve hasta " + visible);
+
+        var jueces = FxTest.onFx(() -> nodos(tabla).stream().filter(n -> n.getStyleClass().contains("resultado-juez"))
+                .map(Labeled.class::cast).toList());
+        assertEquals(5, jueces.size());
+        for (var juez : jueces) {
+            var tip = FxTest.onFx(() -> juez.getTooltip());
+            assertNotNull(tip, "sin tooltip con el nombre completo: " + juez.getText());
+            assertEquals(juez.getText(), tip.getText(), "el tooltip trae el nombre completo");
+        }
+        var alineadas = FxTest.onFx(() -> {
+            var celdas = nodos(tabla).stream().filter(n -> Integer.valueOf(2).equals(GridPane.getRowIndex(n))).toList();
+            var juezFila = celdas.stream().filter(n -> Integer.valueOf(0).equals(GridPane.getColumnIndex(n)))
+                    .findFirst().orElseThrow();
+            var cifraFila = celdas.stream().filter(n -> Integer.valueOf(1).equals(GridPane.getColumnIndex(n)))
+                    .findFirst().orElseThrow();
+            return juezFila.localToScene(juezFila.getBoundsInLocal()).getMaxY()
+                    == cifraFila.localToScene(cifraFila.getBoundsInLocal()).getMaxY();
+        });
+        assertTrue(alineadas, "la línea de la columna JUEZ no coincide con la de su fila");
     }
 
     @Test
