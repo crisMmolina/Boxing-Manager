@@ -6,6 +6,7 @@ import com.sigebox.central.service.FuncionService.Fila;
 import com.sigebox.central.ui.Screens;
 import com.sigebox.central.ui.result.ReporteDelEvento;
 import com.sigebox.central.ui.theme.ActionMenu;
+import com.sigebox.central.ui.theme.Cifra;
 import com.sigebox.central.ui.theme.Icons;
 import com.sigebox.central.ui.theme.Motion;
 import com.sigebox.central.ui.theme.PageHeader;
@@ -18,6 +19,7 @@ import com.sigebox.central.ui.torneo.ConcentradoScreen;
 import com.sigebox.central.ui.torneo.DivisionesScreen;
 import com.sigebox.central.ui.torneo.SesionesScreen;
 import com.sigebox.central.ui.torneo.TorneoQuery;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.time.LocalDate;
@@ -31,11 +33,14 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.DatePicker;
+import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.Circle;
 import javafx.util.Duration;
 
 /**
@@ -53,6 +58,8 @@ public final class FuncionScreen {
     private final ReporteDelEvento reporte;
     private TorneoQuery torneo;
     private Consumer<String> ir = id -> { };
+    /** «Cambiar» de la base del evento: los steppers se ven mientras sea {@code true} (se conserva al redibujar). */
+    private boolean baseAbierta;
 
     /** @param onStarted se llama al iniciar la siguiente pelea (lleva a emparejar jueces) */
     public FuncionScreen(FuncionFlow flow, Runnable onStarted) {
@@ -103,9 +110,10 @@ public final class FuncionScreen {
         var body = new VBox(16);
         var next = Ui.next("Crea el evento.");
         // DESIGN v5 §5.12: encabezado con el evento como contexto y la siguiente pelea como acción principal.
-        var header = new PageHeader("Evento");
+        // v7 §5.3: «PASO 1 DE 4» de eyebrow y EVENTO de título (en mayúsculas, como en la referencia).
+        var header = new PageHeader("Evento").paso(1, null);
         var root = new VBox(16, header, next, body, status);
-        root.getStyleClass().add("evento-v5");
+        root.getStyleClass().addAll("evento-v5", "evento-v7");
 
         String[] signature = {null};
         Runnable[] draw = new Runnable[1];
@@ -191,9 +199,11 @@ public final class FuncionScreen {
             header.action(accion.boton());
         }
 
-        var list = new VBox(8);
+        // v7 §8.2: un evento anterior se ve con la misma tabla que un torneo; su siguiente pelea es la de la cartelera.
+        var list = new VBox(0);
+        int siguiente = FuncionView.siguiente(rows).map(Fila::orden).orElse(-1);
         for (var r : rows) {
-            list.getChildren().add(row(id, r, status, refresh, renamed));
+            list.getChildren().add(filaCartelera(id, r, r.orden() == siguiente, status, refresh, renamed));
         }
         if (rows.isEmpty()) {
             list.getChildren().add(Ui.support("Todavía no hay peleas. Agrega la primera abajo."));
@@ -204,7 +214,7 @@ public final class FuncionScreen {
             // Arriba de la cartelera, junto a cuántas van cerradas: se ve sin desplazar.
             title.getChildren().addAll(accion.motivo(), accion.boton());
         }
-        var cartelera = Ui.card(title, list, add(id, status, refresh));
+        var cartelera = tarjeta(title, cabeceraTabla(false), list, add(id, status, refresh));
         cartelera.setSpacing(12);
         return new VBox(16, base, cartelera);
     }
@@ -230,11 +240,31 @@ public final class FuncionScreen {
             flow.service().cambiarEvento(id, null, b.intValue());
             return "Jueces del evento: " + b + ". Cambian las peleas que no han empezado.";
         }));
-        var base = Ui.card(Ui.cardTitle("Base del evento"),
-                new HBox(24, limited("Rounds por pelea", baseRounds, 1, 12), limited("Jueces por pelea", baseJudges, 1, 5)),
-                Ui.support("Cambiar la base cambia todas las peleas que no han empezado; las demás quedan igual."));
-        base.setSpacing(8);
-        return base;
+        // v7 §8.2: las cifras de la base; «Cambiar» muestra los steppers (siguen en el árbol, para las pruebas).
+        var editor = new HBox(24, limited("Rounds por pelea", baseRounds, 1, 12),
+                limited("Jueces por pelea", baseJudges, 1, 5));
+        editor.setVisible(baseAbierta);
+        editor.setManaged(baseAbierta);
+        var cambiar = new Hyperlink(baseAbierta ? "Listo" : "Cambiar");
+        cambiar.getStyleClass().add("enlace-v7");
+        cambiar.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE); // no se corta en la ventana mínima
+        cambiar.setOnAction(e -> {
+            baseAbierta = !baseAbierta;
+            refresh.run();
+        });
+        var titulo = new HBox(12, Ui.cardTitle("Base del evento".toUpperCase(Locale.ROOT)), Ui.grow(), cambiar);
+        titulo.setAlignment(Pos.CENTER_LEFT);
+        var cifras = new HBox(40, cifra(f.baseRounds(), "rounds", true), cifra(f.baseJueces(), "jueces", true));
+        cifras.setAlignment(Pos.BOTTOM_LEFT);
+        return tarjeta(titulo, cifras, Ui.support("Cambiarla solo afecta las peleas que no han empezado."), editor);
+    }
+
+    /** Una tarjeta v7 (superficie blanca, borde de línea) con sus bloques en columna. */
+    private static VBox tarjeta(Node... partes) {
+        var card = Ui.card(partes);
+        card.getStyleClass().add("tarjeta-v7");
+        card.setSpacing(12);
+        return card;
     }
 
     // ------------------------------------------------------------------ la puerta del torneo (spec 012 §E)
@@ -252,6 +282,7 @@ public final class FuncionScreen {
         if (divisiones.isEmpty()) {
             boolean subido = !torneo.torneo().filas(id).isEmpty();
             var subir = Ui.primary(subido ? "Revisar concentrado" : "Subir concentrado");
+            subir.getStyleClass().add("accion-principal"); // v7 §8.2: «Subir concentrado», la única acción roja
             var icono = Icons.icon("arrow-up", 16);
             icono.getStyleClass().add("on-primary");
             subir.setGraphic(icono);
@@ -260,7 +291,7 @@ public final class FuncionScreen {
             header.action(subir);
             Ui.next(next, subido ? "Revisa el concentrado y crea las divisiones."
                     : "Sube el concentrado: las peleas salen de sus llaves.");
-            var vacio = Ui.card(Ui.cardTitle("Torneo"),
+            var vacio = tarjeta(Ui.cardTitle("Torneo"),
                     Ui.body(subido ? "El concentrado ya está subido; faltan las divisiones." : "Aún no hay concentrado."),
                     Ui.support(subido ? "Revisa las filas marcadas y crea las divisiones."
                             : "Un .xlsx con NOMBRE COMPLETO, ALCALDIA/CLUB, RAMA, CATEGORIA y DIVISION, de hasta "
@@ -275,6 +306,7 @@ public final class FuncionScreen {
             var accion = reporte.accion(id, status);
             if (accion.listo()) {
                 accion.boton().setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE); // no se corta
+                accion.boton().getStyleClass().add("accion-principal"); // v7 §10: la única acción roja de la pantalla
                 header.action(accion.boton());
             }
         }
@@ -285,26 +317,162 @@ public final class FuncionScreen {
                 : enVivo.isPresent() ? "La pelea " + enVivo.get().numero() + " está en vivo."
                 : !peleas.isEmpty() && flow.resueltas() ? "Todas las peleas tienen resultado."
                 : peleas.isEmpty() ? "Sortea las divisiones en Divisiones." : "Faltan resultados para seguir.");
-        var cards = new VBox(16);
-        siguiente.ifPresent(p -> cards.getChildren().add(siguienteCard(p, f, status, refresh)));
-        sesionCard(peleas, enVivo, siguiente).ifPresent(cards.getChildren()::add);
-        cards.getChildren().addAll(resumenCard(id, divisiones), base);
+        // v7 §8.2: arriba la siguiente pelea y la base; en medio la sesión y el resumen; abajo las peleas del evento.
+        var arriba = new HBox(16);
+        siguiente.ifPresent(p -> arriba.getChildren().add(siguienteCard(p, peleas.size(), f, status, refresh)));
+        arriba.getChildren().add(base);
+        var medio = new HBox(16);
+        medio.setFillHeight(false); // cada tarjeta de su alto: sin el vacío de la más alta en la más corta
+        sesionCard(peleas, enVivo, siguiente).ifPresent(medio.getChildren()::add);
+        medio.getChildren().add(resumenCard(id, divisiones));
+        // La siguiente pelea crece; la base tiene su ancho (con «Cambiar» y el título sin cortarse).
+        for (var hijo : arriba.getChildren()) {
+            HBox.setHgrow(hijo, Priority.ALWAYS);
+        }
+        // Sin pelea siguiente (todas resueltas) la base ocupa la fila; con ella, tiene su ancho.
+        HBox.setHgrow(base, siguiente.isPresent() ? Priority.NEVER : Priority.ALWAYS);
+        base.setMinWidth(320);
+        base.setPrefWidth(340);
+        for (var hijo : medio.getChildren()) {
+            HBox.setHgrow(hijo, Priority.ALWAYS);
+        }
+        var cards = new VBox(16, arriba, medio, tablaDelEvento(peleas, siguiente, status, refresh));
         return cards;
     }
 
+    /** «PELEAS DEL EVENTO»: el conteo por estado y la tabla con una fila por pelea del evento (v7 §5.5, §5.6). */
+    private Node tablaDelEvento(List<PeleasDelEvento.PeleaDelEvento> peleas,
+            Optional<PeleasDelEvento.PeleaDelEvento> siguiente, Label status, Runnable refresh) {
+        var titulo = new HBox(12, Ui.cardTitle("Peleas del evento".toUpperCase(Locale.ROOT)), Ui.grow(),
+                Ui.support(FuncionView.conteo(peleas)));
+        titulo.setAlignment(Pos.CENTER_LEFT);
+        var lista = new VBox(0);
+        if (peleas.isEmpty()) {
+            lista.getChildren().add(Ui.support("Sortea las divisiones en Divisiones."));
+        }
+        for (var p : peleas) {
+            boolean sig = siguiente.isPresent() && p.conNumero() && p.numero() == siguiente.get().numero();
+            lista.getChildren().add(filaDelEvento(p, sig, status, refresh));
+        }
+        var tabla = tarjeta(titulo, cabeceraTabla(true), lista);
+        tabla.setSpacing(4); // el encabezado va pegado a sus filas
+        return tabla;
+    }
+
+    /** Una fila de «Peleas del evento»: número, división, esquinas con su franja, estado con punto y ⋯. */
+    private Node filaDelEvento(PeleasDelEvento.PeleaDelEvento p, boolean siguiente, Label status, Runnable refresh) {
+        var division = p.division() == null ? "" : TorneoQuery.titulo(p.division());
+        var menu = new ActionMenu("Más acciones de la pelea " + (p.conNumero() ? p.numero() : "por definir"));
+        menu.add("Ver en Sesiones", () -> ir.accept(SesionesScreen.ID));
+        return filaTabla(siguiente, new Label(p.conNumero() ? String.valueOf(p.numero()) : "—"),
+                Ui.support(division),
+                esquina(p.roja() == null ? null : p.roja().nombre(), true),
+                esquina(p.azul() == null ? null : p.azul().nombre(), false),
+                estadoConPunto(FuncionView.estadoDelEvento(p.estado()), colorEstado(p.estado())), menu);
+    }
+
+    /** El color del punto de un estado (v7 §5.6): Roja y En vivo en rojo, Por pelear en azul, Saltada en ámbar. */
+    private static String colorEstado(PeleasDelEvento.Estado estado) {
+        return switch (estado) {
+            case POR_PELEAR -> "blue";
+            case EN_VIVO -> "red";
+            case SALTADA -> "ambar";
+            case POR_DEFINIR, RESULTADO_EN_VIVO, RESULTADO_PAPEL -> "gris";
+        };
+    }
+
+    /** El encabezado de la tabla, en eyebrow: las mismas columnas que sus filas (v7 §5.5). */
+    private static HBox cabeceraTabla(boolean conDivision) {
+        var cabecera = filaTabla(false, eyebrow("#"), eyebrow(conDivision ? "división" : "rounds · jueces"),
+                eyebrow("roja"), eyebrow("azul"), eyebrow("estado"), new Region());
+        cabecera.getStyleClass().remove("fila-evento"); // el encabezado no es una pelea
+        cabecera.getStyleClass().add("cabecera-tabla-v7");
+        return cabecera;
+    }
+
+    /** Un eyebrow de la tabla: el texto va en minúsculas en el código y se pinta en mayúsculas (v7 §3.2). */
+    private static Label eyebrow(String texto) {
+        var l = new Label(texto.toUpperCase(Locale.ROOT));
+        l.getStyleClass().add("eyebrow-tabla-v7");
+        return l;
+    }
+
+    /**
+     * Una fila de la tabla v7: sus celdas tienen los mismos anchos que el encabezado, así que cada dato cae bajo su
+     * columna. La fila siguiente va con el rojo suave de la esquina Roja ({@code siguiente} y {@code red}).
+     */
+    private static HBox filaTabla(boolean siguiente, Node numero, Node division, Node roja, Node azul, Node estado,
+            Node menu) {
+        if (numero instanceof Label l) {
+            l.getStyleClass().add("numero-evento");
+        }
+        // Anchos fijos que dejan a las esquinas (roja y azul, de 120 mínimo) el ancho de la ventana mínima (1100 × 700).
+        var fila = new HBox(0, celda(56, numero), celda(160, division), celda(0, roja), celda(0, azul),
+                celda(160, estado), celda(44, menu));
+        fila.getStyleClass().add("fila-evento");
+        if (siguiente) {
+            fila.getStyleClass().addAll("siguiente", "red");
+        }
+        fila.setAlignment(Pos.CENTER_LEFT);
+        fila.setMinHeight(48);
+        return fila;
+    }
+
+    /** Una celda de ancho fijo, o (con 0) una que crece con las demás celdas de crecimiento. */
+    private static HBox celda(double ancho, Node contenido) {
+        var c = new HBox(contenido);
+        c.setAlignment(Pos.CENTER_LEFT);
+        if (ancho > 0) {
+            c.setMinWidth(ancho);
+            c.setPrefWidth(ancho);
+            c.setMaxWidth(ancho);
+        } else {
+            c.setMinWidth(120);
+            c.setPrefWidth(120);
+            c.setMaxWidth(Double.MAX_VALUE);
+            HBox.setHgrow(c, Priority.ALWAYS);
+        }
+        return c;
+    }
+
+    /** Una esquina: la franja de su color y el nombre (sin nombre, «Por definir»). Los nombres van como se escribieron. */
+    private static HBox esquina(String nombre, boolean roja) {
+        var franja = new Region();
+        franja.getStyleClass().addAll("franja", roja ? "red" : "blue");
+        franja.setMinWidth(4);
+        franja.setPrefWidth(4);
+        franja.setMaxWidth(4);
+        franja.setMinHeight(28);
+        var texto = nombre == null || nombre.isBlank() ? Ui.support("Por definir") : Ui.body(nombre);
+        var box = new HBox(10, franja, texto);
+        box.setAlignment(Pos.CENTER_LEFT);
+        return box;
+    }
+
+    /** Estado con punto de 8 px y su texto (v7 §5.6): el punto va en el color del estado, y el texto siempre. */
+    private static HBox estadoConPunto(String texto, String color) {
+        var punto = new Circle(4);
+        punto.getStyleClass().addAll("punto-estado", color);
+        var box = new HBox(8, punto, Ui.body(texto));
+        box.setAlignment(Pos.CENTER_LEFT);
+        return box;
+    }
+
     /** «Pelea N del evento»: esquinas, división, rounds y jueces, y «Iniciar pelea N» o «Capturar en papel». */
-    private Node siguienteCard(PeleasDelEvento.PeleaDelEvento pelea, FuncionService.Funcion f, Label status,
-            Runnable refresh) {
-        var red = new HBox(8, Ui.cornerDot(true), Ui.body(pelea.roja().nombre()), club(pelea.roja()));
-        red.setAlignment(Pos.CENTER_LEFT);
+    private Node siguienteCard(PeleasDelEvento.PeleaDelEvento pelea, int total, FuncionService.Funcion f,
+            Label status, Runnable refresh) {
+        // Solo el nombre: el club no está en la referencia y en una línea hacía bajar los nombres.
+        var red = esquinaConNombre(pelea.roja().nombre(), true);
         red.setAccessibleText("Esquina roja, " + pelea.roja().nombre());
-        var blue = new HBox(8, Ui.cornerDot(false), Ui.body(pelea.azul().nombre()), club(pelea.azul()));
-        blue.setAlignment(Pos.CENTER_LEFT);
+        var blue = esquinaConNombre(pelea.azul().nombre(), false);
         blue.setAccessibleText("Esquina azul, " + pelea.azul().nombre());
+        // La etiqueta exacta «Iniciar pelea N» (la prueba la busca); la flecha va como gráfico, a la derecha.
         var start = Ui.primary("Iniciar pelea " + pelea.numero());
-        var play = Icons.icon("play", 16);
-        play.getStyleClass().add("on-primary");
-        start.setGraphic(play);
+        start.getStyleClass().add("accion-principal"); // v7 §5.3: la única acción roja de la pantalla
+        var flecha = Icons.icon("arrow-right", 16);
+        flecha.getStyleClass().add("on-primary");
+        start.setGraphic(flecha);
+        start.setContentDisplay(javafx.scene.control.ContentDisplay.RIGHT);
         start.setOnAction(e -> act(status, refresh, () -> {
             flow.start();
             onStarted.run();
@@ -315,21 +483,19 @@ public final class FuncionScreen {
         start.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
         papel.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
         // En una ventana angosta los botones bajan de línea en vez de cortarse.
-        var actions = new javafx.scene.layout.FlowPane(12, 12, start, papel);
+        var actions = new javafx.scene.layout.FlowPane(12, 12, papel, start);
         actions.setAlignment(Pos.CENTER_LEFT);
+        // Nombres arriba y botones debajo: así la tarjeta cabe en la ventana mínima (1100 × 700) junto a la base.
+        var nombres = new VBox(8, red, blue);
+        nombres.setMinWidth(250); // un nombre de una línea; el texto largo baja de línea sin cortarse
+        var cuerpo = new VBox(16, nombres, actions);
+        cuerpo.setAlignment(Pos.CENTER_LEFT);
         var division = pelea.division() == null ? "" : TorneoQuery.titulo(pelea.division()) + " · ";
-        var card = Ui.card(Ui.cardTitle("Pelea " + pelea.numero() + " del evento"), red, blue,
+        var card = tarjeta(Ui.cardTitle(FuncionView.siguienteDeM(pelea.numero(), total).toUpperCase(Locale.ROOT)),
+                cuerpo, Ui.body("Pelea " + pelea.numero() + " del evento"),
                 Ui.support(division + FuncionView.detalle(f.baseRounds(), f.baseJueces())
-                        + ". Los jueces de la misma división pasan solos; al cambiar de división, se unen de nuevo."),
-                actions);
-        card.setSpacing(8);
+                        + ". Los jueces de la misma división pasan solos; al cambiar de división, se unen de nuevo."));
         return card;
-    }
-
-    private static Label club(SesionService.Esquina e) {
-        var l = Ui.support(e.club() == null || e.club().isBlank() ? "" : e.club());
-        l.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
-        return l;
     }
 
     /**
@@ -352,14 +518,31 @@ public final class FuncionScreen {
         var texto = conResultado + " de " + suyas.size() + (suyas.size() == 1 ? " pelea" : " peleas") + " con resultado";
         avance.setAccessibleText(texto);
         var ver = Ui.secondary("Ver sesiones");
+        ver.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE); // no se corta en la ventana mínima
         ver.setOnAction(e -> ir.accept(SesionesScreen.ID));
         var title = new HBox(12, Ui.cardTitle("Sesión " + numero), Ui.grow(), ver);
         title.setAlignment(Pos.CENTER_LEFT);
         var lineas = new VBox(4, Ui.body(texto));
         enVivo.ifPresent(p -> lineas.getChildren().add(Ui.support("Pelea " + p.numero() + " en vivo.")));
-        var card = Ui.card(title, lineas, avance);
-        card.setSpacing(8);
-        return Optional.of(card);
+        return Optional.of(tarjeta(title, lineas, avance));
+    }
+
+    /** Un nombre de esquina con su cuadro de color (v7 §5.5: cuadro de 12 px, no punto). */
+    private static HBox esquinaConNombre(String nombre, boolean roja) {
+        var etiqueta = Ui.body(nombre);
+        etiqueta.getStyleClass().add("nombre-esquina-v7");
+        var fila = new HBox(10, cuadroEsquina(roja), etiqueta);
+        fila.setAlignment(Pos.CENTER_LEFT);
+        return fila;
+    }
+
+    private static javafx.scene.layout.Region cuadroEsquina(boolean roja) {
+        var c = new javafx.scene.layout.Region();
+        c.setMinSize(12, 12);
+        c.setPrefSize(12, 12);
+        c.setMaxSize(12, 12);
+        c.getStyleClass().addAll("cuadro-esquina", roja ? "red" : "blue");
+        return c;
     }
 
     /** Resumen de las divisiones: cuántas, sorteadas, bloqueadas y con campeón; «Ver divisiones» lleva a la lista. */
@@ -394,98 +577,76 @@ public final class FuncionScreen {
                 + (sorteadas == 1 ? "sorteada" : "sorteadas") + ", " + bloqueadas + " "
                 + (bloqueadas == 1 ? "bloqueada" : "bloqueadas") + ", " + campeon + " con campeón");
         var ver = Ui.secondary("Ver divisiones");
+        ver.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE); // no se corta en la ventana mínima
         ver.setOnAction(e -> ir.accept(DivisionesScreen.ID));
-        var title = new HBox(12, Ui.cardTitle("Divisiones"), Ui.grow(), ver);
+        var title = new HBox(12, Ui.cardTitle("Divisiones".toUpperCase(Locale.ROOT)), Ui.grow(), ver);
         title.setAlignment(Pos.CENTER_LEFT);
-        var card = Ui.card(title, cifras);
-        card.setSpacing(12);
-        return card;
+        return tarjeta(title, cifras);
     }
 
-    /** Una cifra del resumen con su texto debajo (como las de Concentrado, DESIGN §7.7). */
+    /** Una cifra del resumen con su texto debajo: número de ancho fijo (v7 §5.4, DSK-099). */
     private static VBox cifra(long n, String texto, boolean grande) {
-        var num = grande ? Ui.statBig(String.valueOf(n)) : Ui.numeral(String.valueOf(n), "neutral");
-        if (!grande) {
-            num.setStyle("-fx-font-size: 32px;");
-        }
-        var box = new VBox(0, num, Ui.support(texto));
+        var box = new VBox(2, new Cifra(String.valueOf(n), grande ? 44 : 32), Ui.support(texto));
         box.setAlignment(Pos.BOTTOM_LEFT);
         return box;
     }
 
-    private Node row(String id, Fila r, Label status, Runnable refresh, Runnable renamed) {
+    /**
+     * Una fila de la cartelera a mano (evento anterior), con la misma tabla que un torneo: sus acciones van en el ⋯
+     * (solo mientras la pelea está programada) y su detalle, en la columna de rounds y jueces.
+     */
+    private Node filaCartelera(String id, Fila r, boolean siguiente, Label status, Runnable refresh,
+            Runnable renamed) {
         var service = flow.service();
-        var number = Ui.numeral(String.valueOf(r.orden()), "neutral");
-        number.setMinWidth(36);
-        HBox names = fixedNames(r); // DESIGN v5 §5.15: una línea; los nombres se editan desde el menú ⋯
-        names.setMinWidth(380);
-        names.setPrefWidth(380);
-
-        // DESIGN v5 §5.15: una línea por pelea; el estado como chip y las acciones en el menú ⋯.
-        var chip = Ui.chip(FuncionView.estado(r.estado()), chipVariant(r), null);
-        chip.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
-        var meta = Ui.support(FuncionView.detalle(r.rounds(), r.jueces())
+        var meta = FuncionView.detalle(r.rounds(), r.jueces())
                 + (r.preparada() ? " · en Jueces: sigue la base hasta el round 1 (sus jueces solo bajan)"
-                        : r.cambiada() ? " · propia" : ""));
-        meta.setMinWidth(150);
-        meta.setWrapText(true);
-
-        var row = new HBox(16, number, names, meta, Ui.grow(), chip);
-        row.setMinHeight(56);
-        row.getStyleClass().add("cartelera-row");
-        row.setAlignment(Pos.CENTER_LEFT);
+                        : r.cambiada() ? " · propia" : "");
+        Node menu = new Region(); // el lugar del ⋯: las filas quedan alineadas
         if (FuncionView.editable(r)) {
-            var menu = new ActionMenu("Más acciones de la pelea " + r.orden());
-            menu.add("Editar esquinas", () -> ask.esquinas(r).ifPresent(v -> act(status, refresh, () -> {
+            var acciones = new ActionMenu("Más acciones de la pelea " + r.orden());
+            acciones.add("Editar esquinas", () -> ask.esquinas(r).ifPresent(v -> act(status, refresh, () -> {
                 service.renombrar(id, r.orden(), v[0], v[1]);
                 return "Pelea " + r.orden() + ": " + v[0].strip() + " vs " + v[1].strip() + ".";
             })));
-            menu.add("Cambiar rounds y jueces", () -> ask.roundsJueces(r).ifPresent(v -> act(status, refresh, () -> {
+            acciones.add("Cambiar rounds y jueces", () -> ask.roundsJueces(r).ifPresent(v -> act(status, refresh, () -> {
                 service.cambiar(id, r.orden(), v[0], v[1]);
                 return "Pelea " + r.orden() + ": " + FuncionView.detalle(v[0], v[1]) + ".";
             })));
-            var up = menu.add("Subir", () -> act(status, refresh, () -> {
+            var up = acciones.add("Subir", () -> act(status, refresh, () -> {
                 service.mover(id, r.orden(), r.orden() - 1);
                 return "";
             }));
             up.setDisable(r.orden() == 1); // la primera no puede subir
-            menu.add("Bajar", () -> act(status, refresh, () -> {
+            acciones.add("Bajar", () -> act(status, refresh, () -> {
                 service.mover(id, r.orden(), r.orden() + 1);
                 return "";
             }));
-            menu.add("Saltar pelea", () -> act(status, refresh, () -> {
+            acciones.add("Saltar pelea", () -> act(status, refresh, () -> {
                 service.saltar(id, r.orden());
                 return "Pelea " + r.orden() + " saltada. Queda en la cartelera.";
             }));
-            menu.separator();
-            menu.add("Quitar de la cartelera", () -> act(status, refresh, () -> {
+            acciones.separator();
+            acciones.add("Quitar de la cartelera", () -> act(status, refresh, () -> {
                 service.quitar(id, r.orden());
                 return "Pelea " + r.orden() + " quitada.";
             }));
-            row.getChildren().add(menu);
-        } else {
-            var slot = new javafx.scene.layout.Region(); // el lugar del ⋯: los chips quedan alineados
-            slot.setMinWidth(36);
-            row.getChildren().add(slot);
+            menu = acciones;
         }
-        Motion.lift(row);
-        return row;
+        var fila = filaTabla(siguiente, new Label(String.valueOf(r.orden())), Ui.support(meta),
+                esquina(r.roja(), true), esquina(r.azul(), false),
+                estadoConPunto(FuncionView.estadoDeFila(r.estado()), colorDeFila(r.estado())), menu);
+        Motion.lift(fila);
+        return fila;
     }
 
-    /** Chip del estado de una fila: cerrada en verde, en curso en dorado, las demás neutras. */
-    private static String chipVariant(Fila r) {
-        return switch (r.estado()) {
-            case CERRADA -> "success";
-            case EN_CURSO -> "pending";
-            default -> "neutral";
+    /** El color del punto de una fila de la cartelera a mano (v7 §5.6). */
+    private static String colorDeFila(FuncionService.Estado estado) {
+        return switch (estado) {
+            case PROGRAMADA -> "blue";
+            case EN_CURSO -> "red";
+            case SALTADA -> "ambar";
+            case CERRADA -> "gris";
         };
-    }
-
-    private static HBox fixedNames(Fila r) {
-        var box = new HBox(8, Ui.cornerDot(true), Ui.body(r.roja()), Ui.support("vs"), Ui.cornerDot(false),
-                Ui.body(r.azul()));
-        box.setAlignment(Pos.CENTER_LEFT);
-        return box;
     }
 
 
@@ -540,7 +701,11 @@ public final class FuncionScreen {
     private Button startButton(Fila next, Label status, Runnable refresh, StringProperty nextText) {
         nextText.set(FuncionView.siguienteTexto(next));
         var start = Ui.primary(nextText.get());
+        start.getStyleClass().add("accion-principal"); // v7 §5.3: la única acción roja de la pantalla
         start.textProperty().bind(nextText);
+        // Con nombres largos el texto baja de línea y no empuja al encabezado (el «PASO» y el título se cortarían).
+        start.setWrapText(true);
+        start.setMaxWidth(360);
         var play = Icons.icon("play", 16);
         play.getStyleClass().add("on-primary");
         start.setGraphic(play);
