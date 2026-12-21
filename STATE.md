@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1797841585
+Updated: 1797841593
 AVAILABLE: (36; last 12) ... DSK-100 DSK-101 DSK-102 DSK-103 DSK-104 DSK-105 DSK-106 DSK-107 DSK-108 DSK-109 DSK-110 QA-015 
 CLAIMED: -
 BLOCKED: -
@@ -18,11 +18,11 @@ DSN-011 | REVIEW | alexis-omar-2 | until 1797927256
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
-- 1797829801 | deadline decision/DSK-084-1797828855/1797829755 | BLOCKED_OTHER_TASK | Option: Autorizado: DSK-084 amplía Paths con central/src/test/java/com/sigebox/central/ui/tor
 - 1797840108 | DSK-097 | Aviso de Divisiones en 2 Labels (texto viejo intacto + 'Ábrela y usa ⋯ › Desbloquear sorteo') para no tocar la aserción existente; diálogo único co
 - 1797840231 | DSK-088 | lista = sesiones() + combates PENDIENTE como POR_DEFINIR (numero 0); cache por total_changes() | Why: SesionService.sesiones tarda ~216 ms con 300 division
 - 1797840856 | DSN-011 | solo hex de marca; cuerda interior sólida; letras trazadas sobre marca.pdf | Why: la tarea prohíbe otros colores
 - 1797841559 | CORE-017 | DIVISION_ENDED sin copiar lugares | Why: ADR 0008 §3
+- 1797841593 | deadline decision/CORE-017-1797840672/1797841572 | BLOCKED_OTHER_TASK | Option: Ampliar Paths de CORE-017 con core/src/main/java/com/sigebox/core/protocol/Message.ja
 
 Global next step: available P0; else review PRs, tests, demo, rehearsal.
 Why: bounded snapshot to resume without rereading history.
