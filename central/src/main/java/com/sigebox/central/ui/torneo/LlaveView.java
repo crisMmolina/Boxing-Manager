@@ -53,7 +53,9 @@ public final class LlaveView extends Pane {
     /** El nombre del ganador de un combate con resultado: como un nombre, en negrita (DSK-081). */
     private static final String ESTILO_GANADOR = ESTILO_NOMBRE + " -fx-font-weight: 700;";
     private static final String ESTILO_RONDA = "-fx-font-size: 13px; -fx-font-weight: 600; -fx-text-fill: -sg-ink-2;";
-    private static final String ESTILO_LINEA = "-fx-stroke: -sg-ink-3; -fx-stroke-width: 1.5px;";
+    private static final String ESTILO_LINEA = "-fx-stroke: -sg-ink-3; -fx-stroke-width: 2px;";
+    /** La línea bajo una caja con resultado: pequeña y en tinta secundaria (DSK-081). */
+    private static final String ESTILO_RESULTADO = "-fx-font-size: 11px; -fx-font-weight: 600; -fx-text-fill: -sg-ink-2;";
     private static final String ESTILO_CAMPEON = "-fx-font-family: 'Barlow Condensed'; -fx-font-size: 24px;"
             + " -fx-font-weight: 800; -fx-text-fill: -sg-ink;";
     private static final String ESTILO_CAJA = "-fx-background-color: -sg-surface; -fx-background-radius: 12px;"
@@ -108,7 +110,12 @@ public final class LlaveView extends Pane {
      * @param ganadora esquina que ganó, o {@code null} (sin resultado o DWO)
      * @param detalle el método y la decisión: «WO», «5:0», «RSC R3», «DWO»
      */
-    public record Caja(String roja, String azul, Esquina ganadora, String detalle) {
+    public record Caja(String roja, String azul, Esquina ganadora, String detalle, boolean papel) {
+
+        /** Un combate en vivo (no de papel): como {@link #Caja(String, String, Esquina, String, boolean)} con {@code false}. */
+        public Caja(String roja, String azul, Esquina ganadora, String detalle) {
+            this(roja, azul, ganadora, detalle, false);
+        }
     }
 
     /**
@@ -242,8 +249,13 @@ public final class LlaveView extends Pane {
             nombre.setLayoutY(TOP / 4);
             piezas.add(nombre);
             for (var c : rondas.get(k)) {
-                var caja = caja(c, x[k], centro(k, c.numero() - 1) - BOX_H / 2, anchos[k]);
+                double yCaja = centro(k, c.numero() - 1) - BOX_H / 2;
+                var caja = caja(c, x[k], yCaja, anchos[k]);
                 piezas.add(caja);
+                var linea = lineaDeResultado(c, x[k], yCaja, anchos[k]);
+                if (linea != null) {
+                    piezas.add(linea);
+                }
                 if (k == 0) {
                     cruces.add(caja);
                     pasan.add(null);
@@ -339,18 +351,32 @@ public final class LlaveView extends Pane {
         return box;
     }
 
-    /** Pone en negrita el nombre del ganador y, a su lado, el método y la decisión (DSK-081). */
+    /** Pone en negrita el nombre del ganador (DSK-081); el método va en la línea bajo la caja. */
     private static void marcarGanador(VBox box, Caja caja) {
-        var fila = (HBox) box.getChildren().get(caja.ganadora() == Esquina.ROJA ? 0 : 1);
         var nombre = (Label) texto(box, caja.ganadora() == Esquina.ROJA ? 0 : 1);
         nombre.getStyleClass().add("llave-ganador");
         nombre.setStyle(ESTILO_GANADOR);
-        if (caja.detalle() != null && !caja.detalle().isBlank()) {
-            var detalle = new Label(caja.detalle());
-            detalle.getStyleClass().add("llave-detalle");
-            detalle.setStyle(ESTILO_APOYO);
-            fila.getChildren().add(detalle);
+    }
+
+    /**
+     * La línea bajo una caja con resultado (DSK-081): «Papel · ✓ Gana Roja · WP 3:2», o «Sin ganador · DWO» con DWO.
+     * Vacía sin resultado. Cabe en el hueco entre cajas: no mueve las cajas ni sus líneas.
+     */
+    private Label lineaDeResultado(Combate c, double x, double y, double ancho) {
+        var caja = cajas.get(new IdCombate(c.k(), c.numero()));
+        if (caja == null || caja.detalle() == null) {
+            return null;
         }
+        String quien = caja.ganadora() == null ? "Sin ganador" : "✓ Gana "
+                + (caja.ganadora() == Esquina.ROJA ? "Roja" : "Azul");
+        var linea = new Label((caja.papel() ? "Papel · " : "") + quien + " · " + caja.detalle());
+        linea.getStyleClass().add("llave-resultado");
+        linea.setStyle(ESTILO_RESULTADO);
+        linea.setLayoutX(x);
+        linea.setLayoutY(y + BOX_H + 2);
+        linea.setPrefWidth(ancho);
+        linea.setMaxWidth(ancho);
+        return linea;
     }
 
     private static HBox renglon(Renglon r, boolean roja) {

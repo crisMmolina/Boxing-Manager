@@ -274,7 +274,8 @@ class LlaveViewTest {
             var ganadores = nodos(root, "llave-ganador");
             assertEquals(1, ganadores.size(), "un ganador marcado");
             assertEquals("Bea", ((Labeled) ganadores.get(0)).getText());
-            assertTrue(textos(root).contains("WO"), "el método se ve en la caja: " + textos(root));
+            assertTrue(textos(root).stream().anyMatch(t -> t.endsWith("Gana Azul · WO")),
+                    "el método se ve bajo la caja, con quién ganó: " + textos(root));
             return null;
         });
     }
@@ -379,7 +380,45 @@ class LlaveViewTest {
                 var ganadores = nodos(root, "llave-ganador");
                 assertEquals(1, ganadores.size(), "el ganador del combate va en negrita; se ve: " + textos(root));
                 assertEquals(nombreDe(primero.combate().roja()), ((Labeled) ganadores.get(0)).getText());
-                assertTrue(textos(root).contains("WP 3:2"), "el método y la votación se ven en la caja: " + textos(root));
+                assertTrue(textos(root).stream().anyMatch(t -> t.endsWith("WP 3:2")),
+                        "el método y la votación se ven bajo la caja: " + textos(root));
+                return null;
+            });
+        }
+
+        @Test
+        void conUnResultadoLaLlaveEstaBloqueadaYQueSigueApuntaAlSiguienteCombate() throws Exception {
+            var papel = new ResultadoCombate(Ganador.ROJA, Metodo.WP, null, new Votos(3, 2), Origen.PAPEL);
+            var root = pantalla(new LlaveScreen.Acciones(combates, (r, s, m) -> Optional.of(papel), Optional::empty));
+            FxTest.onFx(() -> {
+                botonConTexto(root, "Capturar resultado de papel").orElseThrow().fire();
+                return null;
+            });
+            FxTest.onFx(() -> {
+                root.applyCss();
+                root.layout();
+                var texto = textos(root);
+                assertTrue(texto.contains("Bloqueada"), "con un resultado la llave se ve bloqueada: " + texto);
+                assertTrue(botonConTexto(root, "Volver a sortear").isEmpty(), "ya no se vuelve a sortear");
+                assertTrue(texto.stream().anyMatch(t -> t.startsWith("Qué sigue: Pelea Semifinal, combate 2")),
+                        "qué sigue apunta al combate 2: " + texto);
+                return null;
+            });
+        }
+
+        @Test
+        void elResultadoDeLaCajaDiceQuienGanoComoSeCapturo() throws Exception {
+            var papel = new ResultadoCombate(Ganador.ROJA, Metodo.WP, null, new Votos(3, 2), Origen.PAPEL);
+            var root = pantalla(new LlaveScreen.Acciones(combates, (r, s, m) -> Optional.of(papel), Optional::empty));
+            FxTest.onFx(() -> {
+                botonConTexto(root, "Capturar resultado de papel").orElseThrow().fire();
+                return null;
+            });
+            FxTest.onFx(() -> {
+                root.applyCss();
+                root.layout();
+                assertTrue(textos(root).stream().anyMatch(t -> t.endsWith("Gana Roja · WP 3:2")),
+                        "la línea bajo la caja dice quién ganó y cómo: " + textos(root));
                 return null;
             });
         }
@@ -435,7 +474,17 @@ class LlaveViewTest {
                     return captura(new LlaveScreen(query, db, vista, x -> { }, new DivisionesScreenTest.Dialogos(),
                             MoverLugarDialog::mostrar, acciones).build());
                 });
-                write(out.resolve("llave-con-resultados-" + suffix + ".png"), img);
+                // Nombres de .uak-shots: 1280.png (claro) y 390.png; el oscuro va aparte.
+                write(out.resolve(mode == Theme.Mode.LIGHT ? "1280.png" : "1280-oscuro.png"), img);
+                if (mode == Theme.Mode.LIGHT) {
+                    var movil = FxTest.onFx(() -> {
+                        var vista = query.divisiones(EVENTO).stream().filter(v -> v.division().id() == division)
+                                .findFirst().orElseThrow();
+                        return captura(new LlaveScreen(query, db, vista, x -> { }, new DivisionesScreenTest.Dialogos(),
+                                MoverLugarDialog::mostrar, acciones).build(), 390, 844);
+                    });
+                    write(out.resolve("390.png"), movil);
+                }
             }
         }
 
@@ -509,13 +558,18 @@ class LlaveViewTest {
 
     /** La pantalla como la muestra la app: dentro del fondo de la ventana y de un desplazamiento de página. */
     private static WritableImage captura(Node nodo) {
+        return captura(nodo, 1280, 800);
+    }
+
+    /** Una captura de {@code nodo} en una ventana de {@code ancho × alto}, con el tema activo. */
+    private static WritableImage captura(Node nodo, double ancho, double alto) {
         var page = new VBox(nodo);
         page.getStyleClass().add("content");
         var scroll = new ScrollPane(page);
         scroll.setFitToWidth(true);
         var root = new BorderPane(scroll);
         root.getStyleClass().add("app-root");
-        var scene = new Scene(root, 1280, 800);
+        var scene = new Scene(root, ancho, alto);
         Theme.apply(scene);
         root.applyCss();
         root.layout();

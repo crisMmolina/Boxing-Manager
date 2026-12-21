@@ -1,18 +1,29 @@
 package com.sigebox.central.ui.torneo;
 
+import static com.sigebox.central.ui.torneo.ConcentradoScreenTest.all;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sigebox.central.ui.theme.FxTest;
+import com.sigebox.central.ui.theme.Theme;
 import com.sigebox.core.torneo.Metodo;
 import com.sigebox.core.torneo.ResultadoCombate;
 import com.sigebox.core.torneo.ResultadoCombate.Ganador;
 import com.sigebox.core.torneo.ResultadoCombate.Origen;
 import com.sigebox.core.torneo.ResultadoCombate.Votos;
+import java.awt.image.BufferedImage;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Optional;
+import javafx.scene.Scene;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.BorderPane;
+import javax.imageio.ImageIO;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
 /** DSK-081: «Capturar resultado de papel» pide lo que el método exige y no deja guardar un resultado incompleto. */
 class ResultadoPapelDialogTest {
@@ -87,5 +98,53 @@ class ResultadoPapelDialogTest {
             assertTrue(d.listo());
             return null;
         });
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> void elegir(ComboBox<?> c, T valor) {
+        ((ComboBox<T>) c).setValue(valor);
+    }
+
+    /**
+     * Captura del diálogo con un resultado completo, tal como lo llena la mesa: en los controles, no en el modelo.
+     * Escribe {@code SIGEBOX_SCREENSHOTS/resultado-papel.png} (DSK-081).
+     */
+    @Test
+    @EnabledIfEnvironmentVariable(named = "SIGEBOX_SCREENSHOTS", matches = ".+")
+    void capturaElDialogoConUnResultadoCompleto() throws Exception {
+        var out = Path.of(System.getenv("SIGEBOX_SCREENSHOTS"));
+        Files.createDirectories(out);
+        var img = FxTest.onFx(() -> {
+            if (Theme.mode() != Theme.Mode.LIGHT) {
+                Theme.toggle();
+            }
+            var d = new ResultadoPapelDialog("Ana López", "Bea Ruiz", 3);
+            var pane = d.dialogo().getDialogPane();
+            for (var n : all(pane.getContent())) {
+                if (n instanceof ComboBox<?> c && c.getItems().contains(Ganador.ROJA)) {
+                    elegir(c, Ganador.ROJA);
+                } else if (n instanceof ComboBox<?> c && c.getItems().contains(Metodo.WP)) {
+                    elegir(c, Metodo.WP);
+                } else if (n instanceof TextField t && "Ej. 3:2".equals(t.getPromptText())) {
+                    t.setText("3:2");
+                }
+            }
+            pane.setPrefWidth(480);
+            var root = new BorderPane(pane);
+            root.getStyleClass().add("app-root");
+            var scene = new Scene(root, 480, 360);
+            Theme.apply(scene);
+            root.applyCss();
+            root.layout();
+            return scene.snapshot(null);
+        });
+        var buf = new BufferedImage((int) img.getWidth(), (int) img.getHeight(), BufferedImage.TYPE_INT_ARGB);
+        var px = img.getPixelReader();
+        for (int y = 0; y < buf.getHeight(); y++) {
+            for (int x = 0; x < buf.getWidth(); x++) {
+                buf.setRGB(x, y, px.getArgb(x, y));
+            }
+        }
+        ImageIO.write(buf, "png", out.resolve("resultado-papel.png").toFile());
     }
 }
