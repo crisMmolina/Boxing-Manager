@@ -173,13 +173,13 @@ public final class RoundsScreen {
 
     /**
      * DSK-104: {@code numeroDePelea} da el número de la pelea («PELEA N» de Sesiones); el eyebrow dice «En vivo · Pelea
-     * N», y sin número, «Pelea en curso».
+     * N», y sin número, solo «En vivo».
      */
     static Node build(RoundService service, DescuentoService descuentos, DescuentosPanel.Ask ask,
             Supplier<String> fightId, Runnable onFinish, TerminarEnVivo terminar, JudgeHub.Presencias presencias,
             Function<String, Optional<Integer>> numeroDePelea) {
         // Encabezado v7 (docs/design/v7.md §5.3): el estado de la pelea arriba y «Terminar pelea» a la derecha.
-        var header = new PageHeader("En vivo");
+        var header = new PageHeader("Pelea en curso"); // título v7 (docs/design/v7.md); el eyebrow dice la sección y el número
         // La pantalla existe antes que su contenido: acomodar a los jueces mide cuánto ocupa entera.
         var root = new VBox(12);
 
@@ -338,7 +338,7 @@ public final class RoundsScreen {
                 return;
             }
             var numero = numeroDePelea.apply(f).orElse(null);
-            header.eyebrow(numero == null ? "Pelea en curso" : "En vivo · Pelea " + numero);
+            header.eyebrow(numero == null ? "En vivo" : "En vivo · Pelea " + numero);
             var live = service.live(f);
             if (panel != null) {
                 var esquinas = service.esquinas(f); // nombres de solo lectura para las tarjetas de esquina

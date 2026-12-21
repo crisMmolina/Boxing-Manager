@@ -77,16 +77,17 @@ class EnVivoNumeroTest {
         });
         // El eyebrow lo pasa PageHeader a mayúsculas: se compara sin distinguirlas.
         assertTrue(textos.stream().anyMatch(t -> t.equalsIgnoreCase("En vivo · Pelea 3")), textos.toString());
+        assertTrue(textos.stream().anyMatch(t -> t.equalsIgnoreCase("Pelea en curso")), "el título es «Pelea en curso»");
     }
 
     @Test
-    void sinNumeroLaAppDiceEnCursoYNoInventaUno() throws Exception {
+    void sinNumeroElEncabezadoDiceEnVivoYNoInventaUno() throws Exception {
         var textos = FxTest.onFx(() -> {
             var screens = new Screens<Node>();
             App.enVivo(screens, db, hub, rounds, () -> fight, () -> { }, terminar);
             return textosDe(screens.show(RoundsScreen.ID));
         });
-        assertTrue(textos.stream().anyMatch(t -> t.equalsIgnoreCase("Pelea en curso")), textos.toString());
+        assertTrue(textos.stream().anyMatch(t -> t.equalsIgnoreCase("En vivo")), textos.toString());
         assertFalse(textos.stream().anyMatch(t -> t.equalsIgnoreCase("En vivo · Pelea 3")), textos.toString());
     }
 

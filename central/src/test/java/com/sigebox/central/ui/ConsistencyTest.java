@@ -149,8 +149,10 @@ class ConsistencyTest {
         if (titulo.getStyleClass().contains("page-title-v7")) {
             // DSK-103: la pantalla de jueces se titula «CONECTA A LOS JUECES» (docs/design/v7.md §8.2 · 11). Solo ese
             // título exacto para esa sección; las demás siguen con el nombre de la sección.
+            // DSK-104: En vivo se titula «PELEA EN CURSO» (docs/design/v7.md §8.2 · 12); su eyebrow dice «EN VIVO».
             return seccion.equalsIgnoreCase(titulo.getText())
-                    || ("Jueces".equals(seccion) && "CONECTA A LOS JUECES".equals(titulo.getText()));
+                    || ("Jueces".equals(seccion) && "CONECTA A LOS JUECES".equals(titulo.getText()))
+                    || ("En vivo".equals(seccion) && "PELEA EN CURSO".equals(titulo.getText()));
         }
         return seccion.equals(titulo.getText());
     }

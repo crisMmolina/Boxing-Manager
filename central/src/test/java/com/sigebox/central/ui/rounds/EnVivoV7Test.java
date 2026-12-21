@@ -383,7 +383,8 @@ class EnVivoV7Test {
                 () -> F, () -> { }, null, null, id -> Optional.of(3))));
         var sinNumero = FxTest.onFx(() -> texts(RoundsScreen.build(service, () -> F)));
         assertTrue(conNumero.stream().anyMatch(t -> t.equalsIgnoreCase("En vivo · Pelea 3")), conNumero.toString());
-        assertTrue(sinNumero.stream().anyMatch(t -> t.equalsIgnoreCase("Pelea en curso")), sinNumero.toString());
+        assertTrue(conNumero.stream().anyMatch(t -> t.equalsIgnoreCase("Pelea en curso")), "título «Pelea en curso»");
+        assertTrue(sinNumero.stream().anyMatch(t -> t.equalsIgnoreCase("En vivo")), sinNumero.toString());
         assertFalse(sinNumero.stream().anyMatch(t -> t.equalsIgnoreCase("En vivo · Pelea 3")),
                 "sin número no inventa uno");
     }
