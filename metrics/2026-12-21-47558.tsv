@@ -40,6 +40,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797821137	dash	-	0	-	4184	-	claude-code
 1797821969	status	-	0	-	4000	-	other
 1797821983	status	DSK-081	0	-	2000	-	other
@@ -1886,3 +1887,43 @@
 1797890963	inbox	-	2	no-identity	0	-	claude-code
 1797890913	decision	DSK-104	0	-	4000	cris-terminal-17	claude-code
 1797890917	decision	DSK-103	0	-	4000	cris-terminal-16	claude-code
+1797890963	hook-digest	-	0	-	2000	-	claude-code
+1797891230	decision	DSK-105	0	-	3000	cris-terminal-18	claude-code
+1797891367	allow	-	0	-	4000	cris	other
+1797891371	allow	-	0	-	3000	cris	other
+1797891374	allow	-	0	-	4000	cris	other
+1797891380	wait	-	0	-	705000	cris-standby-1	claude-code
+1797891378	allow	-	0	-	4000	cris	other
+1797891384	wait	-	0	-	680000	cris-2	claude-code
+1797891386	inbox	-	0	-	2000	cris-standby-1	claude-code
+1797891389	next	-	0	-	1000	cris-standby-1	claude-code
+1797891390	status	-	0	-	3000	cris-2	claude-code
+1797891389	msg	-	0	-	6000	cris-2	claude-code
+1797891397	inbox	-	0	-	8000	cris-standby-1	claude-code
+1797891813	inbox	-	2	no-identity	1000	-	claude-code
+1797891481	status	-	0	-	3000	-	claude-code
+1797891487	status	DSK-112	0	-	2000	-	claude-code
+1797891487	done	DSK-112	0	-	7000	cris-terminal-15	claude-code
+1797891498	wait	DSK-112	3	-	2000	cris-terminal-15	claude-code
+1797891500	status	DSK-112	0	-	3000	cris-terminal-15	claude-code
+1797891501	wait	-	0	-	108000	cris-2	claude-code
+1797891503	inbox	-	0	-	2000	cris-terminal-15	claude-code
+1797891506	status	-	0	-	2000	cris-2	claude-code
+1797891510	status	DSK-112	0	-	1000	-	claude-code
+1797891813	inbox	-	2	no-identity	0	-	claude-code
+1797891518	wait	DSK-112	3	-	1000	cris-terminal-15	claude-code
+1797891520	status	DSK-112	0	-	3000	cris-terminal-15	claude-code
+1797891515	review	DSK-112	0	-	8000	cris-2	claude-code
+1797891523	inbox	-	0	-	2000	cris-terminal-15	claude-code
+1797891533	status	DSK-112	0	-	1000	cris-terminal-15	claude-code
+1797891541	msg	-	0	-	3000	cris-terminal-15	claude-code
+1797891546	review	DSK-112	0	-	18000	cris-2	claude-code
+1797891564	wait	DSK-112	0	-	20000	cris-terminal-15	claude-code
+1797891568	status	DSK-112	0	-	5000	cris-terminal-15	claude-code
+1797891565	merge	DSK-112	3	-	9000	cris-2	claude-code
+1797891573	inbox	-	0	-	2000	cris-terminal-15	claude-code
+1797891581	inbox	-	0	-	5000	cris-terminal-15	claude-code
+1797891665	merge	DSK-112	3	-	9000	cris-2	claude-code
+1797891764	merge	DSK-112	3	-	9000	cris-2	claude-code
+1797891799	status	-	0	-	5000	cris-2	claude-code
+1797891805	status	DSK-112	0	-	2000	cris-2	claude-code
