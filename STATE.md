@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1797845439
+Updated: 1797845447
 AVAILABLE: (29; last 12) ... DSK-100 DSK-101 DSK-102 DSK-103 DSK-104 DSK-105 DSK-106 DSK-107 DSK-108 DSK-109 DSK-110 QA-015 
 CLAIMED: DSK-095 
 BLOCKED: AND-045 
@@ -13,7 +13,7 @@ Claims (first 24; status --task ID shows detail):
 AND-043 | REVIEW | cris-terminal-3 | until 1797931104
 AND-045 | BLOCKED | cris-devin-2 | until 1797858470
 CORE-018 | REVIEW | vigia-2 | until 1797929541
-DSK-090 | REVIEW | cris-terminal-2 | until 1797929608
+DSK-090 | REVIEW | cris-terminal-2 | until 1797931847
 DSK-095 | CLAIMED | cris-terminal-1 | until 1797857531
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
