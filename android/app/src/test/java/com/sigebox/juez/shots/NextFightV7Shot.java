@@ -143,7 +143,8 @@ public class NextFightV7Shot {
         Activity activity = Robolectric.buildActivity(NextFightActivity.class,
                 new Intent(app, NextFightActivity.class).putExtra(NextFightActivity.EXTRA_JUDGE_NAME, "Laura Méndez"))
                 .setup().get();
-        ConnectionTestAccess.dispatch(connection, new NextFight("4", "5", null, "Andrea Soto", "Karla Ruiz", 3));
+        ConnectionTestAccess.dispatch(connection, new NextFight("4", "5", null, "Andrea Soto", "Karla Ruiz", 3, "Club Tlalpan",
+                "Coyoacán"));
         save(name, activity);
     }
 

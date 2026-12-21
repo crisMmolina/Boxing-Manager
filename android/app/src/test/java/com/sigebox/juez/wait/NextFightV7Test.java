@@ -115,6 +115,9 @@ public class NextFightV7Test {
         assertEquals("Andrea Soto", visibleText(activity, R.id.fight_red_name));
         assertEquals("Karla Ruiz", visibleText(activity, R.id.fight_blue_name));
         assertEquals("VS", visibleText(activity, R.id.fight_vs));
+        // Sin club (AND-054 lo trae), la línea bajo el nombre no se ve.
+        assertEquals(View.GONE, activity.findViewById(R.id.fight_red_club).getVisibility());
+        assertEquals(View.GONE, activity.findViewById(R.id.fight_blue_club).getVisibility());
         assertEquals(color(R.color.v7_rojo_esquina),
                 ((TextView) activity.findViewById(R.id.fight_red_pill)).getCurrentTextColor());
         assertEquals(color(R.color.v7_azul_esquina),

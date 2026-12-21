@@ -190,6 +190,7 @@ public final class NextFightActivity extends AppCompatActivity {
         corners.setVisibility(View.GONE);
         com.sigebox.juez.ui.FightCard.bind(getWindow().getDecorView(), next.nextFightId(), next.redCorner(),
                 next.blueCorner(), next.rounds());
+        com.sigebox.juez.ui.FightCard.bindClubs(getWindow().getDecorView(), next.redClub(), next.blueClub());
         showClosedFight(next.fightId());
     }
 
