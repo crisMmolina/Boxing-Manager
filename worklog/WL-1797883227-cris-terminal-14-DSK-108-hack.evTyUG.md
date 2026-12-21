@@ -6,7 +6,7 @@
 - Why: reglas ThemeV7Test
 - Failing: ninguno
 - Commands: central/gradlew -p central --no-daemon --no-build-cache cleanTest test --tests 'com.sigebox.central.ui.torneo.*'
-- Next: Another agent reviews branch feat/dsk-108 (no PR); run .uak/bin/smoke
+- Next: Integrated in main: 7cf556858bf8c3a8128e649d64fab3a71e55163d
 
 ## History
 - 1797883227 | CLAIMED | cris-terminal-14 | claim; next: prueba: una llave bloqueada el 18 dic a las 10:42 en el sorteo 3 muestra esa línea; lessons shown #23,#20,#19,#13 | Harness: unknown | Model: unknown
@@ -14,3 +14,4 @@
 - 1797885025 | CLAIMED | cris-terminal-14 | checkpoint; next: suite completa, capturas, reporte | Harness: unknown | Model: unknown
 - 1797887953 | REVIEW | cris-terminal-14 | done; PR none; evidence: central/gradlew -p central --no-daemon --no-build-cache cleanTest test sobre 36e27cb7: 899 pruebas, 35 omitidas, 0 fallos (corrida real de 185 s, verificada por el lead); capturas regeneradas a las 14:43, posteriores al último commit; uak red de LlaveV7Test falló por aserción (LlaveV7Test:200); design-critic SHIP 36e27cb · existing tests changed with a human's approval (cris) · red at c880cf1:     org.opentest4j.AssertionFailedError at LlaveV7Test.java:200; reviewer: - | Harness: unknown | Model: unknown
 - 1797888096 | REVIEW | cris-2 | review; approve; SHA 36e27cb783e439374b6a7a2daae0cbac3e695438; reviewer cris-2 (checks unknown) | Harness: claude-code | Model: claude-opus-5-5
+- 1797888646 | INTEGRATED | cris-terminal-14 | merge; smoke and Verify PASS (smoke: full); commit 7cf556858bf8c3a8128e649d64fab3a71e55163d; reviewer cris-2 | Harness: unknown | Model: unknown
