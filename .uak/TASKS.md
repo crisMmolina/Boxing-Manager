@@ -3600,7 +3600,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 1 d
 - **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Inventario, principio 3 · ref: central p.4
 - **Depends on:** DSN-010, DSK-100
-- **Paths:** central/src/main/java/com/sigebox/central/ui/rounds/RoundsScreen.java, central/src/main/java/com/sigebox/central/ui/rounds/DescuentosPanel.java, central/src/main/resources/com/sigebox/central/v7-envivo.css, central/src/test/java/com/sigebox/central/ui/rounds/EnVivoV7Test.java, central/src/test/java/com/sigebox/central/ui/rounds/EnVivoCabeTest.java, central/src/main/java/com/sigebox/central/service/RoundService.java, central/src/test/java/com/sigebox/central/ui/LiveRefreshTest.java
+- **Paths:** central/src/main/java/com/sigebox/central/ui/rounds/RoundsScreen.java, central/src/main/java/com/sigebox/central/ui/rounds/DescuentosPanel.java, central/src/main/resources/com/sigebox/central/v7-envivo.css, central/src/test/java/com/sigebox/central/ui/rounds/EnVivoV7Test.java, central/src/test/java/com/sigebox/central/ui/rounds/EnVivoCabeTest.java, central/src/main/java/com/sigebox/central/service/RoundService.java, central/src/test/java/com/sigebox/central/ui/LiveRefreshTest.java, central/src/main/java/com/sigebox/central/App.java
 - **Reads:** central/src/main/java/com/sigebox/central/ui/rounds/RoundShortcuts.java, central/src/main/java/com/sigebox/central/service/RoundService.java, central/src/main/java/com/sigebox/central/service/DescuentoService.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
