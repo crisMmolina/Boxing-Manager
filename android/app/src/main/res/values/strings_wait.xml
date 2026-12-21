@@ -6,5 +6,9 @@
     <string name="next_fight_support">La central la abrirá cuando esté lista.</string>
     <string name="next_fight_event_ended">El evento terminó</string>
     <string name="next_fight_event_ended_support">Tus calificaciones ya llegaron a la central.</string>
+    <string name="next_fight_division_ended">Terminó tu división</string>
+    <string name="next_fight_division_ended_support">Únete con el código de tu lugar en la siguiente división.</string>
+    <!-- Lo que lee TalkBack: título, nombre de la división y cómo seguir. -->
+    <string name="next_fight_division_ended_spoken">%1$s. %2$s. %3$s</string>
     <string name="next_fight_back_to_join">Volver a Unirse</string>
 </resources>

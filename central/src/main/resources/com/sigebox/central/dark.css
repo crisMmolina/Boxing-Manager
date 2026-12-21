@@ -38,4 +38,28 @@
     -sg-callout-bg: #1A1917;
     -sg-callout-ink: #F5F3EE;
     -sg-menu-shadow: rgba(0, 0, 0, 0.5);
+    /* v7 «Rojo, blanco y azul» (docs/design/v7.md §2.1, DSK-099): tema oscuro. Nombres nuevos; ningún token anterior cambia. */
+    -sg7-fondo: #0A1F44;
+    -sg7-superficie: #132B52;
+    -sg7-cabecera: #061430;
+    -sg7-marino: #1D3A6B;
+    -sg7-rojo-esquina: #FF7A8A;
+    -sg7-rojo-accion: #B22234;
+    -sg7-azul-esquina: #8DB4F0;
+    -sg7-azul-accion: #1F4FA8;
+    -sg7-texto: #F3F5F9;
+    -sg7-texto-2: #B9C6DE;
+    -sg7-sobre: #F3F5F9;
+    -sg7-sobre-cabecera: #F3F5F9;
+    -sg7-sobre-cabecera-2: #B9C6DE;
+    -sg7-linea: #2A4470;
+    -sg7-campo: #8794AD;
+    -sg7-rojo-suave: #3B1A23;
+    -sg7-azul-suave: #172C4F;
+    -sg7-verde: #8EE5AE;
+    -sg7-verde-suave: #173A2A;
+    -sg7-ambar: #F2CF7A;
+    -sg7-ambar-suave: #3D3212;
+    -sg7-gris: #C5CCD8;
+    -sg7-gris-suave: #252F40;
 }

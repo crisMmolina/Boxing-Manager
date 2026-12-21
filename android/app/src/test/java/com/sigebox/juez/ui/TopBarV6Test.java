@@ -17,8 +17,8 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
 /**
- * AND-027 (spec 007): la marca de la barra lleva una inclinación leve (el único gesto deportivo de la v6) y, a
- * 390 dp con "Juez 2", el chip "Sin conexión" y el "?", se lee completa: nunca "SIGEBO…".
+ * AND-027 (spec 007): a 390 dp con "Juez 2", el chip "Sin conexión" y el "?", la marca de la barra se lee
+ * completa: nunca "SIGEBO…". Desde la v7 (AND-045) va recta, sin la inclinación de la v6.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 36, qualifiers = "w390dp-h844dp-xxhdpi")
@@ -33,10 +33,11 @@ public class TopBarV6Test {
         return Robolectric.buildActivity(TermsActivity.class).setup().get().getWindow().getDecorView();
     }
 
+    /** AND-045 (spec 013, v7 §4.3): la v7 quita la inclinación; ningún texto de la interfaz va en cursiva. */
     @Test
-    public void laMarcaVaInclinada() {
+    public void laMarcaVaRecta() {
         float skew = brand(terms()).getPaint().getTextSkewX();
-        assertTrue("inclinación leve hacia adelante: " + skew, skew < -0.05f && skew > -0.3f);
+        assertEquals("sin inclinación: " + skew, 0f, skew, 0f);
     }
 
     @Test

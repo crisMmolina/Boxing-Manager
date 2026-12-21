@@ -125,7 +125,7 @@ public final class ConnectionChip extends LinearLayout {
         updateTouchArea();
     }
 
-    /** La cápsula mide 28 dp, pero sin conexión es un botón: se toca en 48 dp de alto (DESIGN.md §5.8 y §9). */
+    /** La cápsula mide 28 dp (el círculo v7, 32 dp), pero sin conexión es un botón: se toca en 48 dp de alto (DESIGN.md §5.8 y §9). */
     private void updateTouchArea() {
         if (!(getParent() instanceof View)) {
             return;
@@ -139,6 +139,9 @@ public final class ConnectionChip extends LinearLayout {
         getHitRect(area);
         int extra = Math.max(0, (dp(48) - area.height() + 1) / 2);
         area.inset(0, -extra);
+        // El borde inferior de un Rect no cuenta como dentro: un píxel más para que abajo también llegue a 48 dp
+        // (con el círculo v7 de 32 dp, AND-045, el toque 8 dp debajo caía justo en ese borde).
+        area.bottom += 1;
         bar.setTouchDelegate(new TouchDelegate(area, this));
     }
 

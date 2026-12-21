@@ -2,6 +2,16 @@
 @import "v5-evento.css";
 @import "v5-envivo.css";
 @import "v5-resultado.css";
+@import "v7.css";
+@import "v7-shell.css";
+@import "v7-inicio.css";
+@import "v7-evento.css";
+@import "v7-jueces.css";
+@import "v7-envivo.css";
+@import "v7-resultado.css";
+@import "v7-divisiones.css";
+@import "v7-llave.css";
+@import "v7-sesiones.css";
 
 /*
  * SIGEBOX · Central. Componentes de docs/DESIGN.md v4 y v5.

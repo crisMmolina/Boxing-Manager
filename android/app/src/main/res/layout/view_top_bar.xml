@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Barra superior: marca a la izquierda; "Juez N" y el chip de conexión a la derecha (DESIGN.md v5 §5.17 y §6). -->
+<!-- Barra superior v7 (docs/design/v7.md §4.3 y §5.7): cabecera marino con el ring (logo_v7) y «BOX JUEZ» a la
+     izquierda; «JUEZ N», el estado de conexión como ícono sin texto y el «?» a la derecha. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/top_bar"
     android:layout_width="match_parent"
@@ -8,7 +9,7 @@
     android:layout_marginTop="@dimen/screen_margin_neg"
     android:layout_marginEnd="@dimen/screen_margin_neg"
     android:layout_marginBottom="@dimen/gap"
-    android:background="@drawable/bar_background"
+    android:background="@color/v7_cabecera"
     android:gravity="center_vertical"
     android:minHeight="@dimen/bar_height"
     android:orientation="horizontal"
@@ -18,62 +19,75 @@
     android:paddingBottom="4dp">
 
     <ImageView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginEnd="@dimen/gap_small"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:layout_marginEnd="10dp"
         android:importantForAccessibility="no"
-        android:src="@drawable/logo" />
+        android:src="@drawable/logo_v7" />
 
-    <!-- v6: la marca nunca se recorta; lo que cede espacio es "Juez N". -->
-    <com.sigebox.juez.ui.BrandText
+    <!-- La marca nunca se recorta; lo que cede espacio es «JUEZ N». Sin inclinar (v7 §4.3). -->
+    <TextView
         android:id="@+id/top_brand"
-        style="@style/Text.Sigebox.Brand.Bar"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:fontFamily="@font/montserrat_extrabold"
+        android:letterSpacing="0.04"
         android:maxLines="1"
-        android:text="@string/brand" />
+        android:text="@string/brand"
+        android:textAllCaps="true"
+        android:textColor="@color/v7_sobre_cabecera"
+        android:textSize="18sp" />
 
-    <!-- Ocupa el hueco solo cuando "Juez N" está oculto; si se ve, el peso casi todo es de "Juez N". -->
+    <!-- Ocupa el hueco solo cuando «JUEZ N» está oculto; si se ve, el peso casi todo es de «JUEZ N». -->
     <Space
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:layout_weight="0.001" />
-    <!-- "Juez N" en la barra; se oculta cuando el texto solo repetiría el estado del chip. -->
+    <!-- «JUEZ N»; se oculta cuando el texto solo repetiría el estado. -->
     <TextView
         android:id="@+id/top_judge"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/gap_small"
+        android:layout_marginEnd="10dp"
         android:layout_weight="1"
         android:ellipsize="end"
+        android:fontFamily="@font/montserrat_extrabold"
         android:gravity="end"
-        android:layout_marginStart="@dimen/gap_small"
-        android:layout_marginEnd="@dimen/gap_small"
-        android:fontFamily="@font/inter_semibold"
+        android:letterSpacing="0.08"
         android:maxLines="1"
-        android:textColor="@color/on_bar_2"
-        android:textSize="14sp"
+        android:textAllCaps="true"
+        android:textColor="@color/v7_sobre_cabecera_2"
+        android:textSize="13sp"
         android:visibility="gone" />
 
-    <!-- v5 §5.17: chip de conexión. Conectado = punto que late sobre success_soft; Sin conexión = anillo sobre surface_2. -->
+    <!-- v7 §5.7: el estado es un círculo de 32 dp con el ícono de 16 dp, sin texto. TopBar oculta el punto y el
+         texto del chip v5 (siguen ahí para quien los lea) y tiñe el círculo con el color suave del estado. -->
     <com.sigebox.juez.ui.ConnectionChip
         android:id="@+id/top_pill"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content">
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:gravity="center">
 
         <View
             android:id="@+id/top_dot"
             android:layout_width="@dimen/chip_dot"
             android:layout_height="@dimen/chip_dot"
-            android:background="@drawable/dot_disconnected" />
+            android:background="@drawable/dot_disconnected"
+            android:visibility="gone" />
+
+        <ImageView
+            android:id="@+id/top_conn_icon"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_wifi_off" />
 
         <TextView
             android:id="@+id/top_pill_text"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
-            android:fontFamily="@font/inter_semibold"
             android:maxLines="1"
-            android:textColor="@color/ink"
-            android:textSize="13sp" />
+            android:visibility="gone" />
     </com.sigebox.juez.ui.ConnectionChip>
 </LinearLayout>
