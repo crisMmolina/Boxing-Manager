@@ -247,6 +247,7 @@ public final class FuncionScreen {
         editor.setManaged(baseAbierta);
         var cambiar = new Hyperlink(baseAbierta ? "Listo" : "Cambiar");
         cambiar.getStyleClass().add("enlace-v7");
+        cambiar.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE); // no se corta en la ventana mínima
         cambiar.setOnAction(e -> {
             baseAbierta = !baseAbierta;
             refresh.run();
@@ -321,6 +322,7 @@ public final class FuncionScreen {
         siguiente.ifPresent(p -> arriba.getChildren().add(siguienteCard(p, peleas.size(), f, status, refresh)));
         arriba.getChildren().add(base);
         var medio = new HBox(16);
+        medio.setFillHeight(false); // cada tarjeta de su alto: sin el vacío de la más alta en la más corta
         sesionCard(peleas, enVivo, siguiente).ifPresent(medio.getChildren()::add);
         medio.getChildren().add(resumenCard(id, divisiones));
         // La siguiente pelea crece; la base tiene su ancho (con «Cambiar» y el título sin cortarse).
@@ -404,8 +406,9 @@ public final class FuncionScreen {
         if (numero instanceof Label l) {
             l.getStyleClass().add("numero-evento");
         }
-        var fila = new HBox(0, celda(56, numero), celda(200, division), celda(0, roja), celda(0, azul),
-                celda(180, estado), celda(44, menu));
+        // Anchos fijos que dejan a las esquinas (roja y azul, de 120 mínimo) el ancho de la ventana mínima (1100 × 700).
+        var fila = new HBox(0, celda(56, numero), celda(160, division), celda(0, roja), celda(0, azul),
+                celda(160, estado), celda(44, menu));
         fila.getStyleClass().add("fila-evento");
         if (siguiente) {
             fila.getStyleClass().addAll("siguiente", "red");
@@ -459,11 +462,9 @@ public final class FuncionScreen {
     private Node siguienteCard(PeleasDelEvento.PeleaDelEvento pelea, int total, FuncionService.Funcion f,
             Label status, Runnable refresh) {
         // Solo el nombre: el club no está en la referencia y en una línea hacía bajar los nombres.
-        var red = new HBox(8, Ui.cornerDot(true), Ui.body(pelea.roja().nombre()));
-        red.setAlignment(Pos.CENTER_LEFT);
+        var red = esquinaConNombre(pelea.roja().nombre(), true);
         red.setAccessibleText("Esquina roja, " + pelea.roja().nombre());
-        var blue = new HBox(8, Ui.cornerDot(false), Ui.body(pelea.azul().nombre()));
-        blue.setAlignment(Pos.CENTER_LEFT);
+        var blue = esquinaConNombre(pelea.azul().nombre(), false);
         blue.setAccessibleText("Esquina azul, " + pelea.azul().nombre());
         // La etiqueta exacta «Iniciar pelea N» (la prueba la busca); la flecha va como gráfico, a la derecha.
         var start = Ui.primary("Iniciar pelea " + pelea.numero());
@@ -483,10 +484,11 @@ public final class FuncionScreen {
         papel.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
         // En una ventana angosta los botones bajan de línea en vez de cortarse.
         var actions = new javafx.scene.layout.FlowPane(12, 12, papel, start);
-        actions.setAlignment(Pos.CENTER_RIGHT);
+        actions.setAlignment(Pos.CENTER_LEFT);
+        // Nombres arriba y botones debajo: así la tarjeta cabe en la ventana mínima (1100 × 700) junto a la base.
         var nombres = new VBox(8, red, blue);
         nombres.setMinWidth(250); // un nombre de una línea; el texto largo baja de línea sin cortarse
-        var cuerpo = new HBox(16, nombres, Ui.grow(), actions);
+        var cuerpo = new VBox(16, nombres, actions);
         cuerpo.setAlignment(Pos.CENTER_LEFT);
         var division = pelea.division() == null ? "" : TorneoQuery.titulo(pelea.division()) + " · ";
         var card = tarjeta(Ui.cardTitle(FuncionView.siguienteDeM(pelea.numero(), total).toUpperCase(Locale.ROOT)),
@@ -516,12 +518,31 @@ public final class FuncionScreen {
         var texto = conResultado + " de " + suyas.size() + (suyas.size() == 1 ? " pelea" : " peleas") + " con resultado";
         avance.setAccessibleText(texto);
         var ver = Ui.secondary("Ver sesiones");
+        ver.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE); // no se corta en la ventana mínima
         ver.setOnAction(e -> ir.accept(SesionesScreen.ID));
         var title = new HBox(12, Ui.cardTitle("Sesión " + numero), Ui.grow(), ver);
         title.setAlignment(Pos.CENTER_LEFT);
         var lineas = new VBox(4, Ui.body(texto));
         enVivo.ifPresent(p -> lineas.getChildren().add(Ui.support("Pelea " + p.numero() + " en vivo.")));
         return Optional.of(tarjeta(title, lineas, avance));
+    }
+
+    /** Un nombre de esquina con su cuadro de color (v7 §5.5: cuadro de 12 px, no punto). */
+    private static HBox esquinaConNombre(String nombre, boolean roja) {
+        var etiqueta = Ui.body(nombre);
+        etiqueta.getStyleClass().add("nombre-esquina-v7");
+        var fila = new HBox(10, cuadroEsquina(roja), etiqueta);
+        fila.setAlignment(Pos.CENTER_LEFT);
+        return fila;
+    }
+
+    private static javafx.scene.layout.Region cuadroEsquina(boolean roja) {
+        var c = new javafx.scene.layout.Region();
+        c.setMinSize(12, 12);
+        c.setPrefSize(12, 12);
+        c.setMaxSize(12, 12);
+        c.getStyleClass().addAll("cuadro-esquina", roja ? "red" : "blue");
+        return c;
     }
 
     /** Resumen de las divisiones: cuántas, sorteadas, bloqueadas y con campeón; «Ver divisiones» lleva a la lista. */
@@ -556,6 +577,7 @@ public final class FuncionScreen {
                 + (sorteadas == 1 ? "sorteada" : "sorteadas") + ", " + bloqueadas + " "
                 + (bloqueadas == 1 ? "bloqueada" : "bloqueadas") + ", " + campeon + " con campeón");
         var ver = Ui.secondary("Ver divisiones");
+        ver.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE); // no se corta en la ventana mínima
         ver.setOnAction(e -> ir.accept(DivisionesScreen.ID));
         var title = new HBox(12, Ui.cardTitle("Divisiones".toUpperCase(Locale.ROOT)), Ui.grow(), ver);
         title.setAlignment(Pos.CENTER_LEFT);
@@ -681,6 +703,9 @@ public final class FuncionScreen {
         var start = Ui.primary(nextText.get());
         start.getStyleClass().add("accion-principal"); // v7 §5.3: la única acción roja de la pantalla
         start.textProperty().bind(nextText);
+        // Con nombres largos el texto baja de línea y no empuja al encabezado (el «PASO» y el título se cortarían).
+        start.setWrapText(true);
+        start.setMaxWidth(360);
         var play = Icons.icon("play", 16);
         play.getStyleClass().add("on-primary");
         start.setGraphic(play);

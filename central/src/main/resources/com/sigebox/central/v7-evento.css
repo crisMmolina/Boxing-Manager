@@ -125,7 +125,7 @@
     -fx-fill: -sg7-gris;
 }
 
-/* Avance de la sesión: marino sobre la línea (el dorado de la v5 no va en v7). */
+/* Avance de la sesión: texto 2 sobre la línea (en oscuro el marino no se ve sobre la línea; el dorado de la v5 no va en v7). */
 .evento-v7 .progress-bar > .track {
     -fx-background-color: -sg7-linea;
     -fx-background-radius: 6px;
@@ -133,7 +133,27 @@
 }
 
 .evento-v7 .progress-bar > .bar {
-    -fx-background-color: -sg7-marino;
+    -fx-background-color: -sg7-texto-2;
     -fx-background-radius: 6px;
     -fx-border-color: transparent;
+}
+
+/* Siguiente pelea: el nombre de cada esquina en ExtraBold, con su cuadro de color delante (v7 §5.5). */
+.evento-v7 .nombre-esquina-v7 {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 22px;
+    -fx-text-fill: -sg7-texto;
+}
+
+/* Cuadro de 12 px del color de su esquina: rojo solo con «red», azul solo con «blue». */
+.evento-v7 .cuadro-esquina {
+    -fx-background-radius: 2px;
+}
+
+.evento-v7 .cuadro-esquina.red {
+    -fx-background-color: -sg7-rojo-esquina;
+}
+
+.evento-v7 .cuadro-esquina.blue {
+    -fx-background-color: -sg7-azul-esquina;
 }

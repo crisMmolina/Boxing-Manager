@@ -39,7 +39,7 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
-import javafx.scene.control.ButtonBase;
+import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Labeled;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.BorderPane;
@@ -181,8 +181,12 @@ class FuncionV7Test {
 
     /** Lo mismo con nombres de ochenta caracteres: la prueba de ancho (1100 × 700) con datos largos. */
     private String eventoDeDocePeleasLargos() {
-        return eventoDeDocePeleas(i -> ("Peleador ficticio con un nombre muy largo para la prueba de ancho "
-                + "número " + i + " ").repeat(2).substring(0, 80));
+        return eventoDeDocePeleas(FuncionV7Test::nombreLargo);
+    }
+
+    private static String nombreLargo(int i) {
+        return ("Peleador ficticio con un nombre muy largo para la prueba de ancho número " + i + " ")
+                .repeat(2).substring(0, 80);
     }
 
     private String eventoDeDocePeleas(java.util.function.IntFunction<String> nombre) {
@@ -314,33 +318,104 @@ class FuncionV7Test {
     }
 
     /**
-     * Con la ventana mínima de la app (1100 × 700) y nombres largos, las acciones y los ⋯ quedan dentro de la ventana
-     * y ningún texto se corta con «…» (la app no tiene barra horizontal).
+     * Con la ventana mínima de la app (1100 × 700) y nombres largos, ningún nodo visible sale del visor del contenido
+     * (la app no tiene barra horizontal, así que lo que se pase queda recortado) y ningún texto se acorta con «...».
+     * Se mide contra el visor real del ScrollPane (sin la barra lateral ni la barra vertical), no contra 1100.
      */
     @Test
     void conDatosLargosA1100x700NadaSaleDeLaVentanaNiSeCorta() throws Exception {
         eventoDeDocePeleasLargos();
         resolver(7);
         var scene = FxTest.onFx(() -> escena(1100, 700));
-
         FxTest.onFx(() -> {
-            var fuera = new ArrayList<String>();
-            for (var n : all(scene.getRoot())) {
-                if (n instanceof ButtonBase && n.isVisible()) {
-                    var b = n.localToScene(n.getBoundsInLocal());
-                    if (b.getMinX() < 0 || b.getMaxX() > 1100) {
-                        fuera.add(((ButtonBase) n).getText() + " " + b);
-                    }
-                }
-            }
-            assertTrue(fuera.isEmpty(), "fuera de la ventana: " + fuera);
-            var cortados = all(scene.getRoot()).stream().filter(n -> n instanceof Text t && t.getText() != null
-                    && t.getText().endsWith("…")).map(n -> ((Text) n).getText()).toList();
-            assertTrue(cortados.isEmpty(), "textos cortados con «…»: " + cortados);
-            var iniciar = button(scene.getRoot(), "Iniciar pelea 8");
-            assertTrue(iniciar.localToScene(iniciar.getBoundsInLocal()).getMaxX() <= 1100, "la acción principal entera");
+            var problemas = fueraDelVisorOCortado(scene);
+            assertTrue(problemas.isEmpty(), "fuera del visor o cortado: " + problemas);
             return null;
         });
+    }
+
+    /** Lo mismo con «Cambiar» abierto: los steppers también caben en el visor. */
+    @Test
+    void conCambiarAbiertoA1100x700TampocoSaleDelVisor() throws Exception {
+        eventoDeDocePeleasLargos();
+        resolver(7);
+        var scene = FxTest.onFx(() -> escena(1100, 700));
+        FxTest.onFx(() -> {
+            var cambiar = all(scene.getRoot()).stream().filter(n -> n instanceof Hyperlink h
+                    && "Cambiar".equals(h.getText())).findFirst().orElseThrow();
+            ((Hyperlink) cambiar).fire();
+            return null;
+        });
+        FxTest.onFx(() -> {
+            scene.getRoot().applyCss();
+            scene.getRoot().layout();
+            assertTrue(all(scene.getRoot()).stream().anyMatch(n -> n instanceof Labeled l && "Listo".equals(l.getText())),
+                    "«Cambiar» abre los steppers");
+            var problemas = fueraDelVisorOCortado(scene);
+            assertTrue(problemas.isEmpty(), "fuera del visor o cortado: " + problemas);
+            return null;
+        });
+    }
+
+    /** El evento anterior (la cartelera, con la misma tabla) con nombres largos, a 1100 × 700. */
+    @Test
+    void unEventoAnteriorLargoA1100x700NadaSaleDelVisor() throws Exception {
+        funciones.crear("Velada anterior", LocalDate.of(2026, 10, 1), 4, 3,
+                List.of(new Esquinas(nombreLargo(0), nombreLargo(1)), new Esquinas(nombreLargo(2), nombreLargo(3))));
+        var scene = FxTest.onFx(() -> escena(1100, 700));
+        FxTest.onFx(() -> {
+            var problemas = fueraDelVisorOCortado(scene);
+            assertTrue(problemas.isEmpty(), "fuera del visor o cortado: " + problemas);
+            return null;
+        });
+    }
+
+    /** Visible y dentro del árbol de presentación: ni él ni sus padres (hasta la raíz) están ocultos o sin espacio. */
+    private static boolean visibleEnElArbol(Node n, Node raiz) {
+        for (Node p = n; p != null; p = p.getParent()) {
+            if (!p.isVisible() || !p.isManaged()) {
+                return false;
+            }
+            if (p == raiz) {
+                break;
+            }
+        }
+        return n.getScene() != null;
+    }
+
+    /**
+     * Lo que sale del visor del ScrollPane o se acorta: un nodo visible del contenido fuera de sus bordes, y un
+     * {@link Labeled} cuyo texto interior no es el suyo (JavaFX lo corta con «...»). Llamar en el hilo de JavaFX.
+     */
+    private static List<String> fueraDelVisorOCortado(Scene scene) {
+        scene.getRoot().applyCss(); // el texto interior de cada etiqueta existe tras su primera pasada de estilo y diseño
+        scene.getRoot().layout();
+        var scroll = all(scene.getRoot()).stream().filter(n -> n instanceof ScrollPane).map(n -> (ScrollPane) n)
+                .findFirst().orElseThrow();
+        var vp = scroll.lookup(".viewport");
+        var visor = vp.localToScene(vp.getLayoutBounds());
+        var problemas = new ArrayList<String>();
+        for (var n : all(scroll.getContent())) {
+            if (!visibleEnElArbol(n, scroll.getContent())) {
+                continue;
+            }
+            var b = n.localToScene(n.getLayoutBounds());
+            if (b.getWidth() > 0 && (b.getMinX() < visor.getMinX() - 0.5 || b.getMaxX() > visor.getMaxX() + 0.5)) {
+                problemas.add(n.getClass().getSimpleName() + " x " + Math.round(b.getMinX()) + "–"
+                        + Math.round(b.getMaxX()) + " (visor " + Math.round(visor.getMinX()) + "–"
+                        + Math.round(visor.getMaxX()) + ")"
+                        + (n instanceof Labeled l ? " «" + l.getText() + "»" : ""));
+            }
+            // Las celdas de Cifra tienen el ancho de su caché por tamaño (Cifra.anchoDeCelda), que se mide la primera
+            // vez en la JVM: si otra prueba la midió antes de cargar las fuentes, la celda queda angosta. Eso es de la
+            // prueba, no de la ventana: sus posiciones sí se miden arriba.
+            if (n instanceof Labeled l && l.getText() != null && !l.getText().isEmpty()
+                    && !l.getStyleClass().contains("cifra-celda")
+                    && l.lookup(".text") instanceof Text t && !l.getText().equals(t.getText())) {
+                problemas.add("cortado: «" + l.getText() + "» se muestra «" + t.getText() + "»");
+            }
+        }
+        return problemas;
     }
 
     // ------------------------------------------------------------------ capturas
@@ -392,6 +467,36 @@ class FuncionV7Test {
                 return null;
             });
             captura(out.resolve("evento-v7-largo-1100x700-" + sufijo + ".png"), 1100, 700);
+        }
+        FxTest.onFx(() -> {
+            if (Theme.mode() != Theme.Mode.LIGHT) {
+                Theme.toggle();
+            }
+            return null;
+        });
+    }
+
+    /** La misma ventana mínima con nombres cortos: la base y la siguiente pelea a su ancho real. */
+    @Test
+    @EnabledIfEnvironmentVariable(named = "SIGEBOX_SCREENSHOTS", matches = ".+")
+    void capturaEventoCortoA1100x700() throws Exception {
+        var out = Path.of(System.getenv("SIGEBOX_SCREENSHOTS"));
+        Files.createDirectories(out);
+        FxTest.onFx(() -> {
+            Theme.loadFonts();
+            return null;
+        });
+        eventoDeDocePeleas();
+        resolver(7);
+        for (var mode : Theme.Mode.values()) {
+            String sufijo = mode == Theme.Mode.LIGHT ? "claro" : "oscuro";
+            FxTest.onFx(() -> {
+                if (Theme.mode() != mode) {
+                    Theme.toggle();
+                }
+                return null;
+            });
+            captura(out.resolve("evento-v7-corto-1100x700-" + sufijo + ".png"), 1100, 700);
         }
         FxTest.onFx(() -> {
             if (Theme.mode() != Theme.Mode.LIGHT) {
