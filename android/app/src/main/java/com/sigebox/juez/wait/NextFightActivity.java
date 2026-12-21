@@ -6,6 +6,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
+import android.view.accessibility.AccessibilityManager;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -119,7 +120,10 @@ public final class NextFightActivity extends AppCompatActivity {
     protected void onStart() {
         super.onStart();
         if (ended) {
-            handler.postDelayed(backToJoin, BACK_TO_JOIN_MS);
+            long delay = backToJoinDelay();
+            if (delay >= 0) {
+                handler.postDelayed(backToJoin, delay);
+            }
         } else {
             connection.addListener(listener); // repite el NEXT_FIGHT sin lugar que ya llegó
             if (stillThere == null) {
@@ -138,6 +142,26 @@ public final class NextFightActivity extends AppCompatActivity {
             connection.removeListener(listener);
             stillThere.stop();
         }
+    }
+
+    /**
+     * Cuánto se deja el aviso antes de volver solo a Unirse. Con TalkBack (exploración táctil) no se vuelve solo: se
+     * lee a su ritmo y queda el botón. Si no, se respeta el «tiempo para actuar» del sistema (texto y controles), que
+     * crece con los ajustes de accesibilidad. Negativo = no volver solo.
+     */
+    private long backToJoinDelay() {
+        AccessibilityManager accessibility = (AccessibilityManager) getSystemService(ACCESSIBILITY_SERVICE);
+        if (accessibility == null) {
+            return BACK_TO_JOIN_MS;
+        }
+        if (accessibility.isTouchExplorationEnabled()) {
+            return -1;
+        }
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) {
+            return BACK_TO_JOIN_MS;
+        }
+        return accessibility.getRecommendedTimeoutMillis((int) BACK_TO_JOIN_MS,
+                AccessibilityManager.FLAG_CONTENT_TEXT | AccessibilityManager.FLAG_CONTENT_CONTROLS);
     }
 
     private void showCorners(NextFight next) {
@@ -178,6 +202,9 @@ public final class NextFightActivity extends AppCompatActivity {
         androidx.core.view.ViewCompat.setAccessibilityLiveRegion(title,
                 androidx.core.view.ViewCompat.ACCESSIBILITY_LIVE_REGION_POLITE);
         androidx.core.view.ViewCompat.setAccessibilityHeading(title, true);
+        // El título ya dice las tres frases: la división y el apoyo no se leen una segunda vez.
+        corners.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        support.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
     }
 
     private void backToJoin() {

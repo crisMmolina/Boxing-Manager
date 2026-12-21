@@ -58,6 +58,39 @@ public class JoinDivisionTest {
         assertEquals("", text(activity, R.id.join_code));
     }
 
+    /** Llegar de la división con el código vacío no es un error: el aviso de 6 dígitos sale solo tras escribir. */
+    @Test
+    public void theSixDigitsWarningWaitsForTheJudgeToTypeAfterTheDivision() {
+        JoinActivity activity = open(new Intent(ApplicationProvider.getApplicationContext(), JoinActivity.class)
+                .putExtra(JoinActivity.EXTRA_JUDGE_NAME, "Ana")
+                .putExtra(JoinActivity.EXTRA_HOST, "192.168.43.1"));
+        android.view.View error = activity.findViewById(R.id.join_error);
+
+        assertEquals(android.view.View.GONE, error.getVisibility());
+
+        ((EditText) activity.findViewById(R.id.join_code)).setText("12");
+
+        assertEquals(android.view.View.VISIBLE, error.getVisibility());
+        assertEquals("El código tiene 6 dígitos", ((android.widget.TextView) error).getText().toString());
+    }
+
+    /** TalkBack anuncia al abrir la ventana: dice por qué se llega aquí y qué falta. */
+    @Test
+    public void talkBackAnnouncesTheDivisionEndedAndAsksForTheCode() {
+        JoinActivity activity = open(new Intent(ApplicationProvider.getApplicationContext(), JoinActivity.class)
+                .putExtra(JoinActivity.EXTRA_JUDGE_NAME, "Ana")
+                .putExtra(JoinActivity.EXTRA_HOST, "192.168.43.1"));
+
+        assertEquals("Terminó tu división, escribe el código", activity.getTitle().toString());
+    }
+
+    @Test
+    public void withoutTheDivisionTheTitleIsNotChanged() {
+        JoinActivity activity = open(new Intent(ApplicationProvider.getApplicationContext(), JoinActivity.class));
+
+        assertTrue(!activity.getTitle().toString().contains("división"));
+    }
+
     private static JoinActivity open(Intent intent) {
         return Robolectric.buildActivity(JoinActivity.class, intent).setup().get();
     }

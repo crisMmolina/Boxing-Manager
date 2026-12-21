@@ -55,6 +55,8 @@ public class JoinActivity extends AppCompatActivity {
     private boolean codeRejected;
     /** El QR está llenando los campos: no cuenta como escritura a mano. */
     private boolean filling;
+    /** Llegó de una división terminada y aún no se escribe el código: el aviso de 6 dígitos esperaría a que escriba. */
+    private boolean freshAfterDivision;
     private JudgeConnection listening;
     /** Sin respuesta en este tiempo se avisa; está muy por arriba de los reintentos de la conexión. */
     static final long LOOKUP_TIMEOUT_MS = 10_000;
@@ -130,6 +132,9 @@ public class JoinActivity extends AppCompatActivity {
             @Override
             public void afterTextChanged(Editable s) {
                 groupCode(s);
+                if (!filling) {
+                    freshAfterDivision = false;
+                }
                 timeouts.removeCallbacks(autoJoin);
                 askName = false;
                 if (filling || s.length() != JoinRequest.CODE_LENGTH) {
@@ -193,6 +198,8 @@ public class JoinActivity extends AppCompatActivity {
             host.setText(central);
         }
         filling = false;
+        freshAfterDivision = true;
+        setTitle(R.string.join_after_division_announce); // TalkBack lo anuncia al abrir la ventana
         code.requestFocus();
     }
 
@@ -246,7 +253,8 @@ public class JoinActivity extends AppCompatActivity {
                 : lookupFailed ? R.string.join_lookup_timeout
                 : looking != null ? R.string.join_looking : messageFor(result.error);
         boolean show = message != 0
-                && (codeRejected || lookupFailed || looking != null || askName || !text(name).isEmpty());
+                && (codeRejected || lookupFailed || looking != null || askName || !text(name).isEmpty())
+                && !(freshAfterDivision && message == R.string.join_error_code);
         error.setVisibility(show ? View.VISIBLE : View.GONE);
         if (show) {
             error.setText(message);

@@ -10,6 +10,7 @@ import android.app.Application;
 import android.content.Intent;
 import android.os.Looper;
 import android.view.View;
+import android.view.accessibility.AccessibilityManager;
 import android.widget.TextView;
 
 import androidx.core.view.ViewCompat;
@@ -28,6 +29,7 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowAccessibilityManager;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -224,6 +226,61 @@ public class FightEndDivisionTest {
         assertEquals("192.168.43.1", opened.getStringExtra(NextFightActivity.EXTRA_HOST));
         assertEquals("Peso mosca", opened.getStringExtra(NextFightActivity.EXTRA_DIVISION));
         assertTrue((opened.getFlags() & Intent.FLAG_ACTIVITY_CLEAR_TASK) != 0);
+    }
+
+    /** TalkBack lee el aviso entero desde el título: los otros dos textos no se leen una segunda vez. */
+    @Test
+    public void theDivisionAndTheSupportAreNotReadTwiceByTalkBack() {
+        TextView title = title(open(divisionIntent()));
+        View root = title.getRootView();
+
+        assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO,
+                root.findViewById(R.id.next_fight_corners).getImportantForAccessibility());
+        assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO,
+                root.findViewById(R.id.next_fight_support).getImportantForAccessibility());
+        assertTrue(title.getImportantForAccessibility() != View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+    }
+
+    @Test
+    public void theEventEndedNoticeKeepsItsTextsReadableByTalkBack() {
+        NextFightActivity activity = open(new Intent(app, NextFightActivity.class)
+                .putExtra(NextFightActivity.EXTRA_EVENT_ENDED, true)
+                .putExtra(NextFightActivity.EXTRA_JUDGE_NAME, "Ana"));
+
+        assertTrue(activity.findViewById(R.id.next_fight_support).getImportantForAccessibility()
+                != View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+    }
+
+    /** Con texto grande o ajuste de «tiempo para actuar» el aviso tarda más en leerse: se usa el tiempo recomendado. */
+    @Test
+    public void returnsToJoinAfterTheRecommendedTimeoutNotBefore() {
+        accessibility().setNonInteractiveUiTimeout(12_000);
+        accessibility().setInteractiveUiTimeout(12_000);
+        open(divisionIntent());
+
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(NextFightActivity.BACK_TO_JOIN_MS + 1_000));
+        assertNull(shadowOf(app).getNextStartedActivity());
+
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(8_000));
+        assertBackToJoin();
+    }
+
+    /** Con TalkBack (exploración táctil) no se va sola: el botón «Volver a Unirse» queda. */
+    @Test
+    public void withTalkBackItDoesNotReturnByItselfButTheButtonStillWorks() {
+        accessibility().setTouchExplorationEnabled(true);
+        NextFightActivity activity = open(divisionIntent());
+
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(120));
+        assertNull(shadowOf(app).getNextStartedActivity());
+        assertEquals(View.VISIBLE, activity.findViewById(R.id.next_fight_back).getVisibility());
+
+        activity.findViewById(R.id.next_fight_back).performClick();
+        assertBackToJoin();
+    }
+
+    private ShadowAccessibilityManager accessibility() {
+        return shadowOf((AccessibilityManager) app.getSystemService(android.content.Context.ACCESSIBILITY_SERVICE));
     }
 
     private void assertBackToJoin() {
