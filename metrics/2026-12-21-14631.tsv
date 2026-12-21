@@ -4,6 +4,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797837678	hook-digest	-	0	-	1000	-	claude-code
 1797839278	map	-	0	-	2000	-	claude-code
 1797839278	lint	-	0	-	29000	-	claude-code
@@ -103,3 +104,44 @@
 1797843962	inbox	-	0	-	28000	vigia-1	claude-code
 1797843969	wait	-	0	-	4000	vigia-1	claude-code
 1797844024	inbox	-	0	-	56000	vigia-1	claude-code
+1797844695	merge	CORE-018	3	-	6000	vigia-1	claude-code
+1797844703	status	CORE-018	0	-	3000	vigia-1	claude-code
+1797844721	status	CORE-018	0	-	2000	-	claude-code
+1797845294	pace	-	0	-	0	-	claude-code
+1797845295	status	-	0	-	3000	-	claude-code
+1797845298	status	-	0	-	3000	-	claude-code
+1797845304	status	-	0	-	2000	-	claude-code
+1797865986	graph	-	0	-	4000	alexis-omar-2	claude-code
+1797845610	merge	CORE-018	0	-	172000	alexis-omar-2	claude-code
+1797845626	status	CORE-018	0	-	3000	-	claude-code
+1797865986
+1797845634	status	CORE-018	1	-	1000	vigia-1	claude-code
+1797865986
+1797845635	next	-	1	-	1000	vigia-1	claude-code
+1797845652	status	DSK-090	0	-	3000	-	claude-code
+1797845655	status	DSK-099	0	-	2000	-	claude-code
+1797845658	status	AND-043	0	-	1000	-	claude-code
+1797865986
+1797845659	next	-	1	-	1000	alexis-omar-2	claude-code
+1797845660	pace	-	0	-	0	-	claude-code
+1797845664	status	AND-044	0	-	1000	-	claude-code
+1797846923	wait	-	4	-	3000000	vigia-1	claude-code
+1797847048	inbox	-	0	-	2000	vigia-1	claude-code
+1797847049	next	-	0	-	8000	vigia-1	claude-code
+1797850040	wait	-	4	-	3001000	vigia-1	claude-code
+1797850078	inbox	-	0	-	6000	vigia-1	claude-code
+1797851620	wait	-	4	-	3001000	vigia-1	claude-code
+1797853095	next	-	0	-	4000	vigia-1	claude-code
+1797855420	wait	-	4	-	3001000	vigia-1	claude-code
+1797856105	inbox	-	0	-	1000	vigia-1	claude-code
+1797856106	next	-	0	-	3000	vigia-1	claude-code
+1797858180	wait	-	4	-	3001000	vigia-1	claude-code
+1797859115	inbox	-	0	-	2000	vigia-1	claude-code
+1797859117	next	-	0	-	3000	vigia-1	claude-code
+1797860621	wait	-	4	-	3001000	vigia-1	claude-code
+1797862127	inbox	-	0	-	2000	vigia-1	claude-code
+1797862129	next	-	0	-	3000	vigia-1	claude-code
+1797862147	next	-	0	-	1000	alexis-omar-2	claude-code
+1797862148	status	-	0	-	1000	-	claude-code
+1797862149	pace	-	0	-	0	-	claude-code
+1797862153	status	DSK-091	0	-	4000	-	claude-code
