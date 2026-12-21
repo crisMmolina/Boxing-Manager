@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Round tardío v7 (AND-051, docs/design/v7.md §8.1 «Round tardío», referencia juez p. 6). -->
+<resources>
+    <item name="late_header" type="id" />
+    <item name="late_header_line" type="id" />
+    <item name="late_status_pill" type="id" />
+    <item name="late_body" type="id" />
+    <item name="late_fight" type="id" />
+    <item name="late_blocks_table" type="id" />
+</resources>
