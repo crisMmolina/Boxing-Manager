@@ -2,12 +2,12 @@ package com.sigebox.juez.join;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.Editable;
-import android.text.InputFilter;
-import android.text.Spanned;
 import android.text.TextWatcher;
 import android.view.View;
 import android.widget.Button;
@@ -16,6 +16,7 @@ import android.widget.TextView;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
+import com.google.android.material.textfield.TextInputLayout;
 import com.sigebox.core.protocol.CodeInfo;
 import com.sigebox.core.protocol.CodeUnknown;
 import com.sigebox.core.protocol.JoinUri;
@@ -31,7 +32,8 @@ import java.util.function.Function;
 
 /**
  * Nombre, código de lugar e IP (o el QR, que los llena) → {@code CODE_LOOKUP} → espera de aprobación (spec 004,
- * ADR 0004). Un QR de la forma anterior trae pelea y lugar y se une directo, como antes.
+ * ADR 0004). Un QR de la forma anterior trae pelea y lugar y se une directo, como antes. Vista v7 (AND-047): el
+ * código va en las 6 casillas de {@link CodeBoxes}; la unión no cambia.
  */
 public class JoinActivity extends AppCompatActivity {
 
@@ -44,7 +46,7 @@ public class JoinActivity extends AppCompatActivity {
 
     private EditText name;
     private EditText host;
-    private EditText code;
+    private CodeBoxes code;
     private TextView seatLabel;
     private TextView error;
     private Button submit;
@@ -106,21 +108,7 @@ public class JoinActivity extends AppCompatActivity {
         seatLabel = findViewById(R.id.join_seat);
         error = findViewById(R.id.join_error);
         submit = findViewById(R.id.join_submit);
-        // Solo dígitos y a lo más 6, también al pegar (el teclado numérico no basta).
-        // Primero se quitan guion y espacios y luego se corta a 6: «123-456» pegado deja los seis dígitos.
-        code.setFilters(new InputFilter[] {
-                (source, start, end, dest, dstart, dend) -> {
-                    StringBuilder digits = new StringBuilder();
-                    for (int i = start; i < end; i++) {
-                        char c = source.charAt(i);
-                        if (c >= '0' && c <= '9') {
-                            digits.append(c);
-                        }
-                    }
-                    return digits.length() == end - start ? null : digits;
-                },
-                new InputFilter.LengthFilter(JoinRequest.CODE_LENGTH)
-        });
+        styleV7();
         // Va antes del watcher común, que llama a render() y ya ve el aviso de nombre.
         code.addTextChangedListener(new TextWatcher() {
             @Override
@@ -131,7 +119,6 @@ public class JoinActivity extends AppCompatActivity {
 
             @Override
             public void afterTextChanged(Editable s) {
-                groupCode(s);
                 if (!filling) {
                     freshAfterDivision = false;
                 }
@@ -177,6 +164,36 @@ public class JoinActivity extends AppCompatActivity {
         submit.setOnClickListener(v -> join());
         prefillAfterDivision();
         render();
+    }
+
+    /**
+     * v7 §5.8 y §5.14: campos sobre superficie con borde {@code campo} de 12 dp de radio, que pasa a {@code marino}
+     * con el foco (en vez del anillo dorado v4); el aviso de error va en superficie con borde {@code linea}.
+     */
+    private void styleV7() {
+        int campo = getColor(R.color.v7_campo);
+        int marino = getColor(R.color.v7_texto); // marino en claro; claro en oscuro, donde el marino no se ve
+        int superficie = getColor(R.color.v7_superficie);
+        float density = getResources().getDisplayMetrics().density;
+        float radius = 12 * density;
+        ColorStateList strokes = new ColorStateList(
+                new int[][] {{android.R.attr.state_focused}, {android.R.attr.state_hovered}, {}},
+                new int[] {marino, marino, campo});
+        for (int id : new int[] {R.id.join_name_layout, R.id.join_host_layout}) {
+            TextInputLayout box = findViewById(id);
+            ((View) box.getParent()).setBackground(null); // sin el anillo v4: el borde marino marca el foco
+            box.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);
+            box.setBoxBackgroundColor(superficie);
+            box.setBoxStrokeColorStateList(strokes);
+            box.setBoxStrokeWidth(Math.round(1.5f * density));
+            box.setBoxStrokeWidthFocused(Math.round(2 * density));
+            box.setBoxCornerRadii(radius, radius, radius, radius);
+        }
+        GradientDrawable notice = new GradientDrawable();
+        notice.setColor(superficie);
+        notice.setCornerRadius(radius);
+        notice.setStroke(Math.round(density), getColor(R.color.v7_linea));
+        error.setBackground(notice);
     }
 
     /**
@@ -344,37 +361,6 @@ public class JoinActivity extends AppCompatActivity {
             default:
                 return 0;
         }
-    }
-
-    /** Tras el tercer dígito va un hueco dibujado; el texto sigue siendo solo dígitos. */
-    private static final int GROUP = 3;
-
-    private static void groupCode(Editable s) {
-        for (CodeGapSpan old : s.getSpans(0, s.length(), CodeGapSpan.class)) {
-            s.removeSpan(old);
-        }
-        if (s.length() > GROUP) {
-            s.setSpan(new CodeGapSpan(), GROUP - 1, GROUP, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        }
-    }
-
-    /** Lo que ve el juez: un espacio donde el campo dibuja el hueco («123 456»). */
-    static String visibleCode(CharSequence s) {
-        if (s == null) {
-            return "";
-        }
-        StringBuilder out = new StringBuilder();
-        Spanned spanned = s instanceof Spanned sp ? sp : null;
-        for (int i = 0; i < s.length(); i++) {
-            out.append(s.charAt(i));
-            boolean gap = spanned != null
-                    ? spanned.getSpans(i, i + 1, CodeGapSpan.class).length > 0
-                    : i == GROUP - 1 && s.length() > GROUP;
-            if (gap) {
-                out.append(' ');
-            }
-        }
-        return out.toString();
     }
 
     private static String text(EditText field) {
