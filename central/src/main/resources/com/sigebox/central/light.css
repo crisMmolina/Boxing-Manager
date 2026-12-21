@@ -38,4 +38,28 @@
     -sg-callout-bg: #F4F4F5;
     -sg-callout-ink: #111110;
     -sg-menu-shadow: rgba(17, 17, 16, 0.14);
+    /* v7 «Rojo, blanco y azul» (docs/design/v7.md §2.1, DSK-099): tema claro. Nombres nuevos; ningún token anterior cambia. */
+    -sg7-fondo: #F3F5F9;
+    -sg7-superficie: #FFFFFF;
+    -sg7-cabecera: #0A1F44;
+    -sg7-marino: #0A1F44;
+    -sg7-rojo-esquina: #B22234;
+    -sg7-rojo-accion: #B22234;
+    -sg7-azul-esquina: #1F4FA8;
+    -sg7-azul-accion: #1F4FA8;
+    -sg7-texto: #0A1F44;
+    -sg7-texto-2: #2E3D5F;
+    -sg7-sobre: #FFFFFF;
+    -sg7-sobre-cabecera: #FFFFFF;
+    -sg7-sobre-cabecera-2: #B9C6DE;
+    -sg7-linea: #E5E9EE;
+    -sg7-campo: #6B7385;
+    -sg7-rojo-suave: #F7E9EA;
+    -sg7-azul-suave: #E7EDF7;
+    -sg7-verde: #285130;
+    -sg7-verde-suave: #E1FAE7;
+    -sg7-ambar: #6A421D;
+    -sg7-ambar-suave: #FAF2CA;
+    -sg7-gris: #475266;
+    -sg7-gris-suave: #D7DBE2;
 }
