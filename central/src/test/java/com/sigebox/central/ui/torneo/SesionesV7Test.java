@@ -15,8 +15,11 @@ import com.sigebox.central.service.ResultService;
 import com.sigebox.central.service.SesionService;
 import com.sigebox.central.service.SesionService.PeleaSesion;
 import com.sigebox.central.service.TorneoService;
+import com.sigebox.central.ui.inicio.Nav;
+import com.sigebox.central.ui.rounds.RoundsScreen;
 import com.sigebox.central.ui.theme.FxTest;
 import com.sigebox.central.ui.theme.PageHeader;
+import com.sigebox.central.ui.theme.SideNav;
 import com.sigebox.central.ui.theme.Theme;
 import com.sigebox.core.model.MotivoTerminacion;
 import com.sigebox.core.torneo.FilaConcentrado;
@@ -31,6 +34,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -112,7 +116,9 @@ class SesionesV7Test {
             public void fightClosed(String fightId) {
             }
         });
-        sesiones = new SesionService(db, torneo, new CombateService(db, torneo, fights, resultados));
+        var combates = new CombateService(db, torneo, fights, resultados);
+        query.conCombates(combates);
+        sesiones = new SesionService(db, torneo, combates);
         FxTest.onFx(() -> {
             Theme.setReducedMotion(true);
             return null;
@@ -309,15 +315,13 @@ class SesionesV7Test {
             Theme.loadFonts();
             return null;
         });
-        var vacia = FxTest.onFx(this::pantalla);
-        capturar(out, "sesiones-vacia", vacia);
+        capturar(out, "sesiones-vacia");
         cincoCombates();
         var p = peleas(1);
         sesiones.capturarPapel(EVENTO, p.get(0).combateId(), Ganador.ROJA, Metodo.WP, null, new Votos(3, 0));
         sesiones.capturarPapel(EVENTO, p.get(1).combateId(), Ganador.AZUL, Metodo.RSC, 2, null);
         sesiones.pelearEnVivo(EVENTO, p.get(2).combateId());
-        var llena = FxTest.onFx(this::pantalla);
-        capturar(out, "sesiones-1", llena);
+        capturar(out, "sesiones-1");
         Files.copy(out.resolve("sesiones-1-claro.png"), out.resolve("1280.png"),
                 java.nio.file.StandardCopyOption.REPLACE_EXISTING);
     }
@@ -333,7 +337,7 @@ class SesionesV7Test {
         });
         sesionLarga();
         sesiones.capturarPapel(EVENTO, peleas(1).get(0).combateId(), Ganador.ROJA, Metodo.WP, null, new Votos(3, 0));
-        capturar(out, "sesiones-larga", FxTest.onFx(this::pantalla));
+        capturar(out, "sesiones-larga");
     }
 
     // ------------------------------------------------------------------ auxiliares
@@ -346,6 +350,7 @@ class SesionesV7Test {
     private Node pantalla() {
         var page = new VBox(new SesionesScreen(query, sesiones, s -> { }, acciones).build());
         page.getStyleClass().add("content");
+        page.setAlignment(Pos.TOP_CENTER);
         return page;
     }
 
@@ -362,35 +367,37 @@ class SesionesV7Test {
         });
     }
 
-    private void capturar(Path out, String nombre, Node pantalla) throws Exception {
+    /** Claro y oscuro a 1280×800, dentro de la app: barra lateral v7 y fondo de la app (como DivisionesV7Test). */
+    private void capturar(Path out, String nombre) throws Exception {
         for (var mode : Theme.Mode.values()) {
             String sufijo = mode == Theme.Mode.LIGHT ? "claro" : "oscuro";
             var img = FxTest.onFx(() -> {
                 if (Theme.mode() != mode) {
                     Theme.toggle();
                 }
-                return captura(pantalla);
+                return captura();
             });
             write(out.resolve(nombre + "-" + sufijo + ".png"), img);
         }
     }
 
-    private WritableImage captura(Node pantalla) {
-        Parent root;
-        if (pantalla.getScene() == null) {
-            var scroll = new javafx.scene.control.ScrollPane(pantalla);
-            scroll.setFitToWidth(true);
-            root = new BorderPane(scroll);
-            root.getStyleClass().add("app-root");
-            var scene = new Scene(root, 1280, 800);
-            scenes.add(scene);
-        } else {
-            root = pantalla.getScene().getRoot();
-        }
-        Theme.apply(root.getScene());
+    private WritableImage captura() {
+        var root = new BorderPane();
+        root.getStyleClass().add("app-root");
+        var bar = new SideNav(Nav.STEPS_CON_TORNEO, Nav.LINKS, RoundsScreen.ID, x -> { });
+        Nav.apply(bar, SesionesScreen.ID);
+        bar.showProgress(query.nombreEvento(EVENTO), 0, 0);
+        root.setLeft(bar);
+        var scroll = new javafx.scene.control.ScrollPane(pantalla());
+        scroll.setFitToWidth(true);
+        root.setCenter(new StackPane(scroll));
+        var scene = new Scene(root, 1280, 800);
+        scenes.add(scene);
+        Theme.apply(scene);
         root.applyCss();
         root.layout();
-        return root.getScene().snapshot(null);
+        scene.snapshot(null); // el primer dibujo de una escena nueva sale a medias (ResultadoV7Test)
+        return scene.snapshot(null);
     }
 
     private static void write(Path file, WritableImage img) throws Exception {

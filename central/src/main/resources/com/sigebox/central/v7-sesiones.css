@@ -111,6 +111,13 @@
     -fx-border-radius: 0;
     -fx-min-height: 56px;
 }
+/* Combate por definir: sin número todavía, línea separadora como las demás filas (§5.5). */
+.sesiones-v7 .sesion-pendiente {
+    -fx-background-color: transparent;
+    -fx-border-color: -sg7-linea transparent transparent transparent;
+    -fx-border-width: 1px 0 0 0;
+    -fx-min-height: 56px;
+}
 /* Foco por borde (no solo por color): un marco de 2 px en el texto. */
 .sesiones-v7 .sesion-fila:focused {
     -fx-border-color: -sg7-texto;

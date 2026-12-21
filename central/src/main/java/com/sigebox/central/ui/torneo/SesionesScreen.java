@@ -2,6 +2,7 @@ package com.sigebox.central.ui.torneo;
 
 import com.sigebox.central.export.ReporteSesion;
 import com.sigebox.central.service.SesionService;
+import com.sigebox.central.service.TorneoService;
 import com.sigebox.central.service.SesionService.Esquina;
 import com.sigebox.central.service.SesionService.PeleaSesion;
 import com.sigebox.central.service.SesionService.Sesion;
@@ -23,6 +24,7 @@ import java.io.IOException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -218,8 +220,9 @@ public final class SesionesScreen {
         if (aviso != null) {
             hijos.add(aviso());
         }
+        var pendientes = pendientes(evento);
         for (var sesion : todas) {
-            hijos.add(tarjeta(evento, sesion, todas.size(), hayEnVivo, proxima));
+            hijos.add(tarjeta(evento, sesion, todas.size(), hayEnVivo, proxima, pendientes));
         }
         raiz.getChildren().setAll(hijos);
         if (foco != null) {
@@ -231,7 +234,8 @@ public final class SesionesScreen {
     }
 
     /** Una tarjeta por sesión (receta 16): número en cuadro, «SESIÓN N», la ronda y el avance, y la tabla. */
-    private Node tarjeta(String evento, Sesion sesion, int cuantas, boolean hayEnVivo, Long proxima) {
+    private Node tarjeta(String evento, Sesion sesion, int cuantas, boolean hayEnVivo, Long proxima,
+            List<Pendiente> pendientes) {
         var numero = new Label(String.valueOf(sesion.numero()));
         numero.getStyleClass().add("sesion-numero");
         var titulo = new Label(("Sesión " + sesion.numero()).toUpperCase(Locale.ROOT));
@@ -254,17 +258,82 @@ public final class SesionesScreen {
         for (var p : sesion.peleas()) {
             tabla.getChildren().add(fila(evento, p, sesion, cuantas, hayEnVivo, proxima));
         }
-        if (sesion.peleas().isEmpty()) {
+        // Los combates de esta ronda con una esquina definida y la otra por definir (sin número todavía).
+        var propios = pendientes.stream().filter(x -> x.sesion() == sesion.numero()).toList();
+        for (var x : propios) {
+            tabla.getChildren().add(filaPendiente(x));
+        }
+        if (sesion.peleas().isEmpty() && propios.isEmpty()) {
             tabla.getChildren().add(Ui.body("Esta sesión todavía no tiene peleas."));
         }
 
         var tarjeta = new VBox(12, cabeza, tabla, guardado);
         tarjeta.getStyleClass().add("sesion-card");
-        if (sesion.esperan() > 0) {
-            tarjeta.getChildren().add(Ui.support(sesion.esperan() == 1 ? "1 combate espera a sus dos esquinas."
-                    : sesion.esperan() + " combates esperan a sus dos esquinas."));
+        // Los que esperan a las dos esquinas: los de una esquina ya tienen su fila; aquí, el resto.
+        int dosVacias = Math.max(0, sesion.esperan() - propios.size());
+        if (dosVacias > 0) {
+            tarjeta.getChildren().add(Ui.support(dosVacias == 1 ? "1 combate espera a sus dos esquinas."
+                    : dosVacias + " combates esperan a sus dos esquinas."));
         }
         return tarjeta;
+    }
+
+    /**
+     * Un combate de la ronda con una esquina definida y la otra por definir (referencia torneo p.3). Es de solo lectura:
+     * {@code CombateService.llave} da su avance sin tocar el sorteo ni el orden de las peleas.
+     */
+    record Pendiente(int sesion, TorneoService.Division division, Esquina roja, Esquina azul) {}
+
+    private List<Pendiente> pendientes(String evento) {
+        var servicio = query.combates();
+        if (servicio.isEmpty()) {
+            return List.of();
+        }
+        var inscritos = new HashMap<Long, TorneoService.Inscrito>();
+        for (var i : query.torneo().inscritos(evento)) {
+            inscritos.put(i.id(), i);
+        }
+        var out = new ArrayList<Pendiente>();
+        for (var d : query.torneo().divisiones(evento)) {
+            for (var v : servicio.get().llave(evento, d.id()).combates()) {
+                var c = v.combate();
+                if (c.estado() != Avance.Estado.PENDIENTE || (c.roja() == null && c.azul() == null)) {
+                    continue;
+                }
+                out.add(new Pendiente(c.id().ronda(), d, esquina(inscritos, c.roja()), esquina(inscritos, c.azul())));
+            }
+        }
+        return out;
+    }
+
+    private static Esquina esquina(Map<Long, TorneoService.Inscrito> inscritos, Long id) {
+        if (id == null || !inscritos.containsKey(id)) {
+            return null;
+        }
+        var i = inscritos.get(id);
+        return new Esquina(i.id(), i.nombre(), i.club());
+    }
+
+    private static Node filaPendiente(Pendiente x) {
+        var numero = new Label("—");
+        numero.getStyleClass().add("sesion-numero-fila");
+        var division = new Label(abreviada(TorneoQuery.titulo(x.division())));
+        division.getStyleClass().add("sesion-division");
+        division.setWrapText(true);
+        var linea = new HBox(SEPARACION, celda(new Region(), ANCHO_MANIJA, false),
+                celda(numero, ANCHO_NUMERO, false), celda(division, ANCHO_DIVISION, false),
+                celda(esquina(x.roja(), true, false, false), ANCHO_ESQUINA, true),
+                celda(esquina(x.azul(), false, false, false), ANCHO_ESQUINA, true),
+                celda(alIzquierda(punto("Por definir", "punto-gris")), ANCHO_RESULTADO, false),
+                celda(new Label(""), ANCHO_MENU, false));
+        linea.setAlignment(Pos.CENTER_LEFT);
+        linea.setMinHeight(56);
+        linea.getStyleClass().add("sesion-pendiente");
+        linea.setPadding(new Insets(8, 12, 8, 12));
+        linea.setAccessibleText("Combate por definir, " + TorneoQuery.titulo(x.division()) + ", esquina roja "
+                + (x.roja() == null ? "por definir" : x.roja().nombre()) + ", esquina azul "
+                + (x.azul() == null ? "por definir" : x.azul().nombre()));
+        return linea;
     }
 
     /** «Primera ronda · 3 de 5 con resultado»: la ronda de la sesión y cuántos combates ya tienen resultado. */
@@ -458,16 +527,20 @@ public final class SesionesScreen {
      * perdedor, en texto secundario. Sin esquina definida dice «Por definir» y por qué (referencia torneo p.3).
      */
     private static Node esquina(PeleaSesion p, boolean roja) {
-        Esquina e = roja ? p.roja() : p.azul();
+        var r = p.resultado();
+        boolean gano = r != null && r.ganador() == (roja ? Ganador.ROJA : Ganador.AZUL);
+        boolean perdio = r != null && !gano;
+        return esquina(roja ? p.roja() : p.azul(), roja, gano, perdio);
+    }
+
+    /** La esquina de un combate por definir, o de una pelea: el mismo formato (franja, nombre, club o explicación). */
+    private static Node esquina(Esquina e, boolean roja, boolean gano, boolean perdio) {
         var franja = new Region();
         franja.getStyleClass().addAll("esquina-franja", roja ? "esquina-red" : "esquina-blue");
         franja.setMinWidth(4);
         franja.setPrefWidth(4);
         franja.setMaxWidth(4);
         franja.setMaxHeight(Double.MAX_VALUE);
-        var r = p.resultado();
-        boolean gano = r != null && r.ganador() == (roja ? Ganador.ROJA : Ganador.AZUL);
-        boolean perdio = r != null && !gano;
         var nombre = new Label(e == null ? "Por definir" : e.nombre());
         nombre.getStyleClass().add(e == null ? "esquina-pendiente" : perdio ? "esquina-perdedor" : "esquina-nombre");
         nombre.setWrapText(true);
