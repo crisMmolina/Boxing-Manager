@@ -107,8 +107,19 @@ Las tareas que las tocan **no pueden cerrarse sin que un humano lo permita**: `U
 
 ## Open questions
 Cada pregunta trae la lectura por defecto con la que están escritas las tareas.
-- [ ] **Botón principal rojo.** La hoja de marca dice «rojo es Roja, azul es Azul, y el marino es la app», pero las pantallas usan rojo en la acción principal. Por defecto: seguir las pantallas (una sola acción roja por pantalla) y retirar `guindaIsOnlyTheRedCorner` en DSK-099. · cris y zoe
-- [ ] **Modo oscuro.** Las referencias solo muestran claro, y hoy las dos apps tienen oscuro. Por defecto: se conserva, con una variante oscura derivada (Marino de fondo) que mide DSN-010. · cris y zoe
-- [ ] **Logo.** El artefacto lo marca como propuesta y pide el logo actual (PNG o SVG) para compararlo. Por defecto: se adopta el ring SIGEBOX. · cris y zoe
-- [ ] **Club en el teléfono y en En vivo.** Por defecto: se agrega como campo opcional del protocolo (ADR 0009, propuesto) con CORE-018, DSK-110 y AND-054; el club sale de `peleador.club`, sin migración. · cris y zoe
-- [ ] **Orden de la barra y Evento sin cartelera.** La maqueta es anterior a la spec 012. Por defecto: manda la 012 (orden Evento → Divisiones → Sesiones → Jueces → En vivo → Resultado; peleas del evento en vez de cartelera). · cris
+- [x] **Botón principal rojo.** La hoja de marca dice «rojo es Roja, azul es Azul, y el marino es la app», pero las pantallas usan rojo en la acción principal. Por defecto: seguir las pantallas (una sola acción roja por pantalla) y retirar `guindaIsOnlyTheRedCorner` en DSK-099. · cris y zoe · aceptado por cris (2026-12-21)
+- [x] **Modo oscuro.** Las referencias solo muestran claro, y hoy las dos apps tienen oscuro. Por defecto: se conserva, con una variante oscura derivada (Marino de fondo) que mide DSN-010. · cris y zoe · aceptado por cris (2026-12-21)
+- [x] **Logo.** El artefacto lo marca como propuesta y pide el logo actual (PNG o SVG) para compararlo. Por defecto: se adopta el ring SIGEBOX. · cris y zoe · aceptado por cris (2026-12-21)
+- [x] **Club en el teléfono y en En vivo.** Por defecto: se agrega como campo opcional del protocolo (ADR 0009, propuesto) con CORE-018, DSK-110 y AND-054; el club sale de `peleador.club`, sin migración. · cris y zoe · aceptado por cris (2026-12-21)
+- [x] **Orden de la barra y Evento sin cartelera.** La maqueta es anterior a la spec 012. Por defecto: manda la 012 (orden Evento → Divisiones → Sesiones → Jueces → En vivo → Resultado; peleas del evento en vez de cartelera). · cris · aceptado por cris (2026-12-21)
+
+## Decisiones de cris (2026-12-21)
+cris aceptó como están todas las lecturas por defecto de §Open questions y las seis decisiones propias de la guía v7 (`docs/design/v7.md` §10, DSN-010):
+1. «En vivo» es el único estado rojo fuera de la esquina.
+2. La barra lateral activa lleva franja marino, no roja.
+3. «Rechazar» y «Cancelar» van en contorno gris, no en rojo.
+4. «BOX JUEZ» va en Montserrat ExtraBold sin cursiva.
+5. La barra dice «Divisiones», no «Torneo».
+6. Los enlaces van en color de texto con subrayado, no en azul.
+
+Con esto, el ADR 0009 (club opcional en el protocolo) queda aceptado y CORE-018 puede empezar. Donde `docs/design/v7.md` diga «por confirmar con cris y zoe», vale como confirmado por cris; zoe puede reabrir cualquiera con un plan PR.
