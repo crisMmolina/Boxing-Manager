@@ -3339,7 +3339,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 0.5 d
 - **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Inventario, plan.md §Threat model (Spoofing) · ref: juez p.3
 - **Depends on:** DSN-010, AND-045
-- **Paths:** android/app/src/main/java/com/sigebox/juez/join/WaitingActivity.java, android/app/src/main/java/com/sigebox/juez/join/WaitingText.java, android/app/src/main/res/layout/activity_waiting.xml, android/app/src/main/res/values/strings_waiting_v7.xml, android/app/src/test/java/com/sigebox/juez/join/WaitingV7Test.java
+- **Paths:** android/app/src/main/java/com/sigebox/juez/join/WaitingActivity.java, android/app/src/main/java/com/sigebox/juez/join/WaitingText.java, android/app/src/main/res/layout/activity_waiting.xml, android/app/src/main/res/values/strings_waiting_v7.xml, android/app/src/test/java/com/sigebox/juez/join/WaitingV7Test.java, android/app/src/main/res/drawable/ic_fingerprint.xml, android/app/src/test/java/com/sigebox/juez/shots/WaitingV7Shot.java, android/app/src/test/java/com/sigebox/juez/join/FlowV6Test.java
 - **Reads:** core/src/main/java/com/sigebox/core/protocol/DeviceProof.java, android/app/src/main/java/com/sigebox/juez/ui/Motion.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
