@@ -6,7 +6,7 @@
 - Why: Parallel work without touching the main checkout
 - Failing: No validation run yet
 - Commands: `android/gradlew -p android :app:testDebugUnitTest --tests 'com.sigebox.juez.join.*'`
-- Next: Humano: Smoke red or product unverified: PRODUCT_FAIL: adapter exit=1 (log: /Users/cristophermmolina/Documents/Projects/box/Boxing-Manager/.git/worktrees/and-048/uak-out/gate-AND-048-smoke-1797848764.log)
+- Next: Integrated in main: e95741bb1a919c1fdf6257f84351cfca87a7ec2a
 
 ## History
 - 1797847673 | CLAIMED | cris-devin-2 | claim; next: prueba: `WaitingText.grupos("7F3AC21E09B4D85A")` da 4 grupos; lessons shown #20,#13,#11 | Harness: unknown | Model: unknown
@@ -16,3 +16,4 @@
 - 1797848748 | REVIEW | cris-devin-2 | heartbeat; lease until 1797935148 | Harness: unknown | Model: unknown
 - 1797848764 | REVIEW | cris-devin-2 | merge rechazado; Smoke red or product unverified: PRODUCT_FAIL: adapter exit=1 (log: /Users/cristophermmolina/Documents/Projects/box/Boxing-Manager/.git/worktrees/and-048/uak-out/gate-AND-048-smoke-1797848764.log) | Harness: unknown | Model: unknown
 - 1797848789 | REVIEW | cris-devin-2 | heartbeat; lease until 1797935189 | Harness: unknown | Model: unknown
+- 1797848934 | INTEGRATED | cris-devin-2 | merge; smoke and Verify PASS (smoke: full); commit e95741bb1a919c1fdf6257f84351cfca87a7ec2a; reviewer cris-2 | Harness: unknown | Model: unknown
