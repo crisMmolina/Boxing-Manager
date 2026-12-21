@@ -135,9 +135,9 @@ class DivisionesLlaveTest {
     private void enLaLlaveDe(String titulo) {
         assertEquals(LlaveScreen.ID, screens.currentId(), "fue a: " + fueA);
         var t = textos(ventana);
-        assertTrue(t.contains("Llave"), t.toString());
-        assertTrue(t.contains("Divisiones › " + titulo), "el encabezado conserva la división: " + t);
-        assertTrue(boton(ventana, "Volver a Divisiones").isPresent(), "falta «Volver a Divisiones»");
+        assertTrue(t.contains(titulo.toUpperCase(java.util.Locale.ROOT)),
+                "el título de la v7 es la división, en mayúsculas: " + t);
+        assertTrue(boton(ventana, "Divisiones").isPresent(), "falta «← Divisiones»");
     }
 
     // ------------------------------------------------------------ criterio 1
@@ -191,7 +191,7 @@ class DivisionesLlaveTest {
         FxTest.onFx(() -> {
             clic(fila(SUB15));
             enLaLlaveDe(SUB15);
-            boton(ventana, "Volver a Divisiones").orElseThrow().fire();
+            boton(ventana, "Divisiones").orElseThrow().fire();
             assertEquals(DivisionesScreen.ID, screens.currentId());
             assertTrue(textos(ventana).contains(SUB17), textos(ventana).toString());
             clic(fila(SUB17));

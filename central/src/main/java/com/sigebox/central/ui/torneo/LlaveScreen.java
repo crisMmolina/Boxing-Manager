@@ -58,6 +58,7 @@ import javafx.scene.shape.SVGPath;
 import javafx.scene.shape.Shape;
 import javafx.scene.shape.StrokeLineCap;
 import javafx.scene.shape.StrokeLineJoin;
+import javafx.scene.text.Text;
 
 /**
  * Llave de una división (spec 011 §B–§C, DESIGN §7.9–§7.10): el lienzo de la llave a la derecha, con desplazamiento y
@@ -364,9 +365,8 @@ public final class LlaveScreen {
         LlaveView llave = n == 0 ? null
                 : new LlaveView(Llave.para(n), nombres, vista.femenil(), cajas, campeon, clubes(e));
         var zoomBotones = new ArrayList<Button>();
-        var zoomLabel = new Label();
+        var zoomLabel = new Text();
         zoomLabel.getStyleClass().add("llave-zoom-porcentaje");
-        zoomLabel.setMinWidth(Region.USE_PREF_SIZE);
         if (llave != null) {
             acciones.getChildren().add(zoomControles(llave, zoomLabel, zoomBotones));
         }
@@ -883,7 +883,7 @@ public final class LlaveScreen {
     }
 
     /** Los controles de zoom de arriba a la derecha: − y + (el porcentaje va entre los dos). */
-    private HBox zoomControles(LlaveView llave, Label zoomLabel, List<Button> zoomBotones) {
+    private HBox zoomControles(LlaveView llave, Text zoomLabel, List<Button> zoomBotones) {
         var alejar = new Button();
         alejar.getStyleClass().add("llave-zoom");
         alejar.setGraphic(Icons.icon("minus", 18));
@@ -897,13 +897,17 @@ public final class LlaveScreen {
         zoomBotones.add(alejar);
         zoomBotones.add(acercar);
         aplicarZoom(llave, zoomLabel);
-        var barra = new HBox(4, alejar, zoomLabel, acercar);
+        // El porcentaje va en una caja de ancho fijo: «85 %» y «100 %» no mueven los botones.
+        var porcentaje = new StackPane(zoomLabel);
+        porcentaje.setMinWidth(52);
+        porcentaje.setPrefWidth(52);
+        var barra = new HBox(4, alejar, porcentaje, acercar);
         barra.setAlignment(Pos.CENTER);
         return barra;
     }
 
     /** La tarjeta blanca con la llave dentro de un desplazamiento (con zoom y ajuste al ancho). */
-    private VBox lienzo(LlaveView llave, Label zoomLabel, ScrollPane[] desplazableOut) {
+    private VBox lienzo(LlaveView llave, Text zoomLabel, ScrollPane[] desplazableOut) {
         if (llave == null) {
             return new VBox();
         }
@@ -930,17 +934,17 @@ public final class LlaveScreen {
         return tarjeta;
     }
 
-    private void cambiarZoom(LlaveView llave, Label etiqueta, int paso) {
+    private void cambiarZoom(LlaveView llave, Text etiqueta, int paso) {
         ajuste = false;
         zoom = Math.max(0, Math.min(ZOOM.length - 1, zoom + paso));
         aplicarZoom(llave, etiqueta);
     }
 
-    private void aplicarZoom(LlaveView llave, Label etiqueta) {
+    private void aplicarZoom(LlaveView llave, Text etiqueta) {
         poner(llave, etiqueta, ZOOM[zoom]);
     }
 
-    private static void ajustar(LlaveView llave, Label etiqueta, double ancho) {
+    private static void ajustar(LlaveView llave, Text etiqueta, double ancho) {
         poner(llave, etiqueta, escalaAjustada(llave.getPrefWidth(), llave.getPrefHeight(), ancho, ALTO_LLAVE));
     }
 
@@ -950,7 +954,7 @@ public final class LlaveScreen {
         return Math.max(ZOOM_AJUSTE_MIN, Math.min(ZOOM_AJUSTE_MAX, z));
     }
 
-    private static void poner(LlaveView llave, Label etiqueta, double z) {
+    private static void poner(LlaveView llave, Text etiqueta, double z) {
         llave.setScaleX(z);
         llave.setScaleY(z);
         etiqueta.setText(Math.round(z * 100) + " %");

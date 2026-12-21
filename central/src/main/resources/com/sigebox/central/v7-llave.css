@@ -113,9 +113,7 @@
 .llave-v7 .llave-zoom-porcentaje {
     -fx-font-family: "Montserrat Medium";
     -fx-font-size: 12px;
-    -fx-text-fill: -sg7-texto-2;
-    -fx-min-width: 52px;
-    -fx-alignment: center;
+    -fx-fill: -sg7-texto-2;
 }
 
 .llave-v7 .llave-desbloqueo-motivo {

@@ -2,8 +2,6 @@ package com.sigebox.central.ui.torneo;
 
 import static com.sigebox.central.ui.torneo.ConcentradoScreenTest.all;
 import static com.sigebox.central.ui.torneo.ConcentradoScreenTest.boton;
-import static com.sigebox.central.ui.torneo.ConcentradoScreenTest.elegir;
-import static com.sigebox.central.ui.torneo.ConcentradoScreenTest.menu;
 import static com.sigebox.central.ui.torneo.ConcentradoScreenTest.textos;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -123,7 +121,7 @@ class LlaveScreenTest {
             boton(root, "Sortear").orElseThrow().fire();
             var saltar = boton(root, "Saltar").orElseThrow(() -> new AssertionError("falta «Saltar» durante el sorteo"));
             assertTrue(boton(root, "Bloquear sorteo").isEmpty(), "durante la animación no hay otra acción");
-            assertTrue(boton(root, "Volver a Divisiones").map(b -> b.isDisabled()).orElse(true),
+            assertTrue(boton(root, "Divisiones").map(b -> b.isDisabled()).orElse(true),
                     "durante la animación no hay otra acción habilitada");
             saltar.fire();
             root.applyCss();
@@ -172,7 +170,8 @@ class LlaveScreenTest {
             var llave = torneo.llave(EVENTO, division).orElseThrow();
             assertTrue(llave.bloqueada());
             assertEquals(TorneoService.MOTIVO_BOTON, llave.motivoBloqueo());
-            assertTrue(textos(root).contains("Bloqueada"), "falta el chip «Bloqueada»: " + textos(root));
+            assertTrue(textos(root).stream().anyMatch(t -> t.startsWith("Bloqueada el ")),
+                    "falta la línea de bloqueo: " + textos(root));
             return null;
         });
     }
@@ -206,7 +205,7 @@ class LlaveScreenTest {
         respuesta = new Movimiento(1, 2, "error de captura");
         var root = open();
         FxTest.onFx(() -> {
-            elegir(menu(root, "Más acciones de la llave"), "Mover de lugar");
+            boton(root, "Mover de lugar").orElseThrow(() -> new AssertionError("falta «Mover de lugar»")).fire();
             assertEquals(1, abiertos.size(), "«Mover de lugar» abre MoverLugarDialog");
             return null;
         });
@@ -229,7 +228,7 @@ class LlaveScreenTest {
         respuesta = new Movimiento(lugar, otro, "cambio de esquina");
         var root = open();
         FxTest.onFx(() -> {
-            elegir(menu(root, "Más acciones de la llave"), "Mover de lugar");
+            boton(root, "Mover de lugar").orElseThrow(() -> new AssertionError("falta «Mover de lugar»")).fire();
             assertTrue(textos(root).stream().anyMatch(t -> t.startsWith("Ese combate ya tiene resultado")),
                     "el rechazo no se explica: " + textos(root));
             return null;
@@ -310,7 +309,7 @@ class LlaveScreenTest {
             new ResultadoPapelRepository(db).save(new ResultadoPapelRepository.ResultadoPapelRow(0, combate, "ROJA",
                     "WO", null, null, null, null, 3L, false, null, null));
             FxTest.onFx(() -> {
-                elegir(menu(conAviso, "Más acciones de la llave"), "Mover de lugar");
+                boton(conAviso, "Mover de lugar").orElseThrow().fire();
                 return null;
             });
             write(out.resolve("llave-mover-rechazado-" + sufijo + ".png"), FxTest.onFx(() -> captura(conAviso)));

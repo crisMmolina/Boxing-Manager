@@ -232,7 +232,7 @@ class LlaveViewTest {
     void laMigaDePanEscribeSubConEspacio() throws Exception {
         FxTest.onFx(() -> {
             var root = montar(new LlaveScreen(division(List.of("Ana Ficticia", "Berta Ficticia")), x -> { }).build());
-            assertTrue(textos(root).contains("Divisiones › Femenil · Sub 15 · 54 kg"), textos(root).toString());
+            assertTrue(textos(root).contains("FEMENIL · SUB 15 · 54 KG"), textos(root).toString());
             return null;
         });
     }
@@ -276,8 +276,9 @@ class LlaveViewTest {
             var ganadores = nodos(root, "llave-ganador");
             assertEquals(1, ganadores.size(), "un ganador marcado");
             assertEquals("Bea", ((Labeled) ganadores.get(0)).getText());
-            assertTrue(textos(root).stream().anyMatch(t -> t.endsWith("Gana Azul · WO")),
-                    "el método se ve bajo la caja, con quién ganó: " + textos(root));
+            assertTrue(nodos(root, "llave-insignia").stream().anyMatch(n -> "WO".equals(((Labeled) n).getText())),
+                    "el método se ve en la insignia de la tarjeta: " + textos(root));
+            assertEquals(1, nodos(root, "llave-palomita").size(), "la palomita marca al ganador");
             return null;
         });
     }
@@ -359,8 +360,12 @@ class LlaveViewTest {
         void unCombateListoOfrecePelearEnVivoYCapturarPapel() throws Exception {
             var root = pantalla(new LlaveScreen.Acciones(combates, (r, s, m) -> Optional.empty(), Optional::empty));
             FxTest.onFx(() -> {
-                assertEquals(2, cuantos(root, "Pelear en vivo"), "un «Pelear en vivo» por combate listo");
-                assertEquals(2, cuantos(root, "Capturar resultado de papel"));
+                assertEquals(1, cuantos(root, "Pelear en vivo"), "un solo «Pelear en vivo»: el de la barra");
+                assertEquals(1, cuantos(root, "Capturar resultado de papel"));
+                assertTrue(textos(root).contains("COMBATE SELECCIONADO · SEMIFINAL 1"), textos(root).toString());
+                elegirTarjeta(root, 1);
+                assertTrue(textos(root).contains("COMBATE SELECCIONADO · SEMIFINAL 2"), textos(root).toString());
+                assertEquals(1, cuantos(root, "Pelear en vivo"), "la barra sigue con un solo botón por acción");
                 return null;
             });
         }
@@ -382,8 +387,8 @@ class LlaveViewTest {
                 var ganadores = nodos(root, "llave-ganador");
                 assertEquals(1, ganadores.size(), "el ganador del combate va en negrita; se ve: " + textos(root));
                 assertEquals(nombreDe(primero.combate().roja()), ((Labeled) ganadores.get(0)).getText());
-                assertTrue(textos(root).stream().anyMatch(t -> t.endsWith("WP 3:2")),
-                        "el método y la votación se ven bajo la caja: " + textos(root));
+                assertTrue(textos(root).contains("WP 3:2 · papel"),
+                        "el método, la votación y «papel» se ven en la insignia: " + textos(root));
                 return null;
             });
         }
@@ -430,10 +435,12 @@ class LlaveViewTest {
                 root.applyCss();
                 root.layout();
                 var texto = textos(root);
-                assertTrue(texto.contains("Bloqueada"), "con un resultado la llave se ve bloqueada: " + texto);
+                assertTrue(texto.contains("Con resultados la llave ya no se sortea."),
+                        "con un resultado la llave se ve bloqueada: " + texto);
+                assertEquals(1, nodos(root, "llave-candado").size(), "la línea de bloqueo lleva el candado");
                 assertTrue(botonConTexto(root, "Volver a sortear").isEmpty(), "ya no se vuelve a sortear");
-                assertTrue(texto.stream().anyMatch(t -> t.startsWith("Qué sigue: Pelea Semifinal, combate 2")),
-                        "qué sigue apunta al combate 2: " + texto);
+                assertTrue(texto.contains("COMBATE SELECCIONADO · SEMIFINAL 2"),
+                        "la barra apunta al combate 2: " + texto);
                 return null;
             });
         }
@@ -449,8 +456,9 @@ class LlaveViewTest {
             FxTest.onFx(() -> {
                 root.applyCss();
                 root.layout();
-                assertTrue(textos(root).stream().anyMatch(t -> t.endsWith("Gana Roja · WP 3:2")),
-                        "la línea bajo la caja dice quién ganó y cómo: " + textos(root));
+                assertTrue(textos(root).contains("WP 3:2 · papel"),
+                        "la insignia dice cómo ganó: " + textos(root));
+                assertEquals(1, nodos(root, "llave-ganador").size(), "y la tarjeta marca a quién ganó");
                 return null;
             });
         }
@@ -465,6 +473,8 @@ class LlaveViewTest {
                 return null;
             });
             FxTest.onFx(() -> {
+                // La barra pasa al siguiente combate listo; el de papel se elige con un clic en su tarjeta.
+                elegirTarjeta(root, 0);
                 botonConTexto(root, "Anular resultado").orElseThrow().fire();
                 return null;
             });
@@ -472,6 +482,7 @@ class LlaveViewTest {
 
             motivo.set(Optional.of("se capturó el combate equivocado"));
             FxTest.onFx(() -> {
+                elegirTarjeta(root, 0);
                 botonConTexto(root, "Anular resultado").orElseThrow().fire();
                 return null;
             });
@@ -544,6 +555,17 @@ class LlaveViewTest {
         private String nombreDe(Long inscritoId) {
             return torneo.inscritos(EVENTO).stream().filter(i -> i.id() == inscritoId).findFirst()
                     .orElseThrow().nombre();
+        }
+
+        /** Un clic en la {@code i}-ésima tarjeta de combate: la elige para la barra «Combate seleccionado». */
+        private void elegirTarjeta(Node root, int i) {
+            // El contenido del desplazamiento aparece tras un pase de CSS y de disposición.
+            ((Parent) root).applyCss();
+            ((Parent) root).layout();
+            var tarjeta = nodos(root, "llave-caja").get(i);
+            javafx.event.Event.fireEvent(tarjeta, new javafx.scene.input.MouseEvent(
+                    javafx.scene.input.MouseEvent.MOUSE_CLICKED, 5, 5, 5, 5, javafx.scene.input.MouseButton.PRIMARY, 1,
+                    false, false, false, false, true, false, false, false, false, true, null));
         }
 
         private long cuantos(Node root, String texto) {
