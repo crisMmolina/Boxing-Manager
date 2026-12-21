@@ -132,9 +132,7 @@ public final class DivisionesScreen {
         nueva.setOnAction(e -> nuevaDivision());
         var concentrado = Ui.secondary("Ver concentrado");
         concentrado.setOnAction(e -> go.accept(ConcentradoScreen.ID));
-        var avance = Ui.secondary("Avance del evento");
-        avance.setOnAction(e -> descargarEvento());
-        var acciones = new HBox(8, avance, concentrado, nueva);
+        var acciones = new HBox(8, concentrado, nueva);
         acciones.setAlignment(Pos.CENTER_RIGHT);
         header.action(acciones);
         Ui.next(next, "Abre una división para sortear su llave.");
@@ -145,7 +143,12 @@ public final class DivisionesScreen {
         var barra = new HBox(12, filtros, Ui.grow(), busca);
         barra.setAlignment(Pos.BOTTOM_LEFT);
         llenar(vistas);
-        body.getChildren().setAll(barra, lista);
+        // DSK-084: el avance del evento va en su propia fila, a la derecha, para no apretar el encabezado.
+        var avance = Ui.secondary("Avance del evento");
+        avance.setOnAction(e -> descargarEvento());
+        var descargas = new HBox(avance);
+        descargas.setAlignment(Pos.CENTER_RIGHT);
+        body.getChildren().setAll(descargas, barra, lista);
     }
 
     /** «No se pudieron leer las divisiones.»: la lista que ya estaba a la vista no se vacía. */
@@ -246,9 +249,6 @@ public final class DivisionesScreen {
         boolean abierta = abiertas.contains(d.id());
         menu.add(abierta ? "Ocultar inscritos" : "Ver inscritos", () -> alternar(d.id()));
         menu.add("Ver llave", () -> LlaveScreen.abrir(query, d.id(), go));
-        // DSK-084: la llave y el avance de la división se descargan en PDF o Excel (la extensión la elige la mesa).
-        menu.add("Descargar llave", () -> descargar(v, true));
-        menu.add("Descargar avance", () -> descargar(v, false));
         menu.add("Renombrar", () -> dialogos.nombre(v.titulo()).ifPresent(n -> act(() -> {
             query.torneo().renombrarDivision(evento, d.id(), n);
             return "División renombrada: " + n.strip() + ".";
@@ -258,6 +258,9 @@ public final class DivisionesScreen {
             return "Inscrito agregado a " + v.titulo() + ".";
         }))).setDisable(bloqueada);
         menu.add("Unir con otra división", () -> unir(v)).setDisable(bloqueada);
+        // DSK-084: la llave y el avance de la división se descargan en PDF o Excel (la extensión la elige la mesa).
+        menu.add("Descargar llave", () -> descargar(v, true));
+        menu.add("Descargar avance", () -> descargar(v, false));
         var linea = new HBox(16, numero, texto, Ui.grow(), chip, menu);
         linea.setAlignment(Pos.CENTER_LEFT);
         linea.setMinHeight(56);

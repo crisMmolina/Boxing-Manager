@@ -15,6 +15,7 @@ import com.sigebox.central.service.CombateService;
 import com.sigebox.central.service.FightService;
 import com.sigebox.central.service.ResultService;
 import com.sigebox.central.ui.torneo.TorneoQuery.VistaDivision;
+import com.sigebox.central.ui.theme.Theme;
 import com.sigebox.core.torneo.Avance;
 import com.sigebox.core.torneo.Metodo;
 import com.sigebox.core.torneo.ResultadoCombate;
@@ -31,6 +32,8 @@ import com.sigebox.central.ui.Screens;
 import com.sigebox.central.ui.torneo.TorneoQuery.EstadoDivision;
 import com.sigebox.central.ui.theme.FxTest;
 import com.sigebox.core.torneo.FilaConcentrado;
+import java.awt.image.BufferedImage;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -39,12 +42,15 @@ import java.util.concurrent.atomic.AtomicInteger;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.MenuItem;
+import javafx.scene.image.WritableImage;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.junit.jupiter.api.io.TempDir;
+import javax.imageio.ImageIO;
 
 /** DSK-076: Divisiones (spec 011 §A, DESIGN §7.8): lista, estados y cambios a mano. Datos inventados. */
 class DivisionesScreenTest {
@@ -515,5 +521,44 @@ class DivisionesScreenTest {
         var bytes = java.nio.file.Files.readAllBytes(dialogos.guardado);
         assertTrue(new String(bytes, 0, 4, java.nio.charset.StandardCharsets.US_ASCII).equals("%PDF"),
                 "la llave sale en PDF");
+    }
+
+    // ---- DSK-084: capturas de Divisiones con los botones de descarga (solo con SIGEBOX_SCREENSHOTS) ----
+
+    @Test
+    @EnabledIfEnvironmentVariable(named = "SIGEBOX_SCREENSHOTS", matches = ".+")
+    void capturaDivisionesConLosBotonesDeDescarga() throws Exception {
+        tres();
+        var out = Path.of(System.getenv("SIGEBOX_SCREENSHOTS"));
+        Files.createDirectories(out);
+        FxTest.onFx(() -> {
+            Theme.loadFonts();
+            Theme.setReducedMotion(true);
+            return null;
+        });
+        capturaEn(out.resolve("1280.png"), 1280, 800);
+        capturaEn(out.resolve("390.png"), 390, 844);
+    }
+
+    private void capturaEn(Path file, int ancho, int alto) throws Exception {
+        var screens = new Screens<Node>();
+        DivisionesScreen.register(screens, query, fueA::add, dialogos);
+        WritableImage img = FxTest.onFx(() -> {
+            var root = new StackPane(screens.show(DivisionesScreen.ID));
+            var escena = new Scene(root, ancho, alto);
+            Theme.apply(escena);
+            scenes.add(escena);
+            root.applyCss();
+            root.layout();
+            return escena.snapshot(null);
+        });
+        var buf = new BufferedImage((int) img.getWidth(), (int) img.getHeight(), BufferedImage.TYPE_INT_ARGB);
+        var px = img.getPixelReader();
+        for (int y = 0; y < buf.getHeight(); y++) {
+            for (int x = 0; x < buf.getWidth(); x++) {
+                buf.setRGB(x, y, px.getArgb(x, y));
+            }
+        }
+        ImageIO.write(buf, "png", file.toFile());
     }
 }
