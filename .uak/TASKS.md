@@ -3105,7 +3105,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 1 d
 - **Rubric / Spec:** docs/specs/012-evento-torneo/spec.md §F, docs/specs/011-torneos/spec.md §F
 - **Depends on:** DSK-088
-- **Paths:** central/src/main/java/com/sigebox/central/ui/log/LogQuery.java, central/src/main/java/com/sigebox/central/ui/log/LogScreen.java, central/src/main/java/com/sigebox/central/ui/Labels.java, central/src/test/java/com/sigebox/central/ui/log/LogEventoTest.java, central/src/test/java/com/sigebox/central/ui/log/LogNombresTest.java
+- **Paths:** central/src/main/java/com/sigebox/central/ui/log/LogQuery.java, central/src/main/java/com/sigebox/central/ui/log/LogScreen.java, central/src/main/java/com/sigebox/central/ui/Labels.java, central/src/test/java/com/sigebox/central/ui/log/LogEventoTest.java, central/src/test/java/com/sigebox/central/ui/log/LogNombresTest.java, central/src/test/java/com/sigebox/central/ui/LiveRefreshTest.java
 - **Reads:** central/src/main/java/com/sigebox/central/service/PeleasDelEvento.java, central/src/main/java/com/sigebox/central/service/TorneoService.java, central/src/main/java/com/sigebox/central/service/CombateService.java, central/src/main/java/com/sigebox/central/service/SesionService.java
 - **Freeze-Allowed:** no
 - **Acceptance:**

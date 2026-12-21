@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v7 «Rojo, blanco y azul» (spec 013, docs/design/v7.md §3): escala de texto del juez con Montserrat. ExtraBold
+     (800) para títulos en mayúsculas, cifras y botones; Medium (500) para el texto. Los números que cambian llevan
+     cifras tabulares (tnum) para que no bailen. Nada va en cursiva. Las pantallas los usan al migrar (AND-045 a
+     AND-054); ningún estilo v4, v5 o v6 cambia. Pruebas: ThemeV7Test. -->
+<resources>
+    <!-- Título de pantalla: 28 sp, mayúsculas, interlineado 1,1. -->
+    <style name="TextAppearance.Sigebox.V7.Titulo" parent="">
+        <item name="android:fontFamily">@font/montserrat_extrabold</item>
+        <item name="android:textSize">28sp</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:textColor">@color/v7_texto</item>
+        <item name="android:lineSpacingMultiplier">1.1</item>
+    </style>
+
+    <!-- Eyebrow («TU LUGAR», «PELEA 8»): 12 sp, mayúsculas, espaciado 0,12 em, color texto_2. -->
+    <style name="TextAppearance.Sigebox.V7.Eyebrow" parent="">
+        <item name="android:fontFamily">@font/montserrat_extrabold</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:letterSpacing">0.12</item>
+        <item name="android:textColor">@color/v7_texto_2</item>
+    </style>
+
+    <!-- Cifra de esquina (Puntuar): 88 sp, tabular. El color lo pone la esquina (v7_rojo_esquina / v7_azul_esquina). -->
+    <style name="TextAppearance.Sigebox.V7.CifraEsquina" parent="">
+        <item name="android:fontFamily">@font/montserrat_extrabold</item>
+        <item name="android:textSize">88sp</item>
+        <item name="android:fontFeatureSettings">"tnum"</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <!-- Cifra grande (round, cifras del resumen): 48 sp, tabular. -->
+    <style name="TextAppearance.Sigebox.V7.CifraGrande" parent="">
+        <item name="android:fontFamily">@font/montserrat_extrabold</item>
+        <item name="android:textSize">48sp</item>
+        <item name="android:fontFeatureSettings">"tnum"</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:textColor">@color/v7_texto</item>
+    </style>
+
+    <!-- Botón de acción: 16 sp; las mayúsculas solo en Enviar y Mantener, que las ponen en su texto. -->
+    <style name="TextAppearance.Sigebox.V7.Boton" parent="">
+        <item name="android:fontFamily">@font/montserrat_extrabold</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+
+    <!-- Nombre de peleador: 18 sp. -->
+    <style name="TextAppearance.Sigebox.V7.Nombre" parent="">
+        <item name="android:fontFamily">@font/montserrat_medium</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:textColor">@color/v7_texto</item>
+    </style>
+
+    <!-- Texto: 16 sp. -->
+    <style name="TextAppearance.Sigebox.V7.Texto" parent="">
+        <item name="android:fontFamily">@font/montserrat_medium</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textColor">@color/v7_texto</item>
+    </style>
+
+    <!-- Leyenda y texto pequeño: 13 sp, color texto_2. -->
+    <style name="TextAppearance.Sigebox.V7.Leyenda" parent="">
+        <item name="android:fontFamily">@font/montserrat_medium</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/v7_texto_2</item>
+    </style>
+</resources>
