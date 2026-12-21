@@ -281,6 +281,7 @@ public final class FuncionScreen {
         if (divisiones.isEmpty()) {
             boolean subido = !torneo.torneo().filas(id).isEmpty();
             var subir = Ui.primary(subido ? "Revisar concentrado" : "Subir concentrado");
+            subir.getStyleClass().add("accion-principal"); // v7 §8.2: «Subir concentrado», la única acción roja
             var icono = Icons.icon("arrow-up", 16);
             icono.getStyleClass().add("on-primary");
             subir.setGraphic(icono);
@@ -289,7 +290,7 @@ public final class FuncionScreen {
             header.action(subir);
             Ui.next(next, subido ? "Revisa el concentrado y crea las divisiones."
                     : "Sube el concentrado: las peleas salen de sus llaves.");
-            var vacio = Ui.card(Ui.cardTitle("Torneo"),
+            var vacio = tarjeta(Ui.cardTitle("Torneo"),
                     Ui.body(subido ? "El concentrado ya está subido; faltan las divisiones." : "Aún no hay concentrado."),
                     Ui.support(subido ? "Revisa las filas marcadas y crea las divisiones."
                             : "Un .xlsx con NOMBRE COMPLETO, ALCALDIA/CLUB, RAMA, CATEGORIA y DIVISION, de hasta "
@@ -304,6 +305,7 @@ public final class FuncionScreen {
             var accion = reporte.accion(id, status);
             if (accion.listo()) {
                 accion.boton().setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE); // no se corta
+                accion.boton().getStyleClass().add("accion-principal"); // v7 §10: la única acción roja de la pantalla
                 header.action(accion.boton());
             }
         }
@@ -321,9 +323,14 @@ public final class FuncionScreen {
         var medio = new HBox(16);
         sesionCard(peleas, enVivo, siguiente).ifPresent(medio.getChildren()::add);
         medio.getChildren().add(resumenCard(id, divisiones));
+        // La siguiente pelea crece; la base tiene su ancho (con «Cambiar» y el título sin cortarse).
         for (var hijo : arriba.getChildren()) {
             HBox.setHgrow(hijo, Priority.ALWAYS);
         }
+        // Sin pelea siguiente (todas resueltas) la base ocupa la fila; con ella, tiene su ancho.
+        HBox.setHgrow(base, siguiente.isPresent() ? Priority.NEVER : Priority.ALWAYS);
+        base.setMinWidth(320);
+        base.setPrefWidth(340);
         for (var hijo : medio.getChildren()) {
             HBox.setHgrow(hijo, Priority.ALWAYS);
         }
@@ -345,7 +352,9 @@ public final class FuncionScreen {
             boolean sig = siguiente.isPresent() && p.conNumero() && p.numero() == siguiente.get().numero();
             lista.getChildren().add(filaDelEvento(p, sig, status, refresh));
         }
-        return tarjeta(titulo, cabeceraTabla(true), lista);
+        var tabla = tarjeta(titulo, cabeceraTabla(true), lista);
+        tabla.setSpacing(4); // el encabezado va pegado a sus filas
+        return tabla;
     }
 
     /** Una fila de «Peleas del evento»: número, división, esquinas con su franja, estado con punto y ⋯. */
@@ -402,7 +411,7 @@ public final class FuncionScreen {
             fila.getStyleClass().addAll("siguiente", "red");
         }
         fila.setAlignment(Pos.CENTER_LEFT);
-        fila.setMinHeight(52);
+        fila.setMinHeight(48);
         return fila;
     }
 
@@ -449,10 +458,11 @@ public final class FuncionScreen {
     /** «Pelea N del evento»: esquinas, división, rounds y jueces, y «Iniciar pelea N» o «Capturar en papel». */
     private Node siguienteCard(PeleasDelEvento.PeleaDelEvento pelea, int total, FuncionService.Funcion f,
             Label status, Runnable refresh) {
-        var red = new HBox(8, Ui.cornerDot(true), Ui.body(pelea.roja().nombre()), club(pelea.roja()));
+        // Solo el nombre: el club no está en la referencia y en una línea hacía bajar los nombres.
+        var red = new HBox(8, Ui.cornerDot(true), Ui.body(pelea.roja().nombre()));
         red.setAlignment(Pos.CENTER_LEFT);
         red.setAccessibleText("Esquina roja, " + pelea.roja().nombre());
-        var blue = new HBox(8, Ui.cornerDot(false), Ui.body(pelea.azul().nombre()), club(pelea.azul()));
+        var blue = new HBox(8, Ui.cornerDot(false), Ui.body(pelea.azul().nombre()));
         blue.setAlignment(Pos.CENTER_LEFT);
         blue.setAccessibleText("Esquina azul, " + pelea.azul().nombre());
         // La etiqueta exacta «Iniciar pelea N» (la prueba la busca); la flecha va como gráfico, a la derecha.
@@ -474,7 +484,9 @@ public final class FuncionScreen {
         // En una ventana angosta los botones bajan de línea en vez de cortarse.
         var actions = new javafx.scene.layout.FlowPane(12, 12, papel, start);
         actions.setAlignment(Pos.CENTER_RIGHT);
-        var cuerpo = new HBox(16, new VBox(8, red, blue), Ui.grow(), actions);
+        var nombres = new VBox(8, red, blue);
+        nombres.setMinWidth(250); // un nombre de una línea; el texto largo baja de línea sin cortarse
+        var cuerpo = new HBox(16, nombres, Ui.grow(), actions);
         cuerpo.setAlignment(Pos.CENTER_LEFT);
         var division = pelea.division() == null ? "" : TorneoQuery.titulo(pelea.division()) + " · ";
         var card = tarjeta(Ui.cardTitle(FuncionView.siguienteDeM(pelea.numero(), total).toUpperCase(Locale.ROOT)),
@@ -482,12 +494,6 @@ public final class FuncionScreen {
                 Ui.support(division + FuncionView.detalle(f.baseRounds(), f.baseJueces())
                         + ". Los jueces de la misma división pasan solos; al cambiar de división, se unen de nuevo."));
         return card;
-    }
-
-    private static Label club(SesionService.Esquina e) {
-        var l = Ui.support(e.club() == null || e.club().isBlank() ? "" : e.club());
-        l.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
-        return l;
     }
 
     /**
@@ -673,6 +679,7 @@ public final class FuncionScreen {
     private Button startButton(Fila next, Label status, Runnable refresh, StringProperty nextText) {
         nextText.set(FuncionView.siguienteTexto(next));
         var start = Ui.primary(nextText.get());
+        start.getStyleClass().add("accion-principal"); // v7 §5.3: la única acción roja de la pantalla
         start.textProperty().bind(nextText);
         var play = Icons.icon("play", 16);
         play.getStyleClass().add("on-primary");

@@ -39,12 +39,14 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBase;
 import javafx.scene.control.Labeled;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.text.Text;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -81,6 +83,8 @@ class FuncionV7Test {
     static void fx() throws Exception {
         FxTest.start();
         FxTest.onFx(() -> {
+            // Como App.start: las fuentes antes de cualquier Cifra (su ancho de celda se mide una vez).
+            Theme.loadFonts();
             Theme.setReducedMotion(true);
             return null;
         });
@@ -172,8 +176,18 @@ class FuncionV7Test {
 
     /** Un evento de doce peleas: doce divisiones de dos peleadores cada una, todas sorteadas y bloqueadas. */
     private String eventoDeDocePeleas() {
+        return eventoDeDocePeleas(i -> "Peleador Ficticio " + i);
+    }
+
+    /** Lo mismo con nombres de ochenta caracteres: la prueba de ancho (1100 × 700) con datos largos. */
+    private String eventoDeDocePeleasLargos() {
+        return eventoDeDocePeleas(i -> ("Peleador ficticio con un nombre muy largo para la prueba de ancho "
+                + "número " + i + " ").repeat(2).substring(0, 80));
+    }
+
+    private String eventoDeDocePeleas(java.util.function.IntFunction<String> nombre) {
         var filas = IntStream.range(0, 24).mapToObj(i -> FilaConcentrado.cruda(i + 2,
-                "Peleador Ficticio " + i, "Club " + (i % 4), "Femenil", "SUB 15", String.valueOf(40 + 2 * (i / 2))))
+                nombre.apply(i), "Club " + (i % 4), "Femenil", "SUB 15", String.valueOf(40 + 2 * (i / 2))))
                 .toList();
         var id = funciones.crear("Velada inventada", LocalDate.of(2026, 12, 20), 3, 3, List.of()).id();
         query.torneo().revisar(id, filas);
@@ -299,6 +313,36 @@ class FuncionV7Test {
         });
     }
 
+    /**
+     * Con la ventana mínima de la app (1100 × 700) y nombres largos, las acciones y los ⋯ quedan dentro de la ventana
+     * y ningún texto se corta con «…» (la app no tiene barra horizontal).
+     */
+    @Test
+    void conDatosLargosA1100x700NadaSaleDeLaVentanaNiSeCorta() throws Exception {
+        eventoDeDocePeleasLargos();
+        resolver(7);
+        var scene = FxTest.onFx(() -> escena(1100, 700));
+
+        FxTest.onFx(() -> {
+            var fuera = new ArrayList<String>();
+            for (var n : all(scene.getRoot())) {
+                if (n instanceof ButtonBase && n.isVisible()) {
+                    var b = n.localToScene(n.getBoundsInLocal());
+                    if (b.getMinX() < 0 || b.getMaxX() > 1100) {
+                        fuera.add(((ButtonBase) n).getText() + " " + b);
+                    }
+                }
+            }
+            assertTrue(fuera.isEmpty(), "fuera de la ventana: " + fuera);
+            var cortados = all(scene.getRoot()).stream().filter(n -> n instanceof Text t && t.getText() != null
+                    && t.getText().endsWith("…")).map(n -> ((Text) n).getText()).toList();
+            assertTrue(cortados.isEmpty(), "textos cortados con «…»: " + cortados);
+            var iniciar = button(scene.getRoot(), "Iniciar pelea 8");
+            assertTrue(iniciar.localToScene(iniciar.getBoundsInLocal()).getMaxX() <= 1100, "la acción principal entera");
+            return null;
+        });
+    }
+
     // ------------------------------------------------------------------ capturas
 
     @Test
@@ -315,6 +359,40 @@ class FuncionV7Test {
         eventoDeDocePeleas();
         resolver(7);
         capturas(out, "evento-v7-con-peleas");
+        resolver(5);
+        capturas(out, "evento-v7-todo-resuelto");
+        funciones.crear("Velada anterior", LocalDate.of(2026, 10, 1), 4, 3,
+                List.of(new Esquinas("Ana", "Bea"), new Esquinas("Caro", "Dani"), new Esquinas("Eli", "Fer")));
+        capturas(out, "evento-v7-anterior");
+        FxTest.onFx(() -> {
+            if (Theme.mode() != Theme.Mode.LIGHT) {
+                Theme.toggle();
+            }
+            return null;
+        });
+    }
+
+    @Test
+    @EnabledIfEnvironmentVariable(named = "SIGEBOX_SCREENSHOTS", matches = ".+")
+    void capturaEventoLargoA1100x700() throws Exception {
+        var out = Path.of(System.getenv("SIGEBOX_SCREENSHOTS"));
+        Files.createDirectories(out);
+        FxTest.onFx(() -> {
+            Theme.loadFonts();
+            return null;
+        });
+        eventoDeDocePeleasLargos();
+        resolver(7);
+        for (var mode : Theme.Mode.values()) {
+            String sufijo = mode == Theme.Mode.LIGHT ? "claro" : "oscuro";
+            FxTest.onFx(() -> {
+                if (Theme.mode() != mode) {
+                    Theme.toggle();
+                }
+                return null;
+            });
+            captura(out.resolve("evento-v7-largo-1100x700-" + sufijo + ".png"), 1100, 700);
+        }
         FxTest.onFx(() -> {
             if (Theme.mode() != Theme.Mode.LIGHT) {
                 Theme.toggle();
@@ -334,37 +412,41 @@ class FuncionV7Test {
             });
             captura(out.resolve(nombre + "-1280-" + sufijo + ".png"), 1280, 800);
             captura(out.resolve(nombre + "-1280x720-" + sufijo + ".png"), 1280, 720);
+            captura(out.resolve(nombre + "-1280x1250-" + sufijo + ".png"), 1280, 1250);
         }
     }
 
-    private void captura(Path archivo, int ancho, int alto) throws Exception {
+    /** La ventana de Evento a ese tamaño, con la barra y el contenido ya diseñados. Llamar en el hilo de JavaFX. */
+    private Scene escena(int ancho, int alto) {
         var screens = new Screens<Node>();
         FuncionScreen.register(screens, flow, () -> { }, reporteComoEnApp(), query, x -> { });
-        var img = FxTest.onFx(() -> {
-            var root = new BorderPane();
-            root.getStyleClass().add("app-root");
-            var bar = new SideNav(Nav.STEPS_CON_TORNEO, Nav.LINKS, RoundsScreen.ID, x -> { });
-            Nav.apply(bar, FuncionScreen.ID);
-            App.barra(bar, FuncionScreen.ID, flow.funcionId(), funciones, peleas);
-            root.setLeft(bar);
-            var node = screens.show(FuncionScreen.ID);
-            node.getStyleClass().add("screen");
-            if (node instanceof Region r) {
-                r.setMaxWidth(1100);
-            }
-            var page = new VBox(node);
-            page.getStyleClass().add("content");
-            var scroll = new ScrollPane(page);
-            scroll.setFitToWidth(true);
-            scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-            root.setCenter(scroll);
-            var scene = new Scene(root, ancho, alto);
-            scenes.add(scene);
-            Theme.apply(scene);
-            root.applyCss();
-            root.layout();
-            return scene.snapshot(null);
-        });
+        var root = new BorderPane();
+        root.getStyleClass().add("app-root");
+        var bar = new SideNav(Nav.STEPS_CON_TORNEO, Nav.LINKS, RoundsScreen.ID, x -> { });
+        Nav.apply(bar, FuncionScreen.ID);
+        App.barra(bar, FuncionScreen.ID, flow.funcionId(), funciones, peleas);
+        root.setLeft(bar);
+        var node = screens.show(FuncionScreen.ID);
+        node.getStyleClass().add("screen");
+        if (node instanceof Region r) {
+            r.setMaxWidth(1100);
+        }
+        var page = new VBox(node);
+        page.getStyleClass().add("content");
+        var scroll = new ScrollPane(page);
+        scroll.setFitToWidth(true);
+        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        root.setCenter(scroll);
+        var scene = new Scene(root, ancho, alto);
+        scenes.add(scene);
+        Theme.apply(scene);
+        root.applyCss();
+        root.layout();
+        return scene;
+    }
+
+    private void captura(Path archivo, int ancho, int alto) throws Exception {
+        var img = FxTest.onFx(() -> escena(ancho, alto).snapshot(null));
         int w = (int) img.getWidth();
         int h = (int) img.getHeight();
         var buf = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);

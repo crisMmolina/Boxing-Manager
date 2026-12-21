@@ -124,3 +124,16 @@
 .evento-v7 .punto-estado.gris {
     -fx-fill: -sg7-gris;
 }
+
+/* Avance de la sesión: marino sobre la línea (el dorado de la v5 no va en v7). */
+.evento-v7 .progress-bar > .track {
+    -fx-background-color: -sg7-linea;
+    -fx-background-radius: 6px;
+    -fx-border-color: transparent;
+}
+
+.evento-v7 .progress-bar > .bar {
+    -fx-background-color: -sg7-marino;
+    -fx-background-radius: 6px;
+    -fx-border-color: transparent;
+}
