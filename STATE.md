@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1797875770
+Updated: 1797875901
 AVAILABLE: DSK-101 DSK-102 DSK-103 DSK-104 DSK-105 DSK-107 DSK-108 DSK-109 DSK-110 QA-015 DSK-111 
 CLAIMED: DSK-100 
 BLOCKED: QA-014 
@@ -15,11 +15,11 @@ QA-014 | BLOCKED | alexis-omar-2 | until 1797888896
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
-- 1797874303 | DSK-100 | franja marino y activo en -sg7-fondo (ThemeV7Test prohíbe azul-suave); encabezado v7 opt-in vía paso()/eyebrow() | Why: ThemeV7Test exige azul solo en bl
 - 1797874438 | QA-014 | no tocar producto ni debilitar aserciones; no push con Verify en rojo | Why: Inicio App.java:187 da '0 peleas · 0 cerradas'; Reporte App.java:210 sin conTo
 - 1797874718 | DSK-100 | celdas de Cifra con text-overrun clip; ayuda sin clase help-button (NavTorneoTest cuenta side-link) | Why: la elipsis borraba el 0
 - 1797875103 | DSK-100 | ThemeV7Test/ThemeToggleTest pendientes de PR #298 (OPEN) | Why: gate de Paths
 - 1797875770 | DSK-100 | solo esas dos aserciones | Why: PR #298 mergeado
+- 1797875901 | deadline decision/DSK-100-1797874841/1797875741 | BLOCKED_OTHER_TASK | Option: Ampliar Paths de DSK-100 con central/src/test/java/com/sigebox/central/ui/theme/ThemeV
 
 Global next step: available P0; else review PRs, tests, demo, rehearsal.
 Why: bounded snapshot to resume without rereading history.
