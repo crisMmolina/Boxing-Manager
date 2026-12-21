@@ -2813,7 +2813,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 1 d
 - **Rubric / Spec:** docs/specs/011-torneos/spec.md §F.1 (referencia: «Resultados sesión 5», sin copiar su formato)
 - **Depends on:** DSK-082
-- **Paths:** central/src/main/java/com/sigebox/central/export/ReporteSesion.java, central/src/main/java/com/sigebox/central/ui/torneo/SesionesScreen.java, central/src/test/java/com/sigebox/central/export/ReporteSesionTest.java
+- **Paths:** central/src/main/java/com/sigebox/central/export/ReporteSesion.java, central/src/main/java/com/sigebox/central/ui/torneo/SesionesScreen.java, central/src/test/java/com/sigebox/central/export/ReporteSesionTest.java, central/src/test/java/com/sigebox/central/ui/torneo/SesionesScreenTest.java
 - **Reads:** central/src/main/java/com/sigebox/central/export/HojaMembretada.java, central/src/main/java/com/sigebox/central/export/ExportService.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
