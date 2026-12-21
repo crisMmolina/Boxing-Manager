@@ -12,3 +12,4 @@
 - 1797847673 | CLAIMED | cris-devin-2 | claim; next: prueba: `WaitingText.grupos("7F3AC21E09B4D85A")` da 4 grupos; lessons shown #20,#13,#11 | Harness: unknown | Model: unknown
 - 1797848208 | CLAIMED | cris-devin-2 | heartbeat; lease until 1797862608 | Harness: unknown | Model: unknown
 - 1797848543 | REVIEW | cris-devin-2 | done; PR https://github.com/crisMmolina/Boxing-Manager/pull/282; evidence: Verify join.* verde; suite :app:testDebugUnitTest 466 pruebas/52 omitidas/0 fallos; smoke PRODUCT_PASS; capturas 7 en .uak-shots/AND-048 + critic SHIP · existing tests changed with a human's approval (cris) · red at d926dd0:     org.junit.ComparisonFailure: expected:<[El organizador debe aprobarte en la central].> but was:<[Pide a la mesa que ; reviewer: - | Harness: unknown | Model: unknown
+- 1797848719 | REVIEW | cris-2 | review; approve; SHA 154a2b2c34f338b90f82b006f523bb929642b2e8; reviewer cris-2 (checks red) | Harness: claude-code | Model: claude-opus-5-5
