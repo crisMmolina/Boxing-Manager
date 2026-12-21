@@ -3188,3 +3188,572 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
   - «N de M» de la barra e Inicio cuadran con lo jugado; la Bitácora del evento trae sorteo, bloqueo, papel y en vivo (prueba)
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.it.EventoTorneoTest'`
 - **Next step:** prueba: evento nuevo con 3 divisiones → 0 filas en funcion_card y PeleasDelEvento da todas las peleas de la sesión 1
+
+## DSN-010 · Guía v7 «Rojo, blanco y azul»: tokens, Montserrat, componentes y recetas
+
+- **Type:** design
+- **Priority:** P0
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Qué cambia, §Open questions · plan.md §Design · ref: marca p.1 y las 16 pantallas
+- **Depends on:** —
+- **Paths:** docs/design/v7.md
+- **Reads:** docs/specs/013-rediseno-v7/referencias/, docs/DESIGN.md, docs/specs/012-evento-torneo/spec.md
+- **Freeze-Allowed:** no
+- **Test-First:** no (guía de diseño, sin código)
+- **Acceptance:**
+  - `docs/design/v7.md` es la guía v7 (DSK-093 tiene `docs/DESIGN.md`; QA-015 la enlaza desde ahí al final) y dice que la v7 reemplaza a la v5 (central) y a la v6 (juez) pantalla por pantalla, a medida que migran
+  - Tokens v7 con nombre nuevo, en claro y en oscuro: Rojo esquina `#B22234`, Azul esquina `#1F4FA8`, Marino `#0A1F44`, Blanco `#FFFFFF`, Niebla `#F3F5F9`, y los derivados medidos de las referencias (superficie suave de cada esquina, línea, texto secundario, estados verde, ámbar y gris), cada par usado con su contraste AA medido en una tabla
+  - Montserrat ExtraBold (títulos en mayúsculas y números con cifras tabulares) y Medium (texto), con tamaños por app
+  - Logo, íconos de las dos apps y la regla «la marca es un dibujo, nunca texto en cursiva»
+  - Componentes v7: barra lateral con chip de conexión, encabezado «PASO N DE 4», cifra grande, tabla con franjas de esquina, estado con punto, estado con ícono sin texto, casillas de código, barra segmentada de rounds, botón mantener, insignia de método (WP, RSC, WO, papel, En vivo)
+  - Una fila de receta por pantalla (`Recipe: … · Hero: …`) con su página de referencia, **y lo que la spec 012 cambia de esa maqueta**: el orden de la barra lateral (Evento → Divisiones → Sesiones → Jueces → En vivo → Resultado), Evento como puerta del torneo (sin cartelera a mano ni «+ Agregar pelea» en eventos nuevos) y Desbloquear desde la Llave
+  - Las preguntas abiertas de la spec 013 quedan escritas con la respuesta de cris y zoe (o con la lectura por defecto, marcada «por confirmar»)
+- **Verify:** `test -s docs/design/v7.md && grep -q 'B22234' docs/design/v7.md && grep -q 'Recipe:' docs/design/v7.md && bash .uak/bin/uak lint`
+- **Next step:** abrir `referencias/marca.pdf` y escribir la tabla de tokens de `docs/design/v7.md`
+
+## DSN-011 · Logo SIGEBOX: SVG maestro, ícono de Box Juez y de Box Central
+
+- **Type:** design
+- **Priority:** P0
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Qué cambia (logo) · ref: marca p.1
+- **Depends on:** —
+- **Paths:** docs/design/logo/
+- **Reads:** docs/specs/013-rediseno-v7/referencias/marca.pdf
+- **Freeze-Allowed:** no
+- **Test-First:** no (archivos de dibujo)
+- **Acceptance:**
+  - `docs/design/logo/sigebox.svg`: el ring visto desde arriba (cuadrado con cuerdas) con el punto rojo arriba a la izquierda y el azul abajo a la derecha, más la palabra SIGEBOX en trazos (SIGE en marino o blanco, BOX en rojo), sin fuentes incrustadas
+  - `box-juez-icono.svg` (ring blanco sobre rojo esquina) y `box-central-icono.svg` (ring marino sobre blanco), cuadrados, con zona segura para el ícono adaptable de Android
+  - Versión sobre fondo claro y sobre marino; un `README.md` con los colores y el uso mínimo
+  - Todo con los hex de la marca, sin otros colores
+- **Verify:** `test -s docs/design/logo/sigebox.svg && test -s docs/design/logo/box-juez-icono.svg && test -s docs/design/logo/box-central-icono.svg && ! grep -q '<text' docs/design/logo/*.svg`
+- **Next step:** dibujar el ring de `marca.pdf` p.1 como `<path>` en `sigebox.svg`
+
+## CORE-018 · Club opcional de cada esquina en JOIN_APPROVED, STATE y NEXT_FIGHT
+
+- **Type:** contract
+- **Priority:** P2
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** ADR 0009 (propuesto) · docs/specs/013-rediseno-v7/spec.md §Open questions (club)
+- **Depends on:** CORE-017
+- **Paths:** core/schemas/join_approved.schema.json, core/schemas/state.schema.json, core/schemas/next_fight.schema.json, core/src/main/java/com/sigebox/core/protocol/JoinApproved.java, core/src/main/java/com/sigebox/core/protocol/State.java, core/src/main/java/com/sigebox/core/protocol/NextFight.java, demo_data/mensajes/JOIN_APPROVED.json, demo_data/mensajes/STATE.json, demo_data/mensajes/NEXT_FIGHT.json, core/src/test/java/com/sigebox/core/protocol/ClubOpcionalTest.java
+- **Reads:** core/src/main/java/com/sigebox/core/protocol/Fields.java, core/src/main/java/com/sigebox/core/protocol/Messages.java, core/schemas/README.md
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Solo con ADR 0009 aceptado por cris y zoe; si se rechaza, la tarea se cancela
+  - `redClub` y `blueClub` opcionales (1 a 60 caracteres, las mismas reglas de texto que los nombres) en los tres Schema y records; ausentes se omiten al codificar (prueba)
+  - Los constructores que ya usan la central y el teléfono siguen compilando: se agrega un constructor con club y se conserva el que no lo tiene (prueba de compilación en `ClubOpcionalTest`)
+  - Un mensaje sin club, como los que manda hoy cualquier app, sigue decodificando igual; `ProtocolSchemaTest` sigue verde sin tocarlo (prueba)
+  - Sin APIs de Java 9+ (core corre en Android 8, CORE-016)
+- **Tests:** elClubEsOpcionalYSeOmiteSiFalta, unClubVacioOConCaracteresDeControlSeRechaza, unMensajeSinClubSigueDecodificandoIgual, losEjemplosConClubPasanSuSchema
+- **Verify:** `core/gradlew -p core build`
+- **Next step:** prueba: `NEXT_FIGHT` con `"redClub": "Tlalpan"` decodifica y vuelve a codificar igual
+
+## AND-044 · Tokens v7 y Montserrat en la app del juez
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Acceptance (tokens, AA, Montserrat) · plan.md §Design · docs/design/v7.md
+- **Depends on:** DSN-010
+- **Paths:** android/app/src/main/res/values/colors_v7.xml, android/app/src/main/res/values-night/colors_v7.xml, android/app/src/main/res/values/styles_v7_brand.xml, android/app/src/main/res/font/montserrat.xml, android/app/src/main/res/font/montserrat_extrabold.ttf, android/app/src/main/res/font/montserrat_medium.ttf, android/app/src/main/res/raw/montserrat_ofl.txt, android/app/src/test/java/com/sigebox/juez/ui/ThemeV7Test.java, android/app/src/test/java/com/sigebox/juez/ui/ContrastV7Test.java
+- **Reads:** android/app/src/main/res/values/colors.xml, android/app/src/main/res/values/themes.xml, android/app/src/main/res/values/styles_v6.xml
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: flow · Hero: — (solo tokens; la usan AND-045 a AND-054)
+  - Tokens v7 de docs/design/v7.md con nombres nuevos en `colors_v7.xml` (claro) y `values-night/colors_v7.xml` (oscuro); ningún valor de `colors.xml`, `styles_v6.xml` ni de las pruebas v4, v5 y v6 cambia (prueba: ThemeV4Test, ThemeV5Test, ContrastV4Test y ContrastV6Test siguen verdes sin tocarlas)
+  - Estilos de texto v7 (`TextAppearance.Sigebox.V7.*`) con Montserrat ExtraBold y Medium, y números con `fontFeatureSettings="tnum"`
+  - Los TTF de Montserrat (OFL, de la fuente oficial de Google Fonts) y su licencia van dentro del APK; descargarlos lo autoriza el humano que aprueba la spec
+- **Tests:** tokensV7ClaroComoDesign, tokensV7OscuroComoDesign, cadaParV7QueUsaUnaPantallaCumpleAA, montserratYSuLicenciaVanEnElApk, losNumerosV7UsanCifrasTabulares
+- **Verify:** `android/gradlew -p android :app:testDebugUnitTest --tests 'com.sigebox.juez.ui.*'`
+- **Next step:** prueba: `R.color.v7_marino` vale `#0A1F44` en claro
+
+## AND-045 · Barra superior v7 con el logo e ícono de Box Juez
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Inventario (Marca) · ref: marca p.1, juez p.1–p.4 y p.8
+- **Depends on:** DSN-010, DSN-011, AND-044
+- **Paths:** android/app/src/main/java/com/sigebox/juez/ui/TopBar.java, android/app/src/main/res/layout/view_top_bar.xml, android/app/src/main/res/layout/view_top_bar_brand.xml, android/app/src/main/res/drawable/logo_v7.xml, android/app/src/main/res/drawable/ic_launcher_foreground.xml, android/app/src/main/res/drawable/ic_launcher_background.xml, android/app/src/main/res/mipmap-anydpi/ic_launcher.xml, android/app/src/main/res/mipmap-anydpi/ic_launcher_round.xml, android/app/src/test/java/com/sigebox/juez/ui/TopBarV7Test.java, android/app/src/test/java/com/sigebox/juez/ui/TopBarV6Test.java, android/app/src/test/java/com/sigebox/juez/ui/LogoTest.java
+- **Reads:** docs/design/, android/app/src/main/java/com/sigebox/juez/ui/ConnectionChip.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: flow · Hero: barra marino con el logo
+  - Sin unirse: barra marino con el logo v7 y «BOX JUEZ» (dibujo, no texto en cursiva). Unido: logo, «JUEZ N», el estado de conexión como ícono sin texto (verde, ámbar o gris) y «?» (prueba)
+  - El ícono de la app es el ring blanco sobre rojo esquina (vector drawable desde `docs/design/logo/box-juez-icono.svg`) (prueba de recurso)
+  - Los ids `top_judge`, `top_help` y el chip de conexión se conservan; si `TopBarV6Test` o `LogoTest` fijan el logo o la marca anterior, esas aserciones se retiran con `UAK_HUMAN=cris bash .uak/bin/uak allow AND-045 --tests --reason "spec 013: logo v7"` y se nombran en el PR
+  - Capturas en `.uak-shots/AND-045/` (claro y oscuro) y design-critic SHIP
+- **Tests:** sinUnirseLaBarraLlevaElLogoYBoxJuez, unidoLaBarraDiceJuezNConIconoDeConexionSinTexto, elIconoDeLaAppEsElRingSobreRojo, laMarcaEsUnDibujoNoTextoEnCursiva
+- **Verify:** `android/gradlew -p android :app:testDebugUnitTest --tests 'com.sigebox.juez.ui.*'`
+- **Next step:** prueba: `TopBar` sin juez muestra `logo_v7` y no un `TextView` en cursiva
+
+## AND-046 · «Antes de empezar» v7: cuatro tarjetas y términos completos
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Inventario · ref: juez p.1
+- **Depends on:** DSN-010, AND-045
+- **Paths:** android/app/src/main/java/com/sigebox/juez/terms/TermsActivity.java, android/app/src/main/res/layout/activity_terms.xml, android/app/src/main/res/values/strings_terms_v7.xml, android/app/src/test/java/com/sigebox/juez/terms/TermsV7Test.java, android/app/src/test/java/com/sigebox/juez/join/TermsPolishV6Test.java
+- **Reads:** android/app/src/main/java/com/sigebox/juez/terms/TermsStore.java, android/app/src/main/res/values/strings_join.xml
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: flow · Hero: las cuatro tarjetas
+  - Encabezado marino «ANTES DE EMPEZAR» y «Lee esto una vez. Solo aparece la primera vez que abres la app.»; cuatro tarjetas con ícono: datos en el evento, sin internet, llave propia, prohibido para apuestas (esta con borde rojo suave) (prueba)
+  - «Leer los términos completos» abre el texto completo que hoy muestra `terms_body` (prueba)
+  - «Leí y acepto» + «Aceptar y continuar»: sin marcar no continúa; los ids `terms_check` y `terms_accept` y `TermsStore` no cambian (prueba)
+  - Aserciones de color o superficie de `join/TermsPolishV6Test` que contradiga: se retiran con `uak allow AND-046 --tests` de cris, nombradas en el PR
+  - Capturas en `.uak-shots/AND-046/` y design-critic SHIP
+- **Tests:** muestraCuatroTarjetasConSuIcono, laTarjetaDeApuestasVaConBordeRojo, elEnlaceAbreLosTerminosCompletos, sinMarcarLaCasillaNoSeContinua
+- **Verify:** `android/gradlew -p android :app:testDebugUnitTest --tests 'com.sigebox.juez.terms.*' --tests 'com.sigebox.juez.join.*'`
+- **Next step:** prueba: `TermsActivity` tiene 4 tarjetas con ícono dentro de `terms_cards`
+
+## AND-047 · Unirme v7: el código en 6 casillas
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Acceptance (6 casillas) · ref: juez p.2
+- **Depends on:** DSN-010, AND-045, AND-043
+- **Paths:** android/app/src/main/java/com/sigebox/juez/join/JoinActivity.java, android/app/src/main/java/com/sigebox/juez/join/CodeBoxes.java, android/app/src/main/res/layout/activity_join.xml, android/app/src/main/res/values/strings_join_v7.xml, android/app/src/test/java/com/sigebox/juez/join/CodeBoxesTest.java, android/app/src/test/java/com/sigebox/juez/join/JoinV7Test.java, android/app/src/test/java/com/sigebox/juez/join/JoinCodeGroupTest.java, android/app/src/test/java/com/sigebox/juez/join/JoinCodeTest.java
+- **Reads:** android/app/src/main/java/com/sigebox/juez/join/JoinRequest.java, android/app/src/main/java/com/sigebox/juez/join/QrParser.java, android/app/src/main/java/com/sigebox/juez/join/CodeGapSpan.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: flow · Hero: Escanear QR
+  - Aviso ámbar «Primero conéctate al Wi‑Fi de la función», botón principal «Escanear QR», separador «o escribe los datos», Nombre, «Código de 6 dígitos» en 6 casillas, «IP de la central» y «Unirme» (prueba)
+  - Escribir un dígito pasa a la siguiente casilla; borrar en una casilla vacía regresa a la anterior; pegar 6 dígitos llena las 6; solo acepta dígitos (prueba)
+  - Unirme manda exactamente el mismo `JoinRequest` que hoy con el código de 6 dígitos; un QR escaneado llena las casillas (prueba)
+  - Las aserciones de `JoinCodeGroupTest` y `JoinCodeTest` que lean `join_code` como un solo campo agrupado se retiran con `uak allow AND-047 --tests` de cris, nombradas en el PR; su comportamiento (6 dígitos, sin letras) lo cubren las pruebas nuevas
+  - Accesible: cada casilla se anuncia «Dígito N de 6»
+  - Capturas en `.uak-shots/AND-047/` y design-critic SHIP
+- **Tests:** escribirUnDigitoAvanzaALaSiguienteCasilla, borrarEnCasillaVaciaRegresaALaAnterior, pegarSeisDigitosLlenaLasSeisCasillas, unirmeMandaElMismoCodigoQueAntes, unQrEscaneadoLlenaLasCasillas
+- **Verify:** `android/gradlew -p android :app:testDebugUnitTest --tests 'com.sigebox.juez.join.*'`
+- **Next step:** prueba: `CodeBoxes` con «4», «8», «1» deja el foco en la casilla 4
+
+## AND-048 · Esperando aprobación v7: tu lugar, huella en 4 grupos y puntos animados
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Inventario, plan.md §Threat model (Spoofing) · ref: juez p.3
+- **Depends on:** DSN-010, AND-045
+- **Paths:** android/app/src/main/java/com/sigebox/juez/join/WaitingActivity.java, android/app/src/main/java/com/sigebox/juez/join/WaitingText.java, android/app/src/main/res/layout/activity_waiting.xml, android/app/src/main/res/values/strings_waiting_v7.xml, android/app/src/test/java/com/sigebox/juez/join/WaitingV7Test.java
+- **Reads:** core/src/main/java/com/sigebox/core/protocol/DeviceProof.java, android/app/src/main/java/com/sigebox/juez/ui/Motion.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: flow · Hero: la huella
+  - «TU LUGAR», «JUEZ N» grande y «Nombre · Pelea N» (prueba)
+  - Tarjeta «Huella de este teléfono» con 4 grupos de 4 caracteres en cuadrícula de 2×2; los 4 grupos unidos son exactamente `DeviceProof.fingerprint` (prueba)
+  - Tres puntos (rojo, gris, azul) que laten junto a «El organizador debe aprobarte en la central.»; con movimiento reducido no se animan (prueba)
+  - «Cancelar» y el ícono de reloj ámbar en la barra; ids actuales conservados
+  - Capturas en `.uak-shots/AND-048/` y design-critic SHIP
+- **Tests:** muestraTuLugarJuezNNombreYPelea, laHuellaSeMuestraEnCuatroGruposDeCuatro, losGruposUnidosSonLaHuellaDeDeviceProof, losPuntosNoSeAnimanConMovimientoReducido
+- **Verify:** `android/gradlew -p android :app:testDebugUnitTest --tests 'com.sigebox.juez.join.*'`
+- **Next step:** prueba: `WaitingText.grupos("7F3AC21E09B4D85A")` da 4 grupos
+
+## AND-049 · Puntuar v7: esquinas lado a lado, Borrar los dos y rounds enviados
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Acceptance (Borrar los dos, rounds enviados, principio 3) · ref: juez p.4
+- **Depends on:** DSN-010, AND-045
+- **Paths:** android/app/src/main/java/com/sigebox/juez/score/ScoreActivity.java, android/app/src/main/java/com/sigebox/juez/score/ScoreViewModel.java, android/app/src/main/java/com/sigebox/juez/score/SentPanel.java, android/app/src/main/java/com/sigebox/juez/score/SentRounds.java, android/app/src/main/java/com/sigebox/juez/ui/CornerCard.java, android/app/src/main/res/layout/activity_score.xml, android/app/src/main/res/layout/view_corner_card.xml, android/app/src/main/res/values/strings_score_v7.xml, android/app/src/test/java/com/sigebox/juez/score/ScoreV7Test.java, android/app/src/test/java/com/sigebox/juez/score/ScoreV6Test.java, android/app/src/test/java/com/sigebox/juez/score/PolishV6Test.java
+- **Reads:** android/app/src/main/java/com/sigebox/juez/score/OwnCards.java, android/app/src/main/java/com/sigebox/juez/score/RoundSegments.java, android/app/src/main/java/com/sigebox/juez/ui/RoundProgress.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: flow · Hero: los dos números
+  - Barra marino con «PELEA N · ROUND ABIERTO», «Round N de M» y una barra segmentada (un segmento por round: enviado, actual, pendiente) (prueba)
+  - Dos tarjetas lado a lado sobre Niebla: ROJA (superficie roja suave) y AZUL (azul suave), número grande Montserrat tabular, nombre del peleador, − y + de al menos 56 dp (prueba)
+  - «Borrar los dos» vacía las dos esquinas del round abierto y desactiva Enviar (prueba)
+  - Lista de los rounds que este juez ya envió con sus dos números («✓ Round 1 10 – 9»), nunca totales ni ganador (prueba; `nuncaHayTotales` sigue verde)
+  - «Revisa los dos números antes de enviar.» sobre «ENVIAR ROUND N» (marino, abajo)
+  - Retira con `UAK_HUMAN=cris bash .uak/bin/uak allow AND-049 --tests --reason "spec 013: Puntuar sobre Niebla"`: `score/ScoreV6Test#puntuarSePintaSobreArena`, `#enOscuroTambienEsArena`, las del anillo que la barra segmentada reemplaza, y las de `score/PolishV6Test` que pidan arena; cada una nombrada en el PR
+  - Los ids `corner_value`, `corner_minus`, `corner_plus`, `score_send` se conservan; borrador, reenvío y tardío siguen igual (pruebas actuales)
+  - Capturas en `.uak-shots/AND-049/` (claro y oscuro) y design-critic SHIP
+- **Tests:** lasDosEsquinasVanLadoALadoConNombreYColor, borrarLosDosVaciaLasDosEsquinasYDesactivaEnviar, listaLosRoundsEnviadosConSusDosNumerosSinTotales, laBarraTieneUnSegmentoPorRound, puntuarSePintaSobreNiebla
+- **Verify:** `android/gradlew -p android :app:testDebugUnitTest --tests 'com.sigebox.juez.score.*' --tests 'com.sigebox.juez.ui.*'`
+- **Next step:** prueba: con 10 y 9 puestos, «Borrar los dos» deja las dos esquinas vacías y `score_send` desactivado
+
+## AND-050 · «Tu tarjeta» v7: hoja de confirmación y botón mantener que se llena
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Inventario · ref: juez p.5
+- **Depends on:** DSN-010, AND-045
+- **Paths:** android/app/src/main/java/com/sigebox/juez/ui/ConfirmSheet.java, android/app/src/main/java/com/sigebox/juez/ui/HoldToSendButton.java, android/app/src/main/res/layout/view_confirm_sheet.xml, android/app/src/test/java/com/sigebox/juez/ui/ConfirmSheetV7Test.java
+- **Reads:** android/app/src/main/java/com/sigebox/juez/ui/Motion.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: flow · Hero: MANTÉN PARA ENVIAR
+  - Hoja inferior «TU TARJETA», «Pelea N · Round N de M», las dos esquinas con su número y nombre (prueba)
+  - «MANTÉN PARA ENVIAR»: mientras se mantiene, la barra se llena de rojo sobre marino; un toque no envía; soltar antes de llenarse no envía (pruebas actuales de `HoldToSendTest` siguen verdes)
+  - Con movimiento reducido la barra no se anima pero sigue exigiendo mantener (prueba)
+  - «Revisar» cierra la hoja sin enviar
+  - Capturas en `.uak-shots/AND-050/` y design-critic SHIP
+- **Tests:** laHojaDiceTuTarjetaPeleaYRound, laBarraSeLlenaMientrasSeMantiene, conMovimientoReducidoNoSeAnimaPeroExigeMantener, revisarCierraSinEnviar
+- **Verify:** `android/gradlew -p android :app:testDebugUnitTest --tests 'com.sigebox.juez.ui.*'`
+- **Next step:** prueba: a mitad del tiempo de mantener, la parte roja ocupa cerca de la mitad del botón
+
+## AND-051 · Round tardío v7: encabezado ámbar y aviso a la mesa
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Inventario · ref: juez p.6
+- **Depends on:** DSN-010, AND-045
+- **Paths:** android/app/src/main/java/com/sigebox/juez/late/LateScoreActivity.java, android/app/src/main/res/layout/activity_late_score.xml, android/app/src/main/res/values/strings_late_v7.xml, android/app/src/test/java/com/sigebox/juez/late/LateV7Test.java, android/app/src/test/java/com/sigebox/juez/late/LateV6Test.java, android/app/src/test/java/com/sigebox/juez/late/LatePolishV6Test.java
+- **Reads:** android/app/src/main/java/com/sigebox/juez/late/LateGate.java, android/app/src/main/java/com/sigebox/juez/ui/CornerCard.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: flow · Hero: CALIFICA EL ROUND N
+  - Encabezado ámbar con la píldora «ROUND N CERRADO», «CALIFICA EL ROUND N» y «Se cerró sin tu calificación y es obligatoria. Califica ahora este round.» (prueba)
+  - «Pelea N · Juez N»; una fila por esquina con borde de su color, nombre, − valor + (vacío se ve «—») (prueba)
+  - «La mesa no puede seguir la pelea hasta recibir este round.» y «ENVIAR ROUND TARDÍO» desactivado hasta tener las dos esquinas (prueba)
+  - Aserciones visuales de `late/LateV6Test` y `late/LatePolishV6Test` que contradiga: se retiran con `uak allow AND-051 --tests` de cris, nombradas en el PR; `LateGate` y `LateScoreTest` no cambian
+  - Capturas en `.uak-shots/AND-051/` y design-critic SHIP
+- **Tests:** elEncabezadoAmbarDiceRoundCerradoYCalifica, unaFilaPorEsquinaConSuBordeYGuionSiFalta, avisaQueLaMesaNoPuedeSeguir, enviarSigueDesactivadoHastaTenerLasDos
+- **Verify:** `android/gradlew -p android :app:testDebugUnitTest --tests 'com.sigebox.juez.late.*'`
+- **Next step:** prueba: la pantalla muestra `late_blocks_table` con el texto de la mesa
+
+## AND-052 · Desempate v7: «GANA ROJA» y «GANA AZUL» como tarjetas grandes
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Inventario · ADR 0006 · ref: juez p.7
+- **Depends on:** DSN-010, AND-050
+- **Paths:** android/app/src/main/java/com/sigebox/juez/tiebreak/TiebreakActivity.java, android/app/src/main/res/layout/activity_tiebreak.xml, android/app/src/main/res/layout/view_tiebreak_option.xml, android/app/src/test/java/com/sigebox/juez/tiebreak/TiebreakV7Test.java
+- **Reads:** android/app/src/main/java/com/sigebox/juez/ui/HoldToSendButton.java, android/app/src/main/java/com/sigebox/juez/tiebreak/TiebreakViewModel.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: flow · Hero: la opción elegida
+  - «PELEA N · PELEA EMPATADA», «DESEMPATE» y la razón (prueba)
+  - Dos tarjetas altas: «ESQUINA ROJA · GANA ROJA · nombre» y «ESQUINA AZUL · GANA AZUL · nombre»; la elegida lleva borde y superficie de su color y una palomita (prueba)
+  - El botón mantener dice «MANTÉN: GANA ROJA» o «… AZUL» según la elección; sin elección está desactivado (prueba; `TiebreakFlowTest` sigue verde)
+  - Capturas en `.uak-shots/AND-052/` y design-critic SHIP
+- **Tests:** cadaOpcionEsUnaTarjetaGrandeConGanaYElNombre, laElegidaLlevaPalomitaYSuColor, elBotonDiceManténGanaLaEsquinaElegida
+- **Verify:** `android/gradlew -p android :app:testDebugUnitTest --tests 'com.sigebox.juez.tiebreak.*'`
+- **Next step:** prueba: elegir Azul cambia `tiebreak_send` a «Mantén: gana Azul»
+
+## AND-053 · «Espera la siguiente pelea» v7: tarjetas entregadas y la pelea que sigue
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Inventario · ref: juez p.8
+- **Depends on:** DSN-010, AND-045, AND-043
+- **Paths:** android/app/src/main/java/com/sigebox/juez/wait/NextFightActivity.java, android/app/src/main/java/com/sigebox/juez/ui/FightCard.java, android/app/src/main/res/layout/activity_next_fight.xml, android/app/src/main/res/layout/view_fight_card.xml, android/app/src/main/res/values/strings_wait_v7.xml, android/app/src/test/java/com/sigebox/juez/wait/NextFightV7Test.java, android/app/src/test/java/com/sigebox/juez/wait/WaitPolishV6Test.java, android/app/src/test/java/com/sigebox/juez/wait/FightCardV6Test.java
+- **Reads:** android/app/src/main/java/com/sigebox/juez/wait/FightEndFlow.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: flow · Hero: la tarjeta de la siguiente pelea
+  - Aviso verde «Pelea N terminada. Tus tarjetas ya llegaron a la central.» solo cuando la tarjeta final tiene su ACK; antes, el aviso dice que se están enviando (prueba)
+  - «ESPERA LA SIGUIENTE PELEA»; tarjeta «PELEA N · M rounds» con ROJA (franja roja) VS AZUL (franja azul) y sus nombres (prueba)
+  - «La central la abrirá cuando esté lista. Deja la app abierta.»; con fin de evento se conserva el texto actual (`next_fight_event_ended_support`)
+  - «Terminó tu división» (AND-043, spec 012 §C) usa la misma familia v7: aviso, título y la acción de volver a Unirse
+  - Aserciones visuales de `wait/WaitPolishV6Test` y `wait/FightCardV6Test` que contradiga: se retiran con `uak allow AND-053 --tests` de cris, nombradas en el PR
+  - Capturas en `.uak-shots/AND-053/` y design-critic SHIP
+- **Tests:** conElAckDeLaTarjetaFinalAvisaQueLlegaron, sinAckAvisaQueSeEstanEnviando, laTarjetaMuestraPeleaRoundsYLasDosEsquinasConVs, pideDejarLaAppAbierta
+- **Verify:** `android/gradlew -p android :app:testDebugUnitTest --tests 'com.sigebox.juez.wait.*'`
+- **Next step:** prueba: `NextFightActivity` con la tarjeta final confirmada muestra `next_fight_delivered`
+
+## AND-054 · El teléfono muestra el club de cada esquina cuando llega
+
+- **Type:** feature
+- **Priority:** P2
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** ADR 0009 · docs/specs/013-rediseno-v7/spec.md §Inventario (club) · ref: juez p.8
+- **Depends on:** CORE-018, AND-053
+- **Paths:** android/app/src/main/java/com/sigebox/juez/ui/CornerNames.java, android/app/src/main/java/com/sigebox/juez/ui/FightCard.java, android/app/src/test/java/com/sigebox/juez/ui/CornerClubsTest.java
+- **Reads:** core/src/main/java/com/sigebox/core/protocol/NextFight.java, core/src/main/java/com/sigebox/core/protocol/State.java, core/src/main/java/com/sigebox/core/protocol/JoinApproved.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: flow · Hero: la tarjeta de la siguiente pelea
+  - `CornerNames` guarda `redClub` y `blueClub` de JOIN_APPROVED, STATE y NEXT_FIGHT junto a los nombres (prueba)
+  - La tarjeta de la siguiente pelea muestra el club bajo cada nombre; sin club no deja hueco (prueba)
+  - Con una central sin club (mensajes viejos) todo se ve como antes (prueba)
+- **Tests:** guardaElClubDeLosTresMensajes, laTarjetaMuestraElClubBajoElNombre, sinClubNoDejaHueco
+- **Verify:** `android/gradlew -p android :app:testDebugUnitTest --tests 'com.sigebox.juez.ui.*' --tests 'com.sigebox.juez.wait.*'`
+- **Next step:** prueba: NEXT_FIGHT con `redClub` «Club Tlalpan» deja ese texto en `fight_red_club`
+
+## DSK-099 · Tokens v7, Montserrat y hojas v7 en la central
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Acceptance (tokens, AA, Montserrat), §Pruebas (regla del rojo) · plan.md §Design · docs/design/v7.md
+- **Depends on:** DSN-010
+- **Paths:** central/src/main/java/com/sigebox/central/ui/theme/Theme.java, central/src/main/java/com/sigebox/central/ui/theme/Cifra.java, central/src/main/resources/com/sigebox/central/light.css, central/src/main/resources/com/sigebox/central/dark.css, central/src/main/resources/com/sigebox/central/app.css, central/src/main/resources/com/sigebox/central/v7.css, central/src/main/resources/com/sigebox/central/v7-shell.css, central/src/main/resources/com/sigebox/central/v7-inicio.css, central/src/main/resources/com/sigebox/central/v7-evento.css, central/src/main/resources/com/sigebox/central/v7-jueces.css, central/src/main/resources/com/sigebox/central/v7-envivo.css, central/src/main/resources/com/sigebox/central/v7-resultado.css, central/src/main/resources/com/sigebox/central/v7-divisiones.css, central/src/main/resources/com/sigebox/central/v7-llave.css, central/src/main/resources/com/sigebox/central/v7-sesiones.css, central/src/main/resources/com/sigebox/central/fonts/Montserrat-ExtraBold.ttf, central/src/main/resources/com/sigebox/central/fonts/Montserrat-Medium.ttf, central/src/main/resources/com/sigebox/central/fonts/Montserrat-OFL.txt, central/src/test/java/com/sigebox/central/ui/theme/ThemeV7Test.java
+- **Reads:** central/src/test/java/com/sigebox/central/ui/theme/ThemeTest.java, central/src/test/java/com/sigebox/central/ui/ConsistencyTest.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: dashboard · Hero: — (solo tokens; la usan DSK-100 a DSK-110)
+  - Tokens v7 de `docs/design/v7.md` con nombres nuevos (`-sg7-*`) **agregados** a `light.css` y `dark.css`; ningún token existente cambia de valor (ThemeTest, DarkContrastTest y ThemeToggleTest siguen verdes sin tocarlos)
+  - `Theme.stylesheets` no cambia (ThemeTest#stylesheetsPutTheThemeBeforeTheComponents fija dos hojas): `app.css` importa `v7.css` y las hojas de pantalla con `@import`, como hoy las `v5-*.css`; las de pantalla se crean vacías aquí y cada tarea de pantalla es dueña de la suya (prueba)
+  - Las hojas v7 pasan las pruebas que leen todas las hojas (ConsistencyTest, ScreensTourTest, FocusRingTest, NoItalicTest, V5ComponentsTest): solo variables, sin colores sueltos ni cursiva, con anillo de foco
+  - Cada par v7 usado cumple AA en claro y oscuro (prueba)
+  - Regla v7: en `v7*.css`, `-sg7-rojo` solo aparece en selectores de la esquina roja (`red`) o de la acción principal (`.accion-principal`), y `-sg7-azul` solo en los de la azul (prueba). `guindaIsOnlyTheRedCorner` sigue igual: lee solo `app.css`
+  - Montserrat ExtraBold y Medium, con su OFL, en `fonts/` y en `Theme.FONTS`, descargados de la fuente oficial con la aprobación de la spec (`fontsAndTheirLicensesAreBundled` sigue verde y una prueba nueva cubre Montserrat)
+  - `Cifra`: un número de Montserrat con ancho fijo por cifra (JavaFX no tiene `font-feature-settings`): «1» y «8» ocupan el mismo ancho (prueba)
+- **Tests:** tokensV7ClaroYOscuroComoLaGuia, cadaParV7CumpleAA, appCssImportaLasHojasV7, elRojoV7SoloPintaLaEsquinaRojaYLaAccionPrincipal, montserratYSuLicenciaVanIncluidas, cadaCifraOcupaElMismoAncho
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.theme.*' --tests 'com.sigebox.central.ui.ConsistencyTest' --tests 'com.sigebox.central.ui.ScreensTourTest'`
+- **Next step:** prueba: `light.css` define `-sg7-marino: #0A1F44` y `app.css` importa `v7.css`
+
+## DSK-100 · Shell v7 de la central: barra lateral, chip de conexión, encabezado y logo
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Inventario (Shell), §Acceptance (chip) · spec 012 §E (orden de la barra) · ref: central p.2–p.5, torneo p.1–p.3
+- **Depends on:** DSN-010, DSN-011, DSK-099, DSK-093, DSK-098
+- **Paths:** central/src/main/java/com/sigebox/central/ui/theme/SideNav.java, central/src/main/java/com/sigebox/central/ui/theme/PageHeader.java, central/src/main/java/com/sigebox/central/ui/theme/Logo.java, central/src/main/java/com/sigebox/central/App.java, central/src/main/resources/com/sigebox/central/v7-shell.css, central/src/test/java/com/sigebox/central/ui/theme/ShellV7Test.java, central/src/test/java/com/sigebox/central/ui/theme/SideNavTest.java, central/src/test/java/com/sigebox/central/ui/theme/V5ComponentsTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/server/JudgeHub.java, central/src/main/java/com/sigebox/central/ui/inicio/Nav.java, central/src/main/java/com/sigebox/central/service/PeleasDelEvento.java, docs/design/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: dashboard · Hero: la barra lateral
+  - Barra lateral blanca con el look de la referencia y **el orden de la spec 012** (DSK-093): logo SIGEBOX (dibujo con `Path`, no texto en cursiva), bloque «EVENTO · nombre», Evento → Divisiones → Sesiones → Jueces → En vivo → Resultado con ✓ en los pasos terminados y franja roja en el activo, y abajo Inicio y Bitácora (prueba)
+  - Chip de conexión abajo: ícono wifi, «conectados/esperados» y `IP:puerto`; cambia al conectarse o caerse un juez, sin consultar la base de datos (prueba con `JudgeHub` falso). Si hace falta un método nuevo de solo lectura en `JudgeHub`, lo agrega DSK-103 y esta tarea lo espera
+  - Encabezado de página: «PASO N DE 4 · PELEA N» (el número de pelea del evento, spec 012) y el título en Montserrat ExtraBold mayúsculas, con las acciones a la derecha (prueba)
+  - Aserciones visuales de `SideNavTest` y `V5ComponentsTest` que contradiga: se retiran con `UAK_HUMAN=zoe bash .uak/bin/uak allow DSK-100 --tests --reason "spec 013: shell v7"`, nombradas en el PR; la navegación, su orden y sus atajos no cambian
+  - Capturas en `.uak-shots/DSK-100/` (claro y oscuro) y design-critic SHIP
+- **Tests:** laBarraSigueElOrdenDelEventoConPalomitas, elChipDiceConectadosSobreEsperadosYLaDireccion, elChipCambiaAlConectarseUnJuez, elEncabezadoDicePasoNDe4YPelea, elLogoEsUnDibujoNoTexto
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.theme.*' --tests 'com.sigebox.central.ui.inicio.*'`
+- **Next step:** prueba: con 3 lugares y 2 jueces conectados el chip dice «2/3 192.168.43.1:8765»
+
+## DSK-101 · Eventos (Inicio) v7: el evento en curso con sus cifras y los anteriores
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Inventario · ref: central p.1
+- **Depends on:** DSN-010, DSK-100, DSK-094
+- **Paths:** central/src/main/java/com/sigebox/central/ui/inicio/InicioScreen.java, central/src/main/java/com/sigebox/central/ui/inicio/InicioQuery.java, central/src/main/resources/com/sigebox/central/v7-inicio.css, central/src/test/java/com/sigebox/central/ui/inicio/InicioV7Test.java, central/src/test/java/com/sigebox/central/ui/inicio/InicioV5Test.java
+- **Reads:** central/src/main/java/com/sigebox/central/db/FuncionRepository.java, central/src/main/java/com/sigebox/central/ui/inicio/CarteleraScreen.java, central/src/main/java/com/sigebox/central/ui/terms/TermsScreen.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: list · Hero: la tarjeta «En curso»
+  - Barra superior con el logo, «Box Central», «Términos» y «?»; título «EVENTOS», «Abre un evento o crea uno nuevo.» y «+ Nuevo evento» como acción principal (prueba)
+  - Tarjeta «En curso» con franja roja: nombre, fecha · rounds · jueces por pelea, y tres cifras de `PeleasDelEvento` (DSK-094): peleas, con resultado y pelea actual (en rojo); abrirla lleva al evento (prueba)
+  - «ANTERIORES»: una fila por evento cerrado con nombre, fecha, estado con punto y «Ver cartelera», que abre su cartelera (prueba)
+  - Sin evento en curso no se muestra la tarjeta; sin eventos, el estado vacío actual (prueba)
+  - Aserciones visuales de `InicioV5Test` que contradiga: se retiran con `uak allow DSK-101 --tests` de zoe, nombradas en el PR
+  - Capturas en `.uak-shots/DSK-101/` y design-critic SHIP
+- **Tests:** elEventoEnCursoMuestraPeleasCerradasYPeleaActual, losAnterioresListanFechaEstadoYVerCartelera, verCarteleraAbreLaCarteleraDelEvento, sinEventoEnCursoNoHayTarjeta
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.inicio.*'`
+- **Next step:** prueba: un evento de 12 peleas con 7 cerradas y la 8 abierta muestra «12», «7» y «8»
+
+## DSK-102 · Evento v7: la puerta del torneo con la siguiente pelea y las peleas del evento
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Inventario · spec 012 §A, §E · ref: central p.2
+- **Depends on:** DSN-010, DSK-100, DSK-092
+- **Paths:** central/src/main/java/com/sigebox/central/ui/funcion/FuncionScreen.java, central/src/main/java/com/sigebox/central/ui/funcion/FuncionView.java, central/src/main/resources/com/sigebox/central/v7-evento.css, central/src/test/java/com/sigebox/central/ui/funcion/FuncionV7Test.java, central/src/test/java/com/sigebox/central/ui/funcion/FuncionV5Test.java
+- **Reads:** central/src/main/java/com/sigebox/central/service/PeleasDelEvento.java, central/src/main/java/com/sigebox/central/ui/funcion/FuncionFlow.java, central/src/main/java/com/sigebox/central/ui/funcion/FuncionQuery.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: list · Hero: la tarjeta «Siguiente pelea»
+  - Se viste con la referencia el contenido que deja DSK-092 (spec 012 §E), sin cambiar su comportamiento: «PASO 1 DE 4 · EVENTO» con «Reporte del evento» (prueba)
+  - Tarjeta «SIGUIENTE PELEA · N DE M» (de `PeleasDelEvento`) con las dos esquinas (cuadro de su color) y «INICIAR PELEA N →» como acción principal, o «Capturar en papel» (prueba)
+  - Tarjeta «BASE DEL EVENTO»: rounds, jueces, «Cambiar» y «Cambiarla solo afecta las peleas que no han empezado.» (prueba)
+  - Resumen del torneo de DSK-092 (divisiones, sorteadas, bloqueadas, con campeón, sesión en curso) en cifras grandes v7
+  - «PELEAS DEL EVENTO» con el conteo por estado; columnas #, División, Roja (franja roja), Azul (franja azul), Estado con punto (Por pelear, Por definir, En vivo, Con resultado, Papel) y ⋯; la siguiente resaltada (prueba)
+  - Un evento anterior (cartelera a mano) se ve con la misma tabla; «+ Agregar pelea» y «Saltada» de la referencia solo aparecen ahí (spec 012: los eventos nuevos no tienen cartelera a mano)
+  - Aserciones visuales de `FuncionV5Test` que contradiga: se retiran con `uak allow DSK-102 --tests` de zoe, nombradas en el PR; `FuncionTorneoTest`, `FuncionAddRowTest` y `FuncionViewTest` siguen verdes
+  - Capturas en `.uak-shots/DSK-102/` y design-critic SHIP
+- **Tests:** laSiguientePeleaDiceNDeMYSeIniciaDesdeSuTarjeta, elConteoDeLasPeleasDelEventoPorEstado, cadaFilaLlevaFranjasDeEsquinaYEstadoConPunto, laSiguienteVaResaltada, unEventoAnteriorSeVeConLaMismaTabla
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.funcion.*'`
+- **Next step:** prueba: un evento con 12 peleas y 7 con resultado muestra «Siguiente pelea · 8 de 12»
+
+## DSK-103 · Conecta a los jueces v7: una tarjeta por juez, huella en 4 grupos y «Visto hace»
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Inventario, plan.md §Threat model (Spoofing) · ref: central p.3
+- **Depends on:** DSN-010, DSK-100, DSK-090
+- **Paths:** central/src/main/java/com/sigebox/central/ui/setup/SetupScreen.java, central/src/main/java/com/sigebox/central/server/JudgeHub.java, central/src/main/resources/com/sigebox/central/v7-jueces.css, central/src/test/java/com/sigebox/central/ui/setup/SetupV7Test.java
+- **Reads:** core/src/main/java/com/sigebox/core/protocol/DeviceProof.java, central/src/main/java/com/sigebox/central/ui/setup/QrCode.java, central/src/main/java/com/sigebox/central/server/SeatTokens.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: dashboard · Hero: la tarjeta del juez pendiente
+  - «PASO 2 DE 4 · PELEA N · CONECTA A LOS JUECES»; «INICIAR PELEA →» desactivado hasta que todos estén conectados y aprobados (prueba)
+  - Tarjeta «DIRECCIÓN PARA LOS JUECES» con `IP : puerto` grande y «Los teléfonos deben estar en el mismo Wi‑Fi que esta laptop.»
+  - Una tarjeta por lugar con su estado en ícono sin texto: conectado (iniciales, nombre, «Visto hace N s · huella XXXX·XXXX», «Nuevo código»), pendiente (borde ámbar, nombre, huella en 4 grupos, «Aprobar» y «Rechazar»), sin conectar (QR, «CÓDIGO 592 017», «Nuevo código») (prueba)
+  - La huella mostrada es la misma cadena que `DeviceProof.fingerprint` y que muestra el teléfono (prueba)
+  - «Visto hace N s» sale de `JudgeHub` (el último mensaje del lugar, `vistos`), expuesto con un método de solo lectura, sin consultas nuevas (prueba)
+  - Línea «Falta conectar al Juez N y aprobar al Juez M para iniciar la pelea.» que cambia con el estado (prueba)
+  - Capturas en `.uak-shots/DSK-103/` y design-critic SHIP
+- **Tests:** cadaLugarTieneSuTarjetaConSuEstado, laHuellaPendienteVaEnCuatroGruposComoEnElTelefono, unJuezConectadoDiceVistoHaceNSegundos, laLineaDiceQueFaltaParaIniciar, iniciarSeHabilitaSoloConTodosAprobados
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.setup.*' --tests 'com.sigebox.central.server.*'`
+- **Next step:** prueba: un lugar visto hace 2 s muestra «Visto hace 2 s» con un reloj falso
+
+## DSK-104 · En vivo v7: Roja · Round · Azul y la matriz de tarjetas recibidas
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Inventario, principio 3 · ref: central p.4
+- **Depends on:** DSN-010, DSK-100
+- **Paths:** central/src/main/java/com/sigebox/central/ui/rounds/RoundsScreen.java, central/src/main/java/com/sigebox/central/ui/rounds/DescuentosPanel.java, central/src/main/resources/com/sigebox/central/v7-envivo.css, central/src/test/java/com/sigebox/central/ui/rounds/EnVivoV7Test.java
+- **Reads:** central/src/main/java/com/sigebox/central/ui/rounds/RoundShortcuts.java, central/src/main/java/com/sigebox/central/service/RoundService.java, central/src/main/java/com/sigebox/central/service/DescuentoService.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: dashboard · Hero: ROUND ABIERTO N/M
+  - «EN VIVO · PELEA N · PELEA EN CURSO» con «Terminar pelea» (contorno rojo) (prueba)
+  - Tres tarjetas: Esquina roja (franja superior roja, nombre, DESCUENTOS con «−1 Round N · motivo» y deshacer, «Aplicar −1 a Roja»), centro «ROUND ABIERTO N/M» con barra segmentada, «CERRAR ROUND N» como acción principal y el atajo `Ctrl ⇧ Enter` dibujado debajo, Esquina azul igual (prueba)
+  - «TARJETAS RECIBIDAS · Los puntos aparecen cuando termine la pelea.»: una fila por juez y una columna por round con ícono Enviado, Corregido, Tardío o Calificando, leyenda abajo y «Si cierras sin una tarjeta, se pide escribir AVANZAR.» (prueba)
+  - Nunca muestra puntos ni ganador antes del cierre (prueba; las de `RoundsScreenTest` siguen verdes)
+  - Capturas en `.uak-shots/DSK-104/` y design-critic SHIP
+- **Tests:** tresTarjetasRojaRoundAzul, elAtajoSeVeBajoCerrarRound, laMatrizMuestraEnviadoCorregidoTardioYCalificando, nuncaMuestraPuntosNiGanadorAntesDelCierre
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.rounds.*'`
+- **Next step:** prueba: con el juez 2 calificando el round 2, su celda muestra el ícono «Calificando»
+
+## DSK-105 · Resultado v7: banner del ganador, tabla R/A y exportar junto
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Inventario, principio 2 · ref: central p.5
+- **Depends on:** DSN-010, DSK-100, DSK-091
+- **Paths:** central/src/main/java/com/sigebox/central/ui/result/ResultStepScreen.java, central/src/main/java/com/sigebox/central/ui/result/ResultTable.java, central/src/main/java/com/sigebox/central/ui/result/Exportar.java, central/src/main/resources/com/sigebox/central/v7-resultado.css, central/src/test/java/com/sigebox/central/ui/result/ResultadoV7Test.java, central/src/test/java/com/sigebox/central/ui/result/ResultV5Test.java
+- **Reads:** core/src/main/java/com/sigebox/core/scoring/ResultCalculator.java, central/src/main/java/com/sigebox/central/service/ResultService.java, central/src/main/java/com/sigebox/central/ui/result/DesempatePanel.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: detail · Hero: el banner del resultado
+  - «PASO 4 DE 4 · PELEA N · ● Listo para cerrar», grupo de exportar (descarga · PDF · CSV · Excel) y «CERRAR PELEA N» (prueba)
+  - Banner «RESULTADO FINAL · GANA ROJA» en el color de la esquina ganadora, con «X vence a Y por <método>» y el marcador de jueces «2:1»; con desempate, lo dice; con empate sin desempate, banner marino sin ganador (prueba)
+  - «TARJETAS DE LOS JUECES» con «✓ Tarjetas finales firmadas: N de M»; columnas R/A por round, Desc., Total R/A y Ganador con punto; todos los números salen de `core` (prueba)
+  - Después de cerrar, la acción y el pie son los de DSK-091 (spec 012 §D): «Iniciar pelea N» con la siguiente pelea del evento, Sesiones para capturar en papel, o el Reporte del evento
+  - Aserciones visuales de `ResultV5Test` que contradiga: se retiran con `uak allow DSK-105 --tests` de zoe, nombradas en el PR
+  - Capturas en `.uak-shots/DSK-105/` y design-critic SHIP
+- **Tests:** elBannerVaEnElColorDelGanadorConElMarcador, laTablaTieneRAPorRoundDescuentosYTotales, diceTarjetasFinalesFirmadasNDeM, pdfCsvYExcelVanJuntos, empateSinDesempateNoPintaGanador
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.result.*'`
+- **Next step:** prueba: la pelea de referencia (dividida 2–1 Roja) pinta el banner con `-sg7-rojo` y «2:1»
+
+## DSK-106 · PDF, CSV y Excel con la marca v7
+
+- **Type:** feature
+- **Priority:** P2
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Inventario (PDF y reportes) · DSK-068
+- **Depends on:** DSN-011, DSK-099, DSK-096
+- **Paths:** central/src/main/java/com/sigebox/central/export/HojaMembretada.java, central/src/main/java/com/sigebox/central/export/SvgLogo.java, central/src/test/java/com/sigebox/central/export/MarcaV7Test.java
+- **Reads:** central/src/main/java/com/sigebox/central/export/ReporteEvento.java, central/src/main/java/com/sigebox/central/export/ReporteSesion.java, central/src/main/java/com/sigebox/central/export/ReporteLlave.java, docs/design/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: detail · Hero: el encabezado del PDF
+  - La hoja membretada usa el logo SIGEBOX v7, desvanecido, y el encabezado en marino; las esquinas en Rojo y Azul de la marca (prueba)
+  - Los reportes existentes siguen pasando sus pruebas; si alguna fija el logo anterior, se retira con `uak allow DSK-106 --tests` de zoe, nombrada en el PR
+- **Tests:** laHojaMembretadaLlevaElLogoV7, losPdfUsanMarinoYLosColoresDeEsquina
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.export.*'`
+- **Next step:** prueba: `SvgLogo` dibuja el ring con el punto rojo y el azul
+
+## DSK-107 · Divisiones v7: cifras del torneo, filtros por rama, barra de avance y menú ⋯ con Desbloquear
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Inventario · spec 012 §G · ref: torneo p.1
+- **Depends on:** DSN-010, DSK-100, DSK-097
+- **Paths:** central/src/main/java/com/sigebox/central/ui/torneo/DivisionesScreen.java, central/src/main/java/com/sigebox/central/ui/torneo/TorneoQuery.java, central/src/main/resources/com/sigebox/central/v7-divisiones.css, central/src/test/java/com/sigebox/central/ui/torneo/DivisionesV7Test.java
+- **Reads:** central/src/main/java/com/sigebox/central/service/TorneoService.java, central/src/main/java/com/sigebox/central/ui/torneo/LlaveScreen.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: list · Hero: las cuatro cifras
+  - «TORNEO · CONCENTRADO › DIVISIONES» con «Avance del evento» (descarga) y «+ Nueva división» como acción principal (prueba)
+  - Cuatro cifras: divisiones, inscritos, llaves bloqueadas y campeones (en rojo) (prueba)
+  - Buscador «Buscar división o inscrito» y filtros Todas · Varonil · Femenil · Sin sortear; En curso y Terminadas se conservan detrás (las usan las pruebas actuales) (prueba)
+  - Columnas División (con «Llave de N»), Inscritos, Estado con punto (En curso, Bloqueada, Sorteada, Sin sortear, Terminada), Avance (barra con «N de M · ronda», «Falta bloquear», «Campeón: nombre») y ⋯ con Ver llave, Ver inscritos, Descargar llave y «Desbloquear llave…» (prueba)
+  - «Desbloquear llave…» abre el mismo diálogo de DSK-097 (confirmación, motivo obligatorio, bitácora) para esa división; si un combate ya tiene resultado o pelea en vivo, la entrada está desactivada con su motivo (prueba)
+  - `DivisionesScreenTest`, `DivisionesLlaveTest` y `LlaveDesbloquearTest` siguen verdes sin tocarlos
+  - Capturas en `.uak-shots/DSK-107/` y design-critic SHIP
+- **Tests:** lasCuatroCifrasCuentanDivisionesInscritosBloqueadasYCampeones, filtrarPorVaronilMuestraSoloEsaRama, elAvanceEsUnaBarraConNDeMYLaRonda, elMenuTraeVerLlaveInscritosDescargarYDesbloquear, desbloquearDesdeElMenuUsaElDialogoDeLaLlave
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.torneo.*'`
+- **Next step:** prueba: 3 divisiones con 1 campeón muestran «3» y «1» en sus cifras
+
+## DSK-108 · Llave v7: línea de bloqueo, insignias de método y combate seleccionado
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Inventario · ref: torneo p.2
+- **Depends on:** DSN-010, DSK-100, DSK-098
+- **Paths:** central/src/main/java/com/sigebox/central/ui/torneo/LlaveScreen.java, central/src/main/java/com/sigebox/central/ui/torneo/LlaveView.java, central/src/main/resources/com/sigebox/central/v7-llave.css, central/src/test/java/com/sigebox/central/ui/torneo/LlaveV7Test.java
+- **Reads:** central/src/main/java/com/sigebox/central/service/CombateService.java, central/src/main/java/com/sigebox/central/db/LlaveRepository.java, core/src/main/java/com/sigebox/core/torneo/Avance.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: map + panel · Hero: la llave
+  - «← Divisiones», título de la división y, si está bloqueada, «🔒 Bloqueada el <fecha, hora> · sorteo N · motivo» desde `bloqueada_ms`, `numero_sorteo` y `motivo_bloqueo` (prueba)
+  - Zoom − / + y «Mover de lugar» arriba a la derecha (comportamiento actual)
+  - Columnas Cuartos · Semifinal · Final · Campeón; cada combate con título e insignia (WP 3:0, RSC R2, WP 2:1 · papel, WO, En vivo en rojo, Por pelear, Por definir), franja roja y azul, club bajo el nombre y ✓ en el ganador; el campeón en curso con el trofeo (prueba)
+  - Barra inferior «COMBATE SELECCIONADO · ronda N · A VS B» con «PELEAR EN VIVO» (acción principal) y «Capturar resultado de papel» (prueba; `LlaveScreenTest` y `LlaveViewTest` siguen verdes)
+  - Capturas en `.uak-shots/DSK-108/` y design-critic SHIP
+- **Tests:** laLineaDeBloqueoDiceFechaSorteoYMotivo, cadaCombateLlevaSuInsigniaDeMetodo, elGanadorLlevaPalomitaYSuFranja, laBarraDelSeleccionadoOfrecePelearYCapturarPapel
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.torneo.*'`
+- **Next step:** prueba: una llave bloqueada el 18 dic a las 10:42 en el sorteo 3 muestra esa línea
+
+## DSK-109 · Sesiones v7: tarjeta por sesión, resultado en el color del ganador e insignia de papel
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Inventario · ref: torneo p.3
+- **Depends on:** DSN-010, DSK-100
+- **Paths:** central/src/main/java/com/sigebox/central/ui/torneo/SesionesScreen.java, central/src/main/resources/com/sigebox/central/v7-sesiones.css, central/src/test/java/com/sigebox/central/ui/torneo/SesionesV7Test.java
+- **Reads:** central/src/main/java/com/sigebox/central/service/SesionService.java, central/src/main/java/com/sigebox/central/export/ReporteSesion.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: list · Hero: la tabla de la sesión
+  - «TORNEO · SESIONES» y «La sesión 1 reúne la primera ronda…; la 2, la segunda. Reordena con Alt + flecha.» (prueba)
+  - Una tarjeta por sesión: número, «Sesión N · <ronda> · N de M con resultado», y descarga · PDF · Excel (prueba)
+  - Tabla #, División abreviada («Var · Juv · 60 kg»), Roja y Azul con franja y club, Resultado: «Gana Roja · WP 3:0» en el color del ganador, insignia «papel», «● En vivo», «● Por pelear», «Por definir» con «Espera el resultado que define esta esquina» (prueba)
+  - Alt + flecha sigue reordenando (prueba actual de `SesionesScreenTest` verde)
+  - Capturas en `.uak-shots/DSK-109/` y design-critic SHIP
+- **Tests:** cadaSesionDiceNDeMConResultado, elResultadoVaEnElColorDelGanadorConMetodo, elResultadoDePapelLlevaSuInsignia, unaEsquinaPorDefinirExplicaQueEspera
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.torneo.*'`
+- **Next step:** prueba: una sesión de 5 combates con 3 resultados dice «3 de 5 con resultado»
+
+## DSK-110 · Club de cada esquina en En vivo y en los mensajes al teléfono
+
+- **Type:** feature
+- **Priority:** P2
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** ADR 0009 · docs/specs/013-rediseno-v7/spec.md §Inventario (club) · spec 012 (toda pelea del evento es un combate del torneo) · ref: central p.4
+- **Depends on:** CORE-018, DSK-103, DSK-104
+- **Paths:** central/src/main/java/com/sigebox/central/server/JudgeHub.java, central/src/main/java/com/sigebox/central/ui/rounds/RoundsScreen.java, central/src/test/java/com/sigebox/central/server/JudgeHubClubTest.java, central/src/test/java/com/sigebox/central/ui/rounds/EnVivoClubTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/service/PeleasDelEvento.java, central/src/main/java/com/sigebox/central/db/PeleadorRepository.java, central/src/main/java/com/sigebox/central/service/CombateService.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: dashboard · Hero: ROUND ABIERTO N/M
+  - El club de cada esquina sale de `peleador.club` del combate de la pelea; un evento anterior (cartelera a mano) no tiene club y no lo manda. Sin migración (prueba)
+  - `JudgeHub` manda `redClub` y `blueClub` en JOIN_APPROVED, STATE y NEXT_FIGHT cuando existen (prueba con conexión falsa)
+  - En vivo muestra el club bajo cada nombre (prueba)
+- **Tests:** elClubSaleDelPeleadorDelCombate, unEventoAnteriorNoMandaClub, elHubMandaElClubEnLosTresMensajes, enVivoMuestraElClubBajoElNombre
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.server.*' --tests 'com.sigebox.central.ui.rounds.*'`
+- **Next step:** prueba: una pelea de un combate con Roja de «Club Tlalpan» manda `redClub` en NEXT_FIGHT
+
+## QA-015 · Recorrido v7: capturas de las 17 pantallas contra las referencias y DESIGN.md enlaza la guía
+
+- **Type:** qa
+- **Priority:** P1
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Acceptance (capturas) · plan.md §Rollout
+- **Depends on:** AND-046, AND-047, AND-048, AND-049, AND-050, AND-051, AND-052, AND-053, DSK-101, DSK-102, DSK-103, DSK-104, DSK-105, DSK-107, DSK-108, DSK-109, QA-014
+- **Paths:** central/src/test/java/com/sigebox/central/ui/V7Recorrido.java, android/app/src/test/java/com/sigebox/juez/shots/V7Recorrido.java, docs/specs/013-rediseno-v7/recorrido.md, docs/DESIGN.md
+- **Reads:** central/src/test/java/com/sigebox/central/ui/ScreenshotHarness.java, android/app/src/test/java/com/sigebox/juez/shots/ScreenshotHarness.java, docs/specs/013-rediseno-v7/referencias/, docs/design/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Con `SIGEBOX_SCREENSHOTS` puesto, un recorrido por app guarda una captura por pantalla de las referencias (8 del juez, 5 de la central, 3 de torneo, más la marca en la barra), en claro y oscuro; sin la variable se salta (prueba)
+  - `recorrido.md`: una fila por pantalla con su página de referencia, la captura y lo que difiere; lo que difiere por la spec 012 se anota como decidido; cada otra diferencia es una tarea nueva (`uak followup`) o una nota aceptada por cris o zoe
+  - `docs/DESIGN.md` gana §15 «v7» que enlaza `docs/design/v7.md` y marca la v5 y la v6 como historia
+  - design-critic revisa el recorrido completo contra `docs/design/v7.md` y las referencias: SHIP
+- **Tests:** elRecorridoDelJuezGuardaOchoPantallas, elRecorridoDeLaCentralGuardaOchoPantallas, sinLaVariableSeSalta
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.V7Recorrido' && android/gradlew -p android :app:testDebugUnitTest --tests 'com.sigebox.juez.shots.V7Recorrido'`
+- **Next step:** prueba: `V7Recorrido` sin `SIGEBOX_SCREENSHOTS` se salta sin fallar
+
