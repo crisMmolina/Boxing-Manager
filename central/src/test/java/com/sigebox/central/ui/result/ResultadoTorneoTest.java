@@ -292,6 +292,28 @@ class ResultadoTorneoTest {
         assertTrue(new PeleaRepository(db).findActive().isEmpty(), "no se crea ninguna pelea en vivo");
     }
 
+    /**
+     * El destino de cada botón lo decide el cableado de {@code App}: la prueba anterior solo cuenta el callback. Lee la
+     * llamada a {@code ResultStepScreen.register} y exige, en orden, Jueces («Iniciar pelea»), Sesiones
+     * («Capturar en papel») y Evento («Reporte del evento»). Si cambia un destino, falla.
+     */
+    @Test
+    void elCableadoDeAppLlevaCadaBotonASuPantalla() throws Exception {
+        var app = Files.readString(Path.of("src/main/java/com/sigebox/central/App.java"));
+        var desde = app.indexOf("ResultStepScreen.register(screens, results, export, fightId, flow,");
+        assertTrue(desde >= 0, "App.java registra Resultado con las peleas del evento");
+        var hasta = app.indexOf("reporte);", desde);
+        assertTrue(hasta > desde, "no se encontró el final de la llamada");
+        var llamada = app.substring(desde, hasta);
+        var destinos = new java.util.ArrayList<String>();
+        var m = java.util.regex.Pattern.compile("show\\(screens, root, content, ([A-Za-z.]+)\\)").matcher(llamada);
+        while (m.find()) {
+            destinos.add(m.group(1));
+        }
+        assertEquals(List.of("JUECES", "SesionesScreen.ID", "FuncionScreen.ID"), destinos,
+                "Iniciar pelea → Jueces, Capturar en papel → Sesiones, Reporte del evento → Evento");
+    }
+
     // ------------------------------------------------------------------ Reporte del evento
 
     @Test
