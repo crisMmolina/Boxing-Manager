@@ -340,6 +340,7 @@ public final class LlaveScreen {
         volver.setOnAction(x -> go.accept(DivisionesScreen.ID));
         var titulo = Ui.screenTitle(vista.titulo().toUpperCase(Locale.ROOT));
         titulo.getStyleClass().add("page-title-v7");
+        titulo.setWrapText(true);
         var acciones = new HBox(8);
         acciones.setAlignment(Pos.CENTER_RIGHT);
 
@@ -396,7 +397,15 @@ public final class LlaveScreen {
             acciones.getChildren().addAll(mover, mas);
         }
 
+        // Los botones no se encogen: el título es el que se parte en dos renglones si falta sitio.
+        acciones.getChildren().forEach(x -> {
+            if (x instanceof Button b) {
+                b.setMinWidth(Region.USE_PREF_SIZE);
+            }
+        });
         var izquierda = new VBox(2, volver, titulo);
+        izquierda.setMinWidth(220);
+        HBox.setHgrow(izquierda, Priority.SOMETIMES);
         if (contexto != null) {
             izquierda.getChildren().add(contexto);
         }
@@ -915,7 +924,9 @@ public final class LlaveScreen {
         desplazable.setFitToWidth(false);
         desplazable.setFitToHeight(false);
         desplazable.setPannable(true);
-        desplazable.setPrefViewportHeight(ALTO_LLAVE);
+        // El área mide lo que la llave ya escalada (con aire para la barra de desplazamiento), hasta ALTO_LLAVE.
+        desplazable.prefViewportHeightProperty().bind(javafx.beans.binding.Bindings.min(ALTO_LLAVE,
+                llave.scaleYProperty().multiply(llave.getPrefHeight()).add(32)));
         HBox.setHgrow(desplazable, Priority.ALWAYS);
         // Mientras no se toque el zoom, la llave cabe a lo ancho (entre 85 % y 100 %; lo demás se desplaza).
         desplazable.widthProperty().addListener((o, viejo, nuevo) -> {
