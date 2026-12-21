@@ -274,6 +274,7 @@ public final class FuncionScreen {
         if (reporte != null && flow.resueltas()) {
             var accion = reporte.accion(id, status);
             if (accion.listo()) {
+                accion.boton().setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE); // no se corta
                 header.action(accion.boton());
             }
         }
