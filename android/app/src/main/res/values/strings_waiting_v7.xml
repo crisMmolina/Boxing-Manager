@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AND-048 (spec 013, docs/design/v7.md §8.1 p.3): «Esperando aprobación» v7. El texto junto a los puntos es
+     waiting_body (strings_join.xml); Cancelar y Volver siguen en waiting_cancel y waiting_back. -->
+<resources>
+    <string name="waiting_v7_eyebrow">Tu lugar</string>
+    <string name="waiting_v7_juez">Juez %1$d</string>
+    <!-- Nombre del juez · número de pelea; sin número (el código no lo trae), solo el nombre. -->
+    <string name="waiting_v7_nombre_pelea">%1$s · Pelea %2$s</string>
+    <string name="waiting_v7_huella_titulo">Huella de este teléfono</string>
+    <string name="waiting_v7_huella_ayuda">Enséñala a la mesa: debe ser igual a la que ve en la central antes de aprobarte.</string>
+    <!-- TalkBack lee la huella completa en un solo nodo, grupo por grupo. -->
+    <string name="waiting_v7_huella_a11y">Huella de este teléfono: %1$s</string>
+</resources>
