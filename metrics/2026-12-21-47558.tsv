@@ -21,6 +21,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797821137	dash	-	0	-	4184	-	claude-code
 1797821969	status	-	0	-	4000	-	other
 1797821983	status	DSK-081	0	-	2000	-	other
@@ -1032,3 +1033,36 @@
 1797849926	review	AND-051	0	-	9000	cris-2	claude-code
 1797849936	status	-	0	-	1000	cris-2	claude-code
 1797849938	msg	-	0	-	9000	cris-devin-3	other
+1797849950	wait	AND-051	0	-	498000	cris-devin-1	other
+1797849952	merge	AND-051	3	-	8000	cris-2	claude-code
+1797849958	done	AND-047	0	-	12000	cris-devin-2	other
+1797849965	inbox	-	0	-	12000	cris-devin-1	other
+1797849971	wait	DSK-091	0	-	178000	cris-terminal-5	claude-code
+1797849971	heartbeat	AND-051	0	-	5000	cris-devin-1	other
+1797849974	status	DSK-091	0	-	3000	cris-terminal-5	claude-code
+1797849975	wait	-	0	-	1048000	cris-2	claude-code
+1797849976	wait	-	0	-	1035000	cris-standby-1	claude-code
+1797850191	board	-	0	-	3000	-	claude-code
+1797849984	pace	-	0	-	0	-	claude-code
+1797849984	status	DSK-091	0	-	2000	-	claude-code
+1797849986	status	-	0	-	2000	cris-2	claude-code
+1797849986	inbox	-	0	-	2000	cris-standby-1	claude-code
+1797849988	inbox	-	0	-	2000	cris-2	claude-code
+1797849989	next	-	0	-	1000	cris-standby-1	claude-code
+1797849990	inbox	-	0	-	1000	cris-terminal-5	claude-code
+1797849993	review	AND-047	0	-	3000	cris-standby-1	claude-code
+1797849993	status	AND-047	0	-	4000	cris-2	claude-code
+1797849996	next	-	0	-	4000	cris-standby-1	claude-code
+1797850191	board	-	0	-	3000	-	claude-code
+1797849998	review	AND-047	0	-	8000	cris-2	claude-code
+1797849989	merge	AND-051	0	-	32000	cris-devin-1	other
+1797850051	merge	AND-051	3	-	9000	cris-2	claude-code
+1797850084	review	AND-047	0	-	10000	cris-2	claude-code
+1797850097	wait	AND-047	0	-	134000	cris-devin-2	other
+1797850099	status	-	0	-	2000	cris-2	claude-code
+1797850102	status	-	0	-	2000	cris-2	claude-code
+1797850104	inbox	-	0	-	8000	cris-devin-2	other
+1797850113	heartbeat	AND-047	0	-	5000	cris-devin-2	other
+1797850120	merge	AND-047	3	-	10000	cris-2	claude-code
+1797850151	merge	AND-051	3	-	9000	cris-2	claude-code
+1797850179	merge	AND-051	0	-	168000	cris-devin-1	other
