@@ -240,3 +240,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1797884441 | DSK-107 | El rojo solo en la acción principal; campeones no va en rojo (guía v7 §8.14); En curso y Terminadas detrás de Más filtros | Why: ThemeV7Test prohíbe rojo fuera de la esquina y la guía lo dice explícito
 - 1797884780 | allow | cris | test change: DSK-108 | Why: Opción B: Llave v7 fiel a torneo.pdf p.2; solo las aserciones que contradicen la referencia en DivisionesLlaveTest, LlaveScreenTest, LlaveViewTest, LlaveEnVivoTest y ConcentradoScreenTest l.218
 - 1797884926 | allow | cris | test change: DSK-107 | Why: spec 013: Divisiones v7, título en mayúsculas; solo «Divisiones»→«DIVISIONES» en DivisionesScreenTest l.180 y ConcentradoScreenTest l.229
+- 1797884946 | DSK-101 | producción sin cambios desde bf492e78; capturas vigentes | Why: autorización de cris en TEST-CHANGES
