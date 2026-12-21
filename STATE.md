@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1797847905
+Updated: 1797847934
 AVAILABLE: (22; last 12) ... DSK-100 DSK-101 DSK-102 DSK-103 DSK-104 DSK-105 DSK-106 DSK-107 DSK-108 DSK-109 DSK-110 QA-015 
 CLAIMED: AND-048 AND-052 DSK-091 
 BLOCKED: -
@@ -11,7 +11,7 @@ CANCELLED: -
 
 Claims (first 24; status --task ID shows detail):
 AND-048 | CLAIMED | cris-devin-2 | until 1797862073
-AND-049 | REVIEW | cris-devin-1 | until 1797934288
+AND-049 | REVIEW | cris-devin-1 | until 1797934334
 AND-052 | CLAIMED | cris-devin-3 | until 1797862270
 DSK-091 | CLAIMED | cris-terminal-5 | until 1797862139
 
