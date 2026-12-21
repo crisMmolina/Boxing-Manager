@@ -230,3 +230,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1797872594 | DSK-094 | Evento.estado nullable (null = evento anterior); InicioQuery acepta PeleasDelEvento por constructor de 3 args | Why: no tocar App.java (fuera de Paths)
 - 1797874303 | DSK-100 | franja marino y activo en -sg7-fondo (ThemeV7Test prohíbe azul-suave); encabezado v7 opt-in vía paso()/eyebrow() | Why: ThemeV7Test exige azul solo en blue; titleText() no cambia
 - 1797874438 | QA-014 | no tocar producto ni debilitar aserciones; no push con Verify en rojo | Why: Inicio App.java:187 da '0 peleas · 0 cerradas'; Reporte App.java:210 sin conTorneo da 'El evento no tiene peleas'; FuncionScreen.puerta no ofrece reporte; Bitácora de papel dice 'combate 4' y no 'Pelea 3' (CombateService.java:243)
+- 1797874718 | DSK-100 | celdas de Cifra con text-overrun clip; ayuda sin clase help-button (NavTorneoTest cuenta side-link) | Why: la elipsis borraba el 0
