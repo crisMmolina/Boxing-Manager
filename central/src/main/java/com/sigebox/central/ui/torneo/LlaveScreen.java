@@ -8,6 +8,7 @@ import com.sigebox.central.service.TorneoService;
 import com.sigebox.central.service.TorneoService.EstadoLlave;
 import com.sigebox.central.service.TorneoService.Inscrito;
 import com.sigebox.central.ui.Screens;
+import com.sigebox.central.ui.inicio.Nav;
 import com.sigebox.central.ui.theme.ActionMenu;
 import com.sigebox.central.ui.theme.Icons;
 import com.sigebox.central.ui.theme.PageHeader;
@@ -546,14 +547,20 @@ public final class LlaveScreen {
         return new Ronda(jugadores).nombre() + ", combate " + id.posicion();
     }
 
+    /**
+     * Crea la pelea por el mismo camino que Sesiones y lleva a Jueces (spec 012 §B). Si no se puede (por ejemplo, ya
+     * hay una pelea en vivo), no cambia nada: la Llave se queda con el aviso.
+     */
     private void pelearEnVivo(CombateService.Vista v) {
         try {
             combates.servicio().pelearEnVivo(evento, v.id());
-            aviso = null;
         } catch (IllegalStateException | IllegalArgumentException ex) {
             aviso = ex.getMessage();
+            pintar(false);
+            return;
         }
-        pintar(false);
+        aviso = null;
+        go.accept(Nav.JUECES);
     }
 
     private void capturarPapel(CombateService.Vista v, String roja, String azul) {
