@@ -34,7 +34,9 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import javafx.scene.Node;
 import javafx.scene.Parent;
@@ -135,7 +137,12 @@ class SetupV7Test {
     }
 
     private Node open() throws Exception {
+        return abrir(id -> Optional.empty());
+    }
+
+    private Node abrir(Function<String, Optional<Integer>> numero) throws Exception {
         var screen = new SetupScreen(fights, hub, 8765, () -> { }, LiveRefresh.DIRECT);
+        screen.alNumeroDePelea(numero);
         return FxTest.onFx(() -> {
             var node = screen.build();
             scenes.add(new Scene(new StackPane(node), 1280, 800));
@@ -231,7 +238,8 @@ class SetupV7Test {
         unir(1, false);
         var root = open();
         var esperada = SetupScreen.huellaEnGrupos(DeviceProof.fingerprint(DeviceProof.encodePublicKey(llaves.get(1))));
-        esperar(root, t -> t.contains(esperada), "la huella en cuatro grupos " + esperada);
+        // Cada grupo es su propia celda, en orden: leídos de corrido, dan la cadena de cuatro grupos.
+        esperar(root, t -> String.join(" ", t).contains(esperada), "la huella en cuatro grupos " + esperada);
     }
 
     @Test
@@ -239,9 +247,24 @@ class SetupV7Test {
         unir(1, true); // su último mensaje llega a los 100 s del reloj falso
         now.set(102_000);
         var root = open();
-        esperarTexto(root, "Visto hace 2 s");
+        // La etiqueta lleva la huella detrás: «Visto hace 2 s · huella XXXX·XXXX».
+        esperar(root, t -> t.stream().anyMatch(x -> x.startsWith("Visto hace 2 s")), "Visto hace 2 s");
         now.set(105_000);
-        esperarTexto(root, "Visto hace 5 s");
+        esperar(root, t -> t.stream().anyMatch(x -> x.startsWith("Visto hace 5 s")), "Visto hace 5 s");
+    }
+
+    @Test
+    void laConectadaMuestraLosOchoHexDeSuHuella() throws Exception {
+        unir(1, true);
+        var root = open();
+        var corta = SetupScreen.huellaCorta(DeviceProof.fingerprint(DeviceProof.encodePublicKey(llaves.get(1))));
+        esperar(root, t -> t.stream().anyMatch(x -> x.endsWith(" · huella " + corta)), "huella " + corta);
+    }
+
+    @Test
+    void elEncabezadoLlevaElNumeroDePelea() throws Exception {
+        var root = abrir(id -> Optional.of(8));
+        esperar(root, t -> t.contains("PASO 2 DE 4 · PELEA 8"), "el eyebrow con el número de pelea");
     }
 
     @Test

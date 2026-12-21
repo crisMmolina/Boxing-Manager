@@ -430,6 +430,20 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
                 .map(c -> FightService.shortFingerprint(c.fingerprint()));
     }
 
+    /**
+     * DSK-103: la huella completa ({@code DeviceProof.fingerprint}) del juez aprobado de este lugar, si hay uno. Solo
+     * lee; la pantalla la muestra en 4 grupos (la misma cadena que el teléfono). {@link #replacementFingerprint} no
+     * cambia: su forma corta la usan las pruebas de DSK-055.
+     */
+    public synchronized Optional<String> huellaDelLugar(String fightId, int seat) {
+        return lugares.find(fightId, seat).map(LugarJuez::huellaCredencial);
+    }
+
+    /** DSK-103: la huella completa del teléfono que pide cambiar el lugar (DSK-055), si hay. Solo lee. */
+    public synchronized Optional<String> replacementHuella(String fightId, int seat) {
+        return Optional.ofNullable(candidates.get(new SeatKey(fightId, seat))).map(Candidate::fingerprint);
+    }
+
     /** Aprueba el cambio de teléfono del lugar. {@code false} si no hay cambio pendiente. */
     public synchronized boolean approveReplacement(String fightId, int seat) {
         var key = new SeatKey(fightId, seat);

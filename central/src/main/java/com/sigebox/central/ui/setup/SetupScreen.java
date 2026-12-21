@@ -14,6 +14,8 @@ import com.sigebox.central.ui.theme.Ui;
 import com.sigebox.core.model.Pelea;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.function.Function;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
@@ -48,6 +50,8 @@ public final class SetupScreen {
 
     /** Marca la etiqueta de enlace que solo dice «visto hace N s» (la tarjeta sin conexión, DSK-064). */
     private static final String SOLO_VISTO = "solo-visto";
+    /** Propiedad de la etiqueta con lo que sigue al tiempo, p. ej. « · huella 3B91·A0F2» (DSK-103). */
+    private static final String SUFIJO = "sufijo";
 
     private final FightService fights;
     private final JudgeHub hub;
@@ -61,13 +65,15 @@ public final class SetupScreen {
     private volatile String host;
     /** Lleva a Evento (spec 005 §Jueces); sin él, la pantalla sin pelea no tiene botón. */
     private volatile Runnable toEvento;
+    /** Número de pelea del evento (spec 012); por defecto, ninguno. Ver {@link #alNumeroDePelea}. */
+    private volatile Function<String, Optional<Integer>> numeroDePelea = id -> Optional.empty();
 
     /** Lo que la pantalla dibuja; con otro valor se redibuja, con el mismo no se pierde el foco. */
     private record Snapshot(Pelea pelea, List<Integer> connected, List<FightService.Seat> seats,
             List<FightService.Invitation> invitations, String host, List<FightService.Invitation> rejoins,
-            Map<Integer, String> replacements, Map<Integer, Enlace> enlaces) {
+            Map<Integer, String> replacements, Map<Integer, Enlace> enlaces, Map<Integer, String> huellas) {
         static final Snapshot NO_FIGHT = new Snapshot(null, List.of(), List.of(), List.of(), null, List.of(), Map.of(),
-                Map.of());
+                Map.of(), Map.of());
     }
 
     public SetupScreen(FightService fights, JudgeHub hub, int port, Runnable onStart) {
@@ -86,6 +92,14 @@ public final class SetupScreen {
     /** Sin pelea, la pantalla ofrece "Ir a Evento", que corre {@code go}. */
     public void alEvento(Runnable go) {
         this.toEvento = go;
+    }
+
+    /**
+     * DSK-103: el número de pelea del evento para «PASO 2 DE 4 · PELEA N» (spec 012). App lo cablea con
+     * {@code PeleasDelEvento::numero}; sin él, el eyebrow dice solo «PASO 2 DE 4».
+     */
+    public void alNumeroDePelea(Function<String, Optional<Integer>> numero) {
+        this.numeroDePelea = numero;
     }
 
     /** Registra la pantalla bajo {@code id} (los pasos "Pelea" y "Jueces" pueden compartirla). */
@@ -144,12 +158,13 @@ public final class SetupScreen {
             }
             var id = s.pelea().id();
             Ui.next(next, nextStep(s));
-            header.context(contexto(s.pelea()));
+            header.paso(2, numeroDePelea.apply(id).orElse(null)).context(contexto(s.pelea()));
             estados.clear();
             fight[0] = id;
             LiveRefresh.swap(direccion, List.of(tarjetaDireccion()));
             LiveRefresh.swap(seats, s.seats().stream()
-                    .map(seat -> seatCard(id, seat, status, s.enlaces().get(seat.seat()), estados)).toList());
+                    .map(seat -> seatCard(id, seat, status, s.enlaces().get(seat.seat()),
+                            s.huellas().get(seat.seat()), estados)).toList());
             vistos(id, estados);
             var aviso = aviso(s.seats());
             footer.getChildren().setAll(aviso);
@@ -186,8 +201,13 @@ public final class SetupScreen {
         for (var p : hub.presencia(id)) {
             enlaces.put(p.seat(), p.enlace());
         }
+        // DSK-103: la huella completa de cada juez aprobado (la pantalla la corta o la parte en grupos).
+        var huellas = new java.util.TreeMap<Integer, String>();
+        for (var seat : seats) {
+            hub.huellaDelLugar(id, seat.seat()).ifPresent(h -> huellas.put(seat.seat(), h));
+        }
         return new Snapshot(active.get(), connected, seats, List.copyOf(invitations.values()), host,
-                List.copyOf(rejoins.values()), Map.copyOf(replacements), Map.copyOf(enlaces));
+                List.copyOf(rejoins.values()), Map.copyOf(replacements), Map.copyOf(enlaces), Map.copyOf(huellas));
     }
 
     /** Escribe en cada etiqueta de estado su texto y hace cuánto se vio al juez (DSK-059, DSK-103). */
@@ -207,7 +227,9 @@ public final class SetupScreen {
             } else if (p.enlace() == Enlace.CONECTADO) {
                 // DSK-103: «Visto hace N s», con la hora del último mensaje del lugar (JudgeHub.ultimoMensajeMs).
                 long visto = hub.ultimoMensajeMs(fightId, p.seat());
-                label.setText(visto < 0 ? EnlaceVista.texto(Enlace.CONECTADO) : "Visto hace " + hace(ahora - visto));
+                var sufijo = label.getProperties().get(SUFIJO);
+                label.setText(visto < 0 ? EnlaceVista.texto(Enlace.CONECTADO)
+                        : "Visto hace " + hace(ahora - visto) + (sufijo instanceof String s ? s : ""));
             } else {
                 label.setText(EnlaceVista.estado(p.enlace(), p.vistoMs(), ahora));
             }
@@ -305,7 +327,8 @@ public final class SetupScreen {
                 + (p.jueces() == 1 ? " juez" : " jueces");
     }
 
-    private Node seatCard(String fightId, FightService.Seat s, Label status, Enlace enlace,
+    /** {@code huella} es la huella completa del juez aprobado del lugar, o {@code null} si no hay. */
+    private Node seatCard(String fightId, FightService.Seat s, Label status, Enlace enlace, String huella,
             Map<Integer, Label> estados) {
         var who = "Juez " + s.seat();
         // §5.17: «JUEZ N» a la izquierda y el estado con ícono a la derecha; sin chip con texto dentro.
@@ -347,13 +370,17 @@ public final class SetupScreen {
                 HBox.setHgrow(reject, Priority.ALWAYS);
                 card.getChildren().addAll(Ui.body(s.judgeName() == null ? "Sin nombre" : s.judgeName()),
                         Ui.support("Compara la huella con la de su teléfono:"),
-                        huellaGrupos(s.shortFingerprint()), new HBox(8, approve, reject));
+                        huellaGrupos(huella == null ? null : huellaEnGrupos(huella)), new HBox(8, approve, reject));
             }
             case CONECTADO -> {
                 // Iniciales, nombre y «Visto hace N s» (se actualiza cada segundo, sin redibujar la tarjeta).
                 var nombre = s.judgeName() == null ? "Sin nombre" : s.judgeName();
-                var texto = new VBox(2, Ui.body(nombre),
-                        estado(s.seat(), enlace == null ? Enlace.CONECTADO : enlace, estados));
+                var visto = estado(s.seat(), enlace == null ? Enlace.CONECTADO : enlace, estados);
+                if (huella != null) {
+                    // §5.17: «Visto hace N s · huella XXXX·XXXX»; la parte de la huella no cambia, solo el tiempo.
+                    visto.getProperties().put(SUFIJO, " · huella " + huellaCorta(huella));
+                }
+                var texto = new VBox(2, Ui.body(nombre), visto);
                 var fila = new HBox(12, Ui.avatar(nombre), texto);
                 fila.setAlignment(Pos.CENTER_LEFT);
                 card.getChildren().add(fila);
@@ -386,7 +413,8 @@ public final class SetupScreen {
                     card.getChildren().addAll(
                             Ui.field("Huella anterior", Ui.numeral(s.shortFingerprint() == null ? "—" : s.shortFingerprint(),
                                     "neutral")),
-                            Ui.field("Huella nueva", Ui.numeral(replacement.get(), "neutral")),
+                            Ui.field("Huella nueva", huellaGrupos(hub.replacementHuella(fightId, s.seat())
+                                    .map(SetupScreen::huellaEnGrupos).orElse(null))),
                             Ui.support("Otro teléfono pide este lugar. Compara la huella nueva con la del teléfono."),
                             new VBox(8, change, keep));
                     return card;
@@ -484,6 +512,12 @@ public final class SetupScreen {
     static String huellaEnGrupos(String fingerprint) {
         var hex = fingerprint.substring(0, 16).toUpperCase(java.util.Locale.ROOT);
         return hex.substring(0, 4) + " " + hex.substring(4, 8) + " " + hex.substring(8, 12) + " " + hex.substring(12);
+    }
+
+    /** DSK-103 (§5.17): los 8 primeros hex en mayúsculas, «3B91·A0F2», para la tarjeta conectada. */
+    static String huellaCorta(String fingerprint) {
+        var hex = fingerprint.substring(0, 8).toUpperCase(java.util.Locale.ROOT);
+        return hex.substring(0, 4) + "·" + hex.substring(4);
     }
 
     /** QR de 96 px (§5.17) sobre su caja blanca, con las clases de la central. */
