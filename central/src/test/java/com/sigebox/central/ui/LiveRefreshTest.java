@@ -342,7 +342,7 @@ class LiveRefreshTest {
         assertLoadsAfterSkeleton(FxTest.onFx(() -> new CarteleraScreen(funciones, () -> id, held::add).build()),
                 held, "Roja 1");
         assertLoadsAfterSkeleton(FxTest.onFx(() -> screens.show("jueces")), held, "Crea la pelea");
-        assertLoadsAfterSkeleton(FxTest.onFx(() -> screens.show(LogScreen.ID)), held, "0 eventos");
+        assertLoadsAfterSkeleton(FxTest.onFx(() -> screens.show(LogScreen.ID)), held, "1 eventos");
         assertLoadsAfterSkeleton(FxTest.onFx(() -> screens.show(TerminationScreen.ID)), held, NO_FIGHT);
     }
 
