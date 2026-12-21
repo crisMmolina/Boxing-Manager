@@ -3426,7 +3426,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 0.5 d
 - **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Inventario · ADR 0006 · ref: juez p.7
 - **Depends on:** DSN-010, AND-050
-- **Paths:** android/app/src/main/java/com/sigebox/juez/tiebreak/TiebreakActivity.java, android/app/src/main/res/layout/activity_tiebreak.xml, android/app/src/main/res/layout/view_tiebreak_option.xml, android/app/src/test/java/com/sigebox/juez/tiebreak/TiebreakV7Test.java
+- **Paths:** android/app/src/main/java/com/sigebox/juez/tiebreak/TiebreakActivity.java, android/app/src/main/res/layout/activity_tiebreak.xml, android/app/src/main/res/layout/view_tiebreak_option.xml, android/app/src/test/java/com/sigebox/juez/tiebreak/TiebreakV7Test.java, android/app/src/main/res/values/strings_tiebreak_v7.xml, android/app/src/test/java/com/sigebox/juez/shots/TiebreakV7Shot.java
 - **Reads:** android/app/src/main/java/com/sigebox/juez/ui/HoldToSendButton.java, android/app/src/main/java/com/sigebox/juez/tiebreak/TiebreakViewModel.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
