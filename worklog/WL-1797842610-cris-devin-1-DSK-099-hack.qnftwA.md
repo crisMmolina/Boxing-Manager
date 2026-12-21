@@ -6,7 +6,7 @@
 - Why: Parallel work without touching the main checkout
 - Failing: No validation run yet
 - Commands: `central/gradlew -p central test --tests 'com.sigebox.central.ui.theme.*' --tests 'com.sigebox.central.ui.ConsistencyTest' --tests 'com.sigebox.central.ui.ScreensTourTest'`
-- Next: Another agent reviews https://github.com/crisMmolina/Boxing-Manager/pull/268; run .uak/bin/smoke
+- Next: Integrated in main: 37b37f4e8724b4b20e0b840f1cd009df611fae70
 
 ## History
 - 1797842610 | CLAIMED | cris-devin-1 | claim; next: prueba: `light.css` define `-sg7-marino: #0A1F44` y `app.css` importa `v7.css`; lessons shown #20,#19,#13,#11 | Harness: unknown | Model: unknown
@@ -16,3 +16,4 @@
 - 1797844346 | REVIEW | cris-2 | review; reject; SHA ecf5c75056b3e1f00d65943f17c79047fff35894; reviewer cris-2; cause process-left (checks running) | Harness: claude-code | Model: claude-opus-5-5
 - 1797844468 | REVIEW | cris-2 | review; approve; SHA ecf5c75056b3e1f00d65943f17c79047fff35894; reviewer cris-2 (checks running) | Harness: claude-code | Model: claude-opus-5-5
 - 1797845272 | REVIEW | cris-devin-1 | heartbeat; lease until 1797931672 | Harness: unknown | Model: unknown
+- 1797845342 | INTEGRATED | cris-devin-1 | merge; smoke and Verify PASS (smoke: full); commit 37b37f4e8724b4b20e0b840f1cd009df611fae70; reviewer cris-2 | Harness: unknown | Model: unknown
