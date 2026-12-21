@@ -11,8 +11,10 @@ import javafx.geometry.HPos;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
+import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 
 /**
  * Tabla de puntos de una pelea: una columna por juez con cada round, sus descuentos y la suma de cada
@@ -101,6 +103,21 @@ final class ResultTable {
         }
         grid.getChildren().stream().filter(n -> GridPane.getRowIndex(n) >= 2)
                 .forEach(n -> n.getStyleClass().add("resultado-fila")); // filas separadas por línea (§5.5)
+        // La tabla reparte todo el ancho de la tarjeta: el juez 20 %, el ganador 12 % y el resto, igual entre rounds,
+        // descuentos y totales (68 %).
+        grid.setMaxWidth(Double.MAX_VALUE);
+        for (int c = 0; c <= ganador; c++) {
+            var columna = new ColumnConstraints();
+            columna.setHgrow(Priority.ALWAYS);
+            if (c == 0) {
+                columna.setPercentWidth(20);
+            } else if (c == ganador) {
+                columna.setPercentWidth(12);
+            } else {
+                columna.setPercentWidth(68.0 / (ganador - 1));
+            }
+            grid.getColumnConstraints().add(columna);
+        }
         return grid;
     }
 

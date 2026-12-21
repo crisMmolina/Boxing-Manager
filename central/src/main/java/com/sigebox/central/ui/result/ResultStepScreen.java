@@ -235,18 +235,15 @@ public final class ResultStepScreen {
             Exportar.Guardar guardar) {
         var status = Ui.support("");
         var flow = torneo == null ? null : torneo.flow();
-        var card = Ui.card();
-        card.setMaxWidth(860);
+        var card = Ui.card(); // ocupa todo el ancho del contenido, como en la referencia p.5
         card.getStyleClass().add("resultado-tarjeta");
         var nextLine = Ui.next("Ve a Evento para ver cómo va.");
         var header = new PageHeader("Resultado"); // v7 §5.3: el eyebrow «PASO 4 DE 4 · PELEA N» arriba
         header.paso(4, null);
         ocultaTitulo(header); // sin título grande: el eyebrow y el punto de estado bastan (referencia p.5)
-        var bannerSlot = new VBox(); // el banner del ganador (v7 §8.2), encima de la tarjeta
-        bannerSlot.setMaxWidth(860);
+        var bannerSlot = new VBox(); // el banner del ganador (v7 §8.2), encima de la tarjeta, a todo el ancho
         bannerSlot.managedProperty().bind(Bindings.isNotEmpty(bannerSlot.getChildren()));
         var reportSlot = new VBox(); // «Reporte del evento» deshabilitado con su motivo, debajo de la tarjeta
-        reportSlot.setMaxWidth(860); // alineado con la tarjeta
         var root = new VBox(16, header, nextLine, bannerSlot, card, reportSlot, status);
         root.getStyleClass().add("resultado-v7");
 
