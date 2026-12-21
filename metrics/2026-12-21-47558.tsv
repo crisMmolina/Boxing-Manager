@@ -13,6 +13,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797821137	dash	-	0	-	4184	-	claude-code
 1797821969	status	-	0	-	4000	-	other
 1797821983	status	DSK-081	0	-	2000	-	other
@@ -464,3 +465,63 @@
 1797843489	status	-	0	-	1000	-	other
 1797843523	status	AND-045	0	-	5000	cris-devin-2	other
 1797843859	red	AND-045	0	-	9000	cris-devin-2	other
+1797843917	allow	-	0	-	4000	cris	other
+1797843921	allow	-	0	-	4000	cris	other
+1797843926	wait	DSK-099	0	-	502000	cris-2	claude-code
+1797843925	allow	-	0	-	4000	cris	other
+1797843929	allow	-	0	-	4000	cris	other
+1797843933	wait	-	0	-	692000	cris-standby-1	claude-code
+1797843932	status	-	0	-	4000	cris-2	claude-code
+1797843933	allow	-	0	-	4000	cris	other
+1797843939	inbox	-	0	-	1000	cris-standby-1	claude-code
+1797843938	allow	-	0	-	3000	cris	other
+1797843940	next	-	0	-	3000	cris-standby-1	claude-code
+1797843942	allow	-	0	-	3000	cris	other
+1797843945	allow	-	0	-	4000	cris	other
+1797843949	allow	-	0	-	4000	cris	other
+1797843953	allow	-	0	-	3000	cris	other
+1797844293
+1797843954	review	DSK-090	1	-	20000	cris-2	claude-code
+1797843959	allow	-	0	-	6000	cris	other
+1797843967	allow	-	0	-	7000	cris	other
+1797843971	allow	-	0	-	4000	cris	other
+1797843975	inbox	-	0	-	12000	cris-standby-1	claude-code
+1797844293
+1797843976	review	DSK-099	1	-	22000	cris-2	claude-code
+1797843980	allow	-	0	-	9000	cris	other
+1797843983	status	DSK-090	0	-	2000	cris-2	claude-code
+1797843983	log	AND-045	0	-	36000	cris-devin-2	other
+1797843986	status	DSK-099	0	-	3000	cris-2	claude-code
+1797843989	decision	DSK-095	0	-	9000	cris-terminal-1	claude-code
+1797843994	allow	-	0	-	12000	cris	other
+1797843999	wait	-	0	-	22000	cris-standby-1	claude-code
+1797843998	allow	-	0	-	4000	cris	other
+1797844004	inbox	-	0	-	3000	cris-standby-1	claude-code
+1797844003	allow	-	0	-	4000	cris	other
+1797844007	next	-	0	-	4000	cris-standby-1	claude-code
+1797844007	allow	-	0	-	6000	cris	other
+1797844014	wait	DSK-099	4	-	544000	cris-devin-1	other
+1797844013	allow	-	0	-	7000	cris	other
+1797844033	inbox	-	0	-	6000	cris-standby-1	claude-code
+1797844041	review	DSK-090	0	-	51000	cris-2	claude-code
+1797844052	msg	-	0	-	68000	cris-devin-2	other
+1797844058	wait	-	0	-	20000	cris-standby-1	claude-code
+1797844293	board	-	0	-	4000	-	claude-code
+1797844063	inbox	-	0	-	2000	cris-standby-1	claude-code
+1797844060	review	DSK-099	0	-	18000	cris-2	claude-code
+1797844066	next	-	0	-	4000	cris-standby-1	claude-code
+1797844071	status	DSK-090	0	-	2000	cris-2	claude-code
+1797844074	status	DSK-099	0	-	2000	cris-2	claude-code
+1797844070	checkpoint	AND-045	0	-	12000	cris-devin-2	other
+1797844092	review	DSK-099	0	-	2000	cris-standby-1	claude-code
+1797844118	next	-	0	-	3000	cris-standby-1	claude-code
+1797844293	red	AND-043	0	-	18000	cris-terminal-3	claude-code
+1797844205	review	DSK-090	0	-	9000	cris-2	claude-code
+1797844231	status	DSK-099	0	-	8000	cris-2	claude-code
+1797844239	inbox	-	0	-	3000	cris-2	claude-code
+1797844250	review	DSK-099	0	-	9000	cris-2	claude-code
+1797844263	status	-	0	-	3000	cris-2	claude-code
+1797844265	wait	DSK-099	3	-	242000	cris-devin-1	other
+1797844269	wait	DSK-099	3	-	3000	cris-2	claude-code
+1797844272	inbox	-	0	-	1000	cris-devin-1	other
+1797844276	status	-	0	-	6000	cris-2	claude-code
