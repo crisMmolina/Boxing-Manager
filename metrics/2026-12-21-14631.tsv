@@ -1,6 +1,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797837678	hook-digest	-	0	-	1000	-	claude-code
 1797839278	map	-	0	-	2000	-	claude-code
 1797839278	lint	-	0	-	29000	-	claude-code
@@ -14,3 +15,33 @@
 1797839633	status	-	0	-	3000	-	claude-code
 1797839847	lint	-	0	-	32000	-	claude-code
 1797839910	graph	-	0	-	2000	-	claude-code
+1797840325	status	-	0	-	3000	-	claude-code
+1797840328	pace	-	0	-	0	-	claude-code
+1797840328	next	-	0	-	5000	-	claude-code
+1797840377	hook-digest	-	0	-	2000	-	claude-code
+1797840380	next	-	0	-	4000	-	claude-code
+1797840387	status	DSN-010	0	-	2000	alexis-omar-1	claude-code
+1797840389	hook-digest	-	0	-	2000	-	claude-code
+1797840389	claim	DSN-010	0	-	7000	alexis-omar-1	claude-code
+1797840396	inbox	-	0	-	1000	alexis-omar-1	claude-code
+1797840397	status	DSN-011	0	-	2000	alexis-omar-2	claude-code
+1797840400	hook-digest	-	0	-	2000	-	claude-code
+1797840404	status	DSK-088	0	-	1000	-	claude-code
+1797840399	claim	DSN-011	0	-	7000	alexis-omar-2	claude-code
+1797840406	inbox	-	0	-	2000	alexis-omar-2	claude-code
+1797840682	inbox	-	0	-	2000	alexis-omar-2	claude-code
+1797840690	inbox	-	0	-	5000	alexis-omar-2	claude-code
+1797840726	lint	-	0	-	34000	alexis-omar-1	claude-code
+1797840779	done	DSN-010	0	-	9000	alexis-omar-1	claude-code
+1797840837	done	DSN-011	0	-	8000	alexis-omar-2	claude-code
+1797840856	checkpoint	DSN-011	0	-	12000	alexis-omar-2	claude-code
+1797840880	hook-digest	-	0	-	2000	-	claude-code
+1797840886	status	-	0	-	3000	-	claude-code
+1797840902	hook-digest	-	0	-	2000	-	claude-code
+1797840906	status	DSN-011	0	-	3000	-	claude-code
+1797840911	review	DSN-011	3	conflict	2000	alexis-omar-3	claude-code
+1797840913	status	DSN-011	0	-	3000	-	claude-code
+1797840919	status	-	0	-	1000	-	claude-code
+1797841095	status	DSN-011	0	-	3000	-	claude-code
+1797841102	status	DSN-011	0	-	3000	-	claude-code
+1797841110	status	DSN-011	0	-	1000	-	claude-code
