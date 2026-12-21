@@ -288,15 +288,15 @@ public final class DivisionesScreen {
 
     /** El encabezado de las columnas, con los mismos anchos que cada fila. */
     private static Node columnas() {
-        var division = columna("DIVISIÓN", -1);
-        var fila = new HBox(16, division, columna("INSCRITOS", COL_INSCRITOS), columna("ESTADO", COL_ESTADO),
-                columna("AVANCE", COL_AVANCE), fijo(new Region(), COL_MENU));
+        var division = columna("División", -1);
+        var fila = new HBox(16, division, columna("Inscritos", COL_INSCRITOS), columna("Estado", COL_ESTADO),
+                columna("Avance", COL_AVANCE), fijo(new Region(), COL_MENU));
         fila.getStyleClass().add("divisiones-columnas");
         return fila;
     }
 
     private static Label columna(String texto, double ancho) {
-        var l = new Label(texto);
+        var l = new Label(texto.toUpperCase(java.util.Locale.ROOT)); // eyebrow en mayúsculas (v7 §5.5)
         l.getStyleClass().add("divisiones-columna");
         if (ancho < 0) {
             HBox.setHgrow(l, Priority.ALWAYS);
