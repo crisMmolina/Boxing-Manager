@@ -20,6 +20,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797821137	dash	-	0	-	4184	-	claude-code
 1797821969	status	-	0	-	4000	-	other
 1797821983	status	DSK-081	0	-	2000	-	other
@@ -994,3 +995,40 @@
 1797849063	inbox	-	0	-	1000	cris-devin-2	other
 1797849075	merge	AND-052	3	-	8000	cris-2	claude-code
 1797849124	merge	AND-052	0	-	120000	cris-devin-3	other
+1797849946	bb	-	0	-	2000	cris-devin-3	other
+1797849160	status	AND-053	0	-	1000	cris-devin-3	other
+1797849163	claim	AND-053	0	-	6000	cris-devin-3	other
+1797849169	inbox	-	0	-	1000	cris-devin-3	other
+1797849174	merge	AND-052	0	-	2000	cris-2	claude-code
+1797849176	merge	AND-048	0	-	2000	cris-2	claude-code
+1797849173	wait	DSK-091	4	-	300000	cris-terminal-5	claude-code
+1797849182	status	DSK-091	0	-	2000	cris-terminal-5	claude-code
+1797849192	inbox	-	0	-	1000	cris-devin-3	other
+1797849946	red	AND-047	0	-	14000	cris-devin-2	other
+1797849177	wait	AND-051	4	-	541000	cris-devin-1	other
+1797849186	wait	DSK-091	4	-	300000	cris-terminal-5	claude-code
+1797849486	status	DSK-091	0	-	2000	cris-terminal-5	claude-code
+1797849497	allow	-	0	-	2000	crisMmolina	other
+1797849552	status	AND-047	0	-	4000	cris-devin-2	other
+1797849946	red	AND-053	0	-	20000	cris-devin-3	other
+1797849490	wait	DSK-091	4	-	300000	cris-terminal-5	claude-code
+1797849790	status	DSK-091	0	-	4000	cris-terminal-5	claude-code
+1797849789	status	-	0	-	9000	cris-2	claude-code
+1797849799	status	AND-051	0	-	2000	cris-2	claude-code
+1797849801	status	DSK-091	0	-	2000	cris-2	claude-code
+1797849802	status	AND-053	0	-	2000	cris-devin-3	other
+1797849804	digest	-	0	-	2000	-	claude-code
+1797849808	allow	-	0	-	2000	crisMmolina	other
+1797849815	status	-	0	-	3000	cris-2	claude-code
+1797849946
+1797849819	status	AND-051	1	-	2000	cris-2	claude-code
+1797849826	review	AND-051	0	-	8000	cris-2	claude-code
+1797849868	status	AND-051	0	-	3000	cris-2	claude-code
+1797849877	log	AND-051	2	error	0	cris-2	claude-code
+1797849946	cli	-	2	unknown-command	0	cris-2	claude-code
+1797849885	status	AND-045	0	-	1000	cris-2	claude-code
+1797849886	status	AND-051	0	-	2000	cris-2	claude-code
+1797849894	log	AND-051	2	error	0	cris-2	claude-code
+1797849926	review	AND-051	0	-	9000	cris-2	claude-code
+1797849936	status	-	0	-	1000	cris-2	claude-code
+1797849938	msg	-	0	-	9000	cris-devin-3	other
