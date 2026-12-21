@@ -12,3 +12,4 @@
 - 1797847870 | CLAIMED | cris-devin-3 | claim; next: prueba: elegir Azul cambia `tiebreak_send` a «Mantén: gana Azul»; lessons shown #20,#13,#11 | Harness: unknown | Model: unknown
 - 1797848432 | CLAIMED | cris-devin-3 | heartbeat; lease until 1797862832 | Harness: unknown | Model: unknown
 - 1797848690 | REVIEW | cris-devin-3 | done; PR https://github.com/crisMmolina/Boxing-Manager/pull/283; evidence: Verify tiebreak.* OK; suite :app:testDebugUnitTest OK (461 pruebas, 0 fallos antes del merge de main; verde tras merge); smoke PRODUCT_PASS; 9 capturas + critic SHIP 3371e1e · red at 3fe9120:     java.lang.AssertionError: la elegida lleva palomita expected:<0> but was:<4>; reviewer: - | Harness: unknown | Model: unknown
+- 1797848912 | REVIEW | cris-2 | review; approve; SHA 3371e1e5b5f91a390966a292f34ee1df8d18081a; reviewer cris-2 (checks green) | Harness: claude-code | Model: claude-haiku-5-5
