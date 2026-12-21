@@ -1,1 +1,395 @@
-/* SIGEBOX · Central v7 (docs/design/v7.md). Llave. Nace vacía en DSK-099; la llena DSK-108. Solo variables -sg7-, sin cursiva. Se importa desde app.css. */
+/* SIGEBOX · Central v7 (docs/design/v7.md §5.12, §5.15 y recipe 15, DSK-108). Llave: encabezado con línea de bloqueo, bracket con tarjetas, insignias de método y barra del combate seleccionado. Solo variables -sg7-, sin cursiva. Se importa desde app.css. El rojo y el azul solo pintan la esquina (selectores con red y blue) y la acción principal. */
+
+.llave-v7 {
+    -fx-spacing: 16px;
+}
+
+/* La columna de la app centra sus pantallas (.screen); la Llave va a la izquierda, bajo el encabezado. */
+.llave-v7.screen {
+    -fx-alignment: top-left;
+}
+
+/* Encabezado: «← Divisiones», título de la división y la línea de bloqueo; a la derecha, zoom y acciones. */
+.llave-v7 .page-header.v7 {
+    -fx-padding: 0 0 4px 0;
+    -fx-alignment: bottom-left;
+}
+
+.llave-v7 .button.llave-volver {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-border-width: 2px;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-text-fill: -sg7-texto;
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 14px;
+    -fx-font-weight: normal;
+    -fx-min-height: 28px;
+    -fx-padding: 0 6px 0 0;
+    -fx-graphic-text-gap: 6px;
+}
+
+.llave-v7 .button.llave-volver:hover {
+    -fx-underline: true;
+}
+
+.llave-v7 .button.llave-volver:focused {
+    -fx-border-color: -sg7-texto;
+}
+
+.llave-v7 .llave-bloqueo {
+    -fx-alignment: center-left;
+    -fx-spacing: 8px;
+}
+
+.llave-v7 .llave-contexto {
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 14px;
+    -fx-text-fill: -sg7-texto-2;
+}
+
+.llave-v7 .llave-bloqueo .icon-shape,
+.llave-v7 .llave-candado .icon-shape {
+    -fx-stroke: -sg7-texto-2;
+}
+
+/* §5.15 Botones: el principal en marino; el secundario con contorno sobre la superficie. */
+.llave-v7 .button.primary {
+    -fx-background-color: -sg7-marino;
+    -fx-text-fill: -sg7-sobre;
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 14px;
+    -fx-font-weight: normal;
+    -fx-background-radius: 12px;
+    -fx-border-radius: 12px;
+    -fx-border-color: transparent;
+    -fx-border-width: 2px;
+    -fx-background-insets: 0;
+    -fx-min-height: 44px;
+}
+
+.llave-v7 .button.secondary,
+.llave-v7 .button.llave-zoom {
+    -fx-background-color: -sg7-superficie;
+    -fx-text-fill: -sg7-texto;
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 14px;
+    -fx-font-weight: normal;
+    -fx-background-radius: 12px;
+    -fx-border-radius: 12px;
+    -fx-border-color: -sg7-linea;
+    -fx-border-width: 2px;
+    -fx-background-insets: 0;
+    -fx-min-height: 44px;
+}
+
+.llave-v7 .button.secondary:hover,
+.llave-v7 .button.llave-zoom:hover {
+    -fx-border-color: -sg7-texto-2;
+}
+
+.llave-v7 .button.primary:focused,
+.llave-v7 .button.secondary:focused,
+.llave-v7 .button.llave-zoom:focused {
+    -fx-border-color: -sg7-texto;
+}
+
+.llave-v7 .button:disabled {
+    -fx-opacity: 0.5;
+}
+
+.llave-v7 .button.llave-zoom {
+    -fx-min-width: 44px;
+    -fx-padding: 0;
+}
+
+.llave-v7 .button.llave-zoom .icon-shape,
+.llave-v7 .button.llave-volver .icon-shape {
+    -fx-stroke: -sg7-texto;
+    -fx-stroke-width: 2.5px;
+}
+
+.llave-v7 .llave-zoom-porcentaje {
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 12px;
+    -fx-fill: -sg7-texto-2;
+}
+
+.llave-v7 .llave-desbloqueo-motivo {
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 13px;
+    -fx-text-fill: -sg7-texto-2;
+}
+
+/* Avisos de la llave (sorteo, mover de lugar, pelear). */
+.llave-v7 .llave-aviso {
+    -fx-background-color: -sg7-ambar-suave;
+    -fx-background-radius: 12px;
+    -fx-padding: 12px 16px 12px 16px;
+}
+
+.llave-v7 .llave-aviso .label {
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 14px;
+    -fx-text-fill: -sg7-ambar;
+}
+
+.llave-v7 .llave-aviso .icon-shape {
+    -fx-stroke: -sg7-ambar;
+}
+
+/* El lienzo: una tarjeta blanca con el bracket dentro. */
+.llave-v7 .llave-lienzo {
+    -fx-background-color: -sg7-superficie;
+    -fx-background-radius: 16px;
+    -fx-border-color: -sg7-linea;
+    -fx-border-radius: 16px;
+    -fx-border-width: 1px;
+    -fx-padding: 16px;
+}
+
+.llave-v7 .llave-lienzo .scroll-pane,
+.llave-v7 .llave-lienzo .scroll-pane > .viewport {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+/* Nombre de la ronda sobre su columna. */
+.llave-view .llave-ronda-nombre,
+.llave-view .llave-campeon-titulo {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 12px;
+    -fx-font-weight: normal;
+    -fx-text-fill: -sg7-texto-2;
+}
+
+.llave-view .llave-linea {
+    -fx-stroke: -sg7-gris-suave;
+    -fx-stroke-width: 2px;
+}
+
+/* La tarjeta de un combate: borde de 1 px en línea, y de 2 px en marino si es el seleccionado (sin mover nada). */
+.llave-view .llave-caja {
+    -fx-background-color: -sg7-linea, -sg7-superficie;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 12px, 11px;
+    -fx-padding: 2px;
+    -fx-cursor: hand;
+}
+
+.llave-view .llave-caja.llave-descanso {
+    -fx-background-color: -sg7-campo, -sg7-fondo;
+    -fx-background-insets: 0, 1;
+    -fx-cursor: default;
+}
+
+.llave-view .llave-caja:focused,
+.llave-view .llave-caja.llave-seleccionada {
+    -fx-background-color: -sg7-texto, -sg7-superficie;
+    -fx-background-insets: 0, 2;
+    -fx-background-radius: 12px, 10px;
+}
+
+.llave-view .llave-cabecera {
+    -fx-background-color: -sg7-fondo;
+    -fx-background-radius: 10px 10px 0 0;
+    -fx-padding: 0 8px 0 12px;
+}
+
+.llave-view .llave-titulo {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 12px;
+    -fx-font-weight: normal;
+    -fx-text-fill: -sg7-texto-2;
+}
+
+/* §5.12 Insignia de método: pastilla de 22 px. */
+.llave-view .llave-insignia {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 11px;
+    -fx-font-weight: normal;
+    -fx-background-radius: 999px;
+    -fx-min-height: 22px;
+    -fx-pref-height: 22px;
+    -fx-max-height: 22px;
+    -fx-padding: 0 10px 0 10px;
+    -fx-alignment: center;
+}
+
+.llave-view .llave-insignia-metodo {
+    -fx-background-color: -sg7-gris-suave;
+    -fx-text-fill: -sg7-texto;
+}
+
+/* Papel: contorno punteado de 1 px en campo, texto en texto-2. */
+.llave-view .llave-insignia-papel {
+    -fx-background-color: transparent;
+    -fx-border-color: -sg7-campo;
+    -fx-border-style: segments(3, 3);
+    -fx-border-width: 1px;
+    -fx-border-radius: 999px;
+    -fx-text-fill: -sg7-texto-2;
+}
+
+.llave-view .llave-insignia-vivo-red {
+    -fx-background-color: -sg7-rojo-suave;
+    -fx-text-fill: -sg7-rojo-esquina;
+}
+
+.llave-view .llave-punto-red {
+    -fx-fill: -sg7-rojo-esquina;
+}
+
+.llave-view .llave-insignia-pelear {
+    -fx-background-color: -sg7-superficie;
+    -fx-text-fill: -sg7-texto;
+    -fx-border-color: -sg7-linea;
+    -fx-border-width: 1px;
+    -fx-border-radius: 999px;
+}
+
+.llave-view .llave-insignia-definir {
+    -fx-background-color: transparent;
+    -fx-text-fill: -sg7-texto-2;
+}
+
+/* Renglones: franja de esquina de 4 px, nombre y club. */
+.llave-view .llave-renglon-abajo {
+    -fx-border-color: -sg7-linea transparent transparent transparent;
+    -fx-border-width: 1px 0 0 0;
+}
+
+.llave-view .llave-franja-red {
+    -fx-background-color: -sg7-rojo-esquina;
+}
+
+.llave-view .llave-franja-blue {
+    -fx-background-color: -sg7-azul-esquina;
+}
+
+.llave-view .llave-nombre {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 14px;
+    -fx-font-weight: normal;
+    -fx-text-fill: -sg7-texto;
+}
+
+.llave-view .llave-perdedor,
+.llave-view .llave-apoyo {
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 14px;
+    -fx-font-weight: normal;
+    -fx-text-fill: -sg7-texto-2;
+}
+
+.llave-view .llave-club {
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 12px;
+    -fx-text-fill: -sg7-texto-2;
+}
+
+.llave-view .llave-palomita .icon-shape {
+    -fx-stroke: -sg7-verde;
+    -fx-stroke-width: 2.5px;
+}
+
+/* El campeón: contorno punteado y el trofeo. */
+.llave-view .llave-campeon {
+    -fx-background-color: -sg7-superficie;
+    -fx-background-radius: 16px;
+    -fx-border-color: -sg7-campo;
+    -fx-border-style: segments(6, 5);
+    -fx-border-width: 1px;
+    -fx-border-radius: 16px;
+    -fx-padding: 16px;
+}
+
+.llave-view .llave-medalla .icon-shape {
+    -fx-stroke: -sg7-texto;
+}
+
+.llave-view .llave-campeon-nombre {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 24px;
+    -fx-font-weight: normal;
+    -fx-text-fill: -sg7-texto;
+}
+
+/* Barra inferior: «COMBATE SELECCIONADO · SEMIFINAL 2», los dos nombres y las acciones. */
+.llave-v7 .llave-barra {
+    -fx-background-color: -sg7-superficie;
+    -fx-background-radius: 16px;
+    -fx-border-color: -sg7-linea;
+    -fx-border-radius: 16px;
+    -fx-border-width: 1px;
+    -fx-padding: 16px 20px 16px 20px;
+    -fx-alignment: center-left;
+    -fx-spacing: 12px;
+}
+
+.llave-v7 .llave-barra-eyebrow {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 12px;
+    -fx-text-fill: -sg7-texto-2;
+}
+
+.llave-v7 .llave-barra-nombres {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 20px;
+    -fx-font-weight: normal;
+    -fx-text-fill: -sg7-texto;
+    -fx-text-overrun: ellipsis;
+}
+
+.llave-v7 .llave-barra-apoyo {
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 14px;
+    -fx-text-fill: -sg7-texto-2;
+}
+
+/* Inscritos (antes de bloquear): lista compacta bajo el bracket. */
+.llave-v7 .llave-inscritos {
+    -fx-background-color: -sg7-superficie;
+    -fx-background-radius: 16px;
+    -fx-border-color: -sg7-linea;
+    -fx-border-radius: 16px;
+    -fx-border-width: 1px;
+    -fx-padding: 16px;
+}
+
+.llave-v7 .llave-inscritos-titulo {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 16px;
+    -fx-text-fill: -sg7-texto;
+}
+
+.llave-v7 .llave-inscrito-nombre {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 14px;
+    -fx-text-fill: -sg7-texto;
+}
+
+.llave-v7 .llave-inscrito-club {
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 12px;
+    -fx-text-fill: -sg7-texto-2;
+}
+
+/* «Qué sigue» antes de bloquear: aviso neutro con borde en línea (§5.14). */
+.llave-v7 .next-step.callout {
+    -fx-background-color: -sg7-superficie;
+    -fx-background-radius: 12px;
+    -fx-border-color: -sg7-linea;
+    -fx-border-radius: 12px;
+    -fx-border-width: 1px;
+    -fx-padding: 12px 16px 12px 16px;
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 14px;
+    -fx-text-fill: -sg7-texto-2;
+}
+
+.llave-v7 .next-step.callout .icon-shape {
+    -fx-stroke: -sg7-texto-2;
+}
