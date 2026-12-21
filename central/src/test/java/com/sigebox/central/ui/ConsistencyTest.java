@@ -146,9 +146,13 @@ class ConsistencyTest {
      * page-title-v7): cuenta sin distinguir mayúsculas; el resto, exacto.
      */
     private static boolean mismoNombre(Label titulo, String seccion) {
-        return titulo.getStyleClass().contains("page-title-v7")
-                ? seccion.equalsIgnoreCase(titulo.getText())
-                : seccion.equals(titulo.getText());
+        if (titulo.getStyleClass().contains("page-title-v7")) {
+            // DSK-103: la pantalla de jueces se titula «CONECTA A LOS JUECES» (docs/design/v7.md §8.2 · 11). Solo ese
+            // título exacto para esa sección; las demás siguen con el nombre de la sección.
+            return seccion.equalsIgnoreCase(titulo.getText())
+                    || ("Jueces".equals(seccion) && "CONECTA A LOS JUECES".equals(titulo.getText()));
+        }
+        return seccion.equals(titulo.getText());
     }
 
     private static void inspect(String id, String where, Parent root) {

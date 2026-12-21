@@ -235,6 +235,7 @@ public final class App {
             var sesiones = new SesionService(db, torneo.torneo(), combates);
             var delEvento = new PeleasDelEvento(db, torneo.torneo(), combates, sesiones, service);
             flow.conTorneo(delEvento, combates);
+            setup.alNumeroDePelea(delEvento::numero); // DSK-103: «PASO 2 DE 4 · PELEA N» con el número de Sesiones
             // DSK-070: el reporte del evento es la exportación principal, en Evento y en Resultado.
             var reporte = reporteDelEvento(new ReporteDelEvento(service, results::sheet, export, flow::funcionId),
                     delEvento, combates, torneo.torneo());

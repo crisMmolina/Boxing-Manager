@@ -3553,7 +3553,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 1 d
 - **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Inventario · spec 012 §A, §E · ref: central p.2
 - **Depends on:** DSN-010, DSK-100, DSK-092
-- **Paths:** central/src/main/java/com/sigebox/central/ui/funcion/FuncionScreen.java, central/src/main/java/com/sigebox/central/ui/funcion/FuncionView.java, central/src/main/resources/com/sigebox/central/v7-evento.css, central/src/test/java/com/sigebox/central/ui/funcion/FuncionV7Test.java, central/src/test/java/com/sigebox/central/ui/funcion/FuncionV5Test.java
+- **Paths:** central/src/main/java/com/sigebox/central/ui/funcion/FuncionScreen.java, central/src/main/java/com/sigebox/central/ui/funcion/FuncionView.java, central/src/main/resources/com/sigebox/central/v7-evento.css, central/src/test/java/com/sigebox/central/ui/funcion/FuncionV7Test.java, central/src/test/java/com/sigebox/central/ui/funcion/FuncionV5Test.java, central/src/test/java/com/sigebox/central/ui/ScreensTourTest.java
 - **Reads:** central/src/main/java/com/sigebox/central/service/PeleasDelEvento.java, central/src/main/java/com/sigebox/central/ui/funcion/FuncionFlow.java, central/src/main/java/com/sigebox/central/ui/funcion/FuncionQuery.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
@@ -3577,7 +3577,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 1 d
 - **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Inventario, plan.md §Threat model (Spoofing) · ref: central p.3
 - **Depends on:** DSN-010, DSK-100, DSK-090
-- **Paths:** central/src/main/java/com/sigebox/central/ui/setup/SetupScreen.java, central/src/main/java/com/sigebox/central/server/JudgeHub.java, central/src/main/resources/com/sigebox/central/v7-jueces.css, central/src/test/java/com/sigebox/central/ui/setup/SetupV7Test.java, central/src/test/java/com/sigebox/central/ui/setup/SetupScreenTest.java, central/src/test/java/com/sigebox/central/ui/setup/SetupPresenciaTest.java, central/src/test/java/com/sigebox/central/ui/setup/SetupVueltaTest.java, central/src/main/java/com/sigebox/central/App.java
+- **Paths:** central/src/main/java/com/sigebox/central/ui/setup/SetupScreen.java, central/src/main/java/com/sigebox/central/server/JudgeHub.java, central/src/main/resources/com/sigebox/central/v7-jueces.css, central/src/test/java/com/sigebox/central/ui/setup/SetupV7Test.java, central/src/test/java/com/sigebox/central/ui/setup/SetupScreenTest.java, central/src/test/java/com/sigebox/central/ui/setup/SetupPresenciaTest.java, central/src/test/java/com/sigebox/central/ui/setup/SetupVueltaTest.java, central/src/main/java/com/sigebox/central/App.java, central/src/test/java/com/sigebox/central/ui/ConsistencyTest.java
 - **Reads:** core/src/main/java/com/sigebox/core/protocol/DeviceProof.java, central/src/main/java/com/sigebox/central/ui/setup/QrCode.java, central/src/main/java/com/sigebox/central/server/SeatTokens.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
@@ -3600,7 +3600,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 1 d
 - **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Inventario, principio 3 · ref: central p.4
 - **Depends on:** DSN-010, DSK-100
-- **Paths:** central/src/main/java/com/sigebox/central/ui/rounds/RoundsScreen.java, central/src/main/java/com/sigebox/central/ui/rounds/DescuentosPanel.java, central/src/main/resources/com/sigebox/central/v7-envivo.css, central/src/test/java/com/sigebox/central/ui/rounds/EnVivoV7Test.java, central/src/test/java/com/sigebox/central/ui/rounds/EnVivoCabeTest.java, central/src/main/java/com/sigebox/central/service/RoundService.java
+- **Paths:** central/src/main/java/com/sigebox/central/ui/rounds/RoundsScreen.java, central/src/main/java/com/sigebox/central/ui/rounds/DescuentosPanel.java, central/src/main/resources/com/sigebox/central/v7-envivo.css, central/src/test/java/com/sigebox/central/ui/rounds/EnVivoV7Test.java, central/src/test/java/com/sigebox/central/ui/rounds/EnVivoCabeTest.java, central/src/main/java/com/sigebox/central/service/RoundService.java, central/src/test/java/com/sigebox/central/ui/LiveRefreshTest.java
 - **Reads:** central/src/main/java/com/sigebox/central/ui/rounds/RoundShortcuts.java, central/src/main/java/com/sigebox/central/service/RoundService.java, central/src/main/java/com/sigebox/central/service/DescuentoService.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
@@ -3705,7 +3705,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 1 d
 - **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Inventario · ref: torneo p.3
 - **Depends on:** DSN-010, DSK-100
-- **Paths:** central/src/main/java/com/sigebox/central/ui/torneo/SesionesScreen.java, central/src/main/resources/com/sigebox/central/v7-sesiones.css, central/src/test/java/com/sigebox/central/ui/torneo/SesionesV7Test.java
+- **Paths:** central/src/main/java/com/sigebox/central/ui/torneo/SesionesScreen.java, central/src/main/resources/com/sigebox/central/v7-sesiones.css, central/src/test/java/com/sigebox/central/ui/torneo/SesionesV7Test.java, central/src/test/java/com/sigebox/central/ui/torneo/SesionesScreenTest.java
 - **Reads:** central/src/main/java/com/sigebox/central/service/SesionService.java, central/src/main/java/com/sigebox/central/export/ReporteSesion.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
