@@ -3,6 +3,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797837678	hook-digest	-	0	-	1000	-	claude-code
 1797839278	map	-	0	-	2000	-	claude-code
 1797839278	lint	-	0	-	29000	-	claude-code
@@ -60,3 +61,45 @@
 1797841516	merge	DSN-011	0	-	218000	alexis-omar-2	claude-code
 1797841554	merge	DSN-011	0	-	32000	alexis-omar-2	claude-code
 1797841773	merge	DSN-011	3	-	189000	alexis-omar-2	claude-code
+1797841790	status	DSN-011	0	-	3000	alexis-omar-2	claude-code
+1797842317	merge	DSN-011	0	-	372000	alexis-omar-2	claude-code
+1797842338	status	DSN-011	0	-	2000	alexis-omar-2	claude-code
+1797842421	merge	DSN-010	0	-	115000	alexis-omar-1	claude-code
+1797842471	status	DSN-010	0	-	3000	-	claude-code
+1797842478	integrate	DSN-010	0	-	7000	alexis-omar-1	claude-code
+1797842490	status	-	0	-	5000	-	claude-code
+1797842492	status	DSN-010	0	-	6000	-	claude-code
+1797844695
+1797842500	next	-	1	-	2000	-	claude-code
+1797842688	status	DSN-010	0	-	3000	-	claude-code
+1797842915	status	-	0	-	2000	alexis-omar-2	claude-code
+1797842918	next	-	0	-	1000	alexis-omar-2	claude-code
+1797844695	graph	-	0	-	5000	alexis-omar-2	claude-code
+1797844695	graph	-	0	-	4000	alexis-omar-2	claude-code
+1797842966	hook-digest	-	0	-	5000	-	claude-code
+1797842972	inbox	-	0	-	4000	vigia-1	claude-code
+1797842976	next	-	0	-	3000	vigia-1	claude-code
+1797842979	pace	-	0	-	0	vigia-1	claude-code
+1797842986	status	-	0	-	1000	vigia-1	claude-code
+1797843003	inbox	-	0	-	6000	vigia-1	claude-code
+1797843014	claim	CORE-018	0	-	7000	vigia-2	claude-code
+1797843021	inbox	-	0	-	2000	vigia-2	claude-code
+1797843029	status	-	0	-	1000	-	claude-code
+1797844695	red	CORE-018	0	-	5000	vigia-2	claude-code
+1797843124	msg	-	0	-	6000	vigia-2	claude-code
+1797843141	done	CORE-018	0	-	7000	vigia-2	claude-code
+1797843341	pace	-	0	-	0	vigia-1	claude-code
+1797843341	status	CORE-018	0	-	4000	vigia-1	claude-code
+1797843413	wait	CORE-018	0	-	67000	vigia-1	claude-code
+1797843416	wait	CORE-018	0	-	268000	vigia-2	claude-code
+1797843417	status	CORE-018	0	-	3000	vigia-1	claude-code
+1797843423	merge	CORE-018	3	-	6000	vigia-1	claude-code
+1797843445	status	CORE-018	0	-	3000	-	claude-code
+1797843468	status	CORE-018	0	-	3000	-	claude-code
+1797844695
+1797843471	status	CORE-018	1	-	2000	vigia-1	claude-code
+1797843927	wait	-	0	-	918000	vigia-1	claude-code
+1797843934	inbox	-	0	-	2000	vigia-1	claude-code
+1797843962	inbox	-	0	-	28000	vigia-1	claude-code
+1797843969	wait	-	0	-	4000	vigia-1	claude-code
+1797844024	inbox	-	0	-	56000	vigia-1	claude-code
