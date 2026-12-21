@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AND-052 · Desempate v7 (docs/design/v7.md §8.1 p.7). Se ven en mayúsculas por textAllCaps; «Gana Roja»,
+     «Mantén: gana Roja» y el resto siguen en strings_tiebreak.xml. -->
+<resources>
+    <string name="tiebreak_v7_eyebrow">Pelea %1$s · Pelea empatada</string>
+    <string name="tiebreak_v7_corner_red">Esquina roja</string>
+    <string name="tiebreak_v7_corner_blue">Esquina azul</string>
+</resources>

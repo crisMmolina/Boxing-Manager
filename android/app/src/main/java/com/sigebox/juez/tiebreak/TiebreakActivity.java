@@ -2,6 +2,7 @@ package com.sigebox.juez.tiebreak;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.VibrationEffect;
@@ -9,6 +10,7 @@ import android.os.Vibrator;
 import android.os.VibratorManager;
 import android.view.View;
 import android.view.WindowManager;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.activity.OnBackPressedCallback;
@@ -40,9 +42,9 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Desempate (AND-042, spec 010 §En el teléfono del juez): la suma de los jueces empató y la central pide a cada juez
+ * Desempate (AND-042, spec 010 §En el teléfono del juez; aspecto v7 de AND-052, v7.md §8.1 p.7): la suma de los jueces empató y la central pide a cada juez
  * que elija ganador. Vibra al abrir, dice primero por qué se le pregunta y después ofrece «Gana Roja» y «Gana Azul»,
- * sin puntos. Se confirma con «Mantén para enviar» (como una tarjeta); "Atrás" no la cierra hasta que la central
+ * sin puntos, como dos tarjetas altas (la elegida con borde, superficie suave de su color y palomita). Se confirma con «Mantén para enviar» (como una tarjeta); "Atrás" no la cierra hasta que la central
  * confirma la elección, como el round tardío. La elección va firmada a la bandeja de salida, que la reenvía hasta su
  * {@code ACK}.
  */
@@ -111,6 +113,7 @@ public class TiebreakActivity extends AppCompatActivity {
         setUpOption(red, Esquina.ROJA);
         setUpOption(blue, Esquina.AZUL);
         send = findViewById(R.id.tiebreak_send);
+        styleSend();
         send.setOnClickListener(v -> vm.submit());
         // «Mantén para enviar» con su acción de TalkBack, que envía sin mantener (WCAG 2.5.7).
         ViewCompat.replaceAccessibilityAction(send, AccessibilityActionCompat.ACTION_CLICK,
@@ -142,6 +145,8 @@ public class TiebreakActivity extends AppCompatActivity {
                     session.fightId);
             runOnUiThread(() -> {
                 seat = session.seat;
+                ((TextView) findViewById(R.id.tiebreak_status))
+                        .setText(getString(R.string.tiebreak_v7_eyebrow, session.fightId));
                 renderBar();
                 showNames(session.fightId);
                 vm.onSession(session.fightId, session.seat, status);
@@ -163,11 +168,24 @@ public class TiebreakActivity extends AppCompatActivity {
 
     private void setUpOption(MaterialCardView card, Esquina corner) {
         boolean isRed = corner == Esquina.ROJA;
+        int color = ContextCompat.getColor(this, isRed ? R.color.v7_rojo_esquina : R.color.v7_azul_esquina);
+        TextView cornerLabel = card.findViewById(R.id.tiebreak_option_corner);
+        cornerLabel.setText(isRed ? R.string.tiebreak_v7_corner_red : R.string.tiebreak_v7_corner_blue);
+        cornerLabel.setTextColor(color);
         TextView label = card.findViewById(R.id.tiebreak_option_label);
         label.setText(isRed ? R.string.tiebreak_red : R.string.tiebreak_blue);
-        label.setTextColor(ContextCompat.getColor(this, isRed ? R.color.arena_red : R.color.arena_blue));
-        card.findViewById(R.id.tiebreak_option_stripe)
-                .setBackgroundColor(ContextCompat.getColor(this, isRed ? R.color.red : R.color.blue));
+        label.setTextColor(color);
+        ImageView check = card.findViewById(R.id.tiebreak_option_check);
+        GradientDrawable circle = new GradientDrawable();
+        circle.setShape(GradientDrawable.OVAL);
+        circle.setColor(color);
+        check.setBackground(circle);
+        // ✓ en superficie: pasa 3:1 sobre el rojo y el azul de esquina en claro y en oscuro (v7 §2.3).
+        check.setImageTintList(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.v7_superficie)));
+        // Material tiñe la tarjeta marcada (ripple y primer plano): la superficie suave debe verse tal cual (v7 §2.1).
+        card.setRippleColor(new ColorStateList(new int[][]{{android.R.attr.state_pressed}, {}},
+                new int[]{ContextCompat.getColor(this, R.color.v7_linea), 0}));
+        card.setCardForegroundColor(ColorStateList.valueOf(android.graphics.Color.TRANSPARENT));
         card.setContentDescription(label.getText());
         card.setOnClickListener(v -> vm.select(corner));
     }
@@ -188,8 +206,8 @@ public class TiebreakActivity extends AppCompatActivity {
 
     private void render(TiebreakUi ui) {
         boolean choosing = ui.phase == TiebreakUi.Phase.CHOOSING;
-        bindOption(red, ui.selected == Esquina.ROJA, choosing, R.color.arena_red);
-        bindOption(blue, ui.selected == Esquina.AZUL, choosing, R.color.arena_blue);
+        bindOption(red, ui.selected == Esquina.ROJA, choosing, R.color.v7_rojo_esquina, R.color.v7_rojo_suave);
+        bindOption(blue, ui.selected == Esquina.AZUL, choosing, R.color.v7_azul_esquina, R.color.v7_azul_suave);
         send.setEnabled(ui.sendEnabled);
         if (ui.selected == Esquina.ROJA) {
             send.setText(R.string.tiebreak_send_red);
@@ -212,14 +230,27 @@ public class TiebreakActivity extends AppCompatActivity {
         }
     }
 
-    private void bindOption(MaterialCardView card, boolean checked, boolean enabled, int color) {
+    /** v7 §5.13: la elegida con borde de 3 dp y superficie suave de su color, y la palomita; la otra en superficie. */
+    private void bindOption(MaterialCardView card, boolean checked, boolean enabled, int color, int soft) {
         card.setChecked(checked);
         card.setEnabled(enabled);
         float density = getResources().getDisplayMetrics().density;
-        card.setStrokeWidth(Math.round((checked ? 3 : 1) * density));
+        card.setStrokeWidth(Math.round((checked ? 3 : 2) * density));
         card.setStrokeColor(ColorStateList.valueOf(
-                ContextCompat.getColor(this, checked ? color : R.color.arena_line)));
+                ContextCompat.getColor(this, checked ? color : R.color.v7_linea)));
+        card.setCardBackgroundColor(ContextCompat.getColor(this, checked ? soft : R.color.v7_superficie));
+        card.findViewById(R.id.tiebreak_option_check).setVisibility(checked ? View.VISIBLE : View.INVISIBLE);
         card.setAlpha(enabled || checked ? 1f : 0.6f);
+    }
+
+    /** Botón mantener v7 (§5.11): marino con barra roja; sin elección, gris deshabilitado (§2.1). */
+    private void styleSend() {
+        int[][] states = {{-android.R.attr.state_enabled}, {}};
+        send.setBackgroundTintList(new ColorStateList(states, new int[]{
+                ContextCompat.getColor(this, R.color.v7_gris_suave), ContextCompat.getColor(this, R.color.v7_marino)}));
+        send.setTextColor(new ColorStateList(states, new int[]{
+                ContextCompat.getColor(this, R.color.v7_gris), ContextCompat.getColor(this, R.color.v7_sobre)}));
+        send.setFillColor(ContextCompat.getColor(this, R.color.v7_rojo_accion));
     }
 
     private void renderConnection(ConnectionState state) {

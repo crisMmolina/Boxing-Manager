@@ -30,8 +30,9 @@ public class LatePolishV6Test {
         FrameLayout parent = new FrameLayout(themed);
         View root = LayoutInflater.from(themed).inflate(R.layout.activity_late_score, parent, false);
         android.widget.TextView status = root.findViewById(R.id.late_status);
+        // AND-051 (spec 013): la píldora v7 es ámbar suave sobre ámbar (antes on_arena_2 sobre arena).
         assertEquals("chip de estado igual en claro y oscuro",
-                androidx.core.content.ContextCompat.getColor(themed, R.color.on_arena_2), status.getCurrentTextColor());
+                androidx.core.content.ContextCompat.getColor(themed, R.color.v7_ambar_suave), status.getCurrentTextColor());
         View number = root.findViewById(R.id.late_ring_number);
         assertTrue("el número del anillo repite el título", number == null || number.getVisibility() == View.GONE);
     }

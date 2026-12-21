@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- «Espera la siguiente pelea» v7 (AND-053, spec 013, docs/design/v7.md §8.1 p.8 y §5.18). -->
+<resources>
+    <!-- Aviso de éxito: solo cuando la bandeja ya no tiene envíos sin ACK (la tarjeta final llegó). -->
+    <string name="next_fight_v7_delivered">Pelea %1$s terminada. Tus tarjetas ya llegaron a la central.</string>
+    <string name="next_fight_v7_delivered_no_fight">Tus tarjetas ya llegaron a la central.</string>
+    <!-- Aviso de atención: aún hay envíos sin ACK; la app los reintenta sola. -->
+    <string name="next_fight_v7_sending">Pelea %1$s terminada. Enviando tus tarjetas a la central…</string>
+    <string name="next_fight_v7_sending_no_fight">Enviando tus tarjetas a la central…</string>
+    <string name="next_fight_v7_support">La central la abrirá cuando esté lista. Deja la app abierta.</string>
+    <!-- Tarjeta de pelea (§5.18): encabezado, separador entre esquinas y lo que lee TalkBack. -->
+    <string name="next_fight_v7_fight">Pelea %1$s</string>
+    <string name="next_fight_v7_vs">VS</string>
+    <string name="next_fight_v7_card_a11y">%1$s, %2$s. %3$s en la esquina roja contra %4$s en la azul.</string>
+    <string name="next_fight_v7_card_a11y_no_rounds">%1$s. %2$s en la esquina roja contra %3$s en la azul.</string>
+</resources>

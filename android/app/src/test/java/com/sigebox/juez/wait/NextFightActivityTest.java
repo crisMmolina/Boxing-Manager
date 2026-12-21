@@ -137,8 +137,10 @@ public class NextFightActivityTest {
     }
 
     private static String corners(NextFightActivity activity) {
-        TextView view = activity.findViewById(R.id.next_fight_corners);
-        assertEquals(View.VISIBLE, view.getVisibility());
-        return view.getText().toString();
+        // AND-053 (spec 013, v7 §5.18): los nombres van dentro de la tarjeta, no en una línea debajo.
+        assertEquals(View.VISIBLE, activity.findViewById(R.id.fight_card).getVisibility());
+        TextView red = activity.findViewById(R.id.fight_red_name);
+        TextView blue = activity.findViewById(R.id.fight_blue_name);
+        return red.getText() + " vs " + blue.getText();
     }
 }

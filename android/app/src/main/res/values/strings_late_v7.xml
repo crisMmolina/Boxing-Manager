@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Round tardío v7 (AND-051, docs/design/v7.md §8.1 «Round tardío», referencia juez p. 6). La píldora, el título y
+     Enviar van en mayúsculas por estilo (textAllCaps): TalkBack lee el texto normal. late_body (v6) se conserva: lo
+     usa ErrorTextTest. -->
+<resources>
+    <!-- Píldora ámbar: «ROUND 2 CERRADO». -->
+    <string name="late_v7_status">Round %1$d cerrado</string>
+    <!-- Título: «CALIFICA EL ROUND 2». -->
+    <string name="late_v7_title">Califica el round %1$d</string>
+    <string name="late_v7_body">Se cerró sin tu calificación y es obligatoria. Califica ahora este round.</string>
+    <!-- «Pelea 4 · Juez 2»: número de pelea del evento y lugar del juez. -->
+    <string name="late_v7_fight">Pelea %1$s · Juez %2$d</string>
+    <string name="late_blocks_table">La mesa no puede seguir la pelea hasta recibir este round.</string>
+
+    <!-- El número del anillo v6 deja el tardío: LatePolishV6Test aún lo busca (no lo encuentra, y eso pide). -->
+    <item name="late_ring_number" type="id" />
+</resources>

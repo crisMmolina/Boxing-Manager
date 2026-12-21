@@ -1,111 +1,325 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Esperando aprobación (DESIGN.md v2 §6.3): la huella corta en grande para compararla con la central.
-     v5 (AND-024): barra con chip de conexión y estado ilustrado con la insignia del reloj. -->
+<!-- «Esperando aprobación» v7 (spec 013, docs/design/v7.md §8.1 p.3, AND-048): cabecera con el reloj ámbar (TopBar
+     ESPERANDO); eyebrow TU LUGAR, JUEZ N y «Nombre · Pelea N»; tarjeta «Huella de este teléfono» con 4 grupos de 4
+     en cuadrícula 2 × 2 (§5.9); tres puntos rojo, gris y azul que laten (§6) junto a «El organizador debe aprobarte
+     en la central.»; Cancelar en contorno abajo (§5.15). Hero: JUEZ N con la huella. Ids v5/v6 conservados. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/v7_fondo"
     android:orientation="vertical"
-    android:padding="@dimen/screen_margin">
+    android:paddingStart="@dimen/screen_margin"
+    android:paddingTop="@dimen/screen_margin"
+    android:paddingEnd="@dimen/screen_margin"
+    android:paddingBottom="@dimen/screen_margin">
 
     <include layout="@layout/view_top_bar" />
 
-    <Space
+    <ScrollView
+        android:id="@+id/waiting_scroll"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1" />
-
-    <com.google.android.material.card.MaterialCardView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        android:paddingTop="16dp"
+        android:paddingBottom="16dp"
+        android:scrollbarStyle="outsideOverlay">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_horizontal"
             android:orientation="vertical">
 
+            <!-- v5: insignia del reloj; en v7 el reloj va en la barra. Se conserva oculta por su id. -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/waiting_badge"
                 style="@style/Widget.Sigebox.Badge"
                 android:layout_width="112dp"
                 android:layout_height="112dp"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginBottom="16dp">
+                android:visibility="gone">
 
                 <ImageView
                     android:id="@+id/waiting_badge_icon"
                     style="@style/Widget.Sigebox.Badge.Icon"
                     android:src="@drawable/ic_clock"
                     android:tag="clock"
-                    app:tint="@color/pending_ink" />
+                    app:tint="@color/v7_ambar" />
             </com.google.android.material.card.MaterialCardView>
 
             <TextView
-                android:id="@+id/waiting_status"
-                style="@style/Text.Sigebox.CardTitle"
-                android:layout_width="wrap_content"
+                android:id="@+id/waiting_eyebrow"
+                style="@style/TextAppearance.Sigebox.V7.Eyebrow"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center"
-                android:text="@string/status_waiting_approval" />
+                android:text="@string/waiting_v7_eyebrow" />
+
+            <TextView
+                android:id="@+id/waiting_judge"
+                style="@style/TextAppearance.Sigebox.V7.Titulo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:accessibilityHeading="true"
+                android:fontFeatureSettings="tnum"
+                android:textSize="32sp" />
 
             <TextView
                 android:id="@+id/waiting_seat"
-                style="@style/Text.Sigebox.Body"
+                style="@style/TextAppearance.Sigebox.V7.Texto"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:gravity="center" />
+                android:layout_marginTop="6dp"
+                android:textColor="@color/v7_texto_2"
+                android:textSize="18sp" />
+
+            <!-- Rechazo o sin conexión: el motivo en un aviso; oculto mientras se espera. -->
+            <TextView
+                android:id="@+id/waiting_status"
+                style="@style/TextAppearance.Sigebox.V7.Texto"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:accessibilityLiveRegion="polite"
+                android:fontFamily="@font/montserrat_extrabold"
+                android:padding="16dp"
+                android:text="@string/status_waiting_approval"
+                android:visibility="gone" />
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/waiting_fingerprint_card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                app:cardBackgroundColor="@color/v7_superficie"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:contentPadding="20dp"
+                app:strokeColor="@color/v7_linea"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_marginEnd="12dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_fingerprint"
+                            app:tint="@color/v7_texto" />
+
+                        <TextView
+                            android:id="@+id/waiting_fingerprint_title"
+                            style="@style/TextAppearance.Sigebox.V7.Texto"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:fontFamily="@font/montserrat_extrabold"
+                            android:importantForAccessibility="no"
+                            android:text="@string/waiting_v7_huella_titulo" />
+                    </LinearLayout>
+
+                    <!-- Hero: la huella. Un solo nodo para TalkBack con los 4 grupos (WaitingActivity). -->
+                    <LinearLayout
+                        android:id="@+id/waiting_fingerprint_grid"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:focusable="true"
+                        android:importantForAccessibility="yes"
+                        android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/waiting_fp_1"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_marginEnd="6dp"
+                        android:fontFamily="@font/montserrat_extrabold"
+                        android:fontFeatureSettings="tnum"
+                        android:gravity="center"
+                        android:importantForAccessibility="no"
+                        android:includeFontPadding="false"
+                        android:letterSpacing="0.04"
+                        android:maxLines="1"
+                        android:minHeight="56dp"
+                        android:paddingTop="14dp"
+                        android:paddingBottom="14dp"
+                        android:textColor="@color/v7_texto"
+                        android:textSize="26sp" />
+
+                    <TextView
+                        android:id="@+id/waiting_fp_2"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_marginStart="6dp"
+                        android:fontFamily="@font/montserrat_extrabold"
+                        android:fontFeatureSettings="tnum"
+                        android:gravity="center"
+                        android:importantForAccessibility="no"
+                        android:includeFontPadding="false"
+                        android:letterSpacing="0.04"
+                        android:maxLines="1"
+                        android:minHeight="56dp"
+                        android:paddingTop="14dp"
+                        android:paddingBottom="14dp"
+                        android:textColor="@color/v7_texto"
+                        android:textSize="26sp" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/waiting_fp_3"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_marginEnd="6dp"
+                        android:fontFamily="@font/montserrat_extrabold"
+                        android:fontFeatureSettings="tnum"
+                        android:gravity="center"
+                        android:importantForAccessibility="no"
+                        android:includeFontPadding="false"
+                        android:letterSpacing="0.04"
+                        android:maxLines="1"
+                        android:minHeight="56dp"
+                        android:paddingTop="14dp"
+                        android:paddingBottom="14dp"
+                        android:textColor="@color/v7_texto"
+                        android:textSize="26sp" />
+
+                    <TextView
+                        android:id="@+id/waiting_fp_4"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_marginStart="6dp"
+                        android:fontFamily="@font/montserrat_extrabold"
+                        android:fontFeatureSettings="tnum"
+                        android:gravity="center"
+                        android:importantForAccessibility="no"
+                        android:includeFontPadding="false"
+                        android:letterSpacing="0.04"
+                        android:maxLines="1"
+                        android:minHeight="56dp"
+                        android:paddingTop="14dp"
+                        android:paddingBottom="14dp"
+                        android:textColor="@color/v7_texto"
+                        android:textSize="26sp" />
+                </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- v6: la huella corta en una línea; se conserva oculta por su id. -->
+                    <TextView
+                        android:id="@+id/waiting_fingerprint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:importantForAccessibility="no"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/waiting_fingerprint_help"
+                        style="@style/TextAppearance.Sigebox.V7.Texto"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:lineSpacingMultiplier="1.15"
+                        android:text="@string/waiting_v7_huella_ayuda"
+                        android:textColor="@color/v7_texto_2" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
 
             <!-- v6 (AND-030): la pelea a la que entra el juez, con las esquinas del código. -->
             <include layout="@layout/view_fight_card" />
 
             <TextView
                 android:id="@+id/fight_names"
-                style="@style/Text.Sigebox.Body"
+                style="@style/TextAppearance.Sigebox.V7.Texto"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:gravity="center"
                 android:visibility="gone" />
 
-            <TextView
-                style="@style/Text.Sigebox.Support"
+            <!-- Tres puntos que laten (rojo, gris, azul); con movimiento reducido quedan fijos y el texto dice lo mismo. -->
+            <LinearLayout
+                android:id="@+id/waiting_dots_row"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:gravity="center"
-                android:text="@string/waiting_fingerprint_label" />
+                android:layout_marginTop="28dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/waiting_fingerprint"
-                style="@style/Text.Sigebox.Number"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:textColor="@color/ink"
-                android:textSize="@dimen/fingerprint" />
+                <LinearLayout
+                    android:id="@+id/waiting_dots"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="16dp"
+                    android:importantForAccessibility="noHideDescendants"
+                    android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/waiting_body"
-                style="@style/Text.Sigebox.Support"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:gravity="center"
-                android:text="@string/waiting_body" />
+                    <View
+                        android:id="@+id/waiting_dot_1"
+                        android:layout_width="8dp"
+                        android:layout_height="8dp" />
+
+                    <View
+                        android:id="@+id/waiting_dot_2"
+                        android:layout_width="8dp"
+                        android:layout_height="8dp"
+                        android:layout_marginStart="6dp" />
+
+                    <View
+                        android:id="@+id/waiting_dot_3"
+                        android:layout_width="8dp"
+                        android:layout_height="8dp"
+                        android:layout_marginStart="6dp" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/waiting_body"
+                    style="@style/TextAppearance.Sigebox.V7.Texto"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:lineSpacingMultiplier="1.15"
+                    android:text="@string/waiting_body"
+                    android:textColor="@color/v7_texto_2" />
+            </LinearLayout>
         </LinearLayout>
-    </com.google.android.material.card.MaterialCardView>
-
-    <Space
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1" />
+    </ScrollView>
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/waiting_cancel"
         style="@style/Widget.Sigebox.Pill.Outline"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/waiting_cancel" />
+        android:fontFamily="@font/montserrat_extrabold"
+        android:text="@string/waiting_cancel"
+        android:textAllCaps="false"
+        android:textColor="@color/v7_texto"
+        android:textSize="16sp"
+        app:backgroundTint="@color/v7_superficie"
+        app:cornerRadius="16dp"
+        app:strokeColor="@color/v7_campo"
+        app:strokeWidth="1.5dp" />
 </LinearLayout>

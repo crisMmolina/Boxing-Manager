@@ -41,7 +41,7 @@ import java.util.concurrent.Executors;
 
 /**
  * La central cerró un round sin la calificación de este juez: vibra y exige calificarlo ya, a pantalla completa
- * (DESIGN.md §6.5). "Atrás" no la cierra hasta enviar; el envío pasa por la bandeja de salida y la central lo marca
+ * (DESIGN.md §6.5; v7: cabecera ámbar, AND-051). "Atrás" no la cierra hasta enviar; el envío pasa por la bandeja de salida y la central lo marca
  * tardío.
  */
 public class LateScoreActivity extends AppCompatActivity {
@@ -102,10 +102,11 @@ public class LateScoreActivity extends AppCompatActivity {
             }
         }).get(ScoreViewModel.class);
 
-        ((TextView) findViewById(R.id.late_title)).setText(getString(R.string.late_title, round));
-        ((TextView) findViewById(R.id.late_ring_number)).setText(String.valueOf(round));
+        ((TextView) findViewById(R.id.late_title)).setText(getString(R.string.late_v7_title, round));
         red = new CornerScore(findViewById(R.id.late_red_card), true, d -> vm.adjust(ScoreUi.Corner.RED, d));
         blue = new CornerScore(findViewById(R.id.late_blue_card), false, d -> vm.adjust(ScoreUi.Corner.BLUE, d));
+        paintRowV7(findViewById(R.id.late_red_card), true);
+        paintRowV7(findViewById(R.id.late_blue_card), false);
         cornerNames = new com.sigebox.juez.ui.CornerNames(this);
         findViewById(R.id.late_send).setOnClickListener(v -> confirm());
         vm.ui().observe(this, this::render);
@@ -179,17 +180,25 @@ public class LateScoreActivity extends AppCompatActivity {
         Integer rounds = ui.rounds != null ? ui.rounds
                 : currentFightId == null ? null : cornerNames.rounds(currentFightId);
         RoundSegments.bind(findViewById(R.id.late_progress), rounds, round, ui.card != null);
-        // v6: el anillo reemplaza a los segmentos en pantalla (spec 007); RoundSegments los vuelve visibles.
+        // v7: el tardío no muestra segmentos ni anillo; la píldora y el título dicen el round.
         findViewById(R.id.late_progress).setVisibility(android.view.View.GONE);
-        ((com.sigebox.juez.ui.RoundRing) findViewById(R.id.late_ring)).bind(rounds, round, ui.card != null);
+        TextView fight = findViewById(R.id.late_fight);
+        if (currentFightId != null && ui.seat > 0) {
+            fight.setText(getString(R.string.late_v7_fight, currentFightId, ui.seat)); // «Pelea 4 · Juez 2»
+            fight.setVisibility(View.VISIBLE);
+        } else {
+            fight.setVisibility(View.GONE);
+        }
         boolean input = ui.inputEnabled();
         Integer r = ui.card != null ? ui.card.red : ui.red;
         Integer b = ui.card != null ? ui.card.blue : ui.blue;
         red.bind(r, input);
         blue.bind(b, input);
+        paintValueV7(findViewById(R.id.late_red_card), r);
+        paintValueV7(findViewById(R.id.late_blue_card), b);
         TextView latePill = findViewById(R.id.late_status);
         if (ui.card == null) {
-            latePill.setText(getString(R.string.late_status, round)); // "Round 3 cerrado" (DESIGN v3 §6.5)
+            latePill.setText(getString(R.string.late_v7_status, round)); // «ROUND 2 CERRADO» (v7 §8.1)
         } else {
             latePill.setText(ui.card.status == ScoreUi.CardStatus.SENDING ? R.string.status_sending : R.string.status_late);
         }
@@ -218,9 +227,13 @@ public class LateScoreActivity extends AppCompatActivity {
         if (ui == null || !ui.sendEnabled || ui.red == null || ui.blue == null) {
             return;
         }
-        ConfirmSheet.show(this, round, ui.red, ui.blue, () -> {
-            vm.submit();
-        });
+        // AND-050: la hoja v7 dice «Pelea N · Round N de M» y los nombres de las esquinas.
+        Integer rounds = ui.rounds != null ? ui.rounds
+                : currentFightId == null ? null : cornerNames.rounds(currentFightId);
+        String fight = currentFightId;
+        ConfirmSheet.show(this, new ConfirmSheet.Card(fight, round, rounds, ui.red, ui.blue,
+                fight == null ? null : cornerNames.red(fight), fight == null ? null : cornerNames.blue(fight)),
+                () -> vm.submit());
     }
 
     private void vibrate() {
@@ -244,7 +257,41 @@ public class LateScoreActivity extends AppCompatActivity {
         blue.setName(cornerNames.blue(fightId));
     }
 
+    /**
+     * v7 §5.13 en Round tardío (referencia juez p. 6): sobre la superficie blanca de la fila, el − va en la superficie
+     * suave de su esquina con el signo en su color, y el nombre en texto. La etiqueta y el + los pinta CornerCard.
+     */
+    private void paintRowV7(View row, boolean isRed) {
+        com.google.android.material.button.MaterialButton minus = row.findViewById(R.id.corner_minus);
+        minus.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                getColor(isRed ? R.color.v7_rojo_suave : R.color.v7_azul_suave)));
+        ((TextView) row.findViewById(R.id.corner_name)).setTextColor(getColor(R.color.v7_texto));
+        if (getResources().getConfiguration().fontScale >= 1.5f) {
+            // Letra grande (v7 §7, 200 %): el nombre arriba a todo lo ancho y − valor + debajo, sin cortar palabras.
+            LinearLayout body = row.findViewById(R.id.late_row);
+            body.setOrientation(LinearLayout.VERTICAL);
+            body.setGravity(android.view.Gravity.START);
+            View names = body.getChildAt(1);
+            LinearLayout.LayoutParams namesParams = (LinearLayout.LayoutParams) names.getLayoutParams();
+            namesParams.width = LinearLayout.LayoutParams.MATCH_PARENT;
+            namesParams.weight = 0;
+            namesParams.setMarginEnd(0);
+            View controls = row.findViewById(R.id.late_row_controls);
+            LinearLayout.LayoutParams controlsParams = (LinearLayout.LayoutParams) controls.getLayoutParams();
+            controlsParams.width = LinearLayout.LayoutParams.MATCH_PARENT;
+            controlsParams.topMargin = dp(10);
+            controls.setLayoutParams(controlsParams);
+            names.setLayoutParams(namesParams);
+        }
+    }
+
     private int dp(int value) {
         return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    /** La cifra va en texto; sin calificar, «—» en el gris de campo (4,76:1, se lee pero no compite con la cifra). */
+    private void paintValueV7(View row, Integer value) {
+        ((TextView) row.findViewById(R.id.corner_value))
+                .setTextColor(getColor(value == null ? R.color.v7_campo : R.color.v7_texto));
     }
 }

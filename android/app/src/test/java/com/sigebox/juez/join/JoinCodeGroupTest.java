@@ -28,7 +28,10 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
-/** AND-037: el código se ve «123 456», se pega con guion o espacio y el sexto dígito busca solo. */
+/**
+ * AND-037: el código se pega con guion o espacio y el sexto dígito busca solo. AND-047 retiró el hueco «123 456»
+ * del campo único: el código va en 6 casillas (CodeBoxesTest, JoinV7Test).
+ */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 36)
 public class JoinCodeGroupTest {
@@ -65,21 +68,15 @@ public class JoinCodeGroupTest {
         db.close();
     }
 
+    /** AND-047: ya no se ve «123 456» en un campo; cada dígito va en su casilla (CodeBoxesTest). */
     @Test
     public void elCampoMuestraTresYTresYEntregaLosSeisDigitos() {
         name.setText("Ana");
         host.setText("192.168.43.10");
         code.setText("123456");
 
-        assertEquals("123 456", JoinActivity.visibleCode(code.getText()));
         assertEquals("123456", code.getText().toString());
         assertEquals("123456", activity.current().request.uri.code());
-    }
-
-    @Test
-    public void conMenosDeCuatroDigitosNoHayHueco() {
-        code.setText("123");
-        assertEquals("123", JoinActivity.visibleCode(code.getText()));
     }
 
     @Test

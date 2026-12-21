@@ -62,10 +62,19 @@ public class FlowV6Test {
         assertTrue(name + " es de contorno", b.getStrokeWidth() >= dp(2) - 1);
     }
 
+    /**
+     * AND-047 (spec 013, v7 §8.1 p.2 y §5.15): Unirme ya es v7; «Escanear QR» (roja) y Unirme (marino) son llenas,
+     * de 56 dp, con radio 16 dp.
+     */
     @Test
     public void unirseEscanearEsLaPrincipalYUnirmeLaSecundaria() {
-        assertFilled(button(R.layout.activity_join, R.id.join_scan), "join_scan");
-        assertOutline(button(R.layout.activity_join, R.id.join_submit), "join_submit");
+        for (int id : new int[] {R.id.join_scan, R.id.join_submit}) {
+            MaterialButton b = button(R.layout.activity_join, id);
+            String name = themed.getResources().getResourceEntryName(id);
+            assertTrue(name + " mide " + b.getMinHeight(), b.getMinHeight() >= dp(56) - 1);
+            assertEquals(name + " radio v7", dp(16), b.getCornerRadius(), 1f);
+            assertEquals(name + " es llena (sin contorno)", 0, b.getStrokeWidth());
+        }
     }
 
     /** AND-046 (spec 013, v7 §5.15): Términos ya es v7; su principal es llena, de 56 dp, con radio 16 dp. */
@@ -77,9 +86,18 @@ public class FlowV6Test {
         assertEquals("terms_accept es llena (sin contorno)", 0, b.getStrokeWidth());
     }
 
+    /** AND-048 (spec 013, v7 §5.15): Esperando ya es v7; Cancelar es de contorno, de 56 dp, con radio 16 dp. */
     @Test
     public void esperandoYSiguienteSoloTienenSecundarias() {
-        assertOutline(button(R.layout.activity_waiting, R.id.waiting_cancel), "waiting_cancel");
-        assertOutline(button(R.layout.activity_next_fight, R.id.next_fight_back), "next_fight_back");
+        MaterialButton cancel = button(R.layout.activity_waiting, R.id.waiting_cancel);
+        assertTrue("waiting_cancel mide " + cancel.getMinHeight(), cancel.getMinHeight() >= dp(56) - 1);
+        assertEquals("waiting_cancel radio v7", dp(16), cancel.getCornerRadius(), 1f);
+        assertTrue("waiting_cancel es de contorno", cancel.getStrokeWidth() >= dp(1.5f) - 1);
+        // AND-053 (spec 013, v7 §5.15): «Volver a Unirse» solo aparece al terminar, como única acción: principal
+        // marino llena, de 56 dp y radio 16 dp.
+        MaterialButton back = button(R.layout.activity_next_fight, R.id.next_fight_back);
+        assertTrue("next_fight_back mide " + back.getMinHeight(), back.getMinHeight() >= dp(56) - 1);
+        assertEquals("next_fight_back radio v7", dp(16), back.getCornerRadius(), 1f);
+        assertEquals("next_fight_back es llena (sin contorno)", 0, back.getStrokeWidth());
     }
 }

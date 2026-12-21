@@ -3317,7 +3317,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 1 d
 - **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Acceptance (6 casillas) · ref: juez p.2
 - **Depends on:** DSN-010, AND-045, AND-043
-- **Paths:** android/app/src/main/java/com/sigebox/juez/join/JoinActivity.java, android/app/src/main/java/com/sigebox/juez/join/CodeBoxes.java, android/app/src/main/res/layout/activity_join.xml, android/app/src/main/res/values/strings_join_v7.xml, android/app/src/test/java/com/sigebox/juez/join/CodeBoxesTest.java, android/app/src/test/java/com/sigebox/juez/join/JoinV7Test.java, android/app/src/test/java/com/sigebox/juez/join/JoinCodeGroupTest.java, android/app/src/test/java/com/sigebox/juez/join/JoinCodeTest.java
+- **Paths:** android/app/src/main/java/com/sigebox/juez/join/JoinActivity.java, android/app/src/main/java/com/sigebox/juez/join/CodeBoxes.java, android/app/src/main/res/layout/activity_join.xml, android/app/src/main/res/values/strings_join_v7.xml, android/app/src/test/java/com/sigebox/juez/join/CodeBoxesTest.java, android/app/src/test/java/com/sigebox/juez/join/JoinV7Test.java, android/app/src/test/java/com/sigebox/juez/join/JoinCodeGroupTest.java, android/app/src/test/java/com/sigebox/juez/join/JoinCodeTest.java, android/app/src/test/java/com/sigebox/juez/join/FlowV6Test.java, android/app/src/test/java/com/sigebox/juez/ui/FieldLabelTest.java, android/app/src/test/java/com/sigebox/juez/shots/JoinV7Shot.java
 - **Reads:** android/app/src/main/java/com/sigebox/juez/join/JoinRequest.java, android/app/src/main/java/com/sigebox/juez/join/QrParser.java, android/app/src/main/java/com/sigebox/juez/join/CodeGapSpan.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
@@ -3339,7 +3339,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 0.5 d
 - **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Inventario, plan.md §Threat model (Spoofing) · ref: juez p.3
 - **Depends on:** DSN-010, AND-045
-- **Paths:** android/app/src/main/java/com/sigebox/juez/join/WaitingActivity.java, android/app/src/main/java/com/sigebox/juez/join/WaitingText.java, android/app/src/main/res/layout/activity_waiting.xml, android/app/src/main/res/values/strings_waiting_v7.xml, android/app/src/test/java/com/sigebox/juez/join/WaitingV7Test.java
+- **Paths:** android/app/src/main/java/com/sigebox/juez/join/WaitingActivity.java, android/app/src/main/java/com/sigebox/juez/join/WaitingText.java, android/app/src/main/res/layout/activity_waiting.xml, android/app/src/main/res/values/strings_waiting_v7.xml, android/app/src/test/java/com/sigebox/juez/join/WaitingV7Test.java, android/app/src/main/res/drawable/ic_fingerprint.xml, android/app/src/test/java/com/sigebox/juez/shots/WaitingV7Shot.java, android/app/src/test/java/com/sigebox/juez/join/FlowV6Test.java
 - **Reads:** core/src/main/java/com/sigebox/core/protocol/DeviceProof.java, android/app/src/main/java/com/sigebox/juez/ui/Motion.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
@@ -3426,7 +3426,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 0.5 d
 - **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Inventario · ADR 0006 · ref: juez p.7
 - **Depends on:** DSN-010, AND-050
-- **Paths:** android/app/src/main/java/com/sigebox/juez/tiebreak/TiebreakActivity.java, android/app/src/main/res/layout/activity_tiebreak.xml, android/app/src/main/res/layout/view_tiebreak_option.xml, android/app/src/test/java/com/sigebox/juez/tiebreak/TiebreakV7Test.java
+- **Paths:** android/app/src/main/java/com/sigebox/juez/tiebreak/TiebreakActivity.java, android/app/src/main/res/layout/activity_tiebreak.xml, android/app/src/main/res/layout/view_tiebreak_option.xml, android/app/src/test/java/com/sigebox/juez/tiebreak/TiebreakV7Test.java, android/app/src/main/res/values/strings_tiebreak_v7.xml, android/app/src/test/java/com/sigebox/juez/shots/TiebreakV7Shot.java
 - **Reads:** android/app/src/main/java/com/sigebox/juez/ui/HoldToSendButton.java, android/app/src/main/java/com/sigebox/juez/tiebreak/TiebreakViewModel.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
@@ -3446,7 +3446,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 0.5 d
 - **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Inventario · ref: juez p.8
 - **Depends on:** DSN-010, AND-045, AND-043
-- **Paths:** android/app/src/main/java/com/sigebox/juez/wait/NextFightActivity.java, android/app/src/main/java/com/sigebox/juez/ui/FightCard.java, android/app/src/main/res/layout/activity_next_fight.xml, android/app/src/main/res/layout/view_fight_card.xml, android/app/src/main/res/values/strings_wait_v7.xml, android/app/src/test/java/com/sigebox/juez/wait/NextFightV7Test.java, android/app/src/test/java/com/sigebox/juez/wait/WaitPolishV6Test.java, android/app/src/test/java/com/sigebox/juez/wait/FightCardV6Test.java
+- **Paths:** android/app/src/main/java/com/sigebox/juez/wait/NextFightActivity.java, android/app/src/main/java/com/sigebox/juez/ui/FightCard.java, android/app/src/main/res/layout/activity_next_fight.xml, android/app/src/main/res/layout/view_fight_card.xml, android/app/src/main/res/values/strings_wait_v7.xml, android/app/src/test/java/com/sigebox/juez/wait/NextFightV7Test.java, android/app/src/test/java/com/sigebox/juez/wait/WaitPolishV6Test.java, android/app/src/test/java/com/sigebox/juez/wait/FightCardV6Test.java, android/app/src/test/java/com/sigebox/juez/wait/NextFightV5Test.java, android/app/src/test/java/com/sigebox/juez/wait/NextFightActivityTest.java, android/app/src/test/java/com/sigebox/juez/shots/NextFightV7Shot.java, android/app/src/test/java/com/sigebox/juez/join/FlowV6Test.java
 - **Reads:** android/app/src/main/java/com/sigebox/juez/wait/FightEndFlow.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
