@@ -226,7 +226,7 @@ class ConcentradoScreenTest {
         torneo.confirmar(EVENTO);
         var root = open(ConcentradoScreen.TORNEO);
         FxTest.onFx(() -> {
-            assertTrue(textos(root).contains("Divisiones"), textos(root).toString());
+            assertTrue(textos(root).contains("DIVISIONES"), textos(root).toString());
             assertTrue(boton(root, "Nueva división").isPresent());
             return null;
         });
