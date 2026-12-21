@@ -18,6 +18,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797821137	dash	-	0	-	4184	-	claude-code
 1797821969	status	-	0	-	4000	-	other
 1797821983	status	DSK-081	0	-	2000	-	other
@@ -843,3 +844,143 @@
 1797847786	merge	AND-050	3	-	11000	cris-2	claude-code
 1797847833	status	AND-048	0	-	2000	-	other
 1797847828	merge	AND-050	0	-	139000	cris-devin-3	other
+1797848990	bb	-	0	-	3000	cris-devin-3	other
+1797847856	status	AND-049	0	-	3000	-	claude-code
+1797847867	status	AND-052	0	-	2000	cris-devin-3	other
+1797847867	review	AND-049	0	-	5000	cris-2	claude-code
+1797847872	wait	AND-049	0	-	136000	cris-devin-1	other
+1797847870	claim	AND-052	0	-	7000	cris-devin-3	other
+1797847877	inbox	-	0	-	1000	cris-devin-3	other
+1797847879	inbox	-	0	-	2000	cris-2	claude-code
+1797847882	status	AND-049	0	-	5000	cris-2	claude-code
+1797847880	inbox	-	0	-	8000	cris-devin-1	other
+1797847887	merge	AND-050	0	-	2000	cris-2	claude-code
+1797847888	heartbeat	AND-049	0	-	7000	cris-devin-1	other
+1797847906	inbox	-	0	-	1000	cris-devin-3	other
+1797847907	status	AND-052	0	-	3000	cris-devin-3	other
+1797847910	status	-	0	-	1000	cris-2	claude-code
+1797848990
+1797847911	status	AND-044	1	-	1000	cris-2	claude-code
+1797848990
+1797847912	status	AND-046	1	-	1000	cris-2	claude-code
+1797847904	merge	AND-049	3	-	9000	cris-2	claude-code
+1797847914	status	AND-050	0	-	3000	cris-2	claude-code
+1797848990
+1797847918	status	DSK-090	1	-	1000	cris-2	claude-code
+1797848990
+1797847919	status	DSK-099	1	-	1000	cris-2	claude-code
+1797847905	merge	AND-049	0	-	28000	cris-devin-1	other
+1797848990	red	AND-048	0	-	17000	cris-devin-2	other
+1797847934	heartbeat	AND-049	0	-	5000	cris-devin-1	other
+1797847990	status	-	0	-	3000	cris-2	claude-code
+1797847994	status	AND-049	0	-	2000	cris-2	claude-code
+1797847996	digest	-	0	-	3000	-	claude-code
+1797848005	msg	-	0	-	5000	cris-2	claude-code
+1797848004	merge	AND-049	3	-	9000	cris-2	claude-code
+1797848990	red	AND-052	0	-	16000	cris-devin-3	other
+1797848070	merge	AND-049	0	-	139000	cris-devin-1	other
+1797848990	red	AND-052	0	-	24000	cris-devin-3	other
+1797848102	status	-	0	-	2000	-	other
+1797848103	merge	AND-049	0	-	2000	cris-2	claude-code
+1797848110	claim	AND-051	0	-	6000	cris-devin-1	other
+1797848117	inbox	-	0	-	2000	cris-devin-1	other
+1797848990
+1797848118	status	AND-043	1	-	1000	-	other
+1797848990
+1797848120	status	DSK-093	1	-	1000	-	other
+1797848990
+1797848122	status	DSK-098	1	-	1000	-	other
+1797848990
+1797848123	status	DSK-092	1	-	1000	-	other
+1797848146	status	AND-051	0	-	4000	cris-devin-1	other
+1797848154	inbox	-	0	-	2000	cris-devin-1	other
+1797848990	board	-	0	-	3000	-	claude-code
+1797848183	pace	-	0	-	0	-	claude-code
+1797848201	status	-	0	-	2000	-	other
+1797848208	heartbeat	AND-048	0	-	3000	cris-devin-2	other
+1797848279	status	AND-048	0	-	4000	cris-devin-2	other
+1797848284	allow	-	0	-	2000	crisMmolina	other
+1797848990	red	AND-051	0	-	28000	cris-devin-1	other
+1797848990	red	AND-051	0	-	13000	cris-devin-1	other
+1797848359	done	DSK-091	0	-	12000	cris-terminal-5	claude-code
+1797848374	wait	-	0	-	589000	cris-standby-1	claude-code
+1797848382	wait	-	0	-	591000	cris-standby-1	claude-code
+1797848385	wait	DSK-091	0	-	622000	cris-2	claude-code
+1797848388	inbox	-	0	-	2000	cris-standby-1	claude-code
+1797848391	next	-	0	-	6000	cris-standby-1	claude-code
+1797848401	status	-	0	-	3000	cris-2	claude-code
+1797848406	msg	-	0	-	3000	cris-devin-2	other
+1797848416	review	DSK-091	0	-	3000	cris-standby-1	claude-code
+1797848416	review	DSK-091	0	-	17000	cris-2	claude-code
+1797848424	inbox	-	0	-	2000	cris-standby-1	claude-code
+1797848990
+1797848426	next	-	1	-	2000	cris-standby-1	claude-code
+1797848426	status	DSK-091	0	-	3000	cris-2	claude-code
+1797848432	heartbeat	AND-052	0	-	3000	cris-devin-3	other
+1797848442	status	AND-052	0	-	5000	cris-devin-3	other
+1797848445	review	DSK-091	0	-	10000	cris-2	claude-code
+1797848463	wait	DSK-091	3	-	86000	cris-terminal-5	claude-code
+1797848468	wait	DSK-091	3	-	2000	cris-terminal-5	claude-code
+1797848470	wait	DSK-091	3	-	2000	cris-terminal-5	claude-code
+1797848473	wait	DSK-091	3	-	2000	cris-terminal-5	claude-code
+1797848476	wait	DSK-091	3	-	2000	cris-terminal-5	claude-code
+1797848475	allow	-	0	-	2000	crisMmolina	other
+1797848478	wait	DSK-091	3	-	2000	cris-terminal-5	claude-code
+1797848485	inbox	-	0	-	1000	cris-terminal-5	claude-code
+1797848524	done	DSK-091	0	-	8000	cris-terminal-5	claude-code
+1797848539	wait	DSK-091	3	-	2000	cris-terminal-5	claude-code
+1797848545	inbox	-	0	-	1000	cris-terminal-5	claude-code
+1797848543	done	AND-048	0	-	11000	cris-devin-2	other
+1797848551	status	DSK-091	0	-	4000	-	claude-code
+1797848558	wait	-	0	-	116000	cris-standby-1	claude-code
+1797848563	inbox	-	0	-	1000	cris-standby-1	claude-code
+1797848564	next	-	0	-	4000	cris-standby-1	claude-code
+1797848567	wait	-	0	-	116000	cris-standby-1	claude-code
+1797848569	status	DSK-091	0	-	2000	cris-terminal-5	claude-code
+1797848592	review	AND-048	0	-	3000	cris-standby-1	claude-code
+1797848602	inbox	-	0	-	1000	cris-standby-1	claude-code
+1797848603	next	-	0	-	5000	cris-standby-1	claude-code
+1797848607	status	-	0	-	3000	cris-2	claude-code
+1797848611	review	AND-048	0	-	9000	cris-2	claude-code
+1797848624	status	AND-048	0	-	3000	cris-2	claude-code
+1797848642	wait	-	4	-	5000	cris-2	claude-code
+1797848639	review	AND-048	0	-	7000	cris-2	claude-code
+1797848990
+1797848647	status	AND-048	1	-	3000	cris-2	claude-code
+1797848654	status	AND-048	0	-	1000	-	claude-code
+1797848690	done	AND-052	0	-	9000	cris-devin-3	other
+1797848700	wait	-	0	-	82000	cris-standby-1	claude-code
+1797848719	review	AND-048	0	-	5000	cris-2	claude-code
+1797848734	wait	AND-048	0	-	178000	cris-devin-2	other
+1797848736	wait	-	0	-	91000	cris-2	claude-code
+1797848740	hook-digest	-	0	-	1000	-	claude-code
+1797848740	inbox	-	0	-	7000	cris-devin-2	other
+1797848748	heartbeat	AND-048	0	-	5000	cris-devin-2	other
+1797848744	next	-	0	-	14000	cris-standby-1	claude-code
+1797848758	inbox	-	0	-	2000	cris-standby-1	claude-code
+1797848763	review	AND-052	0	-	3000	cris-standby-1	claude-code
+1797848768	next	-	0	-	4000	cris-standby-1	claude-code
+1797848764	merge	AND-048	0	-	27000	cris-devin-2	other
+1797848779	hook-digest	-	0	-	2000	-	claude-code
+1797848789	heartbeat	AND-048	0	-	5000	cris-devin-2	other
+1797848792	status	AND-048	0	-	5000	cris-2	claude-code
+1797848797	status	-	0	-	3000	cris-2	claude-code
+1797848990
+1797848806	status	AND-052	1	-	2000	cris-2	claude-code
+1797848812	review	AND-052	0	-	9000	cris-2	claude-code
+1797848817	wait	DSK-091	4	-	301000	cris-terminal-5	claude-code
+1797848875	status	DSK-091	0	-	4000	cris-terminal-5	claude-code
+1797848887	done	AND-051	0	-	16000	cris-devin-1	other
+1797848918	wait	-	0	-	213000	cris-standby-1	claude-code
+1797848912	review	AND-052	0	-	9000	cris-2	claude-code
+1797848925	inbox	-	0	-	2000	cris-standby-1	claude-code
+1797848928	next	-	0	-	2000	cris-standby-1	claude-code
+1797848930	wait	AND-052	0	-	227000	cris-devin-3	other
+1797848934	review	AND-051	0	-	3000	cris-standby-1	claude-code
+1797848937	next	-	0	-	5000	cris-standby-1	claude-code
+1797848938	inbox	-	0	-	7000	cris-devin-3	other
+1797848945	heartbeat	AND-052	0	-	5000	cris-devin-3	other
+1797848963	learn	-	0	-	9000	cris-2	claude-code
+1797848968	msg	-	0	-	5000	cris-2	claude-code
+1797848934	merge	AND-048	0	-	188000	cris-devin-2	other
+1797848973	merge	AND-052	3	-	11000	cris-2	claude-code
