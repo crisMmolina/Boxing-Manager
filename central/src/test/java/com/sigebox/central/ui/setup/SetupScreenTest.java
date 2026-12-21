@@ -109,7 +109,7 @@ class SetupScreenTest {
     @Test
     void conPeleaSoloSeVenCodigosDeSeisNumeros() throws Exception {
         var pelea = fights.create("Rojo", "Azul", 3, 2);
-        var root = open("Juez 2");
+        var root = open("JUEZ 2"); // v7 (DSK-103): el encabezado de cada lugar es «JUEZ N»
         var shown = FxTest.onFx(() -> texts(root));
         assertFalse(shown.stream().anyMatch(t -> t.contains("Código de la pelea")), shown.toString());
         assertFalse(shown.contains(pelea.id()), "el id de la pelea no se muestra: " + shown);
@@ -120,20 +120,21 @@ class SetupScreenTest {
     @Test
     void cadaLugarEsUnaTarjetaConCodigoGrandeQrYChip() throws Exception {
         fights.create("Rojo", "Azul", 3, 2);
-        var root = open("Lugar 2");
+        var root = open("JUEZ 2");
         var cards = FxTest.onFx(() -> all(root).stream()
                 .filter(n -> n.getStyleClass().contains("seat-card")).toList());
         assertTrue(cards.size() == 2, "una tarjeta por lugar: " + cards.size());
         for (var card : cards) {
             var nodes = FxTest.onFx(() -> all(card));
             var shown = FxTest.onFx(() -> texts(card));
-            assertTrue(nodes.stream().anyMatch(n -> n.getStyleClass().contains("chip")), "chip de estado: " + shown);
-            assertTrue(shown.contains("Sin conectar"), shown.toString());
+            // v7: el estado es un ícono sin texto (juez-estado) cuyo nombre va en su accesibilidad.
+            assertTrue(nodes.stream().anyMatch(n -> n.getStyleClass().contains("juez-estado")), "ícono de estado: " + shown);
+            assertTrue(nodes.stream().anyMatch(n -> "Sin conectar".equals(n.getAccessibleText())), shown.toString());
             assertTrue(nodes.stream().anyMatch(n -> n.getStyleClass().contains("seat-code")
                     && n instanceof Labeled l && l.getText().matches("\\d{3} \\d{3}")), "código grande: " + shown);
             assertTrue(nodes.stream().anyMatch(n -> n instanceof javafx.scene.image.ImageView
                     && n.getStyleClass().contains("seat-qr")), "QR sobre blanco: " + shown);
-            assertTrue(shown.stream().anyMatch(t -> t.startsWith("Lugar ")), shown.toString());
+            assertTrue(shown.stream().anyMatch(t -> t.startsWith("JUEZ ")), shown.toString());
         }
     }
 
@@ -151,10 +152,11 @@ class SetupScreenTest {
     @Test
     void sinConectarUsaElIconoWifiOff() throws Exception {
         fights.create("Rojo", "Azul", 3, 2);
-        var root = open("Lugar 2");
+        var root = open("JUEZ 2");
+        // v7: el estado «Sin conectar» es el ícono de su tarjeta (juez-estado), con su nombre en la accesibilidad.
         var chips = FxTest.onFx(() -> all(root).stream()
-                .filter(n -> n instanceof Labeled l && "Sin conectar".equals(l.getText()))
-                .map(n -> paths(((Labeled) n).getGraphic())).toList());
+                .filter(n -> "Sin conectar".equals(n.getAccessibleText()))
+                .map(SetupScreenTest::paths).toList());
         var wifiOff = FxTest.onFx(() -> paths(com.sigebox.central.ui.theme.Icons.icon("wifi-off", 14)));
         assertFalse(chips.isEmpty(), "hay chips Sin conectar");
         for (var chip : chips) {
@@ -165,7 +167,7 @@ class SetupScreenTest {
     @Test
     void lasTarjetasDeLugarLlenanElAnchoDeLaFila() throws Exception {
         fights.create("Rojo", "Azul", 3, 2);
-        var root = open("Lugar 2");
+        var root = open("JUEZ 2");
         var gap = FxTest.onFx(() -> {
             layout(root);
             var cards = all(root).stream().filter(n -> n.getStyleClass().contains("seat-card")).toList();
@@ -180,11 +182,11 @@ class SetupScreenTest {
     @Test
     void elAvisoDeJuecesPendientesVaCentrado() throws Exception {
         fights.create("Rojo", "Azul", 3, 2);
-        var root = open("Falta que se conecten");
+        var root = open("Falta conectar");
         var sides = FxTest.onFx(() -> {
             layout(root);
             var why = all(root).stream().filter(n -> n instanceof Labeled l && l.getText() != null
-                    && l.getText().startsWith("Falta que se conecte")).findFirst().orElseThrow();
+                    && l.getText().startsWith("Falta conectar")).findFirst().orElseThrow();
             var row = (javafx.scene.layout.Region) why.getParent();
             double mid = why.getBoundsInParent().getCenterX();
             return new double[] {mid, row.getWidth() / 2};

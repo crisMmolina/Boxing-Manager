@@ -182,11 +182,15 @@ class SetupVueltaTest {
                 new LugarJuezRepository(db).find(fight, 1).orElseThrow().huellaCredencial());
         join(keys(), "B-2", fights.reinvite(fight, 1, "192.168.0.2", 8765).code());
         var after = hub.replacementFingerprint(fight, 1).orElseThrow();
+        // v7 (DSK-103): «Huella nueva» muestra la huella completa en 4 grupos, la misma cadena que el teléfono.
+        var nueva = hub.replacementHuella(fight, 1).orElseThrow();
 
         var root = open();
         assertTrue(waitFor(root, t -> t.contains("Cambiar teléfono")), FxTest.onFx(() -> texts(root)).toString());
         var shown = FxTest.onFx(() -> texts(root));
-        assertTrue(shown.contains(before) && shown.contains(after), "las dos huellas: " + shown);
+        // Las celdas de la huella nueva van seguidas: leídas de corrido, dan los cuatro grupos.
+        assertTrue(shown.contains(before) && String.join(" ", shown).contains(SetupScreen.huellaEnGrupos(nueva)),
+                "las dos huellas: " + shown);
 
         FxTest.onFx(() -> {
             button(root, "Cambiar teléfono").fire();
@@ -202,9 +206,13 @@ class SetupVueltaTest {
     void laTarjetaDelJuezDiceSinConexionUnaSolaVez() throws Exception {
         var root = open();
         assertTrue(waitFor(root, t -> t.contains("Nuevo código")), FxTest.onFx(() -> texts(root)).toString());
-        var card = FxTest.onFx(() -> texts(all(root).stream().filter(n -> n.getStyleClass().contains("seat-card"))
-                .findFirst().orElseThrow()));
-        assertEquals(1L, card.stream().filter(t -> t.toLowerCase().contains("sin conexión")).count(), card.toString());
+        // v7 (DSK-103): el estado es el ícono de la tarjeta; su nombre va en la accesibilidad, no en un texto.
+        var card = FxTest.onFx(() -> all(root).stream().filter(n -> n.getStyleClass().contains("seat-card"))
+                .findFirst().orElseThrow());
+        var estados = FxTest.onFx(() -> all(card).stream()
+                .filter(n -> n.getAccessibleText() != null && n.getAccessibleText().toLowerCase().contains("sin conexión"))
+                .count());
+        assertEquals(1L, estados, "un solo estado «Sin conexión» en la tarjeta");
         var ayuda = FxTest.onFx(() -> all(root).stream().filter(n -> n.getStyleClass().contains("reconnect")).count());
         assertEquals(1L, ayuda, "la tarjeta conserva «Cómo reconectar»");
     }
