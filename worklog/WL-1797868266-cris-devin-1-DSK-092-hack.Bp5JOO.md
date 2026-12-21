@@ -10,3 +10,4 @@
 
 ## History
 - 1797868266 | CLAIMED | cris-devin-1 | claim; next: prueba: crear un evento nuevo no deja filas en funcion_card; lessons shown #23,#20,#19,#13 | Harness: unknown | Model: unknown
+- 1797868717 | CLAIMED | cris-devin-1 | heartbeat; lease until 1797883117 | Harness: unknown | Model: unknown
