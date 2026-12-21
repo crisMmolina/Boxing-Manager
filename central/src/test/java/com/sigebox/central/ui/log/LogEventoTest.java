@@ -33,6 +33,8 @@ import com.sigebox.core.model.OrigenTarjeta;
 import com.sigebox.core.model.Round;
 import com.sigebox.core.model.TarjetaRound;
 import com.sigebox.core.torneo.FilaConcentrado;
+import com.sigebox.core.torneo.Metodo;
+import com.sigebox.core.torneo.ResultadoCombate.Ganador;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -89,6 +91,7 @@ class LogEventoTest {
     private Database db;
     private TorneoService torneo;
     private SesionService sesiones;
+    private CombateService combates;
     private PeleasDelEvento peleas;
     private ResultService resultados;
     private String abierta;
@@ -118,7 +121,7 @@ class LogEventoTest {
             public void fightClosed(String fightId) {
             }
         });
-        var combates = new CombateService(db, torneo, fights, resultados);
+        combates = new CombateService(db, torneo, fights, resultados);
         sesiones = new SesionService(db, torneo, combates);
         peleas = new PeleasDelEvento(db, torneo, combates, sesiones, new FuncionService(db, fights));
     }
@@ -237,6 +240,123 @@ class LogEventoTest {
     private String nombreEsperado(int numero) {
         var p = peleas.peleas(EVENTO).stream().filter(x -> x.numero() == numero).findFirst().orElseThrow();
         return "Pelea " + numero + " · " + p.roja().nombre() + " vs " + p.azul().nombre();
+    }
+
+    // ------------------------------------------------------------------ papel (DSK-111)
+
+    private PeleasDelEvento.PeleaDelEvento pelea(int numero) {
+        return peleas.peleas(EVENTO).stream().filter(p -> p.numero() == numero).findFirst().orElseThrow();
+    }
+
+    private void capturarPapel(int numero) {
+        sesiones.capturarPapel(EVENTO, pelea(numero).combateId(), Ganador.ROJA, Metodo.RSC, 1, null);
+    }
+
+    /** Captura en orden hasta la primera pelea cuyo id de combate no es su número, y devuelve ese número. */
+    private int papelHastaQueElIdNoSeaElNumero() {
+        int numero = 0;
+        long combate;
+        do {
+            numero++;
+            combate = pelea(numero).combateId();
+            capturarPapel(numero);
+        } while (combate == numero);
+        return numero;
+    }
+
+    @Test
+    void unResultadoDePapelSaleConElNumeroDelEventoYSusEsquinas() {
+        int numero = papelHastaQueElIdNoSeaElNumero();
+        var esperados = new ArrayList<String>();
+        for (int n = numero; n >= 1; n--) {
+            esperados.add(nombreEsperado(n)); // lo más reciente primero
+        }
+
+        for (var q : List.of(consulta(), new LogQuery(db))) { // inyectada y la que arma App
+            var nombres = q.nombres();
+            var filas = q.find(new Filtro(null, null, "RESULTADO_PAPEL"), 500);
+            assertEquals(esperados, filas.stream().map(e -> LogQuery.nombre(nombres, e.peleaId())).toList());
+        }
+    }
+
+    @Test
+    void elFiltroPorPeleaIncluyeElPapelYNoLoCuentaComoSinPelea() {
+        int numero = papelHastaQueElIdNoSeaElNumero();
+        long combate = pelea(numero).combateId();
+        var q = consulta();
+        var clave = q.find(new Filtro(null, null, "RESULTADO_PAPEL"), 500).get(0).peleaId();
+
+        assertEquals(List.of("RESULTADO_PAPEL"), tipos(q.find(new Filtro(clave, null, null), 500)));
+        assertTrue(q.find(new Filtro(LogQuery.GLOBAL, null, null), 500).stream()
+                .noneMatch(e -> e.tipo().equals("RESULTADO_PAPEL")));
+        var opciones = q.fights().stream().map(id -> LogQuery.nombre(q.nombres(), id)).toList();
+        var esperadas = new ArrayList<>(List.of(LogQuery.GLOBAL));
+        for (int n = 1; n <= numero; n++) {
+            esperadas.add(nombreEsperado(n));
+        }
+        assertEquals(esperadas, opciones, "las peleas del filtro, en el orden del evento");
+
+        // Anulado el papel, su anulación se nombra igual; y si luego va en vivo, todo queda en la misma pelea.
+        combates.anular(EVENTO, combate, "se capturó la pelea equivocada");
+        assertEquals(nombreEsperado(numero), LogQuery.nombre(q.nombres(),
+                q.find(new Filtro(null, null, "RESULTADO_ANULADO"), 500).get(0).peleaId()));
+        var viva = enVivo(numero);
+        var deLaPelea = tipos(q.find(new Filtro(viva, null, null), 500));
+        assertTrue(deLaPelea.containsAll(List.of("RESULTADO_PAPEL", "RESULTADO_ANULADO")), deLaPelea.toString());
+    }
+
+    /** Spec 012: un solo número en pantalla. El id del combate («combate 4») queda en la base, no en la vista. */
+    @Test
+    void enLasFilasQueNombranLaPeleaElDetalleNoRepiteElNumeroDelCombate() throws Exception {
+        int numero = papelHastaQueElIdNoSeaElNumero();
+        long combate = pelea(numero).combateId();
+        long division = pelea(numero).division().id();
+        combates.anular(EVENTO, combate, "se capturó la pelea equivocada");
+        enVivo(numero);
+
+        // Lo que la pantalla escribe: columna Tipo (código), Pelea y Detalle.
+        var filas = FxTest.onFx(() -> {
+            var root = new StackPane(LogScreen.build(consulta(), LiveRefresh.DIRECT));
+            new Scene(root, 1280, 800);
+            root.applyCss();
+            root.layout();
+            var out = new ArrayList<List<String>>();
+            for (var n : todos(root)) {
+                if (n instanceof TableView<?> t) {
+                    for (int r = 0; r < t.getItems().size(); r++) {
+                        out.add(List.of(String.valueOf(t.getColumns().get(2).getCellData(r)),
+                                String.valueOf(t.getColumns().get(1).getCellData(r)),
+                                String.valueOf(t.getColumns().get(3).getCellData(r))));
+                    }
+                }
+            }
+            root.getScene().setRoot(new StackPane());
+            return out;
+        });
+
+        var nombran = filas.stream().filter(f -> (f.get(1) + f.get(2)).contains("Pelea " + numero + " · ")).toList();
+        assertTrue(nombran.stream().map(f -> f.get(0)).toList().containsAll(
+                List.of("RESULTADO_PAPEL", "RESULTADO_ANULADO", "COMBATE_EN_VIVO")), filas.toString());
+        for (var f : filas) {
+            if ((f.get(1) + f.get(2)).contains("Pelea ")) {
+                assertFalse(f.get(2).matches(".*combate \\d+.*"), f.toString());
+            }
+        }
+        // Ni el filtro por división ni lo guardado cambian.
+        assertTrue(tipos(consulta().find(new Filtro(null, division, null), 500)).containsAll(
+                List.of("RESULTADO_PAPEL", "RESULTADO_ANULADO", "COMBATE_EN_VIVO")));
+        var guardados = db.inTransaction(c -> {
+            try (var st = c.createStatement(); var rs = st.executeQuery(
+                    "SELECT detail FROM funcion_log WHERE type = 'RESULTADO_PAPEL'")) {
+                var out = new ArrayList<String>();
+                while (rs.next()) {
+                    out.add(rs.getString(1));
+                }
+                return out;
+            }
+        });
+        assertTrue(!guardados.isEmpty() && guardados.stream().allMatch(d -> d.startsWith("combate ")),
+                guardados.toString());
     }
 
     // ------------------------------------------------------------------ filtros
@@ -425,6 +545,7 @@ class LogEventoTest {
         var tres = enVivo(3);
         new EventLog(db).append(tres, "JOIN_APPROVED", "lugar 1");
         new EventLog(db).append(tres, "ROUND_OPENED", "round 1");
+        capturarPapel(4);
         FxTest.onFx(() -> {
             Theme.loadFonts();
             return null;

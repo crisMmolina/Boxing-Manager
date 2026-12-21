@@ -3531,7 +3531,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 1 d
 - **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Inventario · ref: central p.1
 - **Depends on:** DSN-010, DSK-100, DSK-094
-- **Paths:** central/src/main/java/com/sigebox/central/ui/inicio/InicioScreen.java, central/src/main/java/com/sigebox/central/ui/inicio/InicioQuery.java, central/src/main/resources/com/sigebox/central/v7-inicio.css, central/src/test/java/com/sigebox/central/ui/inicio/InicioV7Test.java, central/src/test/java/com/sigebox/central/ui/inicio/InicioV5Test.java
+- **Paths:** central/src/main/java/com/sigebox/central/ui/inicio/InicioScreen.java, central/src/main/java/com/sigebox/central/ui/inicio/InicioQuery.java, central/src/main/resources/com/sigebox/central/v7-inicio.css, central/src/test/java/com/sigebox/central/ui/inicio/InicioV7Test.java, central/src/test/java/com/sigebox/central/ui/inicio/InicioV5Test.java, central/src/test/java/com/sigebox/central/ui/inicio/InicioTest.java, central/src/test/java/com/sigebox/central/ui/ScreensTourTest.java
 - **Reads:** central/src/main/java/com/sigebox/central/db/FuncionRepository.java, central/src/main/java/com/sigebox/central/ui/inicio/CarteleraScreen.java, central/src/main/java/com/sigebox/central/ui/terms/TermsScreen.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
@@ -3684,7 +3684,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 1 d
 - **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Inventario · ref: torneo p.2
 - **Depends on:** DSN-010, DSK-100, DSK-098
-- **Paths:** central/src/main/java/com/sigebox/central/ui/torneo/LlaveScreen.java, central/src/main/java/com/sigebox/central/ui/torneo/LlaveView.java, central/src/main/resources/com/sigebox/central/v7-llave.css, central/src/test/java/com/sigebox/central/ui/torneo/LlaveV7Test.java
+- **Paths:** central/src/main/java/com/sigebox/central/ui/torneo/LlaveScreen.java, central/src/main/java/com/sigebox/central/ui/torneo/LlaveView.java, central/src/main/resources/com/sigebox/central/v7-llave.css, central/src/test/java/com/sigebox/central/ui/torneo/LlaveV7Test.java, central/src/test/java/com/sigebox/central/ui/torneo/DivisionesLlaveTest.java, central/src/test/java/com/sigebox/central/ui/torneo/LlaveScreenTest.java, central/src/test/java/com/sigebox/central/ui/torneo/LlaveViewTest.java, central/src/test/java/com/sigebox/central/ui/torneo/LlaveEnVivoTest.java, central/src/test/java/com/sigebox/central/ui/torneo/ConcentradoScreenTest.java
 - **Reads:** central/src/main/java/com/sigebox/central/service/CombateService.java, central/src/main/java/com/sigebox/central/db/LlaveRepository.java, core/src/main/java/com/sigebox/core/torneo/Avance.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
