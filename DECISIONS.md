@@ -200,3 +200,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1797843929 | allow | cris | test change: DSK-095 | Why: spec 012/013: las pruebas de la cartelera a mano y del look v6 se reemplazan por las nuevas (cris, 21/12)
 - 1797843933 | allow | cris | test change: DSK-096 | Why: spec 012/013: las pruebas de la cartelera a mano y del look v6 se reemplazan por las nuevas (cris, 21/12)
 - 1797843938 | allow | cris | test change: DSK-100 | Why: spec 012/013: las pruebas de la cartelera a mano y del look v6 se reemplazan por las nuevas (cris, 21/12)
+- 1797843942 | allow | cris | test change: DSK-101 | Why: spec 012/013: las pruebas de la cartelera a mano y del look v6 se reemplazan por las nuevas (cris, 21/12)
