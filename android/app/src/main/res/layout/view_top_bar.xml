@@ -62,12 +62,11 @@
         android:visibility="gone" />
 
     <!-- v7 §5.7: el estado es un círculo de 32 dp con el ícono de 16 dp, sin texto. TopBar oculta el punto y el
-         texto del chip v5 (siguen ahí para quien los lea) y tiñe el círculo con el color suave del estado.
-         31 dp de alto: con 32, el toque ampliado a 48 dp de ConnectionChip se queda 1 px corto abajo. -->
+         texto del chip v5 (siguen ahí para quien los lea) y tiñe el círculo con el color suave del estado. -->
     <com.sigebox.juez.ui.ConnectionChip
         android:id="@+id/top_pill"
         android:layout_width="32dp"
-        android:layout_height="31dp"
+        android:layout_height="32dp"
         android:gravity="center">
 
         <View

@@ -168,9 +168,7 @@ public class TopBarV7Test {
             assertNotNull(estado + ": fondo suave", soft);
             assertEquals(estado + ": color suave", color(activity, (int) state[3]), soft.getDefaultColor());
             assertEquals(estado + ": círculo de 32 dp (v7 §5.7)", px(activity, 32), chip.getWidth());
-            // 31 dp de alto y no 32: ConnectionChip agranda el toque a 48 dp con (48 − alto + 1) / 2 por lado, y
-            // ConnectionChipTouchTest toca 8 dp debajo; a 32 dp ese toque cae justo en el borde. 1 dp no se ve.
-            assertEquals(estado + ": círculo de 32 dp (v7 §5.7)", px(activity, 31), chip.getHeight());
+            assertEquals(estado + ": círculo de 32 dp (v7 §5.7)", px(activity, 32), chip.getHeight());
             String a11y = String.valueOf(chip.getContentDescription());
             assertTrue(estado + ": TalkBack dice el estado: " + a11y, a11y.toLowerCase(java.util.Locale.ROOT)
                     .contains(activity.getString((int) state[4]).toLowerCase(java.util.Locale.ROOT)));
