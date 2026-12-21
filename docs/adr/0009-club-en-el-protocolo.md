@@ -1,5 +1,5 @@
 # ADR 0009 · Club opcional de cada esquina en el protocolo
-- Status: proposed · Date: 2026-12-21 · Decider: cris y zoe · Spec: 013 §Inventario (En vivo, Espera la siguiente pelea) · Relacionado: ADR 0008 (un evento es un torneo) · principios 2 y 4
+- Status: accepted (cris, 2026-12-21) · Date: 2026-12-21 · Decider: cris y zoe · Spec: 013 §Inventario (En vivo, Espera la siguiente pelea) · Relacionado: ADR 0008 (un evento es un torneo) · principios 2 y 4
 
 ## Context
 El rediseño v7 (spec 013) muestra el club bajo el nombre de cada peleador en En vivo de la central («Club Tlalpan», «Coyoacán») y en «Espera la siguiente pelea» del teléfono. Con la spec 012 y el ADR 0008, toda pelea de un evento nuevo es un combate del torneo, y sus peleadores ya tienen club (`peleador.club`, V5). Pero el teléfono recibe solo los nombres, en `JOIN_APPROVED`, `STATE` y `NEXT_FIGHT`. Cambiar el protocolo obliga a publicar las dos apps juntas (ADR 0002), y por eso esto lleva ADR.
