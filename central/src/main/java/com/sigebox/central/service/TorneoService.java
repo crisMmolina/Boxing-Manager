@@ -11,7 +11,9 @@ import com.sigebox.central.db.LlaveRepository;
 import com.sigebox.central.db.LlaveRepository.LugarRow;
 import com.sigebox.central.db.PeleadorRepository;
 import com.sigebox.central.db.PeleadorRepository.PeleadorRow;
+import com.sigebox.central.db.PeleaRepository;
 import com.sigebox.central.db.ResultadoPapelRepository;
+import com.sigebox.core.model.EstadoPelea;
 import com.sigebox.core.torneo.ClaveDivision;
 import com.sigebox.core.torneo.Concentrado;
 import com.sigebox.core.torneo.FilaConcentrado;
@@ -74,6 +76,7 @@ public final class TorneoService {
     private final FuncionRepository funciones;
     private final CombateRepository combates;
     private final ResultadoPapelRepository resultados;
+    private final PeleaRepository peleas;
     private final LongSupplier semillas;
 
     public TorneoService(Database db) {
@@ -86,6 +89,7 @@ public final class TorneoService {
         this.semillas = semillas;
         this.combates = new CombateRepository(db);
         this.resultados = new ResultadoPapelRepository(db);
+        this.peleas = new PeleaRepository(db);
         this.concentrado = new ConcentradoRepository(db);
         this.peleadores = new PeleadorRepository(db);
         this.divisiones = new DivisionRepository(db);
@@ -465,12 +469,18 @@ public final class TorneoService {
             throw new IllegalArgumentException("lugares inválidos: " + a + " y " + b);
         }
         var llave = Llave.para(n);
-        var conResultado = combatesConResultado(d.id());
+        var todos = combates.byDivision(d.id());
         for (int lugar : List.of(a, b)) {
             int p = posicionInicial(llave, lugar);
-            for (var c : conResultado) {
-                if (c.posicion() == (p - 1) / (1 << (c.ronda() - 1)) + 1) {
+            for (var c : todos) {
+                if (c.posicion() != (p - 1) / (1 << (c.ronda() - 1)) + 1) {
+                    continue;
+                }
+                if (conResultado(c)) {
                     throw new IllegalStateException("el lugar " + lugar + " ya peleó un combate con resultado");
+                }
+                if (c.peleaId() != null) {
+                    throw new IllegalStateException("el lugar " + lugar + " está en un combate con su pelea en vivo sin cerrar");
                 }
             }
         }
@@ -495,8 +505,12 @@ public final class TorneoService {
         if (!bloqueada(d.id())) {
             throw new IllegalStateException("la llave de la división " + d.id() + " no está bloqueada");
         }
-        if (!combatesConResultado(d.id()).isEmpty()) {
+        var todos = combates.byDivision(d.id());
+        if (todos.stream().anyMatch(this::conResultado)) {
             throw new IllegalStateException("la división " + d.id() + " ya tiene combates con resultado");
+        }
+        if (todos.stream().anyMatch(c -> c.peleaId() != null)) {
+            throw new IllegalStateException("la división " + d.id() + " ya tiene peleas en vivo creadas");
         }
         db.inTransaction(c -> {
             llaves.desbloquear(d.id());
@@ -523,8 +537,16 @@ public final class TorneoService {
                 .map(PeleadorRow::id).sorted().toList();
     }
 
-    private List<CombateRepository.CombateRow> combatesConResultado(long divisionId) {
-        return combates.byDivision(divisionId).stream().filter(c -> resultados.vigente(c.id()).isPresent()).toList();
+    /**
+     * Un combate tiene resultado si tiene uno de papel vigente o si su pelea en vivo ya cerró (con o sin ganador: el
+     * combate ya se peleó). Una pelea en vivo sin cerrar no es resultado.
+     */
+    private boolean conResultado(CombateRepository.CombateRow c) {
+        if (resultados.vigente(c.id()).isPresent()) {
+            return true;
+        }
+        return c.peleaId() != null
+                && peleas.find(c.peleaId()).map(p -> p.estado() == EstadoPelea.CERRADA).orElse(false);
     }
 
     /** Posición (1, 2, ...) del cruce de la primera ronda donde está el lugar. */
