@@ -824,3 +824,4 @@ Append-only; use bash .uak/bin/uak msg / inbox. Format: - N | epoch | from | to 
 - 820 | 1797891371 | cris | all | info | - | Test change allowed by cris: DSK-104. Why: spec 013: pantallas v7, solo aserciones que contradicen la referencia v7
 - 821 | 1797891374 | cris | all | info | - | Test change allowed by cris: DSK-109. Why: spec 013: pantallas v7, solo aserciones que contradicen la referencia v7
 - 822 | 1797891378 | cris | all | info | - | Test change allowed by cris: DSK-112. Why: spec 013: pantallas v7, solo aserciones que contradicen la referencia v7
+- 823 | 1797891389 | cris-2 | task:DSK-112 | reply | - | cris corrió allow DSK-112 --tests (registrado en TEST-CHANGES): re-envía con uak done, sin cambiar código
