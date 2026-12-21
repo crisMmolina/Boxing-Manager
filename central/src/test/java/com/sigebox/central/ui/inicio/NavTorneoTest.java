@@ -3,6 +3,7 @@ package com.sigebox.central.ui.inicio;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.sigebox.central.App;
 import com.sigebox.central.db.Database;
 import com.sigebox.central.db.FuncionRepository;
 import com.sigebox.central.server.SeatTokens;
@@ -73,6 +74,7 @@ class NavTorneoTest {
     private TorneoQuery query;
     private SesionService sesiones;
     private PeleasDelEvento peleas;
+    private FuncionService funciones;
     private Screens<Node> screens;
     private StackPane content;
     private SideNav bar;
@@ -95,7 +97,8 @@ class NavTorneoTest {
         });
         var combates = new CombateService(db, query.torneo(), fights, resultados);
         sesiones = new SesionService(db, query.torneo(), combates);
-        peleas = new PeleasDelEvento(db, query.torneo(), combates, sesiones, new FuncionService(db, fights));
+        funciones = new FuncionService(db, fights);
+        peleas = new PeleasDelEvento(db, query.torneo(), combates, sesiones, funciones);
         FxTest.onFx(() -> {
             ventana();
             return null;
@@ -334,6 +337,20 @@ class NavTorneoTest {
         FxTest.onFx(() -> {
             Nav.showProgress(bar, peleas, EVENTO, "Copa Inventada");
             assertEquals("2 de 3", bar.progressText());
+            return null;
+        });
+    }
+
+    @Test
+    void laVentanaPoneElAvanceDelEventoYLosChecksDeLaBarraNueva() throws Exception {
+        sortear();
+        FxTest.onFx(() -> {
+            ir(ConcentradoScreen.TORNEO);
+            App.barra(bar, RoundsScreen.ID, Optional.of(EVENTO), funciones, peleas);
+            assertEquals("1 de 3", bar.progressText());
+            assertTrue(bar.isDone(ConcentradoScreen.TORNEO) && bar.isDone("sesiones"), "Divisiones y Sesiones");
+            App.barra(bar, RoundsScreen.ID, Optional.empty(), funciones, peleas);
+            assertEquals("", bar.progressText(), "sin evento no hay avance");
             return null;
         });
     }

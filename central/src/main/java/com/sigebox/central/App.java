@@ -46,6 +46,7 @@ import com.sigebox.central.ui.theme.SideNav;
 import com.sigebox.central.ui.theme.Theme;
 import com.sigebox.central.ui.theme.Ui;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Supplier;
 import javafx.application.Application;
 import javafx.application.Platform;
@@ -97,6 +98,20 @@ public final class App {
             Supplier<String> fightId, Runnable onFinish, TerminarEnVivo terminar) {
         var descuentos = new DescuentoService(db, LiveRefresh.EVENTS, System::currentTimeMillis);
         RoundsScreen.register(screens, rounds, descuentos, fightId, onFinish, terminar, hub.presencias());
+    }
+
+    /**
+     * Lo que la barra lateral dice del evento al cambiar de pantalla: su nombre, «N de M» de las peleas del evento y
+     * los ✓. La ventana lo pone solo por aquí; sin evento no hay avance.
+     */
+    public static void barra(SideNav bar, String id, Optional<String> evento, FuncionService service,
+            PeleasDelEvento peleas) {
+        if (evento.isPresent()) {
+            Nav.showProgress(bar, peleas, evento.get(), service.funcion(evento.get()).nombre());
+        } else {
+            bar.showProgress(null, 0, 0);
+        }
+        Nav.markDone(bar, id);
     }
 
     /** Pantalla después de la carga: los términos si no están aceptados; si no, Inicio. */
@@ -244,13 +259,7 @@ public final class App {
         private static void refreshNav(SideNav bar, String id, FuncionFlow flow, FuncionService service,
                 PeleasDelEvento delEvento, RoundService rounds, Supplier<String> fightId) {
             try {
-                var fid = flow.funcionId();
-                if (fid.isPresent()) {
-                    Nav.showProgress(bar, delEvento, fid.get(), service.funcion(fid.get()).nombre());
-                } else {
-                    bar.showProgress(null, 0, 0);
-                }
-                Nav.markDone(bar, id);
+                barra(bar, id, flow.funcionId(), service, delEvento);
                 var fight = fightId.get();
                 bar.setLive(fight != null
                         && rounds.live(fight).rows().stream().anyMatch(r -> r.estado() == EstadoRound.ABIERTO));
