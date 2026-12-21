@@ -193,6 +193,10 @@ class DivisionesV7Test {
         throw new AssertionError("sin fila " + titulo);
     }
 
+    private static List<String> opcionesDe(Node root, String titulo) {
+        return menu(root, "Más acciones de la división " + titulo).getItems().stream().map(MenuItem::getText).toList();
+    }
+
     private static MenuItem opcion(Node root, String titulo, String texto) {
         return menu(root, "Más acciones de la división " + titulo).getItems().stream()
                 .filter(i -> texto.equals(i.getText())).findFirst()
@@ -416,7 +420,9 @@ class DivisionesV7Test {
         FxTest.onFx(() -> {
             assertTrue(opcion(root, JUVENIL, DESBLOQUEAR).isDisable(), "con un resultado no se desbloquea");
             var motivoDicho = "No se puede desbloquear la llave: ya hay un combate con resultado.";
-            assertTrue(textos(root).contains(motivoDicho), "falta el motivo: " + textos(root));
+            assertTrue(opcionesDe(root, JUVENIL).contains(motivoDicho), "falta el motivo en el menú: "
+                    + opcionesDe(root, JUVENIL));
+            assertFalse(textos(root).contains(motivoDicho), "el motivo no se repite bajo la fila");
             return null;
         });
         assertEquals(0, pedidos, "desactivada: no pide motivo");
@@ -431,8 +437,8 @@ class DivisionesV7Test {
         var conPelea = open();
         FxTest.onFx(() -> {
             assertTrue(opcion(conPelea, "Femenil · Juvenil · 51 kg", DESBLOQUEAR).isDisable());
-            assertTrue(textos(conPelea).contains("No se puede desbloquear la llave: hay una pelea en vivo de esta "
-                    + "división."), textos(conPelea).toString());
+            assertTrue(opcionesDe(conPelea, "Femenil · Juvenil · 51 kg").contains("No se puede desbloquear la llave: "
+                    + "hay una pelea en vivo de esta división."), opcionesDe(conPelea, "Femenil · Juvenil · 51 kg").toString());
             return null;
         });
         assertEquals(0, pedidos);

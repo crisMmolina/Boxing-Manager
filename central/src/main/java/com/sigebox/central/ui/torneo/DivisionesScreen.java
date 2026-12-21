@@ -43,7 +43,6 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
-import javafx.scene.shape.Circle;
 
 /**
  * Divisiones (spec 011 §A, DESIGN §7.8; v7 en docs/design/v7.md §8.14): las cuatro cifras del torneo y la tabla de
@@ -412,6 +411,8 @@ public final class DivisionesScreen {
         // pelea en vivo la entrada queda desactivada y la fila dice por qué.
         var sinDesbloqueo = TorneoQuery.motivoSinDesbloqueo(v, a);
         menu.add(DESBLOQUEAR, () -> desbloquear(v)).setDisable(sinDesbloqueo.isPresent());
+        // El motivo va en el menú, bajo la entrada desactivada: así no se repite bajo cada fila de la lista.
+        sinDesbloqueo.ifPresent(motivo -> menu.add(motivo, () -> { }).setDisable(true));
         var linea = new HBox(16, division, fijo(inscritos, COL_INSCRITOS), fijo(estado, COL_ESTADO),
                 fijo(avance(v, a), COL_AVANCE), fijo(menu, COL_MENU));
         linea.setAlignment(Pos.CENTER_LEFT);
@@ -448,8 +449,6 @@ public final class DivisionesScreen {
         if (bloqueada && v.estado() != TorneoQuery.EstadoDivision.EN_CURSO) {
             var aviso = new HBox(8, aviso(BLOQUEADA), aviso(DONDE_DESBLOQUEAR));
             box.getChildren().add(aviso);
-        } else if (bloqueada && sinDesbloqueo.isPresent()) {
-            box.getChildren().add(aviso(sinDesbloqueo.get()));
         }
         if (abierta) {
             for (var i : v.inscritos()) {
@@ -482,7 +481,12 @@ public final class DivisionesScreen {
 
     /** Estado con punto (v7 §5.6): el punto de 8 px y su texto; nunca solo el color. */
     private static Region estado(Etapa e) {
-        var punto = new Circle(4);
+        // La forma también distingue: círculo, aro (sorteada) y cuadrado (terminada); el tono solo no basta en oscuro.
+        var punto = new Region();
+        fijo(punto, 8);
+        punto.setMinHeight(8);
+        punto.setPrefHeight(8);
+        punto.setMaxHeight(8);
         punto.getStyleClass().addAll("estado-punto", "etapa-" + e.name().toLowerCase(java.util.Locale.ROOT)
                 .replace('_', '-'));
         var texto = new Label(textoDe(e));

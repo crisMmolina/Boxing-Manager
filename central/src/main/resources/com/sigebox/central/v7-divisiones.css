@@ -181,13 +181,23 @@
 .divisiones-v7 .divisiones-vacio { -fx-padding: 20px 20px 20px 20px; }
 
 /* Estado con punto (§5.6): el punto de 8 px y el texto de 13 px; nunca solo el color. El rojo y el azul son de las
-   esquinas: aquí el punto va en ámbar, marino, verde o gris. */
+   esquinas: aquí va ámbar, marino, verde o gris, y además cambia la forma (círculo, aro, cuadrado) para que en oscuro
+   Bloqueada, Sorteada y Terminada no se confundan. */
 .divisiones-v7 .estado-texto { -fx-font-size: 13px; }
-.divisiones-v7 .estado-punto.etapa-sin-sortear { -fx-fill: -sg7-ambar; }
-.divisiones-v7 .estado-punto.etapa-sorteada { -fx-fill: -sg7-texto-2; }
-.divisiones-v7 .estado-punto.etapa-bloqueada { -fx-fill: -sg7-texto; }
-.divisiones-v7 .estado-punto.etapa-en-curso { -fx-fill: -sg7-verde; }
-.divisiones-v7 .estado-punto.etapa-terminada { -fx-fill: -sg7-gris; }
+.divisiones-v7 .estado-punto { -fx-background-radius: 4px; }
+.divisiones-v7 .estado-punto.etapa-sin-sortear { -fx-background-color: -sg7-ambar; }
+.divisiones-v7 .estado-punto.etapa-sorteada {
+    -fx-background-color: transparent;
+    -fx-border-color: -sg7-texto-2;
+    -fx-border-width: 2px;
+    -fx-border-radius: 4px;
+}
+.divisiones-v7 .estado-punto.etapa-bloqueada { -fx-background-color: -sg7-texto; }
+.divisiones-v7 .estado-punto.etapa-en-curso { -fx-background-color: -sg7-verde; }
+.divisiones-v7 .estado-punto.etapa-terminada {
+    -fx-background-color: -sg7-gris;
+    -fx-background-radius: 1.5px;
+}
 
 /* Avance: barra de 6 px en el color del texto (marino en claro) sobre línea, con «N de M · ronda» al lado. */
 .divisiones-v7 .avance-texto {
