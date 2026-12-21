@@ -1,0 +1,11 @@
+# cris-terminal-5
+Agent: cris-terminal-5
+Started: 1797847109
+Events: 1
+Events-Since-Checkpoint: 1
+Checkpoints: 0
+Sessions: 1
+Last-Checkpoint: 0
+Human: crisMmolina
+Last-Session: cris-terminal-5-1797847107
+Updated: 1797847109
