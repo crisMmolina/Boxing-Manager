@@ -6,7 +6,7 @@
 - Why: pruebas existentes las exigen
 - Failing: ninguna
 - Commands: central/gradlew -p central --no-daemon --no-build-cache cleanTest test
-- Next: Another agent reviews branch feat/dsk-107 (no PR); run .uak/bin/smoke
+- Next: Integrated in main: 84e7728209ec64ab5a380eb121807806d89aec96
 
 ## History
 - 1797883209 | CLAIMED | cris-terminal-13 | claim; next: prueba: 3 divisiones con 1 campeón muestran «3» y «1» en sus cifras; lessons shown #23,#20,#19,#13 | Harness: unknown | Model: unknown
@@ -17,3 +17,4 @@
 - 1797888349 | CLAIMED | cris-terminal-13 | checkpoint; next: 2ª pasada del design-critic; no uak done | Harness: unknown | Model: unknown
 - 1797888819 | REVIEW | cris-terminal-13 | done; PR none; evidence: central/gradlew -p central --no-daemon --no-build-cache cleanTest test sobre d443eb45 (con main fusionado, incluye DSK-101): 915 pruebas, 38 omitidas, 0 fallos (corrida real de 189 s, verificada por el lead); uak red de DivisionesV7Test falló por aserción antes de implementar; capturas de las 15:31, posteriores al commit; design-critic SHIP d443eb4 · existing tests changed with a human's approval (cris) · red at 19f5f43:     org.opentest4j.AssertionFailedError at DivisionesV7Test.java:364; reviewer: -; reads changed: central/src/main/java/com/sigebox/central/ui/torneo/llavescreen.java by DSK-108 (cris-terminal-14) | Harness: unknown | Model: unknown
 - 1797888894 | REVIEW | cris-2 | review; approve; SHA d443eb45cd4176884387ad308833398167479b7f; reviewer cris-2 (checks unknown) | Harness: claude-code | Model: claude-opus-5-5
+- 1797889210 | INTEGRATED | cris-terminal-13 | merge; smoke and Verify PASS (smoke: full); commit 84e7728209ec64ab5a380eb121807806d89aec96; reviewer cris-2 | Harness: unknown | Model: unknown
