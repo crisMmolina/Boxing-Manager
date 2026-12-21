@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unirme v7 (AND-047, spec 013, docs/design/v7.md §8.1 p.2 y §5.8). -->
+<resources>
+    <string name="join_v7_aviso_wifi">Primero conéctate al <b>Wi‑Fi de la función</b>.</string>
+    <string name="join_v7_codigo">Código de 6 dígitos</string>
+    <!-- Etiqueta de accesibilidad de cada casilla: «Dígito 4 de 6». -->
+    <string name="join_v7_digito">Dígito %1$d de %2$d</string>
+    <string name="join_v7_digito_vacio">vacía</string>
+</resources>
