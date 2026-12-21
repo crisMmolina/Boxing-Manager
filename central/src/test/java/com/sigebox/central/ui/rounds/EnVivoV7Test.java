@@ -27,6 +27,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
 import javafx.scene.Node;
@@ -256,6 +257,9 @@ class EnVivoV7Test {
                     DescuentosPanel.DIALOGS, () -> null, () -> { }, rig.terminar, null));
             rig.caido(2);
             captura(out, "en-vivo-aviso", rig::pantalla);
+            // DSK-104: el número de Sesiones en el eyebrow («En vivo · Pelea 3»).
+            captura(out, "en-vivo-pelea-3", () -> RoundsScreen.build(rig.rounds, rig.descuentos,
+                    DescuentosPanel.DIALOGS, () -> EnVivoRig.F, () -> { }, rig.terminar, null, id -> Optional.of(3)));
         }
         Files.copy(out.resolve("en-vivo-claro.png"), out.resolve("1280.png"), StandardCopyOption.REPLACE_EXISTING);
     }
@@ -376,11 +380,12 @@ class EnVivoV7Test {
     @Test
     void laPeleaNumeradaSeNombraEnElEncabezado() throws Exception {
         var conNumero = FxTest.onFx(() -> texts(RoundsScreen.build(service, descuentos, DescuentosPanel.DIALOGS,
-                () -> F, () -> { }, null, null, () -> "3")));
+                () -> F, () -> { }, null, null, id -> Optional.of(3))));
         var sinNumero = FxTest.onFx(() -> texts(RoundsScreen.build(service, () -> F)));
-        assertTrue(conNumero.stream().anyMatch(t -> t.equalsIgnoreCase("Pelea 3")), conNumero.toString());
+        assertTrue(conNumero.stream().anyMatch(t -> t.equalsIgnoreCase("En vivo · Pelea 3")), conNumero.toString());
         assertTrue(sinNumero.stream().anyMatch(t -> t.equalsIgnoreCase("Pelea en curso")), sinNumero.toString());
-        assertFalse(sinNumero.stream().anyMatch(t -> t.equalsIgnoreCase("Pelea 3")), "sin número no inventa uno");
+        assertFalse(sinNumero.stream().anyMatch(t -> t.equalsIgnoreCase("En vivo · Pelea 3")),
+                "sin número no inventa uno");
     }
 
     @Test

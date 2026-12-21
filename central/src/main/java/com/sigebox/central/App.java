@@ -49,6 +49,7 @@ import com.sigebox.central.ui.theme.Theme;
 import com.sigebox.central.ui.theme.Ui;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import javafx.application.Application;
 import javafx.application.Platform;
@@ -98,8 +99,16 @@ public final class App {
      */
     public static void enVivo(Screens<Node> screens, Database db, JudgeHub hub, RoundService rounds,
             Supplier<String> fightId, Runnable onFinish, TerminarEnVivo terminar) {
+        enVivo(screens, db, hub, rounds, fightId, onFinish, terminar, id -> Optional.empty());
+    }
+
+    /** DSK-104: con {@code numeroDePelea} (PELEA N de Sesiones, como en Jueces) el encabezado dice «En vivo · Pelea N». */
+    public static void enVivo(Screens<Node> screens, Database db, JudgeHub hub, RoundService rounds,
+            Supplier<String> fightId, Runnable onFinish, TerminarEnVivo terminar,
+            Function<String, Optional<Integer>> numeroDePelea) {
         var descuentos = new DescuentoService(db, LiveRefresh.EVENTS, System::currentTimeMillis);
-        RoundsScreen.register(screens, rounds, descuentos, fightId, onFinish, terminar, hub.presencias());
+        RoundsScreen.register(screens, rounds, descuentos, fightId, onFinish, terminar, hub.presencias(),
+                numeroDePelea);
     }
 
     /**
@@ -222,8 +231,6 @@ public final class App {
                         ResultScreen.show(scene.getWindow(), results.sheet(closed), export);
                     });
             var rounds = RoundService.forHub(db, hub);
-            enVivo(screens, db, hub, rounds, fightId, () -> show(screens, root, content, ResultStepScreen.ID),
-                    terminar);
             var torneo = new TorneoQuery(db, flow::funcionId);
             // DSK-084: las descargas de la llave y el avance usan el mismo servicio de combates que Sesiones.
             var combates = new CombateService(db, torneo.torneo(), fights, results);
@@ -236,6 +243,9 @@ public final class App {
             var delEvento = new PeleasDelEvento(db, torneo.torneo(), combates, sesiones, service);
             flow.conTorneo(delEvento, combates);
             setup.alNumeroDePelea(delEvento::numero); // DSK-103: «PASO 2 DE 4 · PELEA N» con el número de Sesiones
+            // DSK-104: En vivo dice «En vivo · Pelea N» con el mismo número (se registra aquí, con delEvento ya creado).
+            enVivo(screens, db, hub, rounds, fightId, () -> show(screens, root, content, ResultStepScreen.ID),
+                    terminar, delEvento::numero);
             // DSK-070: el reporte del evento es la exportación principal, en Evento y en Resultado.
             var reporte = reporteDelEvento(new ReporteDelEvento(service, results::sheet, export, flow::funcionId),
                     delEvento, combates, torneo.torneo());

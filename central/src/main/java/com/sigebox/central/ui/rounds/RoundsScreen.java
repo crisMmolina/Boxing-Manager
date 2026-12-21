@@ -19,7 +19,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
@@ -113,6 +115,14 @@ public final class RoundsScreen {
                 terminar, presencias));
     }
 
+    /** DSK-104: como el anterior, con el número de la pelea para el encabezado («En vivo · Pelea N»). */
+    public static void register(Screens<Node> screens, RoundService service, DescuentoService descuentos,
+            Supplier<String> fightId, Runnable onFinish, TerminarEnVivo terminar, JudgeHub.Presencias presencias,
+            Function<String, Optional<Integer>> numeroDePelea) {
+        screens.register(ID, "En vivo", () -> build(service, descuentos, DescuentosPanel.DIALOGS, fightId, onFinish,
+                terminar, presencias, numeroDePelea));
+    }
+
     /** {@code Ctrl+Enter}: pulsa el botón principal del tablero dentro de {@code scope}, si está. */
     public static boolean firePrimary(Node scope) {
         if (scope.lookup("#" + PRIMARY_ID) instanceof Button b && !b.isDisabled()) {
@@ -158,16 +168,16 @@ public final class RoundsScreen {
     /** DSK-059: con {@code presencias}, cada juez dice su enlace y desde cuándo; sin ellas, lo que guarda la base. */
     static Node build(RoundService service, DescuentoService descuentos, DescuentosPanel.Ask ask,
             Supplier<String> fightId, Runnable onFinish, TerminarEnVivo terminar, JudgeHub.Presencias presencias) {
-        return build(service, descuentos, ask, fightId, onFinish, terminar, presencias, () -> "");
+        return build(service, descuentos, ask, fightId, onFinish, terminar, presencias, id -> Optional.empty());
     }
 
     /**
-     * DSK-104: {@code numeroPelea} (p. ej. «3») dice «Pelea 3» en el encabezado; vacío, «Pelea en curso». Lo cablea
-     * App cuando se integre (DSK-103); aquí solo se recibe.
+     * DSK-104: {@code numeroDePelea} da el número de la pelea («PELEA N» de Sesiones); el eyebrow dice «En vivo · Pelea
+     * N», y sin número, «Pelea en curso».
      */
     static Node build(RoundService service, DescuentoService descuentos, DescuentosPanel.Ask ask,
             Supplier<String> fightId, Runnable onFinish, TerminarEnVivo terminar, JudgeHub.Presencias presencias,
-            Supplier<String> numeroPelea) {
+            Function<String, Optional<Integer>> numeroDePelea) {
         // Encabezado v7 (docs/design/v7.md §5.3): el estado de la pelea arriba y «Terminar pelea» a la derecha.
         var header = new PageHeader("En vivo");
         // La pantalla existe antes que su contenido: acomodar a los jueces mide cuánto ocupa entera.
@@ -327,8 +337,8 @@ public final class RoundsScreen {
                 }
                 return;
             }
-            var numero = numeroPelea.get();
-            header.eyebrow(numero == null || numero.isBlank() ? "Pelea en curso" : "Pelea " + numero.strip());
+            var numero = numeroDePelea.apply(f).orElse(null);
+            header.eyebrow(numero == null ? "Pelea en curso" : "En vivo · Pelea " + numero);
             var live = service.live(f);
             if (panel != null) {
                 var esquinas = service.esquinas(f); // nombres de solo lectura para las tarjetas de esquina
