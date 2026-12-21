@@ -3553,7 +3553,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 1 d
 - **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Inventario · spec 012 §A, §E · ref: central p.2
 - **Depends on:** DSN-010, DSK-100, DSK-092
-- **Paths:** central/src/main/java/com/sigebox/central/ui/funcion/FuncionScreen.java, central/src/main/java/com/sigebox/central/ui/funcion/FuncionView.java, central/src/main/resources/com/sigebox/central/v7-evento.css, central/src/test/java/com/sigebox/central/ui/funcion/FuncionV7Test.java, central/src/test/java/com/sigebox/central/ui/funcion/FuncionV5Test.java
+- **Paths:** central/src/main/java/com/sigebox/central/ui/funcion/FuncionScreen.java, central/src/main/java/com/sigebox/central/ui/funcion/FuncionView.java, central/src/main/resources/com/sigebox/central/v7-evento.css, central/src/test/java/com/sigebox/central/ui/funcion/FuncionV7Test.java, central/src/test/java/com/sigebox/central/ui/funcion/FuncionV5Test.java, central/src/test/java/com/sigebox/central/ui/ScreensTourTest.java
 - **Reads:** central/src/main/java/com/sigebox/central/service/PeleasDelEvento.java, central/src/main/java/com/sigebox/central/ui/funcion/FuncionFlow.java, central/src/main/java/com/sigebox/central/ui/funcion/FuncionQuery.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
