@@ -33,6 +33,8 @@ public final class CornerCard {
     private final MaterialButton plus;
     private final TextView label;
     private final boolean arena;
+    /** v7 (AND-049, docs/design/v7.md §5.13): la tarjeta de Puntuar lleva el tag "v7". */
+    private final boolean v7;
     private final int valueColor;
 
     /** @param onAdjust recibe −1 o +1 */
@@ -55,10 +57,9 @@ public final class CornerCard {
                 red ? R.color.corner_plus_red_icon : R.color.corner_plus_blue_icon));
         // v6: en la fila de arena (tag "arena") el número usa el tono claro de su esquina, que pasa AA sobre negro.
         arena = "arena".equals(root.getTag());
-        valueColor = ContextCompat.getColor(ctx, arena
+        int initialValueColor = ContextCompat.getColor(ctx, arena
                 ? (red ? R.color.arena_red : R.color.arena_blue)
                 : (red ? R.color.red_numeral : R.color.blue_numeral));
-        value.setTextColor(valueColor);
         if (arena) {
             // El rojo/azul del tema claro no llega a 3:1 sobre arena_2: el "+" toma el tono claro e ícono oscuro.
             plus.setStrokeWidth(0);
@@ -66,10 +67,41 @@ public final class CornerCard {
                     red ? R.color.corner_plus_arena_red_bg : R.color.corner_plus_arena_blue_bg));
             plus.setIconTint(ContextCompat.getColorStateList(ctx, R.color.corner_plus_arena_icon));
         }
-        flattenOnPress(minus);
-        flattenOnPress(plus);
+        v7 = "v7".equals(root.getTag());
+        if (v7) {
+            paintV7(ctx);
+            valueColor = ContextCompat.getColor(ctx, red ? R.color.v7_rojo_esquina : R.color.v7_azul_esquina);
+        } else {
+            valueColor = initialValueColor;
+        }
+        value.setTextColor(valueColor);
+        float rest = v7 ? minus.getCornerRadius()
+                : root.getResources().getDimension(R.dimen.round_button) / 2f;
+        float pressed = v7 ? rest / 2f : root.getResources().getDimension(R.dimen.round_button_pressed_radius);
+        flattenOnPress(minus, rest, pressed);
+        flattenOnPress(plus, rest, pressed);
         minus.setOnClickListener(v -> tap(v, onAdjust, -1));
         plus.setOnClickListener(v -> tap(v, onAdjust, 1));
+    }
+
+    /**
+     * v7 §5.13: etiqueta «ROJA»/«AZUL», cifra y nombre en el color de la esquina, sobre su superficie suave; − sobre
+     * {@code v7_superficie} con el signo en el color de la esquina; + en el color de acción con el signo en
+     * {@code v7_sobre}.
+     */
+    private void paintV7(android.content.Context ctx) {
+        int corner = ContextCompat.getColor(ctx, red ? R.color.v7_rojo_esquina : R.color.v7_azul_esquina);
+        label.setBackground(null);
+        label.setTextColor(corner);
+        name.setTextColor(corner);
+        minus.setStrokeWidth(0);
+        plus.setStrokeWidth(0);
+        minus.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                ContextCompat.getColor(ctx, R.color.v7_superficie)));
+        minus.setIconTint(android.content.res.ColorStateList.valueOf(corner));
+        plus.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                ContextCompat.getColor(ctx, red ? R.color.v7_rojo_accion : R.color.v7_azul_accion)));
+        plus.setIconTint(android.content.res.ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.v7_sobre)));
     }
 
     /** Nombre del boxeador ({@code redCorner} / {@code blueCorner}); vacío hasta que la central lo manda. */
@@ -105,9 +137,7 @@ public final class CornerCard {
     }
 
     @SuppressLint("ClickableViewAccessibility") // el clic sigue en setOnClickListener; esto solo anima la forma
-    private static void flattenOnPress(MaterialButton button) {
-        float pressed = button.getResources().getDimension(R.dimen.round_button_pressed_radius);
-        float rest = button.getResources().getDimension(R.dimen.round_button) / 2f;
+    private static void flattenOnPress(MaterialButton button, float rest, float pressed) {
         button.setOnTouchListener((v, event) -> {
             int action = event.getActionMasked();
             if (action == MotionEvent.ACTION_DOWN && v.isEnabled()) {

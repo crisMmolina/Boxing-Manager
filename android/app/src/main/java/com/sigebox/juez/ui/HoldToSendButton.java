@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RectF;
 import android.os.SystemClock;
 import android.provider.Settings;
@@ -16,9 +17,11 @@ import com.sigebox.juez.R;
 
 /**
  * Botón «Mantén para enviar» (spec 009, DESIGN.md «Intención con un gesto»). Hay que mantenerlo
- * {@link #HOLD_MS} ms para que haga clic; soltar antes cancela. Un anillo a la izquierda se llena
- * mientras se mantiene, salvo con las animaciones del sistema apagadas: entonces queda quieto y el
- * tiempo se respeta igual. La acción de accesibilidad «Enviar round» envía sin mantener (WCAG 2.5.7).
+ * {@link #HOLD_MS} ms para que haga clic; soltar antes cancela. Mientras se mantiene, un anillo a la
+ * izquierda se llena; con {@link #setFillColor} (v7 §5.11, AND-050) en su lugar una barra del color
+ * dado se llena de izquierda a derecha sobre el fondo del botón. Con las animaciones del sistema
+ * apagadas ni el anillo ni la barra se mueven y el tiempo se respeta igual. La acción de
+ * accesibilidad «Enviar round» envía sin mantener (WCAG 2.5.7).
  */
 public class HoldToSendButton extends MaterialButton {
 
@@ -33,6 +36,10 @@ public class HoldToSendButton extends MaterialButton {
     private final Paint track = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint arc = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF ring = new RectF();
+    private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF bar = new RectF();
+    private final Path clip = new Path();
+    private boolean fillBar;
     private long downAt;
     private float progress;
     private boolean holding;
@@ -63,7 +70,23 @@ public class HoldToSendButton extends MaterialButton {
                 getContext().getString(R.string.confirm_send_a11y), null);
     }
 
-    /** Avance del anillo, de 0 a 1. */
+    /**
+     * v7 §5.11: en lugar del anillo, una barra de {@code color} se llena de izquierda a derecha sobre el fondo del
+     * botón mientras se mantiene (rojo acción sobre marino en «Tu tarjeta» y Desempate).
+     */
+    public void setFillColor(int color) {
+        fill.setColor(color);
+        fill.setStyle(Paint.Style.FILL);
+        fillBar = true;
+        invalidate();
+    }
+
+    /** Ancho en px de la parte llena de la barra (0 sin barra o sin mantener). */
+    public float fillWidth() {
+        return fillBar && holding ? getWidth() * progress : 0f;
+    }
+
+    /** Avance del anillo o de la barra, de 0 a 1. */
     public float progress() {
         return progress;
     }
@@ -147,6 +170,11 @@ public class HoldToSendButton extends MaterialButton {
 
     @Override
     protected void onDraw(Canvas canvas) {
+        if (fillBar) {
+            drawBar(canvas);
+            super.onDraw(canvas);
+            return;
+        }
         super.onDraw(canvas);
         if (!holding) {
             return;
@@ -162,5 +190,24 @@ public class HoldToSendButton extends MaterialButton {
         arc.setColor(ink);
         canvas.drawOval(ring, track);
         canvas.drawArc(ring, -90f, 360f * progress, false, arc);
+    }
+
+    /** La barra va debajo del texto, recortada a la forma del botón. */
+    private void drawBar(Canvas canvas) {
+        float width = fillWidth();
+        if (width <= 0f) {
+            return;
+        }
+        float top = getInsetTop();
+        float bottom = getHeight() - getInsetBottom();
+        float radius = Math.min(getCornerRadius(), (bottom - top) / 2f);
+        clip.reset();
+        bar.set(0f, top, getWidth(), bottom);
+        clip.addRoundRect(bar, radius, radius, Path.Direction.CW);
+        canvas.save();
+        canvas.clipPath(clip);
+        bar.set(0f, top, width, bottom);
+        canvas.drawRect(bar, fill);
+        canvas.restore();
     }
 }
