@@ -2795,7 +2795,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 1 d
 - **Rubric / Spec:** docs/specs/011-torneos/spec.md §E
 - **Depends on:** CORE-015, DSK-080
-- **Paths:** central/src/main/java/com/sigebox/central/service/SesionService.java, central/src/main/java/com/sigebox/central/ui/torneo/SesionesScreen.java, central/src/main/java/com/sigebox/central/ui/Labels.java, central/src/test/java/com/sigebox/central/service/SesionServiceTest.java, central/src/test/java/com/sigebox/central/ui/torneo/SesionesScreenTest.java, central/src/test/java/com/sigebox/central/ui/LabelsTest.java
+- **Paths:** central/src/main/java/com/sigebox/central/service/SesionService.java, central/src/main/java/com/sigebox/central/ui/torneo/SesionesScreen.java, central/src/main/java/com/sigebox/central/ui/Labels.java, central/src/test/java/com/sigebox/central/service/SesionServiceTest.java, central/src/test/java/com/sigebox/central/ui/torneo/SesionesScreenTest.java, central/src/test/java/com/sigebox/central/ui/LabelsTest.java, central/src/main/java/com/sigebox/central/App.java, central/src/main/java/com/sigebox/central/ui/inicio/Nav.java
 - **Reads:** core/src/main/java/com/sigebox/core/torneo/Sesiones.java, central/src/main/java/com/sigebox/central/service/CombateService.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
@@ -2813,7 +2813,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 1 d
 - **Rubric / Spec:** docs/specs/011-torneos/spec.md §F.1 (referencia: «Resultados sesión 5», sin copiar su formato)
 - **Depends on:** DSK-082
-- **Paths:** central/src/main/java/com/sigebox/central/export/ReporteSesion.java, central/src/main/java/com/sigebox/central/ui/torneo/SesionesScreen.java, central/src/test/java/com/sigebox/central/export/ReporteSesionTest.java
+- **Paths:** central/src/main/java/com/sigebox/central/export/ReporteSesion.java, central/src/main/java/com/sigebox/central/ui/torneo/SesionesScreen.java, central/src/test/java/com/sigebox/central/export/ReporteSesionTest.java, central/src/test/java/com/sigebox/central/ui/torneo/SesionesScreenTest.java
 - **Reads:** central/src/main/java/com/sigebox/central/export/HojaMembretada.java, central/src/main/java/com/sigebox/central/export/ExportService.java
 - **Freeze-Allowed:** no
 - **Acceptance:**

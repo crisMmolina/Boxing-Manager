@@ -150,6 +150,35 @@ class LabelsTest {
                 Labels.linea("RESULTADO_PAPEL", "combate 4 · WP ROJA"));
     }
 
+    /** DSK-082: los cambios a mano de las sesiones tienen etiqueta y «lugar» no se lee como juez. */
+    @Test
+    void losTiposDeLasSesionesTienenEtiquetaYSuDetalleNoSeTraduce() {
+        for (var tipo : List.of("SESION_ORDEN", "SESION_MOVIDA")) {
+            assertNotEquals(tipo, Labels.evento(tipo), tipo);
+        }
+        assertEquals("Orden de la sesión cambiado a mano · combate 7 · sesión 1 · lugar 3 → lugar 1",
+                Labels.linea("SESION_ORDEN", "combate 7 · sesión 1 · lugar 3 → lugar 1"));
+        assertEquals("Combate movido a otra sesión · combate 7 · sesión 1 → sesión 2",
+                Labels.linea("SESION_MOVIDA", "combate 7 · sesión 1 → sesión 2"));
+    }
+
+    /** DSK-082 (DESIGN §7.6): el resultado de un combate dice quién ganó, el método y la decisión. */
+    @Test
+    void elResultadoDeUnCombateEsExplicito() {
+        assertEquals("Gana Roja · WP 4:1", Labels.resultado(new ResultadoCombate(ResultadoCombate.Ganador.ROJA,
+                Metodo.WP, null, new ResultadoCombate.Votos(4, 1), ResultadoCombate.Origen.PAPEL)));
+        assertEquals("Gana Azul · RSC R2", Labels.resultado(new ResultadoCombate(ResultadoCombate.Ganador.AZUL,
+                Metodo.RSC, 2, null, ResultadoCombate.Origen.PAPEL)));
+        assertEquals("Gana Roja · WO", Labels.resultado(new ResultadoCombate(ResultadoCombate.Ganador.ROJA,
+                Metodo.WO, null, null, ResultadoCombate.Origen.PAPEL)));
+        assertEquals("DWO · nadie avanza", Labels.resultado(new ResultadoCombate(ResultadoCombate.Ganador.NINGUNO,
+                Metodo.DWO, null, null, ResultadoCombate.Origen.PAPEL)));
+        assertEquals("Gana Azul · KO R1", Labels.resultado(new ResultadoCombate(ResultadoCombate.Ganador.AZUL,
+                Metodo.KO, 1, null, ResultadoCombate.Origen.SISTEMA)));
+        assertEquals("Gana Roja · DSQ R3", Labels.resultado(new ResultadoCombate(ResultadoCombate.Ganador.ROJA,
+                Metodo.DSQ, 3, null, ResultadoCombate.Origen.PAPEL)));
+    }
+
     /** DSK-080: método, ganador y origen de un combate del torneo se muestran en español. */
     @Test
     void losEnumsDeLaLlaveTienenEtiqueta() {
