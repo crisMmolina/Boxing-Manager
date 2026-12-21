@@ -257,11 +257,11 @@ class LiveRefreshTest {
         var service = rounds(db);
         RoundsScreen.register(screens, service, () -> fight, () -> { });
         var root = open(RoundsScreen.ID);
-        assertAppears(root, "Por abrir");
+        assertAppears(root, "ROUND POR ABRIR");
 
         service.openRound(fight, 1);
 
-        assertAppears(root, "Round abierto");
+        assertAppears(root, "ROUND ABIERTO");
     }
 
     @Test
