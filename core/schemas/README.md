@@ -55,6 +55,14 @@ Un JSON Schema (draft 2020-12) por mensaje: `<type en minúsculas>.schema.json`.
 
 `CODE_INFO`, `CODE_UNKNOWN` y `EVENT_ENDED` solo salen de la central. Límites por conexión: 1 `CODE_LOOKUP` por segundo, y la central cierra después de 5 `CODE_UNKNOWN` (lo implementa DSK-033).
 
+## Fin de división (ADR 0008 §3, spec 012)
+
+Cuando la pelea en vivo cambia de división, la central no copia los lugares como en `NEXT_FIGHT`: avisa a los teléfonos de la pelea anterior y la pelea nueva pide códigos nuevos. Este mensaje se agrega a v1 y `v` sigue en 1.
+
+1. La central manda `DIVISION_ENDED` con `fightId` (la pelea que cerró la división) y `division` (el nombre que el teléfono muestra, 1–120 caracteres, sin caracteres de control).
+2. El teléfono entrega lo pendiente de su bandeja, muestra «Terminó tu división» y vuelve a Unirse con el nombre y la IP de la central ya escritos.
+3. Solo sale de la central: un `DIVISION_ENDED` que llega de un teléfono se rechaza (lo implementa DSK-090). No lleva puntos, totales ni datos de otros jueces.
+
 ## Desempate (ADR 0006, spec 010)
 
 Cuando la suma total de la pelea empata, la central pide a cada juez que elija ganador, sin puntos. Estos mensajes se agregan a v1 y `v` sigue en 1.
