@@ -37,3 +37,4 @@ Append-only. Format: - ID | epoch | human | reason. Why: a test is a spec; chang
 - DSK-108 | 1797884780 | cris | Opción B: Llave v7 fiel a torneo.pdf p.2; solo las aserciones que contradicen la referencia en DivisionesLlaveTest, LlaveScreenTest, LlaveViewTest, LlaveEnVivoTest y ConcentradoScreenTest l.218
 - DSK-107 | 1797884926 | cris | spec 013: Divisiones v7, título en mayúsculas; solo «Divisiones»→«DIVISIONES» en DivisionesScreenTest l.180 y ConcentradoScreenTest l.229
 - DSK-103 | 1797891367 | cris | spec 013: pantallas v7, solo aserciones que contradicen la referencia v7
+- DSK-104 | 1797891371 | cris | spec 013: pantallas v7, solo aserciones que contradicen la referencia v7
