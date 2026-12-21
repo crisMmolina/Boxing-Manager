@@ -3621,7 +3621,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 1 d
 - **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Inventario, principio 2 · ref: central p.5
 - **Depends on:** DSN-010, DSK-100, DSK-091
-- **Paths:** central/src/main/java/com/sigebox/central/ui/result/ResultStepScreen.java, central/src/main/java/com/sigebox/central/ui/result/ResultTable.java, central/src/main/java/com/sigebox/central/ui/result/Exportar.java, central/src/main/resources/com/sigebox/central/v7-resultado.css, central/src/test/java/com/sigebox/central/ui/result/ResultadoV7Test.java, central/src/test/java/com/sigebox/central/ui/result/ResultV5Test.java
+- **Paths:** central/src/main/java/com/sigebox/central/ui/result/ResultStepScreen.java, central/src/main/java/com/sigebox/central/ui/result/ResultTable.java, central/src/main/java/com/sigebox/central/ui/result/Exportar.java, central/src/main/resources/com/sigebox/central/v7-resultado.css, central/src/test/java/com/sigebox/central/ui/result/ResultadoV7Test.java, central/src/test/java/com/sigebox/central/ui/result/ResultV5Test.java, central/src/test/java/com/sigebox/central/ui/result/ResultStepScreenTest.java, central/src/test/java/com/sigebox/central/ui/result/ResultadoTorneoTest.java, central/src/test/java/com/sigebox/central/ui/ConsistencyTest.java, central/src/test/java/com/sigebox/central/ui/ScreensTourTest.java
 - **Reads:** core/src/main/java/com/sigebox/core/scoring/ResultCalculator.java, central/src/main/java/com/sigebox/central/service/ResultService.java, central/src/main/java/com/sigebox/central/ui/result/DesempatePanel.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
