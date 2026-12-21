@@ -377,6 +377,22 @@ class DivisionesV7Test {
         });
     }
 
+    /** DSK-112: la entrada del menú ⋯ se llama como en la Llave, «Desbloquear sorteo», y no «Desbloquear llave…». */
+    @Test
+    void elMenuDeDivisionesNombraLaAccionComoLaLlave() throws Exception {
+        tres();
+        bloquearSinSorteo(division("54"));
+        var root = open();
+        FxTest.onFx(() -> {
+            var items = menu(root, "Más acciones de la división " + SUB15).getItems().stream()
+                    .map(MenuItem::getText).toList();
+            assertTrue(items.contains("Desbloquear sorteo"), "falta «Desbloquear sorteo»: " + items);
+            assertTrue(items.stream().noneMatch(t -> t != null && t.startsWith("Desbloquear llave")),
+                    "ya no se llama «Desbloquear llave…»: " + items);
+            return null;
+        });
+    }
+
     @Test
     void desbloquearDesdeElMenuUsaElDialogoDeLaLlave() throws Exception {
         tres();
