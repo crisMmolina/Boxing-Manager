@@ -38,7 +38,7 @@
 /* Título y subtítulo; «+ Nuevo evento» es .accion-principal (v7.css). */
 .screen-title.inicio-titulo {
     -fx-font-family: "Montserrat ExtraBold";
-    -fx-font-size: 32px;
+    -fx-font-size: 34px;
     -fx-font-weight: normal;
     -fx-text-fill: -sg7-texto;
 }
@@ -115,8 +115,12 @@
     -fx-pref-width: 400px;
     -fx-max-width: 400px;
 }
-.inicio-cifra .cifra-celda { -fx-text-fill: -sg7-texto; }
-.inicio-cifra-red .cifra-celda { -fx-text-fill: -sg7-rojo-esquina; }
+.inicio-cifra-valor {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 32px;
+    -fx-text-fill: -sg7-texto;
+}
+.inicio-cifra-red .inicio-cifra-valor { -fx-text-fill: -sg7-rojo-esquina; }
 .inicio-cifra-leyenda {
     -fx-font-family: "Montserrat Medium";
     -fx-font-size: 12px;

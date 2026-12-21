@@ -20,7 +20,6 @@ import com.sigebox.central.ui.Screens;
 import com.sigebox.central.ui.funcion.FuncionScreen;
 import com.sigebox.central.ui.rounds.RoundsScreen;
 import com.sigebox.central.ui.terms.TermsScreen;
-import com.sigebox.central.ui.theme.Cifra;
 import com.sigebox.central.ui.theme.FxTest;
 import com.sigebox.central.ui.theme.SideNav;
 import com.sigebox.central.ui.theme.Theme;
@@ -168,6 +167,24 @@ class InicioV7Test {
     }
 
     @Test
+    void conLaBarraLateralLaMarcaNoSeRepiteEnLaBarraSuperior() throws Exception {
+        funciones.crear("Velada de mayo", LocalDate.of(2026, 5, 17), 3, 3, peleas(2));
+        FxTest.onFx(() -> {
+            var sola = new BorderPane(pantalla(new ArrayList<>()).build());
+            new Scene(sola, 1280, 800);
+            var logo = conClase(sola, "inicio-logo").get(0);
+            assertTrue(logo.isVisible() && logo.isManaged(), "sin barra lateral, la barra superior lleva la marca");
+            var conLateral = new BorderPane(pantalla(new ArrayList<>()).build());
+            conLateral.setLeft(new SideNav(Nav.STEPS_CON_TORNEO, Nav.LINKS, RoundsScreen.ID, id -> { }));
+            new Scene(conLateral, 1280, 800);
+            var otro = conClase(conLateral, "inicio-logo").get(0);
+            assertFalse(otro.isVisible() || otro.isManaged(), "con barra lateral, la marca queda una sola vez");
+            assertTrue(texts(conClase(conLateral, "inicio-barra").get(0)).contains("Box Central"));
+            return null;
+        });
+    }
+
+    @Test
     void elEventoEnCursoMuestraPeleasCerradasYPeleaActual() throws Exception {
         var ev = funciones.crear("Velada de mayo", LocalDate.of(2026, 5, 17), 3, 3, peleas(12));
         cerrar(ev.id(), 7);
@@ -183,16 +200,15 @@ class InicioV7Test {
             var t = texts(tarjeta.get(0));
             assertTrue(t.contains("En curso"), t.toString());
             assertTrue(t.contains("Velada de mayo"), t.toString());
-            assertTrue(t.contains("17 may 2026 · 3 rounds · 3 jueces por pelea"), t.toString());
-            var cifras = all(tarjeta.get(0)).stream().filter(n -> n instanceof Cifra).map(n -> ((Cifra) n).getText())
+            assertTrue(t.contains("Domingo 17 de mayo de 2026 · 3 rounds · 3 jueces por pelea"), t.toString());
+            var cifras = conClase(tarjeta.get(0), "inicio-cifra-valor").stream().map(n -> ((Label) n).getText())
                     .toList();
-            assertEquals(List.of("12", "7", "8"), cifras);
+            assertEquals(List.of("12", "7", "8"), cifras, "cada cifra es un solo texto, con los dígitos pegados");
             assertTrue(t.containsAll(List.of("peleas", "con resultado", "pelea actual")), t.toString());
             assertEquals(1, conClase(tarjeta.get(0), "inicio-franja-red").size(), "la franja roja");
             var actual = conClase(tarjeta.get(0), "inicio-cifra-red");
             assertEquals(1, actual.size(), "solo la pelea actual va en rojo");
-            assertEquals("8", ((Cifra) all(actual.get(0)).stream().filter(n -> n instanceof Cifra).findFirst()
-                    .orElseThrow()).getText());
+            assertEquals("8", ((Label) conClase(actual.get(0), "inicio-cifra-valor").get(0)).getText());
             assertTrue(conClase(raiz, "inicio-anteriores").isEmpty(), "sin eventos anteriores no hay lista");
             ((Button) tarjeta.get(0)).fire();
             return null;
@@ -218,6 +234,9 @@ class InicioV7Test {
             assertTrue(primera.contains("Torneo Juvenil CDMX"), primera.toString()); // creado después: va primero
             assertTrue(primera.contains("8 mar 2026"), primera.toString());
             assertTrue(primera.contains("Cerrada"), "sin torneo, el estado de siempre: " + primera);
+            assertTrue(primera.contains("1 pelea"), primera.toString());
+            assertTrue(primera.stream().noneMatch(x -> x.contains("cerrada ") || x.endsWith("cerradas")),
+                    "un evento «Cerrada» no dice «0 cerradas»: " + primera);
             assertTrue(primera.contains("Ver cartelera"), primera.toString());
             var segunda = texts(filas.get(1));
             assertTrue(segunda.contains("Copa Coyoacán 2026"), segunda.toString());
@@ -300,14 +319,39 @@ class InicioV7Test {
     @Test
     @EnabledIfEnvironmentVariable(named = "SIGEBOX_SCREENSHOTS", matches = ".+")
     void capturasEnLosDosTemas() throws Exception {
-        var salida = Path.of(System.getenv("SIGEBOX_SCREENSHOTS"));
-        Files.createDirectories(salida);
         // La maqueta (central p.1): Velada de mayo con 12 peleas, 7 cerradas y la 8 abierta, y tres anteriores.
         funciones.crear("Función de enero", LocalDate.of(2026, 1, 25), 3, 3, peleas(2));
         funciones.crear("Torneo Juvenil CDMX", LocalDate.of(2026, 3, 8), 3, 3, peleas(1));
         funciones.crear("Copa Coyoacán 2026", LocalDate.of(2026, 4, 12), 3, 3, peleas(2));
         var mayo = funciones.crear("Velada de mayo", LocalDate.of(2026, 5, 17), 3, 3, peleas(12));
         cerrar(mayo.id(), 7);
+        capturarEnLosDosTemas("inicio-v7-1280", true);
+    }
+
+    /** «Sin evento en curso»: el más reciente ya cerró todas sus peleas y no hay tarjeta. */
+    @Test
+    @EnabledIfEnvironmentVariable(named = "SIGEBOX_SCREENSHOTS", matches = ".+")
+    void capturasSinEventoEnCurso() throws Exception {
+        funciones.crear("Función de enero", LocalDate.of(2026, 1, 25), 3, 3, peleas(2));
+        funciones.crear("Copa Coyoacán 2026", LocalDate.of(2026, 4, 12), 3, 3, peleas(2));
+        var mayo = funciones.crear("Velada de mayo", LocalDate.of(2026, 5, 17), 3, 3, peleas(2));
+        var repo = new PeleaRepository(db);
+        for (int i = 0; i < 2; i++) {
+            repo.updateEstado(funciones.siguiente(mayo.id()).id(), EstadoPelea.CERRADA);
+        }
+        capturarEnLosDosTemas("inicio-v7-1280-sin-evento-en-curso", false);
+    }
+
+    /** «Sin eventos»: el estado vacío de siempre, con «+ Nuevo evento». */
+    @Test
+    @EnabledIfEnvironmentVariable(named = "SIGEBOX_SCREENSHOTS", matches = ".+")
+    void capturasSinEventos() throws Exception {
+        capturarEnLosDosTemas("inicio-v7-1280-sin-eventos", false);
+    }
+
+    private void capturarEnLosDosTemas(String base, boolean tambienConBarraLateral) throws Exception {
+        var salida = Path.of(System.getenv("SIGEBOX_SCREENSHOTS"));
+        Files.createDirectories(salida);
         FxTest.onFx(() -> {
             Theme.loadFonts();
             Theme.setReducedMotion(true);
@@ -318,8 +362,10 @@ class InicioV7Test {
                 Theme.toggle();
             }
             var tema = modo == Theme.Mode.LIGHT ? "claro" : "oscuro";
-            capturar(salida.resolve("inicio-v7-1280-" + tema + ".png"), false);
-            capturar(salida.resolve("inicio-v7-1280-" + tema + "-con-barra-lateral.png"), true);
+            capturar(salida.resolve(base + "-" + tema + ".png"), false);
+            if (tambienConBarraLateral) {
+                capturar(salida.resolve(base + "-" + tema + "-con-barra-lateral.png"), true);
+            }
         }
         Theme.setReducedMotion(null);
     }

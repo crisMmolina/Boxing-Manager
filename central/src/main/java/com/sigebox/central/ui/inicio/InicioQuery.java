@@ -45,6 +45,14 @@ public final class InicioQuery {
             this(id, nombre, fecha, resumen, ultimo, estado, "", Cifras.VACIAS);
         }
 
+        /**
+         * Lo que dice la fila de un evento anterior: un evento de cartelera a mano ya cerró, así que no cuenta
+         * «N cerradas» (decía «Cerrada» y «0 cerradas»); uno de torneo conserva su «N de M peleas · K divisiones».
+         */
+        public String resumenDeAnterior() {
+            return estado == null ? resumen.split(" · ")[0] : resumen;
+        }
+
         /** El evento en curso: el más reciente mientras le falte una pelea por resolver. */
         public boolean enCurso() {
             boolean terminado = "Terminado".equals(estado)
@@ -102,7 +110,7 @@ public final class InicioQuery {
             var f = funciones.funcion(ids.get(i));
             var torneo = torneo(f.id());
             var resumen = torneo != null ? torneo.resumen() : FuncionView.resumen(funciones.cartelera(f.id()));
-            var detalle = fecha(f.fecha()) + " · " + FuncionView.detalle(f.baseRounds(), f.baseJueces())
+            var detalle = fechaLarga(f.fecha()) + " · " + FuncionView.detalle(f.baseRounds(), f.baseJueces())
                     + " por pelea";
             // Las cifras solo las usa la tarjeta «En curso», que es la del evento más reciente.
             out.add(new Evento(f.id(), nombre(f), fecha(f.fecha()), resumen, i == 0,
@@ -155,6 +163,17 @@ public final class InicioQuery {
     /** El nombre guardado o, si no tiene, "Evento 27 oct 2026" (DESIGN v4 §7.1). */
     static String nombre(FuncionService.Funcion f) {
         return f.nombre() == null || f.nombre().isBlank() ? "Evento " + fecha(f.fecha()) : f.nombre();
+    }
+
+    /** "Sábado 17 de mayo de 2026": la fecha de la tarjeta «En curso». */
+    static String fechaLarga(String iso) {
+        try {
+            var largo = DateTimeFormatter.ofPattern("EEEE d 'de' MMMM 'de' yyyy", Locale.forLanguageTag("es-MX"))
+                    .format(LocalDate.parse(iso));
+            return Character.toUpperCase(largo.charAt(0)) + largo.substring(1);
+        } catch (DateTimeParseException e) {
+            return iso;
+        }
     }
 
     /** "3 nov 2026" (sin el punto que Java pone a la abreviatura del mes). */

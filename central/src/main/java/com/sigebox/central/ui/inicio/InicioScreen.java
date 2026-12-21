@@ -7,7 +7,6 @@ import com.sigebox.central.ui.funcion.FuncionScreen;
 import com.sigebox.central.ui.rounds.RoundsScreen;
 import com.sigebox.central.ui.help.HelpButton;
 import com.sigebox.central.ui.terms.TermsScreen;
-import com.sigebox.central.ui.theme.Cifra;
 import com.sigebox.central.ui.theme.Icons;
 import com.sigebox.central.ui.theme.Logo;
 import com.sigebox.central.ui.theme.Skeleton;
@@ -148,6 +147,7 @@ public final class InicioScreen {
     /** La barra superior: el logo, «Box Central», «Términos» y el «?» de la ayuda de conexión. */
     private Node barra() {
         var logo = new HBox(Logo.sigebox(24));
+        logo.getStyleClass().add("inicio-logo");
         logo.setAlignment(Pos.CENTER_LEFT);
         var sep = new Region();
         sep.getStyleClass().add("inicio-barra-sep");
@@ -162,6 +162,14 @@ public final class InicioScreen {
         var barra = new HBox(14, logo, sep, marca, Ui.grow(), terminos, HelpButton.bar());
         barra.getStyleClass().add("inicio-barra");
         barra.setAlignment(Pos.CENTER_LEFT);
+        // Con la barra lateral en la ventana, la marca ya está arriba a la izquierda: aquí no se repite.
+        barra.sceneProperty().addListener((o, antes, escena) -> {
+            boolean lateral = escena != null && escena.getRoot().lookup(".side-nav") != null;
+            for (var n : List.of(logo, sep)) {
+                n.setVisible(!lateral);
+                n.setManaged(!lateral);
+            }
+        });
         return barra;
     }
 
@@ -227,7 +235,7 @@ public final class InicioScreen {
 
     /** Una cifra grande con su leyenda; la de la pelea actual va en rojo. */
     private static VBox cifra(int valor, String leyenda, boolean actual) {
-        var caja = new VBox(2, new Cifra(String.valueOf(valor), 32), texto(leyenda, "inicio-cifra-leyenda"));
+        var caja = new VBox(2, texto(String.valueOf(valor), "inicio-cifra-valor"), texto(leyenda, "inicio-cifra-leyenda"));
         caja.getStyleClass().add("inicio-cifra");
         if (actual) {
             caja.getStyleClass().add("inicio-cifra-red");
@@ -258,7 +266,7 @@ public final class InicioScreen {
 
     private Button fila(InicioQuery.Evento ev) {
         var nombre = texto(ev.nombre(), "inicio-fila-nombre");
-        var textos = new VBox(2, nombre, texto(ev.resumen(), "inicio-fila-resumen"));
+        var textos = new VBox(2, nombre, texto(ev.resumenDeAnterior(), "inicio-fila-resumen"));
         textos.setAlignment(Pos.CENTER_LEFT);
         HBox.setHgrow(textos, Priority.ALWAYS);
         var fecha = texto(ev.fecha(), "inicio-fila-fecha");
@@ -278,7 +286,7 @@ public final class InicioScreen {
         b.setStyle("-fx-background-color: transparent; -fx-padding: 0; -fx-cursor: hand;");
         contenido.prefWidthProperty().bind(b.widthProperty());
         b.setAccessibleText(enlace.getText() + " " + ev.nombre() + ", " + ev.fecha() + ", "
-                + ((Label) estado.getChildren().get(1)).getText() + ", " + ev.resumen());
+                + ((Label) estado.getChildren().get(1)).getText() + ", " + ev.resumenDeAnterior());
         b.setOnAction(e -> onOpen.accept(ev.id()));
         return b;
     }
