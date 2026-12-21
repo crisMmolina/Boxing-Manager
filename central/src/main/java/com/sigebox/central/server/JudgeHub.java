@@ -32,6 +32,7 @@ import com.sigebox.core.protocol.DeviceProof;
 import com.sigebox.core.protocol.CodeInfo;
 import com.sigebox.core.protocol.CodeLookup;
 import com.sigebox.core.protocol.CodeUnknown;
+import com.sigebox.core.protocol.DivisionEnded;
 import com.sigebox.core.protocol.EventEnded;
 import com.sigebox.core.protocol.FightClosed;
 import com.sigebox.core.protocol.FightEnded;
@@ -317,6 +318,13 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
                     send(s, new Ack(m.id(), false, null, Ack.Error.MALFORMED));
                 }
             }
+            case DivisionEnded m -> {
+                // DIVISION_ENDED solo va de la central al juez (spec 012, ADR 0008 §3).
+                if (requireAuth(s)) {
+                    logSeat(s, "DIVISION_ENDED_REJECTED", null);
+                    send(s, new Ack(m.id(), false, null, Ack.Error.MALFORMED));
+                }
+            }
             case SubmitRound m -> {
                 if (requireAuth(s)) {
                     onSubmitRound(s, m);
@@ -560,6 +568,23 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
                     .map(LugarJuez::numero).orElse(null);
             send(s, new NextFight(fightId, nextFightId, seat, next.esquinaRoja(), next.esquinaAzul(), next.rounds()));
             logSeat(s, "NEXT_FIGHT_SENT", seat == null ? "sin lugar" : "lugar " + seat);
+        }
+    }
+
+    /**
+     * Avisa a cada teléfono aprobado de {@code fightId} que su división terminó ({@code DIVISION_ENDED}, spec 012,
+     * ADR 0008 §3): entrega lo pendiente, muestra {@code division} y vuelve a Unirse. A diferencia de
+     * {@link #nextFight}, no copia lugares: la pelea nueva pide códigos nuevos. Deja {@code DIVISION_ENDED_SENT}
+     * en la bitácora por teléfono; los de otras peleas no reciben nada.
+     */
+    public synchronized void divisionTerminada(String fightId, String division) {
+        for (var s : approvedSessions(fightId)) {
+            try { // un teléfono que falla no deja sin aviso a los demás
+                send(s, new DivisionEnded(fightId, division));
+                logSeat(s, "DIVISION_ENDED_SENT", division);
+            } catch (RuntimeException e) {
+                logSeat(s, "CONTROL_REJECTED", "DIVISION_ENDED");
+            }
         }
     }
 

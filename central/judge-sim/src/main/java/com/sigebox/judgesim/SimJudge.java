@@ -8,6 +8,7 @@ import com.sigebox.core.protocol.CodeInfo;
 import com.sigebox.core.protocol.CodeLookup;
 import com.sigebox.core.protocol.CodeUnknown;
 import com.sigebox.core.protocol.DeviceProof;
+import com.sigebox.core.protocol.DivisionEnded;
 import com.sigebox.core.protocol.FightClosed;
 import com.sigebox.core.protocol.FightEnded;
 import com.sigebox.core.protocol.FinalCardHash;
@@ -276,6 +277,7 @@ public final class SimJudge {
                 log.accept("juez " + seat + ": pelea cerrada");
             }
             case NextFight n -> nextFight(n);
+            case DivisionEnded d -> divisionEnded(d);
             case Ping p -> send(new Pong(p.ts()));
             default -> {
                 // PONG y demás: nada que hacer.
@@ -317,6 +319,28 @@ public final class SimJudge {
             phase = Phase.DISCONNECTED;
             return;
         }
+        if (t != null) {
+            t.close();
+        }
+    }
+
+    /**
+     * La división de mi pelea terminó (spec 012, ADR 0008 §3): entrega lo pendiente de la bandeja, cierra la sesión
+     * y se da por terminado; los lugares de la pelea nueva piden códigos nuevos. Aviso de otra pelea: se ignora.
+     */
+    private void divisionEnded(DivisionEnded d) {
+        if (!d.fightId().equals(fightId)) {
+            return;
+        }
+        if (phase == Phase.APPROVED) {
+            for (var e : outbox.entrySet()) {
+                transport.send(e.getValue().json());
+            }
+        }
+        log.accept("juez " + seat + ": terminó la división «" + d.division() + "»");
+        phase = Phase.DONE;
+        var t = transport;
+        transport = null;
         if (t != null) {
             t.close();
         }
