@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.WeakHashMap;
@@ -73,7 +74,7 @@ public final class LlaveScreen {
 
     static final double ANCHO_PANEL = 280;
     /** Alto del área donde se ve la llave; la llave se desplaza dentro de ella. */
-    static final double ALTO_LLAVE = 400;
+    static final double ALTO_LLAVE = 460;
     static final double[] ZOOM = {0.5, 0.75, 1.0, 1.25, 1.5};
     /** Lo mínimo al ajustar a lo ancho: más chico, el texto de las cajas no se lee; lo demás se desplaza. */
     static final double ZOOM_AJUSTE_MIN = 0.85;
@@ -122,11 +123,14 @@ public final class LlaveScreen {
     private final Supplier<Optional<String>> pedirMotivoDesbloqueo;
 
     private final VBox raiz = new VBox(16);
+    { raiz.getStyleClass().add("llave-v7"); }
     private int zoom = 2;
     /** Verdadero hasta que la mesa toca el zoom: entonces la llave se ajusta al ancho de la pantalla. */
     private boolean ajuste = true;
     private String aviso;
     private boolean avisoReintentar;
+    /** El combate que la mesa eligió en la llave; {@code null} deja que la barra elija el primero listo. */
+    private IdCombate seleccionado;
     private SorteoAnimacion animacion;
 
     /** Vista previa sin acciones (antes de tener mesa): la llave sin sortear y los inscritos. */
@@ -290,6 +294,29 @@ public final class LlaveScreen {
         return out;
     }
 
+    /** El club de cada lugar (índice = lugar − 1) según el acomodo guardado; vacío sin sorteo. */
+    private List<String> clubes(Optional<EstadoLlave> e) {
+        int n = vista.inscritos().size();
+        if (!sorteada(e)) {
+            return n == 1 ? List.of(vista.inscritos().get(0).club() == null ? "" : vista.inscritos().get(0).club())
+                    : List.of();
+        }
+        Map<Long, String> porId = new HashMap<>();
+        for (Inscrito i : vista.inscritos()) {
+            porId.put(i.id(), i.club());
+        }
+        var lugares = e.orElseThrow().lugares();
+        int max = lugares.stream().mapToInt(TorneoService.Lugar::lugar).max().orElse(0);
+        var out = new ArrayList<String>();
+        for (int i = 0; i < max; i++) {
+            out.add(null);
+        }
+        for (var l : lugares) {
+            out.set(l.lugar() - 1, porId.get(l.inscritoId()));
+        }
+        return out;
+    }
+
     // ------------------------------------------------------------------ pintar
 
     /** Vuelve a armar la pantalla con el estado guardado; con {@code animar}, el sorteo recién hecho se anima. */
@@ -304,32 +331,46 @@ public final class LlaveScreen {
         boolean conResultados = lv.map(this::hayResultados).orElse(false);
         boolean cerrada = bloqueada || conResultados;
 
-        var header = new PageHeader("Llave");
-        header.context("Divisiones › " + vista.titulo());
-        var volver = Ui.secondary("Volver a Divisiones");
+        // Encabezado v7 (recipe 15): «← Divisiones», el título de la división y la línea de bloqueo.
+        var volver = new Button("Divisiones");
+        volver.getStyleClass().add("llave-volver");
+        volver.setGraphic(flechaAtras());
+        volver.setAccessibleText("Volver a Divisiones");
         volver.setOnAction(x -> go.accept(DivisionesScreen.ID));
+        var titulo = Ui.screenTitle(vista.titulo().toUpperCase(Locale.ROOT));
+        titulo.getStyleClass().add("page-title-v7");
         var acciones = new HBox(8);
         acciones.setAlignment(Pos.CENTER_RIGHT);
-        header.action(acciones);
 
         String siguiente;
         String sinDesbloqueo = null;
-        Label contexto = null;
+        Node contexto = null;
         Button principal = null;
         if (cerrada) {
-            acciones.getChildren().add(chipBloqueada());
-            contexto = contexto(bloqueada ? textoBloqueo(e.orElseThrow())
+            contexto = lineaDeBloqueo(bloqueada ? textoBloqueo(e.orElseThrow())
                     : "Con resultados la llave ya no se sortea.");
-            siguiente = lv.map(this::textoSiguiente).orElse("pelea o captura los combates de la primera ronda.");
+            siguiente = "";
         } else if (sorteada) {
-            acciones.getChildren().add(Ui.chip("Sorteada", "neutral", null));
             contexto = contexto(textoSorteo(e.orElseThrow()));
             siguiente = listo(e.orElseThrow());
         } else {
-            acciones.getChildren().add(Ui.chip("Sin sortear", "neutral", "clock"));
             siguiente = conMesa ? "sortea la llave para acomodar a los inscritos." : "Revisa los inscritos antes de sortear.";
         }
-        acciones.getChildren().add(volver);
+
+        var origenes = new HashMap<Long, Label>();
+        var nombres = nombres(e);
+        var cajas = lv.map(this::cajas).orElse(Map.of());
+        String campeon = lv.flatMap(l -> l.campeon()).map(this::nombreInscrito).orElse(null);
+        LlaveView llave = n == 0 ? null
+                : new LlaveView(Llave.para(n), nombres, vista.femenil(), cajas, campeon, clubes(e));
+        var zoomBotones = new ArrayList<Button>();
+        var zoomLabel = new Label();
+        zoomLabel.getStyleClass().add("llave-zoom-porcentaje");
+        zoomLabel.setMinWidth(Region.USE_PREF_SIZE);
+        if (llave != null) {
+            acciones.getChildren().add(zoomControles(llave, zoomLabel, zoomBotones));
+        }
+
         if (conMesa && !cerrada && !sorteada) {
             principal = Ui.primary("Sortear");
             principal.setGraphic(icono("on-primary", "P:m18 14 4 4-4 4", "P:m18 2 4 4-4 4",
@@ -346,51 +387,65 @@ public final class LlaveScreen {
             principal.setOnAction(x -> bloquear());
             acciones.getChildren().addAll(otra, principal);
         } else if (conMesa && bloqueada) {
+            var mover = Ui.secondary("Mover de lugar");
+            mover.setOnAction(x -> mover());
             var mas = new ActionMenu("Más acciones de la llave");
-            mas.add("Mover de lugar", this::mover);
             var desbloquear = mas.add("Desbloquear sorteo", this::desbloquear);
             sinDesbloqueo = lv.flatMap(this::motivoSinDesbloqueo).orElse(null);
             desbloquear.setDisable(sinDesbloqueo != null);
-            acciones.getChildren().add(mas);
+            acciones.getChildren().addAll(mover, mas);
         }
 
-        var next = Ui.next(siguiente.substring(0, 1).toUpperCase() + siguiente.substring(1));
+        var izquierda = new VBox(2, volver, titulo);
+        if (contexto != null) {
+            izquierda.getChildren().add(contexto);
+        }
+        var header = new HBox(16, izquierda, Ui.grow(), acciones);
+        header.getStyleClass().addAll("page-header", "v7");
+
+        var next = Ui.next(siguiente.isEmpty() ? "" : siguiente.substring(0, 1).toUpperCase() + siguiente.substring(1));
         var hijos = new ArrayList<Node>();
-        // El contexto (sorteo y semilla, o la hora y el motivo del bloqueo) va pegado al encabezado.
-        hijos.add(contexto == null ? header : new VBox(4, header, contexto));
+        hijos.add(header);
         if (sinDesbloqueo != null) {
             // La opción «Desbloquear sorteo» queda deshabilitada: aquí se dice por qué (DSK-097).
             var porQue = contexto(sinDesbloqueo);
             porQue.getStyleClass().add("llave-desbloqueo-motivo");
             hijos.add(porQue);
         }
-        hijos.add(next);
+        if (!cerrada) {
+            hijos.add(next);
+        }
         if (aviso != null) {
             hijos.add(aviso());
         }
 
-        var origenes = new HashMap<Long, Label>();
-        var panel = panelInscritos(origenes);
         var capa = new Pane();
         capa.setMouseTransparent(true);
         capa.setPickOnBounds(false);
         capa.setManaged(false);
-        var nombres = nombres(e);
-        var cajas = lv.map(this::cajas).orElse(Map.of());
-        String campeon = lv.flatMap(l -> l.campeon()).map(this::nombreInscrito).orElse(null);
-        LlaveView llave = n == 0 ? null
-                : new LlaveView(Llave.para(n), nombres, vista.femenil(), cajas, campeon);
-        var zoomBotones = new ArrayList<Button>();
         ScrollPane[] desplazable = new ScrollPane[1];
-        // La llave va a todo el ancho; inscritos y combates van debajo, en una fila (DSK-081).
-        var pie = new HBox(16, panel);
-        pie.setAlignment(Pos.TOP_LEFT);
-        lv.flatMap(this::panelCombates).ifPresent(combates -> {
-            HBox.setHgrow(combates, Priority.ALWAYS);
-            pie.getChildren().add(combates);
-        });
-        var cuerpo = new VBox(16, lienzo(llave, zoomBotones, desplazable), pie);
+        var cuerpo = new VBox(16, lienzo(llave, zoomLabel, desplazable));
         cuerpo.setAlignment(Pos.TOP_LEFT);
+        // La barra del combate seleccionado (recipe 15); la llave elige el combate con un clic en su tarjeta.
+        if (llave != null && lv.isPresent()) {
+            var barra = new HBox(16);
+            barra.getStyleClass().add("llave-barra");
+            elegido(lv.get()).ifPresent(v -> {
+                seleccionado = v.combate().id();
+                llave.seleccionar(seleccionado);
+            });
+            llenarBarra(barra, lv.get());
+            llave.alSeleccionar(id -> {
+                seleccionado = id;
+                llave.seleccionar(id);
+                llenarBarra(barra, lv.get());
+            });
+            cuerpo.getChildren().add(barra);
+        }
+        // Antes de bloquear, la lista de inscritos (de donde viaja el sorteo) va bajo la llave.
+        if (!cerrada) {
+            cuerpo.getChildren().add(panelInscritos(origenes));
+        }
         var capas = new StackPane(cuerpo, capa);
         capas.setAlignment(Pos.TOP_LEFT);
         hijos.add(capas);
@@ -420,6 +475,21 @@ public final class LlaveScreen {
         }
     }
 
+    /** «←» de «← Divisiones»: la flecha de {@link Icons} girada media vuelta. */
+    private static Node flechaAtras() {
+        var flecha = Icons.icon("arrow-right", 18);
+        flecha.setRotate(180);
+        return flecha;
+    }
+
+    /** La línea del candado y su texto, bajo el título: «Bloqueada el 18 dic, 10:42 · sorteo 3 · motivo». */
+    private static Node lineaDeBloqueo(String texto) {
+        var fila = new HBox(8, candado(null), contexto(texto));
+        fila.getStyleClass().add("llave-bloqueo");
+        fila.setAlignment(Pos.CENTER_LEFT);
+        return fila;
+    }
+
     // ------------------------------------------------------------------ combates (DSK-081)
 
     /** La llave con sus combates, o vacío sin servicio de combates, sin mesa o sin al menos dos inscritos. */
@@ -430,7 +500,7 @@ public final class LlaveScreen {
         return Optional.of(combates.servicio().llave(evento, divisionId()));
     }
 
-    /** Lo que la llave dibuja de cada combate: sus esquinas ya sabidas, quién ganó y por qué método. */
+    /** Lo que la llave dibuja de cada combate: sus esquinas ya sabidas, sus clubes, quién ganó, cómo y en qué va. */
     private Map<IdCombate, LlaveView.Caja> cajas(CombateService.LlaveVista lv) {
         var salida = new HashMap<IdCombate, LlaveView.Caja>();
         for (var v : lv.combates()) {
@@ -441,8 +511,12 @@ public final class LlaveScreen {
                 case AZUL -> Esquina.AZUL;
                 case NINGUNO -> null;
             };
+            var estado = r != null ? LlaveView.Estado.DECIDIDO
+                    : v.peleaId() != null ? LlaveView.Estado.EN_VIVO
+                    : c.estado() == Avance.Estado.LISTO ? LlaveView.Estado.POR_PELEAR : LlaveView.Estado.POR_DEFINIR;
             salida.put(c.id(), new LlaveView.Caja(nombreInscrito(c.roja()), nombreInscrito(c.azul()), ganadora,
-                    r == null ? null : detalle(r), v.papel()));
+                    r == null ? null : detalle(r), v.papel(), estado, clubInscrito(c.roja()),
+                    clubInscrito(c.azul())));
         }
         return salida;
     }
@@ -464,19 +538,6 @@ public final class LlaveScreen {
         return Optional.empty();
     }
 
-    /** Qué sigue en la llave: el primer combate listo sin pelea, o el campeón si ya lo hay. */
-    private String textoSiguiente(CombateService.LlaveVista lv) {
-        var proximo = lv.combates().stream()
-                .filter(v -> v.combate().estado() == Avance.Estado.LISTO && v.peleaId() == null).findFirst();
-        if (proximo.isPresent()) {
-            var v = proximo.get();
-            return "pelea " + tituloCombate(v) + " (" + nombreInscrito(v.combate().roja()) + " contra "
-                    + nombreInscrito(v.combate().azul()) + ").";
-        }
-        return lv.campeon().map(id -> "la llave tiene campeón: " + nombreInscrito(id) + ".")
-                .orElse("espera el resultado de los combates en vivo.");
-    }
-
     /** El método y la decisión tal como se leen en la llave: «WP 3:2», «RSC R3», «WO», «DWO». */
     static String detalle(ResultadoCombate r) {
         return switch (r.metodo()) {
@@ -484,6 +545,14 @@ public final class LlaveScreen {
             case RSC, KO -> r.round() == null ? r.metodo().name() : r.metodo().name() + " R" + r.round();
             default -> r.metodo().name();
         };
+    }
+
+    private String clubInscrito(Long id) {
+        if (id == null) {
+            return null;
+        }
+        return vista.inscritos().stream().filter(i -> i.id() == id).map(Inscrito::club)
+                .filter(c -> c != null && !c.isBlank()).findFirst().orElse(null);
     }
 
     private String nombreInscrito(Long id) {
@@ -494,57 +563,84 @@ public final class LlaveScreen {
     }
 
     /**
-     * Los combates listos (con «Pelear en vivo» y «Capturar resultado de papel») y los de papel (con «Anular
-     * resultado»). Vacío si no hay ninguno.
+     * El combate de la barra: el que la mesa eligió con un clic y sigue en la llave; si no, el primero listo sin
+     * pelea, luego el que se pelea en vivo y, al final, el primero.
      */
-    private Optional<Node> panelCombates(CombateService.LlaveVista lv) {
-        var filas = new VBox(8);
-        for (var v : lv.combates()) {
-            var c = v.combate();
-            String titulo = tituloCombate(v) + ": " + Optional.ofNullable(nombreInscrito(c.roja())).orElse("Por definir")
-                    + " contra " + Optional.ofNullable(nombreInscrito(c.azul())).orElse("Por definir");
-            if (c.estado() == Avance.Estado.LISTO && v.peleaId() == null) {
-                var pelear = Ui.secondary("Pelear en vivo");
-                pelear.setOnAction(x -> pelearEnVivo(v));
-                var papel = Ui.primary("Capturar resultado de papel");
-                papel.setOnAction(x -> capturarPapel(v, nombreInscrito(c.roja()), nombreInscrito(c.azul())));
-                filas.getChildren().add(fila(titulo, new HBox(8, pelear, papel)));
-            } else if (c.estado() == Avance.Estado.LISTO) {
-                filas.getChildren().add(fila(titulo + ". Pelea en vivo en curso.", null));
-            } else if (v.papel()) {
-                var anular = Ui.secondary("Anular resultado");
-                anular.setOnAction(x -> anular(v));
-                filas.getChildren().add(fila(titulo + ". Resultado de papel.", anular));
-            }
+    private Optional<CombateService.Vista> elegido(CombateService.LlaveVista lv) {
+        var lista = lv.combates();
+        var actual = lista.stream().filter(v -> v.combate().id().equals(seleccionado)).findFirst();
+        if (actual.isPresent()) {
+            return actual;
         }
-        if (filas.getChildren().isEmpty()) {
-            return Optional.empty();
+        var listo = lista.stream()
+                .filter(v -> v.combate().estado() == Avance.Estado.LISTO && v.peleaId() == null).findFirst();
+        if (listo.isPresent()) {
+            return listo;
         }
-        var titulo = Ui.body("Combates de la llave");
-        return Optional.of(new VBox(8, titulo, filas));
+        return lista.stream().filter(v -> v.peleaId() != null).findFirst()
+                .or(() -> lista.stream().findFirst());
     }
 
-    /** Una fila compacta de la lista de combates: el texto y, a la derecha, sus acciones (DSK-081). */
-    private static Node fila(String texto, Node acciones) {
-        var t = Ui.body(texto);
-        if (t instanceof Label l) {
-            l.setWrapText(true);
+    /**
+     * La barra «COMBATE SELECCIONADO · SEMIFINAL 2» con los dos nombres y, a la derecha, «Pelear en vivo» (la acción
+     * principal) y «Capturar resultado de papel» si el combate está listo, o «Anular resultado» si es de papel.
+     */
+    private void llenarBarra(HBox barra, CombateService.LlaveVista lv) {
+        var elegido = elegido(lv);
+        if (elegido.isEmpty()) {
+            barra.getChildren().clear();
+            return;
         }
-        HBox.setHgrow(t, Priority.ALWAYS);
-        if (acciones == null) {
-            return t;
+        var v = elegido.get();
+        var c = v.combate();
+        String roja = nombreInscrito(c.roja());
+        String azul = nombreInscrito(c.azul());
+        var eyebrow = new Label(("Combate seleccionado · " + tituloCorto(c.id())).toUpperCase(Locale.ROOT));
+        eyebrow.getStyleClass().add("llave-barra-eyebrow");
+        var nombres = new Label((Optional.ofNullable(roja).orElse("Por definir") + " vs "
+                + Optional.ofNullable(azul).orElse("Por definir")).toUpperCase(Locale.ROOT));
+        nombres.getStyleClass().add("llave-barra-nombres");
+        var izquierda = new VBox(2, eyebrow, nombres);
+        izquierda.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(izquierda, Priority.ALWAYS);
+        var botones = new HBox(12);
+        botones.setAlignment(Pos.CENTER_RIGHT);
+        if (c.estado() == Avance.Estado.LISTO && v.peleaId() == null) {
+            // La acción principal de la pantalla va en rojo (v7.css .accion-principal); no es Ui.primary (marino).
+            var pelear = new Button("Pelear en vivo");
+            pelear.getStyleClass().add("accion-principal");
+            pelear.setMinWidth(Region.USE_PREF_SIZE);
+            pelear.setOnAction(x -> pelearEnVivo(v));
+            var papel = Ui.secondary("Capturar resultado de papel");
+            papel.setMinWidth(Region.USE_PREF_SIZE);
+            papel.setOnAction(x -> capturarPapel(v, roja, azul));
+            botones.getChildren().addAll(pelear, papel);
+        } else if (c.estado() == Avance.Estado.LISTO) {
+            izquierda.getChildren().add(apoyo("Pelea en vivo en curso."));
+        } else if (v.papel()) {
+            var anular = Ui.secondary("Anular resultado");
+            anular.setOnAction(x -> anular(v));
+            botones.getChildren().add(anular);
+            izquierda.getChildren().add(apoyo("Resultado de papel: " + detalle(c.resultado()) + "."));
+        } else if (c.resultado() != null) {
+            izquierda.getChildren().add(apoyo("Resultado: " + detalle(c.resultado()) + "."));
+        } else {
+            izquierda.getChildren().add(apoyo("Espera el resultado de los combates anteriores."));
         }
-        var hilera = new HBox(12, t, acciones);
-        hilera.setAlignment(Pos.CENTER_LEFT);
-        // Los botones no se encogen: el texto es el que se parte (DSK-081).
-        hilera.setMinWidth(Region.USE_PREF_SIZE);
-        return hilera;
+        barra.getChildren().setAll(izquierda, botones);
     }
 
-    private String tituloCombate(CombateService.Vista v) {
-        var id = v.combate().id();
+    private static Label apoyo(String texto) {
+        var l = new Label(texto);
+        l.getStyleClass().add("llave-barra-apoyo");
+        return l;
+    }
+
+    /** «Semifinal 2»; la final, que es una sola, va sin número. */
+    private String tituloCorto(IdCombate id) {
         int jugadores = Llave.para(vista.inscritos().size()).tamano() >> (id.ronda() - 1);
-        return new Ronda(jugadores).nombre() + ", combate " + id.posicion();
+        var ronda = new Ronda(jugadores).nombre();
+        return jugadores == 2 ? ronda : ronda + " " + id.posicion();
     }
 
     /**
@@ -569,6 +665,7 @@ public final class LlaveScreen {
                 combates.servicio().capturarPapel(evento, v.id(), r.ganador(), r.metodo(), r.round(), r.votos(),
                         null, null);
                 aviso = null;
+                seleccionado = null;
             } catch (IllegalStateException | IllegalArgumentException ex) {
                 aviso = ex.getMessage();
             }
@@ -607,20 +704,16 @@ public final class LlaveScreen {
     private static Label contexto(String texto) {
         var l = new Label(texto);
         l.getStyleClass().add("llave-contexto");
-        l.setStyle("-fx-font-size: 13px; -fx-text-fill: -sg-ink-2;");
         return l;
     }
 
     private Node aviso() {
         var texto = new Label(aviso);
         texto.setWrapText(true);
-        texto.setStyle("-fx-font-size: 14px; -fx-text-fill: -sg-ink;");
         var icono = Icons.icon("circle-alert", 18);
-        icono.getStyleClass().add("pending");
         var fila = new HBox(10, icono, texto);
         fila.setAlignment(Pos.CENTER_LEFT);
         fila.getStyleClass().add("llave-aviso");
-        fila.setStyle("-fx-background-color: -sg-surface-2; -fx-background-radius: 12px; -fx-padding: 12px 16px;");
         if (avisoReintentar) {
             var reintentar = Ui.secondary("Reintentar");
             reintentar.setOnAction(x -> sortear());
@@ -664,13 +757,6 @@ public final class LlaveScreen {
             texto.append(" · ").append(motivo);
         }
         return texto.toString();
-    }
-
-    private static Label chipBloqueada() {
-        var chip = Ui.chip("Bloqueada", "neutral", null);
-        chip.setGraphic(candado(null));
-        chip.setGraphicTextGap(6);
-        return chip;
     }
 
     // ------------------------------------------------------------------ acciones
@@ -775,45 +861,52 @@ public final class LlaveScreen {
         }
         for (Inscrito i : vista.inscritos()) {
             var nombre = new Label(i.nombre());
-            nombre.setStyle("-fx-font-size: 14px; -fx-text-fill: -sg-ink;");
+            nombre.getStyleClass().add("llave-inscrito-nombre");
             nombre.setWrapText(true);
             nombre.setMaxWidth(Double.MAX_VALUE);
             nombre.setMinHeight(Region.USE_PREF_SIZE);
             origenes.put(i.id(), nombre);
             var club = new Label(i.club() == null ? "" : i.club());
-            club.setStyle("-fx-font-size: 13px; -fx-text-fill: -sg-ink-2;");
+            club.getStyleClass().add("llave-inscrito-club");
             club.setMinHeight(Region.USE_PREF_SIZE);
             club.setVisible(i.club() != null && !i.club().isBlank());
             lista.getChildren().add(new VBox(0, nombre, club));
         }
-        var panel = new VBox(12, Ui.cardTitle("Inscritos (" + vista.inscritos().size() + ")"), lista);
-        panel.getStyleClass().add("card");
-        panel.getStyleClass().add("compact");
+        var titulo = new Label("Inscritos (" + vista.inscritos().size() + ")");
+        titulo.getStyleClass().add("llave-inscritos-titulo");
+        var panel = new VBox(12, titulo, lista);
+        panel.getStyleClass().add("llave-inscritos");
         panel.setPrefWidth(ANCHO_PANEL);
         panel.setMinWidth(ANCHO_PANEL);
         panel.setMaxWidth(ANCHO_PANEL);
         return panel;
     }
 
-    private VBox lienzo(LlaveView llave, List<Button> zoomBotones, ScrollPane[] desplazableOut) {
-        if (llave == null) {
-            return new VBox();
-        }
-        var zoomLabel = new Label();
-        var alejar = Ui.secondary("Alejar");
-        alejar.setGraphic(Icons.icon("minus", 16));
+    /** Los controles de zoom de arriba a la derecha: − y + (el porcentaje va entre los dos). */
+    private HBox zoomControles(LlaveView llave, Label zoomLabel, List<Button> zoomBotones) {
+        var alejar = new Button();
+        alejar.getStyleClass().add("llave-zoom");
+        alejar.setGraphic(Icons.icon("minus", 18));
         alejar.setAccessibleText("Alejar la llave");
-        var acercar = Ui.secondary("Acercar");
-        acercar.setGraphic(Icons.icon("plus", 16));
+        var acercar = new Button();
+        acercar.getStyleClass().add("llave-zoom");
+        acercar.setGraphic(Icons.icon("plus", 18));
         acercar.setAccessibleText("Acercar la llave");
         alejar.setOnAction(e -> cambiarZoom(llave, zoomLabel, -1));
         acercar.setOnAction(e -> cambiarZoom(llave, zoomLabel, 1));
         zoomBotones.add(alejar);
         zoomBotones.add(acercar);
-        var barra = new HBox(8, alejar, zoomLabel, acercar);
-        barra.setAlignment(Pos.CENTER_LEFT);
         aplicarZoom(llave, zoomLabel);
+        var barra = new HBox(4, alejar, zoomLabel, acercar);
+        barra.setAlignment(Pos.CENTER);
+        return barra;
+    }
 
+    /** La tarjeta blanca con la llave dentro de un desplazamiento (con zoom y ajuste al ancho). */
+    private VBox lienzo(LlaveView llave, Label zoomLabel, ScrollPane[] desplazableOut) {
+        if (llave == null) {
+            return new VBox();
+        }
         var desplazable = new ScrollPane(new Group(llave));
         desplazable.setFitToWidth(false);
         desplazable.setFitToHeight(false);
@@ -831,9 +924,10 @@ public final class LlaveScreen {
         }
         desplazableOut[0] = desplazable;
 
-        var box = new VBox(8, barra, desplazable);
-        HBox.setHgrow(box, Priority.ALWAYS);
-        return box;
+        var tarjeta = new VBox(desplazable);
+        tarjeta.getStyleClass().add("llave-lienzo");
+        HBox.setHgrow(tarjeta, Priority.ALWAYS);
+        return tarjeta;
     }
 
     private void cambiarZoom(LlaveView llave, Label etiqueta, int paso) {
