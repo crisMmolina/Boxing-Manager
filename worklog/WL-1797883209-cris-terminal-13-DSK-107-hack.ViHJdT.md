@@ -1,12 +1,12 @@
 # worklog/WL-1797883209-cris-terminal-13-DSK-107-hack.ViHJdT.md · DSK-107
 
 ## Live summary
-- Done: Menores del crítico: motivo del desbloqueo en el menú, puntos con forma distinta; suite 905/35/0
+- Done: central/gradlew -p central --no-daemon --no-build-cache cleanTest test sobre d443eb45 (con main fusionado, incluye DSK-101): 915 pruebas, 38 omitidas, 0 fallos (corrida real de 189 s, verificada por el lead); uak red de DivisionesV7Test falló por aserción antes de implementar; capturas de las 15:31, posteriores al commit; design-critic SHIP d443eb4 · existing tests changed with a human's approval (cris) · red at 19f5f43:     org.opentest4j.AssertionFailedError at DivisionesV7Test.java:364
 - Decision: Campeones sin rojo por decisión de cris; DONDE_DESBLOQUEAR y la línea Bloqueada se quedan por DivisionesScreenTest:344
 - Why: pruebas existentes las exigen
 - Failing: ninguna
 - Commands: central/gradlew -p central --no-daemon --no-build-cache cleanTest test
-- Next: 2ª pasada del design-critic; no uak done
+- Next: Another agent reviews branch feat/dsk-107 (no PR); run .uak/bin/smoke
 
 ## History
 - 1797883209 | CLAIMED | cris-terminal-13 | claim; next: prueba: 3 divisiones con 1 campeón muestran «3» y «1» en sus cifras; lessons shown #23,#20,#19,#13 | Harness: unknown | Model: unknown
@@ -15,3 +15,4 @@
 - 1797885389 | CLAIMED | cris-terminal-13 | checkpoint; next: design-critic del coordinador; no uak done | Harness: unknown | Model: unknown
 - 1797888089 | CLAIMED | cris-terminal-13 | pending decision DSK-107-1797888089; option: La cifra «campeones» de Divisiones NO va en rojo: manda docs/design/v7.md (línea 408: «el rojo es de las esquinas») sobre la maqueta y el criterio de la tarea, que la piden en rojo. Se retira el P1 del design-critic sobre c6deb9e; Why: Contradicción entre la guía de diseño v7.md y la maqueta/criterio; cris decidió el 21/12 («La guía manda, sin rojo»). Además ThemeV7Test solo permite el rojo en la esquina roja y .accion-principal; no se esquiva con un selector que contenga «red». Reversible: cambiar una clase CSS. | Harness: unknown | Model: unknown
 - 1797888349 | CLAIMED | cris-terminal-13 | checkpoint; next: 2ª pasada del design-critic; no uak done | Harness: unknown | Model: unknown
+- 1797888819 | REVIEW | cris-terminal-13 | done; PR none; evidence: central/gradlew -p central --no-daemon --no-build-cache cleanTest test sobre d443eb45 (con main fusionado, incluye DSK-101): 915 pruebas, 38 omitidas, 0 fallos (corrida real de 189 s, verificada por el lead); uak red de DivisionesV7Test falló por aserción antes de implementar; capturas de las 15:31, posteriores al commit; design-critic SHIP d443eb4 · existing tests changed with a human's approval (cris) · red at 19f5f43:     org.opentest4j.AssertionFailedError at DivisionesV7Test.java:364; reviewer: -; reads changed: central/src/main/java/com/sigebox/central/ui/torneo/llavescreen.java by DSK-108 (cris-terminal-14) | Harness: unknown | Model: unknown
