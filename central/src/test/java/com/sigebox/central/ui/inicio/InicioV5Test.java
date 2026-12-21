@@ -74,14 +74,15 @@ class InicioV5Test {
             assertTrue(all(root).stream().noneMatch(n -> n instanceof Spinner<?>), "ningún Spinner");
             var labels = all(root).stream().filter(n -> n instanceof Label l && l.getLabelFor() != null)
                     .map(n -> (Label) n).toList();
-            assertEquals(List.of("Nombre (opcional)", "Fecha", "Rounds por pelea", "Jueces", "Número de peleas"),
+            // DSK-092 (spec 012 §E): sin «Número de peleas»; las peleas salen de las llaves.
+            assertEquals(List.of("Nombre (opcional)", "Fecha", "Rounds por pelea", "Jueces"),
                     labels.stream().map(Label::getText).toList());
             var name = (TextField) labels.get(0).getLabelFor();
             assertTrue(name.getPromptText() == null || name.getPromptText().isEmpty(), "sin texto de ejemplo");
             name.setText("Noche de box");
             ((DatePicker) labels.get(1).getLabelFor()).setValue(LocalDate.of(2026, 11, 3));
-            var fights = (Stepper) labels.get(4).getLabelFor();
-            fights.setValue(4);
+            var judges = (Stepper) labels.get(3).getLabelFor();
+            judges.setValue(4);
             var crear = all(root).stream().filter(n -> n instanceof Button b && "Crear evento".equals(b.getText()))
                     .map(n -> (Button) n).findFirst().orElseThrow();
             assertTrue(crear.getStyleClass().contains("primary"));
@@ -92,7 +93,8 @@ class InicioV5Test {
         var f = funciones.funcion(created.get(0));
         assertEquals("Noche de box", f.nombre());
         assertEquals("2026-11-03", f.fecha());
-        assertEquals(4, funciones.cartelera(f.id()).size());
+        assertEquals(4, f.baseJueces());
+        assertEquals(0, funciones.cartelera(f.id()).size(), "sin cartelera");
     }
 
     @Test
@@ -110,6 +112,6 @@ class InicioV5Test {
             return null;
         });
         assertEquals(1, created.size());
-        assertEquals(1, funciones.cartelera(created.get(0)).size());
+        assertEquals(0, funciones.cartelera(created.get(0)).size(), "sin cartelera");
     }
 }

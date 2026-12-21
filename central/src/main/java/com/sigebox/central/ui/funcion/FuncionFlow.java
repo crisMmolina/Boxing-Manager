@@ -6,6 +6,7 @@ import com.sigebox.central.service.FuncionService.Fila;
 import com.sigebox.central.service.PeleasDelEvento;
 import com.sigebox.central.service.PeleasDelEvento.PeleaDelEvento;
 import com.sigebox.core.model.Pelea;
+import java.util.List;
 import java.util.Optional;
 
 /** El evento en curso y su siguiente pelea; lo comparten la pantalla Evento y el paso Resultado. */
@@ -79,6 +80,14 @@ public final class FuncionFlow {
     /** La siguiente pelea del evento (ver {@link PeleasDelEvento#siguiente}); vacía si no hay o no es torneo. */
     public Optional<PeleaDelEvento> siguientePelea() {
         return esTorneo() ? funcionId().flatMap(peleas::siguiente) : Optional.empty();
+    }
+
+    /**
+     * Las peleas del evento en curso, en el orden de las sesiones (ver {@link PeleasDelEvento#peleas}); vacía sin
+     * evento o sin las peleas del evento.
+     */
+    public List<PeleaDelEvento> peleasDelEvento() {
+        return peleas == null ? List.of() : funcionId().map(peleas::peleas).orElse(List.of());
     }
 
     /** {@code true} si el torneo tiene peleas y todas ya tienen resultado. */
