@@ -13,3 +13,4 @@
 - 1797870604 | CLAIMED | cris-devin-1 | heartbeat; lease until 1797885004 | Harness: unknown | Model: unknown
 - 1797870928 | REVIEW | cris-devin-1 | done; PR https://github.com/crisMmolina/Boxing-Manager/pull/293; evidence: Verify export.* verde; central test 828/0 fallos/31 omitidas; smoke OK; capturas y critic SHIP en .uak-shots/DSK-106 · existing tests changed with a human's approval (cris) · red at 93a892d:     org.opentest4j.AssertionFailedError at MarcaV7Test.java:175; reviewer: - | Harness: unknown | Model: unknown
 - 1797871017 | REVIEW | cris-2 | review; approve; SHA 2e5a9fac440a1ee6bd095c1a410ad6a37a2697b9; reviewer cris-2 (checks running) | Harness: claude-code | Model: claude-haiku-5-5
+- 1797871049 | REVIEW | cris-devin-1 | heartbeat; lease until 1797957449 | Harness: unknown | Model: unknown
