@@ -141,13 +141,23 @@ class ConsistencyTest {
         }
     }
 
+    /**
+     * El título de la pantalla es el nombre de su sección. Con el encabezado v7 el título va en mayúsculas (clase
+     * page-title-v7): cuenta sin distinguir mayúsculas; el resto, exacto.
+     */
+    private static boolean mismoNombre(Label titulo, String seccion) {
+        return titulo.getStyleClass().contains("page-title-v7")
+                ? seccion.equalsIgnoreCase(titulo.getText())
+                : seccion.equals(titulo.getText());
+    }
+
     private static void inspect(String id, String where, Parent root) {
         var nodes = new ArrayList<Node>();
         walk(root, nodes);
         for (var n : nodes) {
             // Fuera del evento (Inicio) la barra no muestra secciones: el título no tiene con qué coincidir.
             if (n instanceof Label l && l.getStyleClass().contains("screen-title") && sections.containsKey(id)
-                    && Nav.inEvent(id) && !sections.get(id).equals(l.getText())) {
+                    && Nav.inEvent(id) && !mismoNombre(l, sections.get(id))) {
                 titles.add(where + ": \"" + l.getText() + "\" en la sección \"" + sections.get(id) + "\"");
             }
             if (n instanceof Label l && l.getStyleClass().contains("next-step") && !NEXT.matcher(l.getText()).matches()) {

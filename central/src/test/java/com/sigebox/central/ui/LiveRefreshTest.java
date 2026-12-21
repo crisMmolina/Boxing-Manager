@@ -271,11 +271,11 @@ class LiveRefreshTest {
         var fight = ref.pelea().id();
         ResultStepScreen.register(screens, results(db), new ExportService(), () -> fight);
         var root = open(ResultStepScreen.ID);
-        assertFalse(shows(root, "Suma"), () -> textsOf(root));
+        assertFalse(shows(root, "TOTAL"), () -> textsOf(root));
 
         new PeleaRepository(db).updateEstado(fight, EstadoPelea.TERMINADA);
 
-        assertAppears(root, "Suma");
+        assertAppears(root, "TOTAL");
     }
 
     @Test
