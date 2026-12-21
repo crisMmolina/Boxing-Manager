@@ -1,12 +1,12 @@
 # worklog/WL-1797889796-cris-terminal-17-DSK-104-hack.Qjq1ox.md · DSK-104
 
 ## Live summary
-- Done: Claim created; implementation pending
+- Done: central/gradlew -p central --no-daemon --no-build-cache cleanTest test sobre 5296c7c2 (main fusionado, con DSK-102, 103, 105 y 109): 986 pruebas, 0 fallos, 49 omitidas, corrida del lead. design-critic SHIP 3da05f17; después solo entra main. uak red antes de implementar. App.java solo cablea el número de pelea; RoundService solo expone en lectura los nombres de las esquinas. LiveRefreshTest y ConsistencyTest cambiadas solo por los textos v7 (allow --tests de cris). P2 pendientes: cifra del round a 36 px (44 desborda a 720), fondo del shell, 4 filas de juez visibles a 1100x700. · existing tests changed with a human's approval (cris) · red at 84e7728:     org.opentest4j.AssertionFailedError at EnVivoV7Test.java:156
 - Decision: Own branch and worktree
 - Why: Parallel work without touching the main checkout
 - Failing: No validation run yet
 - Commands: `central/gradlew -p central test --tests 'com.sigebox.central.ui.rounds.*'`
-- Next: prueba: con el juez 2 calificando el round 2, su celda muestra el ícono «Calificando»
+- Next: Another agent reviews branch feat/dsk-104 (no PR); run .uak/bin/smoke
 
 ## History
 - 1797889796 | CLAIMED | cris-terminal-17 | claim; next: prueba: con el juez 2 calificando el round 2, su celda muestra el ícono «Calificando»; lessons shown #23,#20,#19,#17,#13 | Harness: unknown | Model: unknown
@@ -15,3 +15,4 @@
 - 1797893433 | CLAIMED | cris-terminal-17 | pending decision DSK-104-1797893433; option: Ampliar Paths de DSK-104 con central/src/test/java/com/sigebox/central/ui/LiveRefreshTest.java, solo para enVivoShowsARoundOpenedElsewhere («Por abrir»/«Round abierto» van en mayúsculas en v7); Why: Autorizado por cris en el chat («autorizo»): solo archivos de prueba que el diseño v7 contradice; DSK-105 ya se integró y liberó el archivo | Harness: unknown | Model: unknown
 - 1797895154 | CLAIMED | cris-terminal-17 | pending decision DSK-104-1797895154; option: Ampliar Paths de DSK-104 con central/src/main/java/com/sigebox/central/App.java, solo para pasar el número de pelea al encabezado de En vivo; Why: Autorizado por cris en el chat («autorizo»): App.java primero en DSK-103 y después en DSK-104; DSK-103 ya se integró | Harness: unknown | Model: unknown
 - 1797895895 | CLAIMED | cris-terminal-17 | pending decision DSK-104-1797895895; option: Ampliar Paths de DSK-104 con central/src/test/java/com/sigebox/central/ui/ConsistencyTest.java, solo para admitir el título v7 «PELEA EN CURSO» en la sección En vivo; Why: Autorizado por cris en el chat («autorizo»): solo archivos de prueba que el diseño v7 contradice; el criterio de DSK-104 pide ese título y allow --tests de cris está registrado | Harness: unknown | Model: unknown
+- 1797897145 | REVIEW | cris-terminal-17 | done; PR none; evidence: central/gradlew -p central --no-daemon --no-build-cache cleanTest test sobre 5296c7c2 (main fusionado, con DSK-102, 103, 105 y 109): 986 pruebas, 0 fallos, 49 omitidas, corrida del lead. design-critic SHIP 3da05f17; después solo entra main. uak red antes de implementar. App.java solo cablea el número de pelea; RoundService solo expone en lectura los nombres de las esquinas. LiveRefreshTest y ConsistencyTest cambiadas solo por los textos v7 (allow --tests de cris). P2 pendientes: cifra del round a 36 px (44 desborda a 720), fondo del shell, 4 filas de juez visibles a 1100x700. · existing tests changed with a human's approval (cris) · red at 84e7728:     org.opentest4j.AssertionFailedError at EnVivoV7Test.java:156; reviewer: - | Harness: unknown | Model: unknown
