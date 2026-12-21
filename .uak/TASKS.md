@@ -3317,7 +3317,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 1 d
 - **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Acceptance (6 casillas) · ref: juez p.2
 - **Depends on:** DSN-010, AND-045, AND-043
-- **Paths:** android/app/src/main/java/com/sigebox/juez/join/JoinActivity.java, android/app/src/main/java/com/sigebox/juez/join/CodeBoxes.java, android/app/src/main/res/layout/activity_join.xml, android/app/src/main/res/values/strings_join_v7.xml, android/app/src/test/java/com/sigebox/juez/join/CodeBoxesTest.java, android/app/src/test/java/com/sigebox/juez/join/JoinV7Test.java, android/app/src/test/java/com/sigebox/juez/join/JoinCodeGroupTest.java, android/app/src/test/java/com/sigebox/juez/join/JoinCodeTest.java
+- **Paths:** android/app/src/main/java/com/sigebox/juez/join/JoinActivity.java, android/app/src/main/java/com/sigebox/juez/join/CodeBoxes.java, android/app/src/main/res/layout/activity_join.xml, android/app/src/main/res/values/strings_join_v7.xml, android/app/src/test/java/com/sigebox/juez/join/CodeBoxesTest.java, android/app/src/test/java/com/sigebox/juez/join/JoinV7Test.java, android/app/src/test/java/com/sigebox/juez/join/JoinCodeGroupTest.java, android/app/src/test/java/com/sigebox/juez/join/JoinCodeTest.java, android/app/src/test/java/com/sigebox/juez/join/FlowV6Test.java, android/app/src/test/java/com/sigebox/juez/ui/FieldLabelTest.java, android/app/src/test/java/com/sigebox/juez/shots/JoinV7Shot.java
 - **Reads:** android/app/src/main/java/com/sigebox/juez/join/JoinRequest.java, android/app/src/main/java/com/sigebox/juez/join/QrParser.java, android/app/src/main/java/com/sigebox/juez/join/CodeGapSpan.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
