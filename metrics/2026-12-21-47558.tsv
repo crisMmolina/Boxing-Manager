@@ -22,6 +22,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797821137	dash	-	0	-	4184	-	claude-code
 1797821969	status	-	0	-	4000	-	other
 1797821983	status	DSK-081	0	-	2000	-	other
@@ -1066,3 +1067,28 @@
 1797850120	merge	AND-047	3	-	10000	cris-2	claude-code
 1797850151	merge	AND-051	3	-	9000	cris-2	claude-code
 1797850179	merge	AND-051	0	-	168000	cris-devin-1	other
+1797850372	bb	-	0	-	6000	cris-devin-1	other
+1797850188	merge	AND-047	0	-	89000	cris-devin-2	other
+1797850220	status	-	0	-	2000	-	other
+1797850223	next	-	0	-	2000	cris-devin-1	other
+1797850222	heartbeat	AND-047	0	-	5000	cris-devin-2	other
+1797850221	merge	AND-047	3	-	9000	cris-2	claude-code
+1797850244	done	AND-053	0	-	14000	cris-devin-3	other
+1797850251	wait	-	0	-	251000	cris-standby-1	claude-code
+1797850251	merge	AND-051	0	-	2000	cris-2	claude-code
+1797850251	wait	-	0	-	151000	cris-2	claude-code
+1797850254	msg	-	0	-	5000	cris-devin-3	other
+1797850261	wait	DSK-091	0	-	285000	cris-terminal-5	claude-code
+1797850260	status	-	0	-	3000	cris-2	claude-code
+1797850261	inbox	-	0	-	3000	cris-standby-1	claude-code
+1797850264	next	-	0	-	3000	cris-standby-1	claude-code
+1797850372
+1797850267	status	AND-053	1	-	4000	cris-2	claude-code
+1797850270	review	AND-053	0	-	4000	cris-standby-1	claude-code
+1797850269	status	DSK-091	0	-	6000	cris-terminal-5	claude-code
+1797850274	next	-	0	-	5000	cris-standby-1	claude-code
+1797850279	review	AND-053	0	-	15000	cris-2	claude-code
+1797850320	merge	AND-047	3	-	9000	cris-2	claude-code
+1797850352	review	AND-053	0	-	8000	cris-2	claude-code
+1797850363	status	-	0	-	1000	cris-2	claude-code
+1797850359	merge	AND-047	0	-	139000	cris-devin-2	other
