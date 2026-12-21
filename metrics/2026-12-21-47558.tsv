@@ -1,2 +1,46 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797821137	dash	-	0	-	4184	-	claude-code
+1797821969	status	-	0	-	4000	-	other
+1797821983	status	DSK-081	0	-	2000	-	other
+1797821996	claim	DSK-082	0	-	5000	cris-devin-1	other
+1797822002	inbox	-	0	-	2000	cris-devin-1	other
+1797822011	claim	DSK-085	0	-	5000	cris-devin-3	other
+1797822016	inbox	-	0	-	1000	cris-devin-3	other
+1797822025	release	DSK-081	0	-	4000	cris-devin-2	other
+1797822078	status	DSK-082	0	-	2000	cris-devin-1	other
+1797822123	status	-	0	-	2000	cris-devin-1	other
+1797824765	red	DSK-085	0	-	9000	cris-devin-3	other
+1797822264	status	DSK-081	0	-	2000	cris-devin-1	other
+1797824765
+1797822266	status	DSK-083	1	-	1000	cris-devin-1	other
+1797822267	inbox	-	0	-	1000	cris-devin-1	other
+1797822416	done	DSK-085	0	-	15000	cris-devin-3	other
+1797824765	red	DSK-082	0	-	7000	cris-devin-1	other
+1797822577	status	DSK-082	0	-	8000	cris-devin-1	other
+1797822587	wait	DSK-085	4	-	542000	cris-devin-3	other
+1797823009	msg	-	0	-	7000	cris-devin-1	other
+1797823016	inbox	-	0	-	8000	cris-devin-1	other
+1797823270	done	DSK-082	0	-	11000	cris-devin-1	other
+1797823285	wait	DSK-085	4	-	542000	cris-devin-3	other
+1797823285	wait	DSK-082	4	-	541000	cris-devin-1	other
+1797823529	wait	DSK-085	4	-	543000	cris-devin-3	other
+1797823833	wait	DSK-082	4	-	540000	cris-devin-1	other
+1797824452	status	DSK-081	0	-	3000	cris-2	claude-code
+1797824470	hook-digest	-	0	-	1000	-	claude-code
+1797824475	status	DSK-081	0	-	4000	cris-v6	claude-code
+1797824484	status	-	0	-	1000	cris-standby-1	claude-code
+1797824485	inbox	-	0	-	2000	cris-standby-1	claude-code
+1797824497	review	DSK-082	0	-	7000	cris-standby-1	claude-code
+1797824505	status	DSK-082	0	-	2000	cris-standby-1	claude-code
+1797824523	claim	DSK-081	2	error	0	cris-v6	claude-code
+1797824765
+1797824550	claim	DSK-081	1	-	9000	cris-v6	claude-code
+1797824558	wait	DSK-085	4	-	541000	cris-devin-3	other
+1797824667	status	DSK-085	0	-	4000	cris-standby-1	claude-code
+1797824684	review	DSK-082	0	-	10000	cris-standby-1	claude-code
+1797824695	wait	DSK-082	0	-	315000	cris-devin-1	other
+1797824700	review	DSK-085	0	-	7000	cris-standby-1	claude-code
+1797824707	status	DSK-085	0	-	3000	cris-standby-1	claude-code
+1797824705	inbox	-	0	-	8000	cris-devin-1	other
+1797824714	heartbeat	DSK-082	0	-	5000	cris-devin-1	other
