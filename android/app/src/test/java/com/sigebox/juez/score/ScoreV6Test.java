@@ -8,6 +8,7 @@ import static org.junit.Assert.assertTrue;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.GradientDrawable;
 import android.provider.Settings;
 import android.util.TypedValue;
 import android.view.ContextThemeWrapper;
@@ -15,13 +16,13 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.core.content.ContextCompat;
 import androidx.test.core.app.ApplicationProvider;
 
 import com.sigebox.juez.R;
-import com.sigebox.juez.ui.RoundRing;
 
 import org.junit.After;
 import org.junit.Before;
@@ -32,8 +33,9 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
 /**
- * AND-028 (spec 007, v6 «Esquina»): Puntuar sobre arena, anillo de rounds con el round actual al centro, una fila
- * por esquina (número grande, etiqueta, − y + de 56 dp) y "Enviar round" como píldora en el tercio inferior.
+ * AND-028 (spec 007, v6 «Esquina»), al día con AND-049 (spec 013, v7): Puntuar sobre Niebla, barra segmentada de
+ * rounds en la cabecera (reemplaza al anillo), las dos esquinas lado a lado (cifra de 88, − y + de 56 dp) y
+ * "Enviar round" en el tercio inferior.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 36, qualifiers = "w390dp-h844dp-xxhdpi")
@@ -96,85 +98,83 @@ public class ScoreV6Test {
         return y;
     }
 
-    // --- Arena ---
-
-    @Test
-    public void puntuarSePintaSobreArena() {
-        View root = inflate(R.layout.activity_score);
-        assertTrue(root.getBackground() instanceof ColorDrawable);
-        assertEquals(color(R.color.arena), ((ColorDrawable) root.getBackground()).getColor());
-    }
+    // --- Fondo (v7: Niebla; AND-049 retira «Puntuar sobre arena», spec 013) ---
 
     @Test
     @Config(qualifiers = "+night")
-    public void enOscuroTambienEsArena() {
+    public void enOscuroElFondoEsElDeV7() {
         View root = inflate(R.layout.activity_score);
-        assertEquals(color(R.color.arena), ((ColorDrawable) root.getBackground()).getColor());
+        assertEquals(color(R.color.v7_fondo), ((ColorDrawable) root.getBackground()).getColor());
+        assertEquals("en oscuro el fondo es marino", 0xFF0A1F44, color(R.color.v7_fondo));
     }
 
-    // --- Anillo de rounds ---
+    // --- Barra segmentada de rounds (v7 §5.10; reemplaza al anillo v6) ---
+
+    private static int segmentColor(LinearLayout bar, int i) {
+        return ((GradientDrawable) bar.getChildAt(i).getBackground()).getColor().getDefaultColor();
+    }
 
     @Test
-    public void elAnilloTieneUnSegmentoPorRoundConSusColores() {
+    public void laBarraTieneUnSegmentoPorRoundConSusColores() {
         View root = inflate(R.layout.activity_score);
-        RoundRing ring = root.findViewById(R.id.score_ring);
-        assertNotNull(ring);
-        ring.bind(12, 3, false);
-        assertEquals(12, ring.segmentCount());
-        assertEquals(color(R.color.ring_done), ring.segmentColor(0));
-        assertEquals(color(R.color.ring_done), ring.segmentColor(1));
-        assertEquals(color(R.color.ring_current), ring.segmentColor(2));
+        LinearLayout bar = root.findViewById(R.id.score_round_bar);
+        assertNotNull(bar);
+        ScoreActivity.RoundBar.bind(bar, 12, 3, false);
+        assertEquals(12, bar.getChildCount());
+        int sent = ScoreActivity.RoundBar.color(themed, ScoreActivity.RoundBar.SENT);
+        assertEquals(sent, segmentColor(bar, 0));
+        assertEquals(sent, segmentColor(bar, 1));
+        assertEquals(color(R.color.v7_sobre_cabecera), segmentColor(bar, 2));
         for (int i = 3; i < 12; i++) {
-            assertEquals(color(R.color.ring_pending), ring.segmentColor(i));
+            assertEquals(ScoreActivity.RoundBar.color(themed, ScoreActivity.RoundBar.PENDING), segmentColor(bar, i));
         }
     }
 
     @Test
     public void conElRoundEnviadoElActualCuentaComoCerrado() {
-        RoundRing ring = inflate(R.layout.activity_score).findViewById(R.id.score_ring);
-        ring.bind(4, 3, true);
-        assertEquals(color(R.color.ring_done), ring.segmentColor(2));
-        assertEquals(color(R.color.ring_pending), ring.segmentColor(3));
+        LinearLayout bar = inflate(R.layout.activity_score).findViewById(R.id.score_round_bar);
+        ScoreActivity.RoundBar.bind(bar, 4, 3, true);
+        assertEquals(ScoreActivity.RoundBar.color(themed, ScoreActivity.RoundBar.SENT), segmentColor(bar, 2));
+        assertEquals(ScoreActivity.RoundBar.color(themed, ScoreActivity.RoundBar.PENDING), segmentColor(bar, 3));
     }
 
     @Test
-    public void alCentroVanElRoundYDeCuantos() {
-        View root = inflate(R.layout.activity_score);
-        RoundRing.bindCenter(root, 12, 3);
-        assertEquals("3", ((TextView) root.findViewById(R.id.score_ring_number)).getText().toString());
-        assertEquals("de 12", ((TextView) root.findViewById(R.id.score_ring_of)).getText().toString());
-        assertTrue("el anillo dice el round a TalkBack",
-                root.findViewById(R.id.score_ring_box).getContentDescription().toString().contains("Round 3 de 12"));
+    public void laCabeceraDiceElRoundYDeCuantos() {
+        assertEquals("Round 3 de 12", ScoreActivity.RoundBar.title(themed, 3, 12).toString());
+        assertEquals("Round 3", ScoreActivity.RoundBar.title(themed, 3, null).toString());
+        assertEquals("Esperando round", ScoreActivity.RoundBar.title(themed, 0, 12).toString());
     }
 
     @Test
-    public void elAnilloAnimaElRoundNuevo() {
-        RoundRing ring = inflate(R.layout.activity_score).findViewById(R.id.score_ring);
-        ring.bind(12, 2, false);
-        ring.bind(12, 3, false);
-        assertNotNull(ring.lastAnimation());
+    public void elCambioDeRoundSeVeAlInstanteSinAnimacion() {
+        LinearLayout bar = inflate(R.layout.activity_score).findViewById(R.id.score_round_bar);
+        ScoreActivity.RoundBar.bind(bar, 12, 2, false);
+        ScoreActivity.RoundBar.bind(bar, 12, 3, false);
+        assertEquals(color(R.color.v7_sobre_cabecera), segmentColor(bar, 2));
+        for (int i = 0; i < bar.getChildCount(); i++) {
+            assertNull("sin animación", bar.getChildAt(i).getAnimation());
+        }
     }
 
     @Test
-    public void conReducirMovimientoElAnilloCambiaSinAnimacion() {
+    public void conReducirMovimientoLaBarraCambiaIgual() {
         scale(0f);
-        RoundRing ring = inflate(R.layout.activity_score).findViewById(R.id.score_ring);
-        ring.bind(12, 2, false);
-        ring.bind(12, 3, false);
-        assertNull(ring.lastAnimation());
-        assertEquals(1f, ring.currentProgress(), 0f);
+        LinearLayout bar = inflate(R.layout.activity_score).findViewById(R.id.score_round_bar);
+        ScoreActivity.RoundBar.bind(bar, 12, 2, false);
+        ScoreActivity.RoundBar.bind(bar, 12, 3, false);
+        assertEquals(color(R.color.v7_sobre_cabecera), segmentColor(bar, 2));
+        assertEquals(ScoreActivity.RoundBar.color(themed, ScoreActivity.RoundBar.SENT), segmentColor(bar, 1));
     }
 
-    // --- Filas de esquina ---
+    // --- Tarjetas de esquina (v7 §5.13) ---
 
     @Test
-    public void cadaEsquinaEsUnaFilaConNumeroGrandeYBotonesDe56dp() {
+    public void cadaEsquinaTieneCifraDe88YBotonesDe56dp() {
         View root = laidOut();
         for (int id : new int[] {R.id.score_red_card, R.id.score_blue_card}) {
             View row = root.findViewById(id);
             TextView value = row.findViewById(R.id.corner_value);
-            float sp = value.getTextSize() / themed.getResources().getDisplayMetrics().scaledDensity;
-            assertTrue("número de " + sp + " sp", sp >= 96f);
+            assertEquals("cifra de 88", dp(88), value.getTextSize(), 1f);
             for (int button : new int[] {R.id.corner_minus, R.id.corner_plus}) {
                 View b = row.findViewById(button);
                 assertTrue("botón de " + b.getWidth() + " px", b.getWidth() >= dp(56) - 1 && b.getHeight() >= dp(56) - 1);
@@ -183,26 +183,28 @@ public class ScoreV6Test {
     }
 
     @Test
-    public void rojaVaArribaDeAzul() {
+    public void rojaVaALaIzquierdaDeAzul() {
         View root = laidOut();
-        assertTrue(top(root.findViewById(R.id.score_red_card), root)
-                < top(root.findViewById(R.id.score_blue_card), root));
+        View red = root.findViewById(R.id.score_red_card);
+        View blue = root.findViewById(R.id.score_blue_card);
+        assertEquals(top(red, root), top(blue, root));
+        assertTrue(red.getLeft() + red.getWidth() <= blue.getLeft());
     }
 
     @Test
-    public void elNumeroDeCadaEsquinaUsaSuColorDeArena() {
+    public void elNumeroDeCadaEsquinaUsaSuColorV7() {
         View root = inflate(R.layout.activity_score);
         new CornerScore(root.findViewById(R.id.score_red_card), true, d -> { }).bind(10, true);
         new CornerScore(root.findViewById(R.id.score_blue_card), false, d -> { }).bind(9, true);
-        assertEquals(color(R.color.arena_red),
+        assertEquals(color(R.color.v7_rojo_esquina),
                 ((TextView) root.findViewById(R.id.score_red_card).findViewById(R.id.corner_value)).getCurrentTextColor());
-        assertEquals(color(R.color.arena_blue),
+        assertEquals(color(R.color.v7_azul_esquina),
                 ((TextView) root.findViewById(R.id.score_blue_card).findViewById(R.id.corner_value)).getCurrentTextColor());
     }
 
-    /** design-critic: en claro el "+" rojo (#9F2241) sobre arena_2 quedaba en 1,6:1; sobre arena usa el tono claro. */
+    /** v7 §5.13: el + va en el color de acción de su esquina con el ícono en «sobre color» (AA de §2.3). */
     @Test
-    public void elMasDeCadaEsquinaUsaSuColorDeArenaConIconoOscuro() {
+    public void elMasDeCadaEsquinaUsaSuColorDeAccionConIconoClaro() {
         View root = inflate(R.layout.activity_score);
         new CornerScore(root.findViewById(R.id.score_red_card), true, d -> { }).bind(9, true);
         new CornerScore(root.findViewById(R.id.score_blue_card), false, d -> { }).bind(9, true);
@@ -210,22 +212,21 @@ public class ScoreV6Test {
                 root.findViewById(R.id.score_red_card).findViewById(R.id.corner_plus);
         com.google.android.material.button.MaterialButton bluePlus =
                 root.findViewById(R.id.score_blue_card).findViewById(R.id.corner_plus);
-        assertEquals(color(R.color.arena_red), redPlus.getBackgroundTintList().getDefaultColor());
-        assertEquals(color(R.color.arena_blue), bluePlus.getBackgroundTintList().getDefaultColor());
-        assertEquals(color(R.color.arena), redPlus.getIconTint().getDefaultColor());
-        assertEquals(color(R.color.arena), bluePlus.getIconTint().getDefaultColor());
+        assertEquals(color(R.color.v7_rojo_accion), redPlus.getBackgroundTintList().getDefaultColor());
+        assertEquals(color(R.color.v7_azul_accion), bluePlus.getBackgroundTintList().getDefaultColor());
+        assertEquals(color(R.color.v7_sobre), redPlus.getIconTint().getDefaultColor());
+        assertEquals(color(R.color.v7_sobre), bluePlus.getIconTint().getDefaultColor());
     }
 
     // --- Enviar ---
 
     @Test
-    public void enviarEsUnaPildoraEnElTercioInferior() {
+    public void enviarVaEnElTercioInferiorConRadio16() {
         View root = laidOut();
         View send = root.findViewById(R.id.score_send);
         assertTrue("alto " + send.getHeight(), send.getHeight() >= dp(56) - 1);
         int h = root.getHeight();
         assertTrue("arriba de " + (2 * h / 3) + ": " + top(send, root), top(send, root) >= 2 * h / 3);
-        TypedValue radius = new TypedValue();
-        assertEquals(dp(28), ((com.google.android.material.button.MaterialButton) send).getCornerRadius(), 1f);
+        assertEquals(dp(16), ((com.google.android.material.button.MaterialButton) send).getCornerRadius(), 1f);
     }
 }

@@ -185,10 +185,10 @@ public class ScoreOfflineNoticeTest {
 
         View notice = activity.findViewById(R.id.score_notice);
         assertNotNull("franja del aviso", notice);
-        assertNotNull("la franja se pinta sobre arena_2", notice.getBackground());
+        assertNotNull("la franja se pinta en gris suave (v7)", notice.getBackground());
         assertEquals("anillo de sin conexión", View.VISIBLE,
                 activity.findViewById(R.id.score_offline_dot).getVisibility());
-        assertEquals(ContextCompat.getColor(activity, R.color.on_arena), message.getCurrentTextColor());
+        assertEquals(ContextCompat.getColor(activity, R.color.v7_gris), message.getCurrentTextColor());
         assertTrue("el aviso ocupa 3 líneas o menos: " + message.getLineCount(), message.getLineCount() <= 3);
         assertTrue("el botón va a la derecha del texto, en la misma fila",
                 left(reconnect, notice) >= left(message, notice) + message.getWidth());
@@ -224,7 +224,7 @@ public class ScoreOfflineNoticeTest {
         assertEquals(View.VISIBLE, message.getVisibility());
         assertEquals(activity.getString(R.string.score_waiting_open, 3), message.getText().toString());
         assertEquals(Gravity.CENTER_HORIZONTAL, message.getGravity() & Gravity.HORIZONTAL_GRAVITY_MASK);
-        assertEquals(ContextCompat.getColor(activity, R.color.on_arena_2), message.getCurrentTextColor());
+        assertEquals(ContextCompat.getColor(activity, R.color.v7_texto_2), message.getCurrentTextColor());
         View reconnect = activity.findViewById(R.id.score_reconnect);
         assertNotNull(reconnect);
         assertEquals(View.GONE, reconnect.getVisibility());

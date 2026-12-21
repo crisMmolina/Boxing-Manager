@@ -323,6 +323,29 @@ public class ScoreViewModel extends ViewModel {
         publish();
     }
 
+    /**
+     * AND-049 («Borrar los dos», v7): vacía las dos esquinas del round abierto; Enviar queda desactivado hasta volver
+     * a calificar las dos. Fuera de la captura no hace nada.
+     */
+    public void clearBoth() {
+        if (!current().inputEnabled()) {
+            return;
+        }
+        red = null;
+        blue = null;
+        selected = ScoreUi.Corner.RED;
+        saveDraft();
+        publish();
+    }
+
+    /**
+     * AND-049: las tarjetas que este juez ya mandó, por round (solo las suyas: nunca totales ni ganador, principio 3).
+     * Copia de solo lectura, en orden de round.
+     */
+    public java.util.SortedMap<Integer, ScoreUi.Card> ownCards() {
+        return java.util.Collections.unmodifiableSortedMap(new java.util.TreeMap<>(cards));
+    }
+
     public void startCorrection() {
         ScoreUi.Card card = cards.get(round);
         if (card == null || !isRoundOpen()) {
