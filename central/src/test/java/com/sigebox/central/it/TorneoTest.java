@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.sigebox.central.db.Database;
 import com.sigebox.central.db.FuncionRepository;
@@ -246,13 +245,11 @@ class TorneoTest {
     }
 
     /**
-     * TODO(DSK-087): el DWO de la sesión 1 rompe {@code SesionService.leer}: pasa a {@code Avance.calcular} el WO que
-     * el propio cálculo sintetiza (SesionService.java:276-279, Avance.java:193 y :176). Se habilita al entrar DSK-087
-     * en main.
+     * Un DWO en la sesión 1 deja la ronda siguiente como WO y la sesión sigue leyéndose (DSK-087: {@code SesionService}
+     * ya no relee el WO que calcula la llave).
      */
     @Test
     void dwoDejaLaRondaSiguienteComoWo() throws Exception {
-        assumeTrue(false, "TODO(DSK-087): el DWO rompe SesionService.leer; se habilita cuando DSK-087 esté en main");
         escenarioSesion1(true);
     }
 
