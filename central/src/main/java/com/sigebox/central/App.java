@@ -227,7 +227,9 @@ public final class App {
             combates.alTerminarDivision(hub::divisionTerminada);
             ConcentradoScreen.register(screens, torneo, id -> show(screens, root, content, id));
             // DSK-086: la Llave de una división se abre desde Divisiones (clic en la fila o ⋯ › «Ver llave»).
-            LlaveScreen.register(screens, torneo, db, id -> show(screens, root, content, id));
+            // DSK-098: su «Pelear en vivo» usa el mismo servicio de combates y lleva a Jueces, igual que Sesiones.
+            LlaveScreen.register(screens, torneo, db, id -> show(screens, root, content, id), TorneoQuery.DIALOGOS,
+                    combates);
             // DSK-082: Sesiones, la ronda de todo el evento; «Pelear en vivo» lleva a Jueces con la pelea creada.
             var sesiones = new SesionService(db, torneo.torneo(), combates);
             var delEvento = new PeleasDelEvento(db, torneo.torneo(), combates, sesiones, service);
