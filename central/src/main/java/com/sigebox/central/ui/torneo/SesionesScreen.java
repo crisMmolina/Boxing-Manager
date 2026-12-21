@@ -1,11 +1,13 @@
 package com.sigebox.central.ui.torneo;
 
+import com.sigebox.central.export.ReporteSesion;
 import com.sigebox.central.service.SesionService;
 import com.sigebox.central.service.SesionService.Esquina;
 import com.sigebox.central.service.SesionService.PeleaSesion;
 import com.sigebox.central.service.SesionService.Sesion;
 import com.sigebox.central.ui.Labels;
 import com.sigebox.central.ui.Screens;
+import com.sigebox.central.ui.result.Exportar;
 import com.sigebox.central.ui.theme.ActionMenu;
 import com.sigebox.central.ui.theme.Icons;
 import com.sigebox.central.ui.theme.Motion;
@@ -17,6 +19,9 @@ import com.sigebox.core.torneo.Metodo;
 import com.sigebox.core.torneo.ResultadoCombate;
 import com.sigebox.core.torneo.ResultadoCombate.Ganador;
 import com.sigebox.core.torneo.ResultadoCombate.Votos;
+import java.io.IOException;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -25,14 +30,17 @@ import java.util.function.Consumer;
 import javafx.beans.value.ChangeListener;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.geometry.Side;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ChoiceDialog;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.ContextMenu;
 import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.input.KeyCode;
@@ -42,6 +50,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.shape.Circle;
 import javafx.scene.layout.VBox;
+import javafx.stage.Window;
 
 /**
  * Sesiones del evento (spec 011 §E, DESIGN §7.12): una sesión a la vez, con sus combates en el orden de la sesión.
@@ -57,6 +66,9 @@ public final class SesionesScreen {
     static final String VACIO = "Aún no hay sesiones. Aparecen cuando una llave tiene su sorteo.";
     static final String ERROR_ORDEN = "No se guardó el nuevo orden. Quedó como estaba.";
     static final String YA_EN_VIVO = "Ya hay una pelea en vivo.";
+    static final String DESCARGAR = "Descargar sesión (PDF / Excel)";
+
+    private static final DateTimeFormatter FECHA_HORA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     private static final String FOCO = "-fx-border-color: -sg-accent; -fx-border-width: 2px; -fx-border-radius: 16px;"
             + " -fx-padding: 6px 10px 6px 10px;";
@@ -75,6 +87,14 @@ public final class SesionesScreen {
 
         /** La sesión a la que se mueve la pelea, entre 1 y {@code sesiones} + 1; vacío si se cancela. */
         OptionalInt sesion(PeleaSesion pelea, int sesiones);
+
+        /**
+         * Guarda el reporte de la sesión con {@code nombre} sugerido; devuelve el nombre del archivo guardado o
+         * {@code null} si se canceló. En la app, el diálogo de archivo ({@link Exportar#DIALOGO}).
+         */
+        default String guardar(Window owner, String nombre, byte[] datos) throws IOException {
+            return Exportar.DIALOGO.guardar(owner, nombre, datos);
+        }
     }
 
     private final TorneoQuery query;
@@ -192,8 +212,11 @@ public final class SesionesScreen {
         var titulo = Ui.screenTitle("Sesión " + sesion.numero());
         titulo.getStyleClass().add("sesion-titulo");
         var avance = Ui.support(combates(sesion.peleas().size()) + " · " + sesion.conResultado() + " con resultado");
-        var cabeza = new HBox(16, titulo, avance);
-        cabeza.setAlignment(Pos.BASELINE_LEFT);
+        var guardado = Ui.support("");
+        var nombre = new HBox(16, titulo, avance);
+        nombre.setAlignment(Pos.BASELINE_LEFT);
+        var cabeza = new HBox(16, nombre, Ui.grow(), guardado, descargar(evento, sesion, guardado));
+        cabeza.setAlignment(Pos.CENTER_LEFT);
         hijos.add(cabeza);
 
         var lista = new VBox(8);
@@ -268,6 +291,47 @@ public final class SesionesScreen {
             box.getChildren().add(b);
         }
         return box;
+    }
+
+    // ------------------------------------------------------------------ descargar
+
+    /**
+     * «Descargar sesión (PDF / Excel)»: un menú con PDF y Excel del reporte de la sesión elegida (spec 011 §F.1),
+     * armado al momento con lo que dice {@link SesionService}. En {@code status} queda qué se guardó o por qué no.
+     */
+    private Button descargar(String evento, Sesion sesion, Label status) {
+        var boton = Ui.secondary(DESCARGAR);
+        boton.setGraphic(Icons.icon("file-text", 16));
+        boton.setAccessibleText("Descargar la sesión " + sesion.numero() + " en PDF o en Excel");
+        var menu = new ContextMenu(
+                item("PDF", "pdf", boton, evento, sesion, status),
+                item("Excel", "xlsx", boton, evento, sesion, status));
+        boton.setContextMenu(menu);
+        boton.setOnAction(e -> {
+            if (boton.getScene() != null && boton.getScene().getWindow() != null) {
+                menu.show(boton, Side.BOTTOM, 0, 4);
+            }
+        });
+        return boton;
+    }
+
+    private MenuItem item(String texto, String ext, Button boton, String evento, Sesion sesion, Label status) {
+        var item = new MenuItem(texto);
+        item.setOnAction(e -> {
+            try {
+                var reporte = ReporteSesion.de(query.nombreEvento(evento), LocalDateTime.now().format(FECHA_HORA),
+                        sesion);
+                byte[] datos = "pdf".equals(ext) ? reporte.pdf(java.time.Clock.systemDefaultZone()) : reporte.xlsx();
+                var owner = boton.getScene() == null ? null : boton.getScene().getWindow();
+                var nombre = acciones.guardar(owner, reporte.nombreArchivo() + "." + ext, datos);
+                if (nombre != null) {
+                    status.setText("Guardado: " + nombre);
+                }
+            } catch (IOException | RuntimeException ex) {
+                status.setText("No se pudo guardar: " + ex.getMessage());
+            }
+        });
+        return item;
     }
 
     // ------------------------------------------------------------------ fila
