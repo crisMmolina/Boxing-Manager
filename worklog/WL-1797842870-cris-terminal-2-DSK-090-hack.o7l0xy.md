@@ -1,13 +1,14 @@
 # worklog/WL-1797842870-cris-terminal-2-DSK-090-hack.o7l0xy.md · DSK-090
 
 ## Live summary
-- Done: divisionTerminada + rechazo DIVISION_ENDED en JudgeHub; SimJudge acepta DIVISION_ENDED
+- Done: central/gradlew -p central --no-daemon cleanTest test --tests 'com.sigebox.central.server.*' --tests 'com.sigebox.judgesim.*' -> BUILD OK, 141 tests, 0 fallos (JudgeHubDivisionTest 2, SimJudgeDivisionTest 2); rojo previo por aserción; SHA 877493d2 · red at 48991b1:     org.opentest4j.AssertionFailedError at SimJudgeDivisionTest.java:61
 - Decision: sin cerrar socket en la central: el teléfono cierra; aviso de otra pelea se ignora en SimJudge
 - Why: spec 012 / ADR 0008 §3
 - Failing: ninguno
 - Commands: central/gradlew -p central --no-daemon cleanTest test --tests 'com.sigebox.central.server.*' --tests 'com.sigebox.judgesim.*'
-- Next: uak done
+- Next: Another agent reviews branch feat/dsk-090 (no PR); run .uak/bin/smoke
 
 ## History
 - 1797842870 | CLAIMED | cris-terminal-2 | claim; next: prueba: dos jueces aprobados en la pelea A reciben DIVISION_ENDED con «Femenil · Sub 15 · 50 kg»; lessons shown #21,#20,#13,#11 | Harness: unknown | Model: unknown
 - 1797843204 | CLAIMED | cris-terminal-2 | checkpoint; next: uak done | Harness: unknown | Model: unknown
+- 1797843208 | REVIEW | cris-terminal-2 | done; PR none; evidence: central/gradlew -p central --no-daemon cleanTest test --tests 'com.sigebox.central.server.*' --tests 'com.sigebox.judgesim.*' -> BUILD OK, 141 tests, 0 fallos (JudgeHubDivisionTest 2, SimJudgeDivisionTest 2); rojo previo por aserción; SHA 877493d2 · red at 48991b1:     org.opentest4j.AssertionFailedError at SimJudgeDivisionTest.java:61; reviewer: - | Harness: unknown | Model: unknown
