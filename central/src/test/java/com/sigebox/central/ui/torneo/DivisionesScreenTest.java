@@ -332,6 +332,20 @@ class DivisionesScreenTest {
         });
     }
 
+    @Test
+    void conLaLlaveBloqueadaElAvisoDiceDondeDesbloquearla() throws Exception {
+        tres();
+        var sub15 = division("54");
+        var llaves = new LlaveRepository(db);
+        llaves.guardar(sub15.id(), 2);
+        llaves.bloquear(sub15.id(), 1L, "boton");
+        var root = open();
+        FxTest.onFx(() -> {
+            assertTrue(textos(root).contains("Ábrela y usa ⋯ › Desbloquear sorteo"), textos(root).toString());
+            return null;
+        });
+    }
+
     // ------------------------------------------------------------ criterio 5
 
     @Test
@@ -538,6 +552,34 @@ class DivisionesScreenTest {
         });
         capturaEn(out.resolve("1280.png"), 1280, 800);
         capturaEn(out.resolve("390.png"), 390, 844);
+    }
+
+    /** DSK-097: Divisiones con una llave bloqueada, con el aviso que dice dónde desbloquearla. */
+    @Test
+    @EnabledIfEnvironmentVariable(named = "SIGEBOX_SCREENSHOTS", matches = ".+")
+    void capturaDivisionesConLaLlaveBloqueadaYDondeDesbloquearla() throws Exception {
+        tres();
+        var sub15 = division("54");
+        var llaves = new LlaveRepository(db);
+        llaves.guardar(sub15.id(), 2);
+        llaves.bloquear(sub15.id(), 1L, "boton");
+        var out = Path.of(System.getenv("SIGEBOX_SCREENSHOTS"));
+        Files.createDirectories(out);
+        FxTest.onFx(() -> {
+            Theme.loadFonts();
+            Theme.setReducedMotion(true);
+            return null;
+        });
+        capturaEn(out.resolve("divisiones-bloqueada-claro.png"), 1280, 800);
+        FxTest.onFx(() -> {
+            Theme.toggle();
+            return null;
+        });
+        capturaEn(out.resolve("divisiones-bloqueada-oscuro.png"), 1280, 800);
+        FxTest.onFx(() -> {
+            Theme.toggle();
+            return null;
+        });
     }
 
     private void capturaEn(Path file, int ancho, int alto) throws Exception {

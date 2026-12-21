@@ -47,6 +47,8 @@ public final class DivisionesScreen {
 
     public static final String ID = "divisiones";
 
+    /** Dónde se desbloquea (spec 012 §G): la llave, no esta pantalla. */
+    static final String DONDE_DESBLOQUEAR = "Ábrela y usa ⋯ › Desbloquear sorteo";
     static final String BLOQUEADA = "La llave ya está bloqueada: desbloquéala para cambiar sus inscritos.";
 
     private static final String FOCO = "-fx-border-color: -sg-accent; -fx-border-width: 2px; -fx-border-radius: 16px;"
@@ -295,7 +297,7 @@ public final class DivisionesScreen {
             }
         });
         if (bloqueada) {
-            var why = Ui.support(BLOQUEADA);
+            var why = new VBox(2, Ui.support(BLOQUEADA), Ui.support(DONDE_DESBLOQUEAR));
             why.setPadding(new Insets(0, 0, 0, 56));
             box.getChildren().add(why);
         }
