@@ -889,7 +889,7 @@ public final class ExportService {
         falta.setSpacingAfter(8);
         doc.add(falta);
 
-        var table = new PdfPTable(new float[] {0.6f, 2.6f, 3, 3, 2.4f, 1, 1.6f});
+        var table = new PdfPTable(new float[] {0.9f, 2.6f, 3, 3, 2.4f, 1.1f, 1.6f});
         table.setWidthPercentage(100);
         table.setHeaderRows(1);
         var white = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, Color.WHITE);

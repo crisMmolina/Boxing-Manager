@@ -14,6 +14,8 @@ import com.sigebox.core.torneo.ResultadoCombate.Origen;
 import com.sigebox.core.torneo.ResultadoCombate.Votos;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -21,6 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.dhatim.fastexcel.reader.ReadableWorkbook;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.openpdf.text.pdf.PdfReader;
 import org.openpdf.text.pdf.parser.PdfTextExtractor;
 
@@ -161,6 +164,18 @@ class ReporteEventoTorneoTest {
         var pdf = texto(export.pdf(ev));
         assertTrue(pdf.contains("Faltan 2 peleas") && pdf.contains("Sin campeón"), pdf);
         assertFalse(csv.contains("null") || pdf.contains("null"));
+    }
+
+    /** Muestras para revisar a ojo: solo con {@code SIGEBOX_SCREENSHOTS=<carpeta>} (no corre en CI). */
+    @Test
+    @EnabledIfEnvironmentVariable(named = "SIGEBOX_SCREENSHOTS", matches = ".+")
+    void escribeMuestras() throws Exception {
+        var out = Path.of(System.getenv("SIGEBOX_SCREENSHOTS"));
+        Files.createDirectories(out);
+        var ev = terminado();
+        Files.write(out.resolve("reporte-evento-torneo.pdf"), export.pdf(ev));
+        Files.write(out.resolve("reporte-evento-torneo.csv"), export.csvBytes(ev));
+        Files.write(out.resolve("reporte-evento-torneo.xlsx"), export.xlsx(ev));
     }
 
     @Test
