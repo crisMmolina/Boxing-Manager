@@ -1,119 +1,406 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Round tardío obligatorio (DESIGN.md v2 §6.5, v6 «Esquina» spec 007): como Puntuar, sobre arena con el
-     anillo de rounds y las filas de esquina; no se puede salir sin enviar. -->
+<!-- Round tardío v7 (AND-051, docs/design/v7.md §8.1 «Round tardío», referencia juez p. 6): sobre Niebla. Cabecera
+     ámbar suave con línea ámbar de 4 dp (§5.14), la píldora «ROUND N CERRADO», CALIFICA EL ROUND N y el porqué;
+     «Pelea N · Juez N»; una fila por esquina con borde de su color (§5.13) y − valor +; «La mesa no puede seguir la
+     pelea hasta recibir este round.» y ENVIAR ROUND TARDÍO (gris hasta tener las dos esquinas). No se puede salir sin
+     enviar (LateGate). -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/late_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/arena"
+    android:background="@color/v7_fondo"
     android:clipToPadding="false"
     android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:clipChildren="false"
         android:orientation="vertical"
         android:padding="@dimen/screen_margin">
 
-        <include layout="@layout/view_top_bar" />
-
-        <LinearLayout
+        <!-- La barra (estado de conexión) a todo lo ancho; la cabecera ámbar la sigue sin hueco. -->
+        <include
+            layout="@layout/view_top_bar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:layout_marginStart="@dimen/screen_margin_neg"
+            android:layout_marginTop="@dimen/screen_margin_neg"
+            android:layout_marginEnd="@dimen/screen_margin_neg"
+            android:layout_marginBottom="0dp" />
+
+        <!-- v7 §5.14 «Tardío»: cabecera ámbar suave a todo lo ancho. -->
+        <LinearLayout
+            android:id="@+id/late_header"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/screen_margin_neg"
+            android:layout_marginEnd="@dimen/screen_margin_neg"
+            android:background="@color/v7_ambar_suave"
+            android:orientation="vertical"
+            android:paddingStart="@dimen/screen_margin"
+            android:paddingTop="20dp"
+            android:paddingEnd="@dimen/screen_margin"
+            android:paddingBottom="20dp">
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/late_status_pill"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                app:cardBackgroundColor="@color/v7_ambar"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:contentPadding="0dp"
+                app:strokeWidth="0dp">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:minHeight="32dp"
+                    android:orientation="horizontal"
+                    android:paddingStart="12dp"
+                    android:paddingTop="4dp"
+                    android:paddingEnd="14dp"
+                    android:paddingBottom="4dp">
+
+                    <ImageView
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:layout_marginEnd="8dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_clock"
+                        app:tint="@color/v7_ambar_suave" />
+
+                    <TextView
+                        android:id="@+id/late_status"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/montserrat_extrabold"
+                        android:letterSpacing="0.06"
+                        android:textAllCaps="true"
+                        android:textColor="@color/v7_ambar_suave"
+                        android:textSize="13sp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
 
             <TextView
                 android:id="@+id/late_title"
-                style="@style/Text.Sigebox.CardTitle"
-                android:textColor="@color/on_arena"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1" />
+                android:layout_marginTop="14dp"
+                android:accessibilityHeading="true"
+                android:fontFamily="@font/montserrat_extrabold"
+                android:textAppearance="@style/TextAppearance.Sigebox.V7.Titulo"
+                android:textColor="@color/v7_ambar" />
 
             <TextView
-                android:id="@+id/late_status"
-                style="@style/Text.Sigebox.Pill"
-                android:layout_width="wrap_content"
+                android:id="@+id/late_body"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/pill_arena_chip"
-                android:textColor="@color/on_arena_2" />
+                android:layout_marginTop="8dp"
+                android:fontFamily="@font/montserrat_medium"
+                android:text="@string/late_v7_body"
+                android:textAppearance="@style/TextAppearance.Sigebox.V7.Texto"
+                android:textColor="@color/v7_ambar" />
         </LinearLayout>
 
-        <!-- v5 §5.16: segmentos de rounds, ocultos en la v6 (los usan RoundSegments y sus pruebas). -->
+        <!-- §5.14: línea inferior de 4 dp en ámbar. -->
+        <View
+            android:id="@+id/late_header_line"
+            android:layout_width="match_parent"
+            android:layout_height="4dp"
+            android:layout_marginStart="@dimen/screen_margin_neg"
+            android:layout_marginEnd="@dimen/screen_margin_neg"
+            android:background="@color/v7_ambar" />
+
+        <!-- v5 §5.16: segmentos de rounds, ocultos desde la v6 (los usan RoundSegments y sus pruebas). -->
         <LinearLayout
             android:id="@+id/late_progress"
             style="@style/Widget.Sigebox.RoundSegments"
             android:visibility="gone" />
 
-        <!-- v6: anillo de rounds; el actual es el round tardío. -->
-        <FrameLayout
-            android:layout_width="96dp"
-            android:layout_height="96dp"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginTop="12dp">
-
-            <com.sigebox.juez.ui.RoundRing
-                android:id="@+id/late_ring"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent" />
-
-            <TextView
-                android:id="@+id/late_ring_number"
-                android:visibility="gone"
-                style="@style/Text.Sigebox.RingNumber"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:importantForAccessibility="no"
-                android:textSize="40sp" />
-        </FrameLayout>
-
         <TextView
-            style="@style/Text.Sigebox.Support"
+            android:id="@+id/late_fight"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:fontFamily="@font/montserrat_medium"
+            android:textAppearance="@style/TextAppearance.Sigebox.V7.Texto"
+            android:textColor="@color/v7_texto_2"
+            android:visibility="gone" />
+
+        <!-- v7 §5.13: fila Roja, superficie con borde de 2 dp de su color. CornerCard (tag "v7") pinta etiqueta y
+             +; LateScoreActivity pone el − en rojo suave y la cifra en texto. -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/late_red_card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:gravity="center"
-            android:text="@string/late_body"
-            android:textColor="@color/on_arena_2" />
+            android:tag="v7"
+            app:cardBackgroundColor="@color/v7_superficie"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="0dp"
+            app:contentPadding="0dp"
+            app:strokeColor="@color/v7_rojo_esquina"
+            app:strokeWidth="2dp">
 
-        <include
-            android:id="@+id/late_red_card"
-            layout="@layout/view_corner_row"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp" />
+            <!-- Con letra grande LateScoreActivity apila el nombre sobre − valor + (late_row vertical). -->
+            <LinearLayout
+                android:id="@+id/late_row"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:minHeight="88dp"
+                android:orientation="horizontal"
+                android:paddingStart="18dp"
+                android:paddingTop="14dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="14dp">
 
-        <include
+                <!-- CornerScore la busca; en v7 no se ve: el borde ya marca la esquina. -->
+                <View
+                    android:id="@+id/corner_stripe"
+                    android:layout_width="0dp"
+                    android:layout_height="0dp"
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/corner_label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/montserrat_extrabold"
+                        android:textAppearance="@style/TextAppearance.Sigebox.V7.Eyebrow" />
+
+                    <TextView
+                        android:id="@+id/corner_name"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:fontFamily="@font/montserrat_extrabold"
+                        android:maxLines="3"
+                        android:textAppearance="@style/TextAppearance.Sigebox.V7.Nombre"
+                        android:textSize="17sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/late_row_controls"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/corner_minus"
+                        style="@style/Widget.Material3.Button"
+                        android:layout_width="56dp"
+                        android:layout_height="56dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:minWidth="56dp"
+                        android:padding="0dp"
+                        app:cornerRadius="14dp"
+                        app:icon="@drawable/ic_minus"
+                        app:iconGravity="textStart"
+                        app:iconPadding="0dp" />
+
+                    <!-- 44 dp y no sp, como la cifra de Puntuar: con letra al 200 % el «10» cabe en la fila. -->
+                    <TextView
+                        android:id="@+id/corner_value"
+                        android:layout_width="72dp"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/montserrat_extrabold"
+                        android:fontFeatureSettings="tnum"
+                        android:gravity="center"
+                        android:importantForAccessibility="no"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:textColor="@color/v7_texto"
+                        android:textSize="44dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/corner_plus"
+                        style="@style/Widget.Material3.Button"
+                        android:layout_width="56dp"
+                        android:layout_height="56dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:minWidth="56dp"
+                        android:padding="0dp"
+                        app:cornerRadius="14dp"
+                        app:icon="@drawable/ic_plus"
+                        app:iconGravity="textStart"
+                        app:iconPadding="0dp" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- v7 §5.13: fila Azul, superficie con borde de 2 dp de su color. CornerCard (tag "v7") pinta etiqueta y
+             +; LateScoreActivity pone el − en azul suave y la cifra en texto. -->
+        <com.google.android.material.card.MaterialCardView
             android:id="@+id/late_blue_card"
-            layout="@layout/view_corner_row"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp" />
+            android:layout_marginTop="12dp"
+            android:tag="v7"
+            app:cardBackgroundColor="@color/v7_superficie"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="0dp"
+            app:contentPadding="0dp"
+            app:strokeColor="@color/v7_azul_esquina"
+            app:strokeWidth="2dp">
+
+            <!-- Con letra grande LateScoreActivity apila el nombre sobre − valor + (late_row vertical). -->
+            <LinearLayout
+                android:id="@+id/late_row"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:minHeight="88dp"
+                android:orientation="horizontal"
+                android:paddingStart="18dp"
+                android:paddingTop="14dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="14dp">
+
+                <!-- CornerScore la busca; en v7 no se ve: el borde ya marca la esquina. -->
+                <View
+                    android:id="@+id/corner_stripe"
+                    android:layout_width="0dp"
+                    android:layout_height="0dp"
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/corner_label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/montserrat_extrabold"
+                        android:textAppearance="@style/TextAppearance.Sigebox.V7.Eyebrow" />
+
+                    <TextView
+                        android:id="@+id/corner_name"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:fontFamily="@font/montserrat_extrabold"
+                        android:maxLines="3"
+                        android:textAppearance="@style/TextAppearance.Sigebox.V7.Nombre"
+                        android:textSize="17sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/late_row_controls"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/corner_minus"
+                        style="@style/Widget.Material3.Button"
+                        android:layout_width="56dp"
+                        android:layout_height="56dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:minWidth="56dp"
+                        android:padding="0dp"
+                        app:cornerRadius="14dp"
+                        app:icon="@drawable/ic_minus"
+                        app:iconGravity="textStart"
+                        app:iconPadding="0dp" />
+
+                    <!-- 44 dp y no sp, como la cifra de Puntuar: con letra al 200 % el «10» cabe en la fila. -->
+                    <TextView
+                        android:id="@+id/corner_value"
+                        android:layout_width="72dp"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/montserrat_extrabold"
+                        android:fontFeatureSettings="tnum"
+                        android:gravity="center"
+                        android:importantForAccessibility="no"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:textColor="@color/v7_texto"
+                        android:textSize="44dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/corner_plus"
+                        style="@style/Widget.Material3.Button"
+                        android:layout_width="56dp"
+                        android:layout_height="56dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:minWidth="56dp"
+                        android:padding="0dp"
+                        app:cornerRadius="14dp"
+                        app:icon="@drawable/ic_plus"
+                        app:iconGravity="textStart"
+                        app:iconPadding="0dp" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <TextView
+            android:id="@+id/late_blocks_table"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:fontFamily="@font/montserrat_medium"
+            android:text="@string/late_blocks_table"
+            android:textAppearance="@style/TextAppearance.Sigebox.V7.Texto"
+            android:textColor="@color/v7_texto_2"
+            android:textSize="15sp" />
 
         <TextView
             android:id="@+id/late_message"
-            style="@style/Text.Sigebox.Support"
-            android:textColor="@color/on_arena_2"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
+            android:accessibilityLiveRegion="polite"
+            android:fontFamily="@font/montserrat_medium"
             android:gravity="center"
+            android:textAppearance="@style/TextAppearance.Sigebox.V7.Texto"
+            android:textColor="@color/v7_texto_2"
             android:visibility="gone" />
 
         <Space
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:minHeight="16dp" />
+            android:minHeight="24dp" />
 
+        <!-- v7 §5.15: principal marino de 56 dp, radio 16; gris suave con texto gris mientras falte una esquina. -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/late_send"
-            style="@style/Widget.Sigebox.Pill.Arena"
+            style="@style/Widget.Material3.Button"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/late_send" />
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:minHeight="56dp"
+            android:fontFamily="@font/montserrat_extrabold"
+            android:text="@string/late_send"
+            android:textAllCaps="true"
+            android:textAppearance="@style/TextAppearance.Sigebox.V7.Boton"
+            android:textColor="@color/v7_boton_principal_texto"
+            app:backgroundTint="@color/v7_boton_principal_bg"
+            app:cornerRadius="16dp" />
     </LinearLayout>
 </ScrollView>
