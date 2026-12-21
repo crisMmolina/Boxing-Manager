@@ -177,7 +177,7 @@ class DivisionesScreenTest {
         var root = open();
         FxTest.onFx(() -> {
             var t = textos(root);
-            assertTrue(t.contains("Divisiones"), t.toString());
+            assertTrue(t.contains("DIVISIONES"), t.toString());
             assertTrue(t.contains("Copa Inventada · 3 divisiones · 5 inscritos"), t.toString());
             assertTrue(t.containsAll(List.of(SUB15, SUB17, VARONIL)), t.toString());
             assertTrue(t.contains("Femenil · Sub 15"), "título de grupo: " + t);

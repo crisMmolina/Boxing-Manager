@@ -7,23 +7,27 @@ import com.sigebox.central.service.TorneoService.Division;
 import com.sigebox.central.service.TorneoService.Inscrito;
 import com.sigebox.central.ui.Screens;
 import com.sigebox.central.ui.theme.ActionMenu;
+import com.sigebox.central.ui.theme.Cifra;
 import com.sigebox.central.ui.theme.Icons;
-import com.sigebox.central.ui.theme.Motion;
 import com.sigebox.central.ui.theme.PageHeader;
+import com.sigebox.central.ui.theme.Theme;
 import com.sigebox.central.ui.theme.Ui;
-import com.sigebox.central.ui.torneo.TorneoQuery.EstadoDivision;
+import com.sigebox.central.ui.torneo.TorneoQuery.AvanceDivision;
+import com.sigebox.central.ui.torneo.TorneoQuery.Etapa;
 import com.sigebox.central.ui.torneo.TorneoQuery.VistaDivision;
 import com.sigebox.core.torneo.Avance;
 import com.sigebox.core.torneo.Concentrado;
 import com.sigebox.core.torneo.Ronda;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
-import java.util.function.Predicate;
 import java.util.function.Supplier;
 import javafx.beans.value.ChangeListener;
 import javafx.geometry.Insets;
@@ -32,16 +36,19 @@ import javafx.scene.Cursor;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ProgressBar;
 import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 /**
- * Divisiones (spec 011 §A, DESIGN §7.8): la lista de divisiones del evento agrupada por rama y categoría, cada una con
- * sus inscritos y su estado (sin sortear, sorteada, bloqueada, en curso, con campeón). Desde aquí se crean, renombran
- * y unen divisiones, y se agregan, editan, mueven o dan de baja inscritos. Receta «lista»: filas, no tarjetas.
+ * Divisiones (spec 011 §A, DESIGN §7.8; v7 en docs/design/v7.md §8.14): las cuatro cifras del torneo y la tabla de
+ * divisiones con su rama y categoría, sus inscritos, su estado con punto y su avance. Desde aquí se crean, renombran y
+ * unen divisiones, se agregan, editan, mueven o dan de baja inscritos, y se desbloquea una llave con el diálogo de la
+ * Llave (spec 012 §G). Receta «lista»: filas, no tarjetas.
  */
 public final class DivisionesScreen {
 
@@ -50,32 +57,51 @@ public final class DivisionesScreen {
     /** Dónde se desbloquea (spec 012 §G): la llave, no esta pantalla. */
     static final String DONDE_DESBLOQUEAR = "Ábrela y usa ⋯ › Desbloquear sorteo";
     static final String BLOQUEADA = "La llave ya está bloqueada: desbloquéala para cambiar sus inscritos.";
+    /** La entrada del menú ⋯ que desbloquea la llave de la división (DSK-107). */
+    static final String DESBLOQUEAR = "Desbloquear llave…";
 
-    private static final String FOCO = "-fx-border-color: -sg-accent; -fx-border-width: 2px; -fx-border-radius: 16px;"
-            + " -fx-padding: 8px 12px 8px 12px;"; // el borde ocupa 2 px: el contenido no se mueve
+    private static final String FOCO = "-fx-border-color: -sg-accent; -fx-border-width: 2px; -fx-border-radius: 8px;"
+            + " -fx-padding: 10px 18px 10px 18px;"; // el borde ocupa 2 px: el contenido no se mueve
 
-    private enum Filtro { TODAS, SIN_SORTEAR, EN_CURSO, TERMINADAS }
+    /** Anchos de las columnas de la tabla: la de la división crece y las demás son fijas. */
+    private static final double COL_INSCRITOS = 120;
+    private static final double COL_ESTADO = 140;
+    private static final double COL_AVANCE = 300;
+    private static final double COL_MENU = 40;
+
+    private enum Filtro { TODAS, VARONIL, FEMENIL, SIN_SORTEAR, EN_CURSO, TERMINADAS }
 
     private final TorneoQuery query;
     private final Consumer<String> go;
     private final TorneoQuery.Dialogos dialogos;
+    /** Pide el motivo para desbloquear una llave; vacío si la mesa cancela. El mismo diálogo de la Llave (DSK-097). */
+    private final Supplier<Optional<String>> pedirMotivoDesbloqueo;
 
     private final PageHeader header = new PageHeader("Divisiones");
     private final Label next = Ui.next("Abre una división para sortear su llave.");
     private final VBox body = new VBox(16);
     private final Label status = Ui.support("");
-    private final VBox lista = new VBox(4);
+    private final VBox lista = new VBox();
     private final TextField buscar = new TextField();
     private final Set<Long> abiertas = new HashSet<>();
-    private VBox busca;
     private Filtro filtro = Filtro.TODAS;
+    /** «Más filtros» muestra En curso y Terminadas, que siguen aquí detrás de los cuatro de la maqueta. */
+    private boolean masFiltros;
     private String evento;
     private List<VistaDivision> ultimas;
+    private Map<Long, AvanceDivision> avances = Map.of();
 
     public DivisionesScreen(TorneoQuery query, Consumer<String> go, TorneoQuery.Dialogos dialogos) {
+        this(query, go, dialogos, LlaveScreen::motivoDeDesbloquear);
+    }
+
+    /** Como el público; las pruebas pasan el diálogo del motivo para desbloquear la llave (DSK-107). */
+    DivisionesScreen(TorneoQuery query, Consumer<String> go, TorneoQuery.Dialogos dialogos,
+            Supplier<Optional<String>> pedirMotivoDesbloqueo) {
         this.query = query;
         this.go = go;
         this.dialogos = dialogos;
+        this.pedirMotivoDesbloqueo = pedirMotivoDesbloqueo;
     }
 
     /** Registra Divisiones con {@code dialogos} ({@link TorneoQuery#DIALOGOS} en la app). */
@@ -85,16 +111,17 @@ public final class DivisionesScreen {
     }
 
     Node build() {
-        buscar.setPromptText("Ej. Ana Pérez");
-        busca = Ui.field("Buscar", buscar);
-        busca.setPrefWidth(240);
+        buscar.setPromptText("Buscar división o inscrito");
+        buscar.setAccessibleText("Buscar división o inscrito");
+        buscar.getStyleClass().add("divisiones-buscar");
         buscar.textProperty().addListener((o, a, b) -> {
             if (ultimas != null) {
                 llenar(ultimas);
             }
         });
+        header.eyebrow("Torneo · Concentrado › Divisiones");
         var root = new VBox(16, header, next, body, status);
-        root.getStyleClass().add("torneo-divisiones");
+        root.getStyleClass().addAll("torneo-divisiones", "divisiones-v7");
         draw();
         return root;
     }
@@ -109,6 +136,11 @@ public final class DivisionesScreen {
             return;
         }
         ultimas = vistas;
+        var porId = new HashMap<Long, AvanceDivision>();
+        if (evento != null) {
+            vistas.forEach(v -> porId.put(v.division().id(), query.avance(evento, v)));
+        }
+        avances = porId;
         if (evento == null) {
             header.context(null).action(null);
             Ui.next(next, "Crea el evento en Evento.");
@@ -120,7 +152,7 @@ public final class DivisionesScreen {
         header.context(query.nombreEvento(evento) + " · " + (vistas.size() == 1 ? "1 división" : vistas.size()
                 + " divisiones") + " · " + TorneoQuery.inscritos(inscritos));
         if (vistas.isEmpty()) {
-            var subir = Ui.primary("Subir concentrado");
+            var subir = principal("Subir concentrado");
             subir.setOnAction(e -> go.accept(ConcentradoScreen.ID));
             header.action(subir);
             Ui.next(next, "Sube el concentrado del evento.");
@@ -129,28 +161,23 @@ public final class DivisionesScreen {
                             + "peso.")));
             return;
         }
-        var nueva = Ui.primary("Nueva división");
-        nueva.setGraphic(icono("plus", "on-primary"));
+        var nueva = principal("Nueva división");
+        nueva.setGraphic(icono("plus", "sobre-principal"));
         nueva.setOnAction(e -> nuevaDivision());
         var concentrado = Ui.secondary("Ver concentrado");
         concentrado.setOnAction(e -> go.accept(ConcentradoScreen.ID));
-        var acciones = new HBox(8, concentrado, nueva);
+        // DSK-084: el avance del evento se descarga desde aquí, en PDF o Excel.
+        var avance = Ui.secondary("Avance del evento");
+        avance.setOnAction(e -> descargarEvento());
+        var acciones = new HBox(8, avance, concentrado, nueva);
         acciones.setAlignment(Pos.CENTER_RIGHT);
         header.action(acciones);
         Ui.next(next, "Abre una división para sortear su llave.");
 
-        var filtros = new HBox(8, chip(Filtro.TODAS, "Todas", vistas), chip(Filtro.SIN_SORTEAR, "Sin sortear", vistas),
-                chip(Filtro.EN_CURSO, "En curso", vistas), chip(Filtro.TERMINADAS, "Terminadas", vistas));
-        filtros.setAlignment(Pos.CENTER_LEFT);
-        var barra = new HBox(12, filtros, Ui.grow(), busca);
-        barra.setAlignment(Pos.BOTTOM_LEFT);
         llenar(vistas);
-        // DSK-084: el avance del evento va en su propia fila, a la derecha, para no apretar el encabezado.
-        var avance = Ui.secondary("Avance del evento");
-        avance.setOnAction(e -> descargarEvento());
-        var descargas = new HBox(avance);
-        descargas.setAlignment(Pos.CENTER_RIGHT);
-        body.getChildren().setAll(descargas, barra, lista);
+        var tabla = new VBox(barra(), columnas(), lista);
+        tabla.getStyleClass().add("divisiones-tabla");
+        body.getChildren().setAll(cifras(TorneoQuery.cifras(vistas, avances)), tabla);
     }
 
     /** «No se pudieron leer las divisiones.»: la lista que ya estaba a la vista no se vacía. */
@@ -173,24 +200,129 @@ public final class DivisionesScreen {
         }
     }
 
-    private static Predicate<VistaDivision> pasa(Filtro f) {
-        return switch (f) {
-            case TODAS -> v -> true;
-            case SIN_SORTEAR -> v -> v.estado() == EstadoDivision.SIN_SORTEAR;
-            case EN_CURSO -> v -> v.estado() == EstadoDivision.SORTEADA || v.estado() == EstadoDivision.BLOQUEADA
-                    || v.estado() == EstadoDivision.EN_CURSO;
-            case TERMINADAS -> v -> v.estado() == EstadoDivision.CON_CAMPEON;
-        };
+    /** La acción principal de la pantalla: roja (v7 §5.3, la única de la pantalla). */
+    private static Button principal(String texto) {
+        var b = new Button(texto);
+        b.getStyleClass().add("accion-principal");
+        return b;
     }
 
-    private Button chip(Filtro f, String texto, List<VistaDivision> vistas) {
-        var b = new Button(texto + " " + vistas.stream().filter(pasa(f)).count());
-        b.getStyleClass().setAll("chip", f == filtro ? "pending" : "neutral");
+    // ---------------------------------------------------------------- cifras, filtros y columnas
+
+    /** Las cuatro cifras del torneo (v7 §5.4): el número en ExtraBold con su leyenda debajo. */
+    private static Node cifras(TorneoQuery.Cifras c) {
+        cargarFuentes();
+        var fila = new HBox(16, cifra(c.divisiones(), "división", "divisiones"),
+                cifra(c.inscritos(), "inscrito", "inscritos"),
+                cifra(c.bloqueadas(), "llave bloqueada", "llaves bloqueadas"),
+                cifra(c.campeones(), "campeón", "campeones"));
+        fila.getStyleClass().add("divisiones-cifras");
+        return fila;
+    }
+
+    /**
+     * {@link Cifra} mide su celda con Montserrat ExtraBold y guarda el ancho por tamaño: sin la fuente cargada la primera
+     * medida sale con la de reserva y la cifra más ancha ya no cabe (se pinta en blanco). La app carga las fuentes al
+     * arrancar; esto lo asegura también fuera de ella.
+     */
+    private static synchronized void cargarFuentes() {
+        if (!fuentesCargadas) {
+            Theme.loadFonts();
+            fuentesCargadas = true;
+        }
+    }
+
+    private static boolean fuentesCargadas;
+
+    private static Node cifra(int n, String singular, String plural) {
+        var leyenda = new Label(n == 1 ? singular : plural);
+        leyenda.getStyleClass().add("cifra-leyenda");
+        var tarjeta = new VBox(0, new Cifra(String.valueOf(n), 44), leyenda);
+        tarjeta.getStyleClass().add("divisiones-cifra");
+        tarjeta.setAccessibleText(n + " " + leyenda.getText());
+        tarjeta.setMinWidth(0);
+        tarjeta.setPrefWidth(0);
+        tarjeta.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(tarjeta, Priority.ALWAYS);
+        return tarjeta;
+    }
+
+    /** El buscador y los filtros por rama y estado; En curso y Terminadas quedan detrás de «Más filtros». */
+    private Node barra() {
+        buscar.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(buscar, Priority.ALWAYS);
+        var extras = List.of(chip(Filtro.EN_CURSO, "En curso"), chip(Filtro.TERMINADAS, "Terminadas"));
+        masFiltros = masFiltros || filtro == Filtro.EN_CURSO || filtro == Filtro.TERMINADAS;
+        var mas = new Button(masFiltros ? "Menos filtros" : "Más filtros");
+        mas.getStyleClass().add("filtro-mas");
+        extras.forEach(b -> mostrar(b, masFiltros));
+        mas.setOnAction(e -> {
+            masFiltros = !masFiltros;
+            extras.forEach(b -> mostrar(b, masFiltros));
+            mas.setText(masFiltros ? "Menos filtros" : "Más filtros");
+        });
+        var barra = new HBox(8, buscar, chip(Filtro.TODAS, "Todas"), chip(Filtro.VARONIL, "Varonil"),
+                chip(Filtro.FEMENIL, "Femenil"), chip(Filtro.SIN_SORTEAR, "Sin sortear"));
+        barra.getChildren().addAll(extras);
+        barra.getChildren().add(mas);
+        barra.getStyleClass().add("divisiones-barra");
+        barra.setAlignment(Pos.CENTER_LEFT);
+        return barra;
+    }
+
+    private static void mostrar(Node n, boolean si) {
+        n.setVisible(si);
+        n.setManaged(si);
+    }
+
+    private Button chip(Filtro f, String texto) {
+        var b = new Button(texto);
+        b.getStyleClass().addAll("filtro-chip", f == filtro ? "activo" : "inactivo");
         b.setOnAction(e -> {
             filtro = f;
             draw();
         });
         return b;
+    }
+
+    /** El encabezado de las columnas, con los mismos anchos que cada fila. */
+    private static Node columnas() {
+        var division = columna("División", -1);
+        var fila = new HBox(16, division, columna("Inscritos", COL_INSCRITOS), columna("Estado", COL_ESTADO),
+                columna("Avance", COL_AVANCE), fijo(new Region(), COL_MENU));
+        fila.getStyleClass().add("divisiones-columnas");
+        return fila;
+    }
+
+    private static Label columna(String texto, double ancho) {
+        var l = new Label(texto.toUpperCase(java.util.Locale.ROOT)); // eyebrow en mayúsculas (v7 §5.5)
+        l.getStyleClass().add("divisiones-columna");
+        if (ancho < 0) {
+            HBox.setHgrow(l, Priority.ALWAYS);
+            l.setMaxWidth(Double.MAX_VALUE);
+        } else {
+            fijo(l, ancho);
+        }
+        return l;
+    }
+
+    private static <T extends Region> T fijo(T n, double ancho) {
+        n.setMinWidth(ancho);
+        n.setPrefWidth(ancho);
+        n.setMaxWidth(ancho);
+        return n;
+    }
+
+    private boolean pasa(Filtro f, VistaDivision v) {
+        var etapa = avances.get(v.division().id()).etapa();
+        return switch (f) {
+            case TODAS -> true;
+            case VARONIL -> "varonil".equalsIgnoreCase(v.division().rama());
+            case FEMENIL -> v.femenil();
+            case SIN_SORTEAR -> etapa == Etapa.SIN_SORTEAR;
+            case EN_CURSO -> etapa == Etapa.SORTEADA || etapa == Etapa.BLOQUEADA || etapa == Etapa.EN_CURSO;
+            case TERMINADAS -> etapa == Etapa.TERMINADA;
+        };
     }
 
     private void llenar(List<VistaDivision> vistas) {
@@ -199,7 +331,7 @@ public final class DivisionesScreen {
         for (var v : vistas) {
             boolean coincide = texto.isEmpty() || Concentrado.normalizar(v.titulo()).contains(texto)
                     || v.inscritos().stream().anyMatch(i -> i.nombre().contains(texto));
-            if (pasa(filtro).test(v) && coincide) {
+            if (pasa(filtro, v) && coincide) {
                 grupos.computeIfAbsent(v.grupo(), k -> new ArrayList<>()).add(v);
             }
         }
@@ -213,12 +345,13 @@ public final class DivisionesScreen {
             });
             var vacio = new HBox(12, Ui.body(vacio()), todas);
             vacio.setAlignment(Pos.CENTER_LEFT);
+            vacio.getStyleClass().add("divisiones-vacio");
             nodos.add(vacio);
         }
         grupos.forEach((grupo, suyas) -> {
             var titulo = new Label(grupo);
-            titulo.getStyleClass().add("field-label");
-            titulo.setPadding(new Insets(12, 0, 4, 0));
+            titulo.getStyleClass().add("division-grupo");
+            titulo.setMaxWidth(Double.MAX_VALUE);
             nodos.add(titulo);
             suyas.forEach(v -> nodos.add(fila(v)));
         });
@@ -233,50 +366,67 @@ public final class DivisionesScreen {
             case SIN_SORTEAR -> "Ninguna división sin sortear.";
             case EN_CURSO -> "Ninguna división en curso.";
             case TERMINADAS -> "Ninguna división terminada.";
+            case VARONIL -> "Ninguna división varonil.";
+            case FEMENIL -> "Ninguna división femenil.";
             case TODAS -> "Ninguna división.";
         };
     }
 
+    // ---------------------------------------------------------------- filas
+
     private Node fila(VistaDivision v) {
         var d = v.division();
+        var a = avances.get(d.id());
         boolean bloqueada = d.bloqueada();
-        var numero = Ui.numeral(String.valueOf(v.inscritos().size()), "neutral");
-        numero.setMinWidth(40);
-        var nombre = Ui.body(v.titulo());
-        nombre.setStyle("-fx-font-weight: bold; -fx-font-size: 16px;");
-        var texto = new VBox(2, nombre, Ui.support(TorneoQuery.inscritos(v.inscritos().size())));
-        var chip = estado(v);
-        chip.setMinWidth(Region.USE_PREF_SIZE);
+        int n = v.inscritos().size();
+        var nombre = new Label(v.titulo());
+        nombre.getStyleClass().add("division-nombre");
+        var llave = new Label(a.tamano() > 0 ? "Llave de " + a.tamano() : n == 0 ? "Sin inscritos" : "Sin combates");
+        llave.getStyleClass().add("division-llave");
+        var division = new VBox(2, nombre, llave);
+        division.setMinWidth(0);
+        HBox.setHgrow(division, Priority.ALWAYS);
+        var inscritos = new Label(TorneoQuery.inscritos(n));
+        inscritos.getStyleClass().add("division-inscritos");
+        var estado = estado(a.etapa());
         var menu = new ActionMenu("Más acciones de la división " + v.titulo());
         boolean abierta = abiertas.contains(d.id());
-        menu.add(abierta ? "Ocultar inscritos" : "Ver inscritos", () -> alternar(d.id()));
         menu.add("Ver llave", () -> LlaveScreen.abrir(query, d.id(), go));
-        menu.add("Renombrar", () -> dialogos.nombre(v.titulo()).ifPresent(n -> act(() -> {
-            query.torneo().renombrarDivision(evento, d.id(), n);
-            return "División renombrada: " + n.strip() + ".";
+        menu.add(abierta ? "Ocultar inscritos" : "Ver inscritos", () -> alternar(d.id()));
+        // DSK-084: la llave y el avance de la división se descargan en PDF o Excel (la extensión la elige la mesa).
+        menu.add("Descargar llave", () -> descargar(v, true));
+        menu.add("Descargar avance", () -> descargar(v, false));
+        menu.separator();
+        menu.add("Renombrar", () -> dialogos.nombre(v.titulo()).ifPresent(nuevo -> act(() -> {
+            query.torneo().renombrarDivision(evento, d.id(), nuevo);
+            return "División renombrada: " + nuevo.strip() + ".";
         })));
         menu.add("Agregar inscrito", () -> dialogos.inscrito("Agregar inscrito", "", "").ifPresent(r -> act(() -> {
             query.torneo().agregarInscrito(evento, d.id(), r[0], r[1]);
             return "Inscrito agregado a " + v.titulo() + ".";
         }))).setDisable(bloqueada);
         menu.add("Unir con otra división", () -> unir(v)).setDisable(bloqueada);
-        // DSK-084: la llave y el avance de la división se descargan en PDF o Excel (la extensión la elige la mesa).
-        menu.add("Descargar llave", () -> descargar(v, true));
-        menu.add("Descargar avance", () -> descargar(v, false));
-        var linea = new HBox(16, numero, texto, Ui.grow(), chip, menu);
+        menu.separator();
+        // DSK-107: el mismo diálogo de la Llave (confirmación, motivo obligatorio, bitácora); con un resultado o una
+        // pelea en vivo la entrada queda desactivada y la fila dice por qué.
+        var sinDesbloqueo = TorneoQuery.motivoSinDesbloqueo(v, a);
+        menu.add(DESBLOQUEAR, () -> desbloquear(v)).setDisable(sinDesbloqueo.isPresent());
+        // El motivo va en el menú, bajo la entrada desactivada: así no se repite bajo cada fila de la lista.
+        sinDesbloqueo.ifPresent(motivo -> menu.add(motivo, () -> { }).setDisable(true));
+        var linea = new HBox(16, division, fijo(inscritos, COL_INSCRITOS), fijo(estado, COL_ESTADO),
+                fijo(avance(v, a), COL_AVANCE), fijo(menu, COL_MENU));
         linea.setAlignment(Pos.CENTER_LEFT);
-        linea.setMinHeight(56);
+        linea.setMinHeight(48);
         var box = new VBox(4, linea);
         box.getStyleClass().add("cartelera-row");
-        box.setAccessibleText(v.titulo() + ", " + TorneoQuery.inscritos(v.inscritos().size()) + ", "
-                + chip.getText());
+        box.setAccessibleText(v.titulo() + ", " + TorneoQuery.inscritos(n) + ", " + textoDe(a.etapa()));
         // DSK-086 (DESIGN §7.8): la fila entera abre su Llave con clic o Enter; ⋯ › «Ver inscritos» la expande.
         box.setCursor(Cursor.HAND);
         box.setAccessibleHelp("Enter abre su llave.");
         box.setFocusTraversable(true);
         // Foco visible (DESIGN §7.9): anillo de 2 px `accent`, como el de los botones. Sigue al dueño del foco de la
         // escena (no a la ventana activa) y suelta la escena cuando la fila sale de ella.
-        ChangeListener<Node> foco = (o, a, dueno) -> box.setStyle(dueno == box ? FOCO : "");
+        ChangeListener<Node> foco = (o, antes, dueno) -> box.setStyle(dueno == box ? FOCO : "");
         box.sceneProperty().addListener((o, antes, ahora) -> {
             if (antes != null) {
                 antes.focusOwnerProperty().removeListener(foco);
@@ -286,20 +436,19 @@ public final class DivisionesScreen {
             }
         });
         box.setOnMouseClicked(e -> {
-            if (!(e.getTarget() instanceof Node n && (esMenu(n) || n != box && enInscrito(n, box)))) {
+            if (!(e.getTarget() instanceof Node t && (esMenu(t) || t != box && enInscrito(t, box)))) {
                 LlaveScreen.abrir(query, d.id(), go);
             }
         });
         box.setOnKeyPressed(e -> {
-            if (e.getCode() == KeyCode.ENTER && !(e.getTarget() instanceof Node n && esMenu(n))) {
+            if (e.getCode() == KeyCode.ENTER && !(e.getTarget() instanceof Node t && esMenu(t))) {
                 e.consume();
                 LlaveScreen.abrir(query, d.id(), go);
             }
         });
-        if (bloqueada) {
-            var why = new VBox(2, Ui.support(BLOQUEADA), Ui.support(DONDE_DESBLOQUEAR));
-            why.setPadding(new Insets(0, 0, 0, 56));
-            box.getChildren().add(why);
+        if (bloqueada && v.estado() != TorneoQuery.EstadoDivision.EN_CURSO) {
+            var aviso = new HBox(8, aviso(BLOQUEADA), aviso(DONDE_DESBLOQUEAR));
+            box.getChildren().add(aviso);
         }
         if (abierta) {
             for (var i : v.inscritos()) {
@@ -307,12 +456,103 @@ public final class DivisionesScreen {
             }
             if (v.inscritos().isEmpty()) {
                 var l = Ui.support("Sin inscritos. Agrega uno desde ⋯.");
-                l.setPadding(new Insets(0, 0, 0, 56));
+                l.setPadding(new Insets(0, 0, 0, 24));
                 box.getChildren().add(l);
             }
         }
-        Motion.lift(box);
         return box;
+    }
+
+    private static Label aviso(String texto) {
+        var l = new Label(texto);
+        l.getStyleClass().add("division-aviso");
+        return l;
+    }
+
+    private static String textoDe(Etapa e) {
+        return switch (e) {
+            case SIN_SORTEAR -> "Sin sortear";
+            case SORTEADA -> "Sorteada";
+            case BLOQUEADA -> "Bloqueada";
+            case EN_CURSO -> "En curso";
+            case TERMINADA -> "Terminada";
+        };
+    }
+
+    /** Estado con punto (v7 §5.6): el punto de 8 px y su texto; nunca solo el color. */
+    private static Region estado(Etapa e) {
+        // La forma también distingue: círculo, aro (sorteada) y cuadrado (terminada); el tono solo no basta en oscuro.
+        var punto = new Region();
+        fijo(punto, 8);
+        punto.setMinHeight(8);
+        punto.setPrefHeight(8);
+        punto.setMaxHeight(8);
+        punto.getStyleClass().addAll("estado-punto", "etapa-" + e.name().toLowerCase(java.util.Locale.ROOT)
+                .replace('_', '-'));
+        var texto = new Label(textoDe(e));
+        texto.getStyleClass().add("estado-texto");
+        var box = new HBox(8, punto, texto);
+        box.setAlignment(Pos.CENTER_LEFT);
+        return box;
+    }
+
+    /**
+     * El avance de la división: «—» sin sortear, «Falta bloquear», «0 de 3 · Por pelear» con la llave bloqueada, la
+     * barra con «N de M · ronda» en curso y «Campeón: nombre» al terminar.
+     */
+    private Region avance(VistaDivision v, AvanceDivision a) {
+        var box = new HBox(10);
+        box.setAlignment(Pos.CENTER_LEFT);
+        switch (a.etapa()) {
+            case SIN_SORTEAR -> box.getChildren().add(texto("—"));
+            case SORTEADA -> box.getChildren().add(texto("Falta bloquear"));
+            case BLOQUEADA -> box.getChildren().add(texto(a.total() > 0
+                    ? a.decididos() + " de " + a.total() + " · Por pelear" : "Por pelear"));
+            case EN_CURSO -> {
+                if (a.total() == 0) {
+                    box.getChildren().add(texto("—"));
+                    break;
+                }
+                var barra = new ProgressBar((double) a.decididos() / a.total());
+                barra.getStyleClass().add("avance-barra");
+                barra.setAccessibleText("Avance de " + v.titulo() + ": " + a.decididos() + " de " + a.total());
+                fijo(barra, 120);
+                box.getChildren().addAll(barra, texto(a.decididos() + " de " + a.total()
+                        + (a.ronda() == null ? "" : " · " + a.ronda())));
+            }
+            case TERMINADA -> {
+                var prefijo = new Label(v.femenil() ? "Campeona:" : "Campeón:");
+                prefijo.getStyleClass().add("avance-campeon");
+                box.getChildren().addAll(prefijo, texto(a.campeon()));
+                if (a.tamano() == 0) {
+                    // Un solo inscrito: no hay combates y el campeón es él (spec 011 §B).
+                    var sin = new Label(v.femenil() ? "Campeona sin combates" : "Campeón sin combates");
+                    sin.getStyleClass().add("division-llave");
+                    var dos = new VBox(2, box, sin);
+                    dos.setMinWidth(0);
+                    return dos;
+                }
+            }
+        }
+        return box;
+    }
+
+    private static Label texto(String s) {
+        var l = new Label(s);
+        l.getStyleClass().add("avance-texto");
+        return l;
+    }
+
+    /** Desbloquea la llave con el diálogo de la Llave: confirma qué pasa, pide el motivo y lo deja en la bitácora. */
+    private void desbloquear(VistaDivision v) {
+        var motivo = pedirMotivoDesbloqueo.get();
+        if (motivo.isEmpty() || motivo.get().isBlank()) {
+            return;
+        }
+        act(() -> {
+            query.torneo().desbloquear(evento, v.division().id(), motivo.get().strip());
+            return "Llave desbloqueada: " + v.titulo() + ". Quedó sorteada, sin bloquear.";
+        });
     }
 
     private Node inscrito(VistaDivision v, Inscrito i) {
@@ -344,7 +584,7 @@ public final class DivisionesScreen {
         var club = Ui.support(TorneoQuery.bonito(i.club()));
         var linea = new HBox(12, Ui.avatar(nombre), Ui.body(nombre), club, Ui.grow(), menu);
         linea.setAlignment(Pos.CENTER_LEFT);
-        linea.setPadding(new Insets(0, 0, 0, 56));
+        linea.setPadding(new Insets(0, 0, 0, 24));
         linea.setMinHeight(44);
         linea.getStyleClass().add("division-inscrito");
         linea.setCursor(Cursor.DEFAULT);
@@ -388,17 +628,6 @@ public final class DivisionesScreen {
             abiertas.add(id);
         }
         draw();
-    }
-
-    private static Label estado(VistaDivision v) {
-        return switch (v.estado()) {
-            case SIN_SORTEAR -> Ui.chip("Sin sortear", "neutral", null);
-            case SORTEADA -> Ui.chip("Sorteada", "pending", null);
-            case BLOQUEADA -> Ui.chip("Bloqueada", "neutral", null);
-            case EN_CURSO -> Ui.chip("En curso", "pending", null);
-            case CON_CAMPEON -> Ui.chip(v.femenil() ? "Campeona sin combates" : "Campeón sin combates", "success",
-                    "trophy");
-        };
     }
 
     /** Verdadero si {@code n} está en un renglón de inscrito expandido (no en la línea de la división). */
