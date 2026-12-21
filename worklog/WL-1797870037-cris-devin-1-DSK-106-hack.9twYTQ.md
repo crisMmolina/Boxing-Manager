@@ -6,7 +6,7 @@
 - Why: Parallel work without touching the main checkout
 - Failing: No validation run yet
 - Commands: `central/gradlew -p central test --tests 'com.sigebox.central.export.*'`
-- Next: Humano: Lock perdido; candidato cancelado
+- Next: Integrated in main: 1cd82e04549baa1f105d2e9b16c046e76dc8f009
 
 ## History
 - 1797870037 | CLAIMED | cris-devin-1 | claim; next: prueba: `SvgLogo` dibuja el ring con el punto rojo y el azul; lessons shown #23,#20,#13 | Harness: unknown | Model: unknown
@@ -16,3 +16,4 @@
 - 1797871049 | REVIEW | cris-devin-1 | heartbeat; lease until 1797957449 | Harness: unknown | Model: unknown
 - 1797871100 | REVIEW | cris-devin-1 | heartbeat; lease until 1797957500 | Harness: unknown | Model: unknown
 - 1797871157 | REVIEW | cris-devin-1 | merge rechazado; Lock perdido; candidato cancelado | Harness: unknown | Model: unknown
+- 1797871213 | INTEGRATED | cris-devin-1 | merge; smoke and Verify PASS (smoke: full); commit 1cd82e04549baa1f105d2e9b16c046e76dc8f009; reviewer cris-2 | Harness: unknown | Model: unknown
