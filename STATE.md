@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1797887953
+Updated: 1797887965
 AVAILABLE: DSK-102 DSK-103 DSK-104 DSK-105 DSK-110 QA-015 DSK-109 
 CLAIMED: DSK-107 
 BLOCKED: -
@@ -16,11 +16,11 @@ DSK-108 | REVIEW | cris-terminal-14 | until 1797974353
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
-- 1797884926 | allow | cris | test change: DSK-107 | Why: spec 013: Divisiones v7, título en mayúsculas; solo «Divisiones»→«DIVISIONES» en DivisionesScreenTest l.180 y Conc
-- 1797884946 | DSK-101 | producción sin cambios desde bf492e78; capturas vigentes | Why: autorización de cris en TEST-CHANGES
-- 1797885025 | DSK-108 | Pelear en vivo en mixto (sin text-transform); trofeo en marino, no rojo (regla v7 del rojo) | Why: reglas ThemeV7Test
 - 1797885389 | DSK-107 | Solo esas 2 aserciones, según TEST-CHANGES.md | Why: el título v7 va en mayúsculas
 - 1797885917 | DSK-101 | cifras como Label (no Cifra tabular) para pegar los dígitos; logo oculto si hay SideNav en la escena | Why: critic f40cab2b FIX
+- 1797887965 | deadline decision/DSK-101-1797884337/1797885237 | BLOCKED_OTHER_TASK | Option: Ampliar Paths de DSK-101 con central/src/test/java/com/sigebox/central/ui/inicio/Inici
+- 1797887965 | deadline decision/DSK-107-1797884855/1797885755 | BLOCKED_OTHER_TASK | Option: Ampliar Paths de DSK-107 con central/src/test/java/com/sigebox/central/ui/torneo/Divis
+- 1797887965 | deadline decision/DSK-108-1797884346/1797885246 | BLOCKED_OTHER_TASK | Option: Opción B (Llave v7 fiel a la referencia): ampliar Paths de DSK-108 con central/src/te
 
 Global next step: available P0; else review PRs, tests, demo, rehearsal.
 Why: bounded snapshot to resume without rereading history.
