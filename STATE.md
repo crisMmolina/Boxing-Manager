@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1797843194
+Updated: 1797843204
 AVAILABLE: (30; last 12) ... DSK-100 DSK-101 DSK-102 DSK-103 DSK-104 DSK-105 DSK-106 DSK-107 DSK-108 DSK-109 DSK-110 QA-015 
 CLAIMED: AND-043 DSK-090 DSK-095 DSK-099 
 BLOCKED: -
@@ -13,17 +13,17 @@ Claims (first 24; status --task ID shows detail):
 AND-043 | CLAIMED | cris-terminal-3 | until 1797857288
 AND-044 | REVIEW | cris-devin-2 | until 1797929549
 CORE-018 | REVIEW | vigia-2 | until 1797929541
-DSK-090 | CLAIMED | cris-terminal-2 | until 1797857270
+DSK-090 | CLAIMED | cris-terminal-2 | until 1797857604
 DSK-095 | CLAIMED | cris-terminal-1 | until 1797857531
 DSK-099 | CLAIMED | cris-devin-1 | until 1797857010
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
-- 1797840231 | DSK-088 | lista = sesiones() + combates PENDIENTE como POR_DEFINIR (numero 0); cache por total_changes() | Why: SesionService.sesiones tarda ~216 ms con 300 division
 - 1797840856 | DSN-011 | solo hex de marca; cuerda interior sólida; letras trazadas sobre marca.pdf | Why: la tarea prohíbe otros colores
 - 1797841559 | CORE-017 | DIVISION_ENDED sin copiar lugares | Why: ADR 0008 §3
 - 1797841593 | deadline decision/CORE-017-1797840672/1797841572 | BLOCKED_OTHER_TASK | Option: Ampliar Paths de CORE-017 con core/src/main/java/com/sigebox/core/protocol/Message.ja
 - 1797843131 | DSK-095 | sin evento abierto se ve toda la bitácora; LogQuery(db) usa el evento más reciente y arma PeleasDelEvento por sí mismo (App no cambia) | Why: App.java y
+- 1797843204 | DSK-090 | sin cerrar socket en la central: el teléfono cierra; aviso de otra pelea se ignora en SimJudge | Why: spec 012 / ADR 0008 §3
 
 Global next step: available P0; else review PRs, tests, demo, rehearsal.
 Why: bounded snapshot to resume without rereading history.
