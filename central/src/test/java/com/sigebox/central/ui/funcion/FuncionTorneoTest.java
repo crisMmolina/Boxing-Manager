@@ -257,6 +257,19 @@ class FuncionTorneoTest {
         });
     }
 
+    /** {@code App} registra Evento con el torneo: «Iniciar pelea» va a Jueces y el resto, a la pantalla que pide. */
+    @Test
+    void elCableadoDeAppRegistraEventoConElTorneo() throws Exception {
+        var app = Files.readString(Path.of("src/main/java/com/sigebox/central/App.java"));
+        var desde = app.indexOf("FuncionScreen.register(screens, flow,");
+        assertTrue(desde >= 0, "App.java registra Evento");
+        var llamada = app.substring(desde, app.indexOf(";", desde));
+        assertTrue(llamada.contains("show(screens, root, content, JUECES)"), llamada);
+        assertTrue(llamada.contains("reporte, torneo,"), llamada);
+        assertTrue(llamada.contains("id -> show(screens, root, content, id)"), llamada);
+        assertTrue(app.indexOf("var torneo = new TorneoQuery(") < desde, "el torneo se arma antes de Evento");
+    }
+
     // ------------------------------------------------------------------ capturas
 
     /** Evento sin concentrado y con divisiones, a 1280 × 800 y 390 × 844, en los dos temas. */
