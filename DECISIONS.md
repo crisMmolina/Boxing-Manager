@@ -214,3 +214,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1797844007 | allow | cris | test change: AND-052 | Why: spec 012/013: las pruebas de la cartelera a mano y del look v6 se reemplazan por las nuevas (cris, 21/12)
 - 1797844013 | allow | cris | test change: AND-053 | Why: spec 012/013: las pruebas de la cartelera a mano y del look v6 se reemplazan por las nuevas (cris, 21/12)
 - 1797844070 | AND-045 | chip de 32x31 dp (toque 48 dp de ConnectionChip); TopBar.Estado con ESPERANDO (ámbar) sin cablear en WaitingActivity | Why: ConnectionChip.java fuera de Paths
+- 1797844340 | AND-043 | Reuso NextFightActivity y su layout (sin tocar res/layout); host y nombre por extras | Why: Paths no incluyen layouts
