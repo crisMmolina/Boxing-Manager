@@ -151,6 +151,7 @@ class ProtocolSchemaTest {
                 new CodeInfo("482915", "f-1", 2, "Roja", "Azul"),
                 new CodeUnknown("482915"),
                 new EventEnded("f-1"),
+                new DivisionEnded("f-1", "Femenil · Sub 15 · 50 kg"),
                 new TiebreakRequest("f-1", "La suma de los jueces quedó empatada."),
                 new SubmitTiebreak("f-1", 1, com.sigebox.core.model.Esquina.ROJA, SIG));
         assertEquals(MessageType.values().length + 1, samples.size());
