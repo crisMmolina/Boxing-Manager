@@ -354,7 +354,9 @@ class SesionesScreenTest {
         var ids = Nav.STEPS_CON_TORNEO.stream().map(i -> i.id()).toList();
         assertEquals(ids.indexOf(ConcentradoScreen.TORNEO) + 1, ids.indexOf(SesionesScreen.ID),
                 "«Sesiones» va debajo de «Torneo»");
-        assertEquals(Nav.STEPS, Nav.STEPS_CON_TORNEO.subList(0, Nav.STEPS.size()), "los cuatro pasos no cambian");
+        assertEquals(List.of("funcion", ConcentradoScreen.TORNEO, SesionesScreen.ID, Nav.JUECES, "rounds", "resultado"),
+                ids, "el orden del evento");
+        assertTrue(Nav.STEPS_CON_TORNEO.containsAll(Nav.STEPS), "los cuatro pasos de la pelea no cambian");
     }
 
     // ------------------------------------------------------------------ capturas (solo con SIGEBOX_SCREENSHOTS)

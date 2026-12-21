@@ -17,6 +17,7 @@ import com.sigebox.central.ui.LiveRefresh;
 import com.sigebox.central.ui.Screens;
 import com.sigebox.central.ui.rounds.RoundsScreen;
 import com.sigebox.central.ui.theme.FxTest;
+import com.sigebox.central.ui.theme.Icons;
 import com.sigebox.central.ui.theme.SideNav;
 import com.sigebox.central.ui.theme.Theme;
 import com.sigebox.central.ui.torneo.ConcentradoScreen;
@@ -36,6 +37,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import javafx.event.Event;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -49,6 +51,7 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.SVGPath;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -285,6 +288,25 @@ class NavTorneoTest {
                     botones("side-step").stream().map(Button::getText).toList());
             assertEquals(List.of("Inicio", "Bitácora"), botones("side-link").stream()
                     .filter(b -> !b.getStyleClass().contains("theme-toggle")).map(Button::getText).toList());
+            return null;
+        });
+    }
+
+    /** Los trazos de un ícono, para saber cuál es. */
+    private static List<String> trazos(Node icono) {
+        return all(icono).stream().filter(n -> n instanceof SVGPath).map(n -> ((SVGPath) n).getContent()).toList();
+    }
+
+    @Test
+    void cadaPasoLlevaIconoYDivisionesYSesionesLosDeLaGuia() throws Exception {
+        FxTest.onFx(() -> {
+            for (var paso : Nav.STEPS_CON_TORNEO) {
+                assertTrue(bar.hasIcon(paso.id()), "sin ícono: " + paso.label());
+            }
+            var iconos = botones("side-step").stream().collect(Collectors.toMap(Button::getText,
+                    b -> trazos(b.getGraphic())));
+            assertEquals(trazos(Icons.icon("layers", 18)), iconos.get("Divisiones"));
+            assertEquals(trazos(Icons.icon("list-ordered", 18)), iconos.get("Sesiones"));
             return null;
         });
     }

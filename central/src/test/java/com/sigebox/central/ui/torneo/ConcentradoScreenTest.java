@@ -200,8 +200,10 @@ class ConcentradoScreenTest {
     @Test
     void dentroDelEventoHayUnaEntradaTorneoQueSinConcentradoInvitaASubirlo() throws Exception {
         assertTrue(Nav.STEPS_CON_TORNEO.stream().anyMatch(i -> i.id().equals(ConcentradoScreen.TORNEO)
-                && i.label().equals("Torneo")), "la barra del evento tiene «Torneo»");
-        assertEquals(Nav.STEPS, Nav.STEPS_CON_TORNEO.subList(0, Nav.STEPS.size()), "los cuatro pasos no cambian");
+                && i.label().equals("Divisiones")), "la barra del evento tiene «Divisiones», la entrada «Torneo»");
+        assertEquals(List.of("Evento", "Divisiones", "Sesiones", "Jueces", "En vivo", "Resultado"),
+                Nav.STEPS_CON_TORNEO.stream().map(StepsBar.Item::label).toList(), "el orden del evento");
+        assertTrue(Nav.STEPS_CON_TORNEO.containsAll(Nav.STEPS), "los cuatro pasos de la pelea no cambian");
         assertTrue(Nav.inEvent(ConcentradoScreen.TORNEO));
         var screens = new Screens<Node>();
         ConcentradoScreen.register(screens, query, fueA::add, dialogos, LiveRefresh.DIRECT);
