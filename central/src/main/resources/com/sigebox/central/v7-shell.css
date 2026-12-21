@@ -126,8 +126,6 @@
     -fx-text-fill: -sg7-texto-2;
     -fx-text-overrun: ellipsis;
 }
-/* Las celdas de Cifra miden lo que la cifra más ancha medida a 15 px; con elipsis el «0» (más ancha) se borraba. */
-.side-nav.v7 .conexion-chip .cifra-celda { -fx-text-overrun: clip; }
 
 /* §5.3 Encabezado de página: eyebrow arriba y título en ExtraBold mayúsculas de 32 px. */
 .page-header.v7 {

@@ -204,11 +204,14 @@ class ShellV7Test {
         });
     }
 
+    /**
+     * El defecto: sin la fuente cargada, la celda del «0» salía más angosta que el glifo y no se pintaba («/3»). La prueba
+     * no carga las fuentes antes de armar la barra y cuenta los píxeles pintados en cada celda del chip.
+     */
     @Test
-    void elChipSinJuecesMuestraElCeroCompleto() throws Exception {
-        FxTest.onFx(() -> {
-            Theme.loadFonts();
-            var nav = barra();
+    void elChipSinJuecesPintaElCeroCompleto() throws Exception {
+        var tintas = FxTest.onFx(() -> {
+            var nav = barra(); // sin Theme.loadFonts() antes: la barra debe asegurar la fuente
             nav.conexion(new HubFalso());
             nav.showEvent(true, null);
             nav.showConexion("p1", 3, DIRECCION);
@@ -219,15 +222,31 @@ class ShellV7Test {
             root.applyCss();
             root.layout();
             assertEquals("0/3 " + DIRECCION, nav.chipText());
+            var imagen = escena.snapshot(null);
             var celdas = todos(nav).stream().filter(n -> n.getStyleClass().contains("cifra-celda"))
                     .map(n -> (javafx.scene.control.Label) n).toList();
             assertEquals(List.of("0", "/", "3"), celdas.stream().map(javafx.scene.control.Label::getText).toList());
-            // Con elipsis el «0» (la cifra más ancha) no cabía en su celda y se borraba entero: se recorta, no se elide.
+            var out = new ArrayList<Integer>();
             for (var c : celdas) {
-                assertEquals(javafx.scene.control.OverrunStyle.CLIP, c.getTextOverrun(), c.getText());
+                assertTrue(c.isVisible() && c.getWidth() > 0, c.getText());
+                var b = c.localToScene(c.getBoundsInLocal());
+                int fondo = imagen.getPixelReader().getArgb((int) b.getMinX() + 1, (int) b.getMinY());
+                int pintados = 0;
+                for (int x = (int) b.getMinX(); x < (int) b.getMaxX(); x++) {
+                    for (int y = (int) b.getMinY(); y < (int) b.getMaxY(); y++) {
+                        if (imagen.getPixelReader().getArgb(x, y) != fondo) {
+                            pintados++;
+                        }
+                    }
+                }
+                out.add(pintados);
             }
-            return null;
+            return out;
         });
+        // Con el defecto el «0» tenía 2 píxeles; bien pintado tiene unos 95, y el «3» y la «/» más de 50.
+        for (int i = 0; i < 3; i++) {
+            assertTrue(tintas.get(i) > 40, "celda " + i + " casi vacía: " + tintas);
+        }
     }
 
     @Test

@@ -60,7 +60,7 @@ public final class SideNav extends VBox implements PageHeader.NavBar {
     private final HBox chip = new HBox(8);
     private final StackPane chipIcon = new StackPane();
     private final Label chipAddress = new Label();
-    private final Cifra chipCount = new Cifra("0/0", CHIP_CIFRA);
+    private final Cifra chipCount;
     private final LiveRefresh<Conexion> chipLive;
     private JudgeHub.Presencias hub;
     private String chipFight;
@@ -77,6 +77,8 @@ public final class SideNav extends VBox implements PageHeader.NavBar {
     public SideNav(List<StepsBar.Item> stepItems, List<StepsBar.Item> linkItems, String liveId,
             Consumer<String> onSelect) {
         this.liveId = liveId;
+        cargarFuentes();
+        chipCount = new Cifra("0/0", CHIP_CIFRA);
         getStyleClass().addAll("side-nav", "v7");
         setFillWidth(true);
         eventBox.getStyleClass().add("side-event");
@@ -177,6 +179,20 @@ public final class SideNav extends VBox implements PageHeader.NavBar {
         b.setMaxWidth(Double.MAX_VALUE);
         b.setAlignment(Pos.CENTER_LEFT);
         b.setContentDisplay(javafx.scene.control.ContentDisplay.RIGHT);
+    }
+
+    private static boolean fuentesCargadas;
+
+    /**
+     * {@link Cifra} mide su celda con Montserrat ExtraBold y guarda el ancho por tamaño. Si la primera medida se hace sin
+     * la fuente cargada sale con la de reserva, más angosta, y el «0» (la cifra más ancha) ya no cabe en su celda: el chip
+     * dice «/3» en vez de «0/3». La app carga las fuentes al arrancar; esto lo asegura también fuera de ella.
+     */
+    private static synchronized void cargarFuentes() {
+        if (!fuentesCargadas) {
+            Theme.loadFonts();
+            fuentesCargadas = true;
+        }
     }
 
     /** Alto en px del logo de la barra. */
