@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AND-046 (spec 013, docs/design/v7.md §8.1): «Antes de empezar» v7. El texto completo sigue en terms_body
+     (strings_join.xml); estas tarjetas lo resumen. Cada tarjeta: una frase en ExtraBold y su explicación. -->
+<resources>
+    <string name="terms_v7_subtitulo">Lee esto una vez. Solo aparece la primera vez que abres la app.</string>
+    <string name="terms_v7_datos_titulo">Tus datos se quedan en el evento.</string>
+    <string name="terms_v7_datos_texto">Solo viajan entre tu teléfono y la laptop de la mesa.</string>
+    <string name="terms_v7_internet_titulo">No usa internet.</string>
+    <string name="terms_v7_internet_texto">Funciona con el Wi‑Fi de la función.</string>
+    <string name="terms_v7_llave_titulo">Tu teléfono guarda una llave propia</string>
+    <string name="terms_v7_llave_texto">para firmar cada tarjeta.</string>
+    <string name="terms_v7_apuestas_titulo">Prohibido usarla para apuestas.</string>
+    <string name="terms_v7_apuestas_texto">El software es propiedad de sus autores.</string>
+    <string name="terms_v7_leer_completos">Leer los términos completos</string>
+    <string name="terms_v7_cerrar">Cerrar</string>
+</resources>

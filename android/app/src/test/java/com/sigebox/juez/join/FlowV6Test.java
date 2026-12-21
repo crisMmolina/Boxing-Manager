@@ -68,9 +68,13 @@ public class FlowV6Test {
         assertOutline(button(R.layout.activity_join, R.id.join_submit), "join_submit");
     }
 
+    /** AND-046 (spec 013, v7 §5.15): Términos ya es v7; su principal es llena, de 56 dp, con radio 16 dp. */
     @Test
     public void terminosAceptarEsLaPrincipal() {
-        assertFilled(button(R.layout.activity_terms, R.id.terms_accept), "terms_accept");
+        MaterialButton b = button(R.layout.activity_terms, R.id.terms_accept);
+        assertTrue("terms_accept mide " + b.getMinHeight(), b.getMinHeight() >= dp(56) - 1);
+        assertEquals("terms_accept radio v7", dp(16), b.getCornerRadius(), 1f);
+        assertEquals("terms_accept es llena (sin contorno)", 0, b.getStrokeWidth());
     }
 
     @Test
