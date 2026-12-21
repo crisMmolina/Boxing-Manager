@@ -11,3 +11,4 @@
 ## History
 - 1797842144 | CLAIMED | cris-terminal-1 | claim; next: prueba: tras sortear y bloquear una llave, la Bitácora del evento muestra «Sorteo» y «Sorteo bloqueado»; lessons shown #20,#19,#13,#12 | Harness: unknown | Model: unknown
 - 1797843131 | CLAIMED | cris-terminal-1 | checkpoint; next: design-critic y uak done | Harness: unknown | Model: unknown
+- 1797843989 | CLAIMED | cris-terminal-1 | pending decision DSK-095-1797843989; option: Ampliar Paths de DSK-095 con central/src/test/java/com/sigebox/central/ui/LiveRefreshTest.java solo para cambiar la expectativa «0 eventos» por «1 eventos» en la Bitácora (línea 345); Why: La Bitácora del evento (spec 012) ahora incluye FUNCION_CREADA del funcion_log; sin el cambio falla el CI completo de central. cris autorizó en chat: 'Sí, abre el PR de plan'; el uak allow --tests lo corre cris | Harness: unknown | Model: unknown
