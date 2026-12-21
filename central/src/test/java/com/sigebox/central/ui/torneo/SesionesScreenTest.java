@@ -83,6 +83,8 @@ class SesionesScreenTest {
     private final List<Pelea> enVivo = new ArrayList<>();
     private SesionesScreen.Papel papel;
     private Integer destino;
+    /** Lo que la pantalla mandó a guardar: nombre sugerido y bytes. */
+    private final java.util.Map<String, byte[]> guardados = new java.util.LinkedHashMap<>();
     private final List<Scene> scenes = new ArrayList<>();
 
     private final SesionesScreen.Acciones acciones = new SesionesScreen.Acciones() {
@@ -99,6 +101,12 @@ class SesionesScreenTest {
         @Override
         public OptionalInt sesion(PeleaSesion pelea, int cuantas) {
             return destino == null ? OptionalInt.empty() : OptionalInt.of(destino);
+        }
+
+        @Override
+        public String guardar(javafx.stage.Window owner, String nombre, byte[] datos) {
+            guardados.put(nombre, datos);
+            return nombre;
         }
     };
 
@@ -205,6 +213,35 @@ class SesionesScreenTest {
             assertTrue(textos(root).contains("Qué sigue: Pelea o captura la pelea 2."), textos(root).toString());
             return null;
         });
+    }
+
+    // ------------------------------------------------------------------ descargar (DSK-083)
+
+    @Test
+    void descargarSesionDaElReporteEnPdfYEnExcel() throws Exception {
+        sortear();
+        var p = peleas(1).get(0);
+        sesiones.capturarPapel(EVENTO, p.combateId(), Ganador.ROJA, Metodo.WP, null, new Votos(3, 0));
+        var root = open();
+        FxTest.onFx(() -> {
+            var boton = boton(root, "Descargar sesión (PDF / Excel)").orElseThrow(
+                    () -> new AssertionError("falta «Descargar sesión (PDF / Excel)»: " + textos(root)));
+            var opciones = boton.getContextMenu().getItems().stream().map(MenuItem::getText).toList();
+            assertEquals(List.of("PDF", "Excel"), opciones);
+            boton.getContextMenu().getItems().forEach(MenuItem::fire);
+            assertTrue(textos(root).contains("Guardado: sesion-1-copa-inventada.xlsx"), textos(root).toString());
+            return null;
+        });
+        assertEquals(List.of("sesion-1-copa-inventada.pdf", "sesion-1-copa-inventada.xlsx"),
+                List.copyOf(guardados.keySet()));
+        var pdf = guardados.get("sesion-1-copa-inventada.pdf");
+        var reader = new org.openpdf.text.pdf.PdfReader(pdf);
+        var texto = new org.openpdf.text.pdf.parser.PdfTextExtractor(reader).getTextFromPage(1);
+        reader.close();
+        assertTrue(texto.contains("Copa Inventada") && texto.contains("Sesión 1"), texto);
+        assertTrue(texto.contains(p.roja().nombre()) && texto.contains("3:0") && texto.contains("papel"), texto);
+        var xlsx = guardados.get("sesion-1-copa-inventada.xlsx");
+        assertEquals("PK", new String(xlsx, 0, 2, java.nio.charset.StandardCharsets.US_ASCII));
     }
 
     // ------------------------------------------------------------------ en vivo y papel desde la fila
