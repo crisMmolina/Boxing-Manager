@@ -67,6 +67,8 @@ public final class Labels {
             Map.entry("ROUND_CLOSED", "Round cerrado"),
             Map.entry("ROUND_CLOSED_FORCED", "Round cerrado a la fuerza"),
             Map.entry("ROUND_OPENED", "Round abierto"),
+            Map.entry("SESION_MOVIDA", "Combate movido a otra sesión"),
+            Map.entry("SESION_ORDEN", "Orden de la sesión cambiado a mano"),
             Map.entry("SIGUIENTE_PELEA", "Siguiente pelea"),
             Map.entry("SORTEO", "Sorteo"),
             Map.entry("SORTEO_BLOQUEADO", "Sorteo bloqueado"),
@@ -183,6 +185,24 @@ public final class Labels {
         };
     }
 
+    /**
+     * Resultado explícito de un combate (DESIGN §7.6), con siglas: «Gana Roja · WP 4:1», «Gana Azul · RSC R2»,
+     * «Gana Roja · WO», «DWO · nadie avanza». El round va cuando se capturó.
+     */
+    public static String resultado(ResultadoCombate r) {
+        if (r.metodo() == Metodo.DWO) {
+            return "DWO" + SEP + "nadie avanza";
+        }
+        var texto = new StringBuilder("Gana ").append(of(r.ganador())).append(SEP).append(r.metodo().name());
+        if (r.votos() != null) {
+            texto.append(' ').append(r.votos().texto());
+        }
+        if (r.round() != null) {
+            texto.append(" R").append(r.round());
+        }
+        return texto.toString();
+    }
+
     public static String of(OrigenTarjeta e) {
         return switch (e) {
             case JUEZ -> "Juez";
@@ -219,7 +239,7 @@ public final class Labels {
             case "DESCUENTO", "DESCUENTO_ANULADO" -> t -> lower(enumLabel(Esquina.class, t, Labels::of));
             case "FIGHT_CLOSED", "SIGUIENTE_PELEA", "FUNCION_CREADA", "CARTELERA_CAMBIADA", "PELEA_SALTADA",
                     "TIEBREAK_REQUESTED", "TIEBREAK_DECIDED", "SORTEO", "SORTEO_BLOQUEADO", "SORTEO_DESBLOQUEADO",
-                    "LUGAR_MOVIDO" -> null;
+                    "LUGAR_MOVIDO", "SESION_ORDEN", "SESION_MOVIDA" -> null;
             default -> t -> null;
         };
         if (code == null) {
