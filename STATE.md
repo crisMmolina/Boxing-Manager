@@ -1,15 +1,16 @@
 # STATE
 
 Phase: execution
-Updated: 1797830697
+Updated: 1797831782
 AVAILABLE: -
-CLAIMED: QA-013 
+CLAIMED: DSK-087 QA-013 
 BLOCKED: -
 REVIEW: -
 INTEGRATED: (167; last 12) ... QA-001 QA-002 QA-003 QA-004 QA-005 QA-006 QA-007 QA-008 QA-009 QA-010 QA-011 QA-012 
 CANCELLED: -
 
 Claims (first 24; status --task ID shows detail):
+DSK-087 | CLAIMED | cris-v6b | until 1797846182
 QA-013 | CLAIMED | cris-v6 | until 1797845097
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
