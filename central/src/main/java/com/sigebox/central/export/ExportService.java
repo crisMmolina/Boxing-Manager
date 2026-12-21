@@ -114,10 +114,10 @@ public final class ExportService {
         return out.toByteArray();
     }
 
-    /** ARGB de las esquinas para la plantilla de Excel (mismos tonos que RED/BLUE). */
-    private static final String XLSX_RED = "FF9F2241";
-    private static final String XLSX_BLUE = "FF266CB4";
-    private static final String XLSX_HEAD = "FFE8E6E1";
+    /** ARGB de las esquinas para la plantilla de Excel: Rojo y Azul de la marca v7, encabezado en Niebla. */
+    private static final String XLSX_RED = "FFB22234";
+    private static final String XLSX_BLUE = "FF1F4FA8";
+    private static final String XLSX_HEAD = "FFF3F5F9";
 
     /** Escribe los datos de la pelea desde la fila 0 y devuelve cuántas filas ocupó. */
     private static int summarySheet(Worksheet ws, ResultSheet sheet) {
@@ -209,13 +209,13 @@ public final class ExportService {
         return csv(sheet).getBytes(StandardCharsets.UTF_8);
     }
 
-    /** Guinda y azul de las esquinas (DESIGN.md §3.2, tema claro); siempre con su etiqueta escrita. */
-    private static final Color RED = new Color(0x9F, 0x22, 0x41);
-    private static final Color BLUE = new Color(0x26, 0x6C, 0xB4);
+    /** Rojo y Azul esquina de la marca v7 (docs/design/v7.md §2.1); siempre con su etiqueta escrita. */
+    private static final Color RED = HojaMembretada.ROJO;
+    private static final Color BLUE = HojaMembretada.AZUL;
     private static final Color MUTED = HojaMembretada.MUTED;
-    /** Tintes claros de cada esquina (≈10 % sobre blanco) para sombrear sin tapar el texto negro. */
-    private static final Color RED_TINT = new Color(0xF4, 0xE5, 0xE8);
-    private static final Color BLUE_TINT = new Color(0xE5, 0xED, 0xF6);
+    /** Rojo suave y Azul suave v7 para sombrear cada esquina sin tapar el texto. */
+    private static final Color RED_TINT = HojaMembretada.ROJO_SUAVE;
+    private static final Color BLUE_TINT = HojaMembretada.AZUL_SUAVE;
     /** Lo que ocupan las firmas en el pie, encima de la fecha de emisión y la página. */
     private static final float PIE_FIRMAS = 72;
     private static final DateTimeFormatter GENERADO = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
@@ -690,7 +690,7 @@ public final class ExportService {
         doc.add(table);
     }
 
-    private static final Color HEAD = new Color(0xE8, 0xE6, 0xE1);
+    private static final Color HEAD = HojaMembretada.NIEBLA;
 
     /** Una celda del resumen ya armada (fondo y columnas que abarca) antes de entrar a la tabla. */
     private static void add(PdfPTable table, String text, Font font, Color fondo, int colspan) {

@@ -36,7 +36,7 @@ public record ReporteLlave(String evento, String division, String fecha, int ins
     /** Con más combates que esto, la llave va a una segunda hoja (spec 011 §F.2: 64 inscritos = dos hojas). */
     static final int COMBATES_POR_HOJA = 32;
 
-    static final Color HEAD = new Color(0xE8, 0xE6, 0xE1);
+    static final Color HEAD = HojaMembretada.NIEBLA;
     static final float CUERPO = 8f;
     private static final DateTimeFormatter GENERADO = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
     static final String[] COLUMNAS = {"Ronda", "Combate", "Roja", "Azul", "Resultado"};
