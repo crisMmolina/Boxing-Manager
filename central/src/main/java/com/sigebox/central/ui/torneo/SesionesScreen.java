@@ -45,6 +45,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.input.KeyCode;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -619,11 +620,12 @@ public final class SesionesScreen {
             var resultado = p.resultado();
             var clase = resultado.ganador() == Ganador.ROJA ? "resultado-red"
                     : resultado.ganador() == Ganador.AZUL ? "resultado-blue" : "resultado-neutro";
-            // Sin recorte: el resultado y la insignia toman su ancho natural (no dicen «…»).
+            // Sin recorte: el resultado y la insignia toman su ancho natural (no dicen «…»). Si no caben en la columna,
+            // la insignia baja a otra línea en vez de encimarse con el menú.
             var linea = new Label(Labels.resultado(resultado));
             linea.getStyleClass().add(clase);
             linea.setMinWidth(Region.USE_PREF_SIZE);
-            var box = new HBox(8, linea);
+            var box = new FlowPane(8, 4, linea);
             box.setAlignment(Pos.CENTER_LEFT);
             if (p.papel()) {
                 // Insignia «papel»: contorno punteado, texto secundario (§5.12).

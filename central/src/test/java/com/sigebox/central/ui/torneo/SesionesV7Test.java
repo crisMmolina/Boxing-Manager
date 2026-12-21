@@ -361,6 +361,13 @@ class SesionesV7Test {
                 }
             }
             assertEquals(List.of(), fuera, "PDF, Excel y cada ⋯ enteros dentro de la ventana de 1100 px");
+            // Ninguna insignia «PAPEL» se encima con un ⋯ (la columna de resultado no se desborda hacia el menú).
+            var menus = all(root).stream().filter(n -> n instanceof ActionMenu)
+                    .map(n -> n.localToScene(n.getBoundsInLocal())).toList();
+            var encimadas = all(root).stream().filter(n -> n instanceof Label l && "PAPEL".equals(l.getText()))
+                    .map(n -> n.localToScene(n.getBoundsInLocal()))
+                    .filter(p -> menus.stream().anyMatch(p::intersects)).count();
+            assertEquals(0, encimadas, "ninguna insignia PAPEL se encima con un ⋯ a 1100 px");
             var cortados = all(root).stream().filter(n -> n instanceof Text t && t.getText().contains("…"))
                     .map(n -> ((Text) n).getText()).toList();
             assertEquals(List.of(), cortados, "ningún texto se corta con «…» a 1100 px");
