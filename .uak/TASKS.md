@@ -3135,6 +3135,23 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.export.*' --tests 'com.sigebox.central.ui.result.*'`
 - **Next step:** prueba: un evento de 2 divisiones terminadas da 2 campeones y todas sus peleas en orden
 
+## DSK-111 · Cablear en App el Reporte del evento del torneo
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/012-evento-torneo/spec.md §F · seguimiento de DSK-096 (cris autorizó el cableado de App.java el 21/12)
+- **Depends on:** DSK-096, DSK-100
+- **Paths:** central/src/main/java/com/sigebox/central/App.java, central/src/test/java/com/sigebox/central/ui/result/ReporteDelEventoCableadoTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/ui/result/ReporteDelEvento.java, central/src/main/java/com/sigebox/central/service/PeleasDelEvento.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - `App` entrega al `ReporteDelEvento` el `PeleasDelEvento`, `combates` y `torneo.torneo()` con `reporte.conTorneo(...)`, para que el Reporte del evento del torneo (DSK-096) se vea en la app real y no solo en las pruebas (prueba que lee `App.java`, como `DivisionesLlaveTest`; falla si se quita la llamada)
+  - Se usa el mismo `PeleasDelEvento` que el flujo de Resultado y el de Inicio, sin crear una segunda instancia (prueba)
+  - No cambia ningún otro cableado de `App.java` ni ninguna prueba existente
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.result.*'`
+- **Next step:** prueba que lee `App.java` y exige `reporte.conTorneo(` con la instancia compartida de `PeleasDelEvento`
+
 ## DSK-097 · Desbloquear el sorteo desde la Llave, con motivo
 
 - **Type:** feature
