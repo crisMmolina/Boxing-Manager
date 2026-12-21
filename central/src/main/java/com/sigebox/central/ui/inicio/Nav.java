@@ -6,10 +6,14 @@ import com.sigebox.central.ui.result.ResultStepScreen;
 import com.sigebox.central.ui.rounds.RoundsScreen;
 import com.sigebox.central.ui.terms.TermsScreen;
 import com.sigebox.central.ui.torneo.ConcentradoScreen;
+import com.sigebox.central.ui.torneo.DivisionesScreen;
+import com.sigebox.central.ui.torneo.LlaveScreen;
 import com.sigebox.central.ui.torneo.SesionesScreen;
 import com.sigebox.central.ui.theme.PageHeader.NavBar;
+import com.sigebox.central.ui.theme.SideNav;
 import com.sigebox.central.ui.theme.StepsBar;
 import com.sigebox.central.service.FuncionService;
+import com.sigebox.central.service.PeleasDelEvento;
 import com.sigebox.central.ui.theme.Motion;
 import java.util.List;
 import java.util.Set;
@@ -17,13 +21,13 @@ import javafx.animation.Animation;
 import javafx.scene.Node;
 import javafx.scene.layout.StackPane;
 
-/** Barra superior de la central (DESIGN v4 §5.7). Ningún id se repite, así nunca hay dos activos. */
+/** La barra de la central (DESIGN §5.11). Ningún id se repite, así nunca hay dos activos. */
 public final class Nav {
 
     /** El paso "Jueces" muestra la pantalla de emparejar de la pelea activa. */
     public static final String JUECES = "jueces";
 
-    /** Pasos al centro, en orden. */
+    /** Los pasos de una pelea, en orden. La barra de la app es {@link #STEPS_CON_TORNEO}. */
     public static final List<StepsBar.Item> STEPS = List.of(
             new StepsBar.Item(FuncionScreen.ID, "Evento"),
             new StepsBar.Item(JUECES, "Jueces"),
@@ -31,17 +35,20 @@ public final class Nav {
             new StepsBar.Item(ResultStepScreen.ID, "Resultado"));
 
     /**
-     * DSK-076 (spec 011 §A): la entrada «Torneo» del evento. Sin concentrado invita a subirlo; con divisiones, las
-     * muestra. Va debajo de Resultado; los cuatro pasos de {@link #STEPS} no cambian.
+     * «Divisiones» (spec 012 §E): su id es el de la entrada {@link ConcentradoScreen#TORNEO}, que sin divisiones abre
+     * Concentrado y con ellas Divisiones. Concentrado y Llave se abren desde ahí.
      */
-    public static final StepsBar.Item TORNEO = new StepsBar.Item(ConcentradoScreen.TORNEO, "Torneo");
+    public static final StepsBar.Item DIVISIONES = new StepsBar.Item(ConcentradoScreen.TORNEO, "Divisiones");
 
-    /** DSK-082 (DESIGN §7.6): «Sesiones», la ronda de todo el evento en orden, debajo de «Torneo». */
+    /** DSK-082 (DESIGN §7.6): «Sesiones», la ronda de todo el evento en orden. */
     public static final StepsBar.Item SESIONES = new StepsBar.Item(SesionesScreen.ID, "Sesiones");
 
-    /** Los pasos del evento con «Torneo» y «Sesiones» al final: la barra lateral de la app. */
-    public static final List<StepsBar.Item> STEPS_CON_TORNEO = java.util.stream.Stream
-            .concat(STEPS.stream(), java.util.stream.Stream.of(TORNEO, SESIONES)).toList();
+    /**
+     * La barra lateral de la app, en el orden del evento (spec 012 §E): Evento, Divisiones, Sesiones, Jueces, En vivo,
+     * Resultado.
+     */
+    public static final List<StepsBar.Item> STEPS_CON_TORNEO = List.of(STEPS.get(0), DIVISIONES, SESIONES,
+            STEPS.get(1), STEPS.get(2), STEPS.get(3));
 
     /** Enlaces a la derecha: Inicio primero, para volver desde cualquier pantalla. */
     public static final List<StepsBar.Item> LINKS = List.of(
@@ -51,6 +58,9 @@ public final class Nav {
     /** Pantallas fuera de un evento (spec 005): Inicio, Nuevo evento, la cartelera de consulta y los términos. */
     private static final Set<String> FUERA = Set.of(InicioScreen.ID, NuevoEventoScreen.ID, CarteleraScreen.ID,
             TermsScreen.ID);
+
+    /** Pantallas que se abren desde «Divisiones» y la dejan activa. */
+    private static final Set<String> DE_DIVISIONES = Set.of(ConcentradoScreen.ID, DivisionesScreen.ID, LlaveScreen.ID);
 
     /** {@code true} si la pantalla pertenece al evento en curso y lleva la barra del evento. */
     public static boolean inEvent(String screenId) {
@@ -64,7 +74,7 @@ public final class Nav {
     public static void apply(NavBar bar, String screenId) {
         boolean in = inEvent(screenId);
         bar.showEvent(in, in || InicioScreen.ID.equals(screenId) ? null : InicioScreen.ID);
-        bar.select(screenId);
+        bar.select(stepOf(screenId));
     }
 
     /**
@@ -89,9 +99,29 @@ public final class Nav {
 
     /** Pasos ya recorridos: los anteriores al paso de {@code screenId}; ninguno si la pantalla no es un paso. */
     public static List<String> doneBefore(String screenId) {
-        var ids = STEPS.stream().map(StepsBar.Item::id).toList();
-        int i = ids.indexOf(screenId);
+        return doneBefore(STEPS, screenId);
+    }
+
+    private static List<String> doneBefore(List<StepsBar.Item> steps, String screenId) {
+        var ids = steps.stream().map(StepsBar.Item::id).toList();
+        int i = ids.indexOf(stepOf(screenId));
         return i < 0 ? List.of() : ids.subList(0, i);
+    }
+
+    /** El paso de la barra que queda activo en {@code screenId}. */
+    public static String stepOf(String screenId) {
+        return DE_DIVISIONES.contains(screenId) ? DIVISIONES.id() : screenId;
+    }
+
+    /** «N de M» de la barra lateral: las peleas del evento, no la cartelera a mano (spec 012 §A). */
+    public static void showProgress(SideNav bar, PeleasDelEvento peleas, String evento, String nombre) {
+        var avance = peleas.progreso(evento);
+        bar.showProgress(nombre, avance.actual(), avance.total());
+    }
+
+    /** ✓ en los pasos de la barra anteriores al de {@code screenId}. */
+    public static void markDone(SideNav bar, String screenId) {
+        bar.markDone(doneBefore(STEPS_CON_TORNEO, screenId));
     }
 
     /** Cambia la pantalla visible con la entrada de {@link Motion#enter} (solo fundido si se reduce el movimiento). */

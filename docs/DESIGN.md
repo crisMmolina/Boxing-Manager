@@ -278,7 +278,7 @@ En la barra lateral el paso actual usa `bar_accent`, no `accent`: en claro, `acc
 - **Set:** Lucide (licencia ISC, https://lucide.dev), trazo de 2 px, esquinas redondeadas, cuadrícula de 24. Se copian solo los trazos que se usan; nada se descarga en ejecución. Crédito en `docs/design/CREDITOS.md`.
 - **Central:** `Icons` dibuja cada uno como `SVGPath` con trazo del color del texto (`-sg-ink`, `-sg-ink-2` o `-sg-accent`), en 16, 20 o 24 px.
 - **Juez:** `res/drawable/ic_*.xml` (vectores con `strokeWidth` 2 y `strokeLineCap` round), tintados por tema.
-- **Central (nombre en Lucide → uso):** `calendar` Evento · `users` Jueces · `activity` En vivo · `trophy` Resultado · `file-text` Bitácora · `house` Inicio · `sun` / `moon` tema · `circle-question-mark` ayuda · `info` aviso "Qué sigue" · `check` paso terminado y "Enviada" · `x` terminar pelea · `plus` / `minus` stepper · `ellipsis` menú ⋯ · `play` iniciar pelea · `clock` "Calificando…" · `rotate-ccw` "Corregida" · `circle-alert` errores (círculo con línea y punto, los trazos de `info` invertidos) · `grip-vertical` arrastrar en la cartelera · `pencil` editar esquinas · `skip-forward` saltar pelea · `trash` quitar pelea · `arrow-up` / `arrow-down` subir y bajar · `qr-code` lugar en Jueces · `wifi-off` juez sin conexión.
+- **Central (nombre en Lucide → uso):** `calendar` Evento · `layers` Divisiones · `list-ordered` Sesiones · `users` Jueces · `activity` En vivo · `trophy` Resultado · `file-text` Bitácora · `house` Inicio · `sun` / `moon` tema · `circle-question-mark` ayuda · `info` aviso "Qué sigue" · `check` paso terminado y "Enviada" · `x` terminar pelea · `plus` / `minus` stepper · `ellipsis` menú ⋯ · `play` iniciar pelea · `clock` "Calificando…" · `rotate-ccw` "Corregida" · `circle-alert` errores (círculo con línea y punto, los trazos de `info` invertidos) · `grip-vertical` arrastrar en la cartelera · `pencil` editar esquinas · `skip-forward` saltar pelea · `trash` quitar pelea · `arrow-up` / `arrow-down` subir y bajar · `qr-code` lugar en Jueces · `wifi-off` juez sin conexión.
 - **Juez (nombre en Lucide → uso):** `plus` / `minus` botones de puntos · `check` palomita de "Round enviado" · `arrow-right` enviar · `wifi` / `wifi-off` chip de conexión · `circle-question-mark` ayuda · `qr-code` escanear · `clock` espera de aprobación · `rotate-ccw` corregir tarjeta · `circle-alert` errores · `info` aviso.
 - **Nunca:** emoji como ícono, íconos rellenos de color, los guantes del logo como ícono de acción.
 
@@ -438,6 +438,8 @@ Código                         ← etiqueta: Inter 600, ink, siempre visible
 │ └──────────────────┘ │
 │ PELEA 3              │  Inter 700 11, nav_ink_dim
 │ ▣ Evento          ✓  │  ícono 20 + texto Inter 500 15, nav_ink
+│ ≣ Divisiones      ✓  │
+│ ⋮ Sesiones        ✓  │
 │ ◫ Jueces          ✓  │
 │▌∿ En vivo         ●  │  actual: fondo nav_active, franja de 3 px bar_accent, punto que late
 │ ⌂ Resultado          │  aún no: nav_ink_dim
@@ -447,6 +449,7 @@ Código                         ← etiqueta: Inter 600, ink, siempre visible
 │ [? Ayuda]  [◐]       │
 └──────────────────────┘
 ```
+- **Orden de los pasos** (el del evento, spec 012 §E): Evento → Divisiones → Sesiones → Jueces → En vivo → Resultado. Concentrado y Llave no son pasos: se abren desde Divisiones y la dejan activa. «N de M» cuenta las peleas del evento (las de sus divisiones; en un evento anterior, su cartelera).
 - Ancho 248 px, fondo `nav` en los dos temas (la firma negra de la v4 pasa de arriba a la izquierda).
 - Fuera de un evento (spec 005): solo logo, Inicio (si no se está en Inicio), ayuda y tema.
 - Teclado: Tab recorre los pasos; Enter abre; el paso actual lleva `aria`/`accessibleRole` de selección.
@@ -560,7 +563,7 @@ Formularios con campos de §5.4. Terminación se confirma escribiendo **TERMINAR
 
 ### 7.6 Torneo: dónde vive y qué comparte (spec 011)
 Aditiva: las pantallas de §7.1 a §7.5 no cambian. Un evento sin concentrado se ve igual que hoy (spec 011 §Rollout).
-- **Navegación.** Al subir el concentrado, la barra lateral (§5.11) suma tres pasos debajo de Resultado: **Concentrado**, **Divisiones** y **Sesiones**. La **Llave** no es un paso: se abre desde una división, y su encabezado lleva la miga de pan «Divisiones › Femenil · Sub 15 · 50 kg». Sin concentrado, la única entrada es el botón secundario «Subir concentrado» en el encabezado de Evento (§7.2).
+- **Navegación** (spec 012 §E). La barra lateral (§5.11) sigue el orden del evento: **Evento → Divisiones → Sesiones → Jueces → En vivo → Resultado**, con Inicio y Bitácora como enlaces. **Divisiones** abre Concentrado mientras no haya divisiones y la lista de divisiones cuando las hay. Concentrado y **Llave** no son pasos: se abren desde Divisiones y la dejan activa; la Llave lleva en su encabezado la miga de pan «Divisiones › Femenil · Sub 15 · 50 kg».
 - **Íconos nuevos** (Lucide, mismas reglas de §3.9): `file-spreadsheet` Concentrado · `layers` Divisiones · `list-ordered` Sesiones · `upload` subir concentrado · `shuffle` sortear · `lock` / `lock-open` bloquear y desbloquear · `arrow-left-right` mover de lugar · `clipboard-pen` resultado de papel · `medal` campeón · `search` buscar.
 - **Esquinas en la llave y en las listas.** Cada esquina lleva tres señales, como en §14.1: punto de color de 10 px (`Ui.cornerDot`), lugar fijo (**Roja arriba, Azul abajo**) y, para el lector de pantalla, «Esquina roja, Ana López». El nombre va en `ink`, nunca en rojo ni en azul. Ni franjas de color ni rellenos de esquina en filas o cajas: el rojo y el azul ocupan solo el punto.
 - **Resultado explícito.** Donde haya un combate con resultado (llave, sesión, división), el ganador se lee sin deducirlo: su nombre en Inter **700** `ink` con el ícono `check` de 16 px, el perdedor en Inter 400 `ink_2` (sin tachar), y debajo una línea Inter 500 13 `ink_2` con el método y la decisión: «Gana Roja · WP 4:1», «Gana Azul · RSC R2», «Gana Roja · WO», «DWO · nadie avanza». Un resultado capturado desde papel suma el chip neutro «Papel».

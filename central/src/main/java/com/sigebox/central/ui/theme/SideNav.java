@@ -24,8 +24,8 @@ import javafx.scene.shape.Circle;
 public final class SideNav extends VBox implements PageHeader.NavBar {
 
     /** Ícono de cada paso conocido; un paso sin ícono no lleva ninguno. */
-    private static final Map<String, String> ICONS = Map.of(
-            "funcion", "calendar", "jueces", "users", "rounds", "activity", "resultado", "trophy");
+    private static final Map<String, String> ICONS = Map.of("funcion", "calendar", "torneo", "layers", "sesiones",
+            "list-ordered", "jueces", "users", "rounds", "activity", "resultado", "trophy");
 
     private final Map<String, Button> steps = new LinkedHashMap<>();
     private final Map<String, Button> links = new LinkedHashMap<>();
