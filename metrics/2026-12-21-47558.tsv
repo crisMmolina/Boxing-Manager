@@ -39,6 +39,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797821137	dash	-	0	-	4184	-	claude-code
 1797821969	status	-	0	-	4000	-	other
 1797821983	status	DSK-081	0	-	2000	-	other
@@ -1865,3 +1866,23 @@
 1797890181	done	DSK-112	3	tests-missing	3000	cris-terminal-15	claude-code
 1797890624	done	DSK-112	0	-	8000	cris-terminal-15	claude-code
 1797890635	wait	-	0	-	1377000	cris-2	claude-code
+1797890643	status	-	0	-	4000	cris-2	claude-code
+1797890647	wait	-	0	-	1784000	cris-standby-1	claude-code
+1797890650	status	DSK-112	0	-	3000	cris-2	claude-code
+1797890654	inbox	-	0	-	2000	cris-standby-1	claude-code
+1797890656	next	-	0	-	4000	cris-standby-1	claude-code
+1797890653	review	DSK-112	0	-	8000	cris-2	claude-code
+1797890662	status	DSK-112	0	-	3000	cris-standby-1	claude-code
+1797890667	review	DSK-112	0	-	3000	cris-standby-1	claude-code
+1797890668	status	-	0	-	4000	cris-2	claude-code
+1797890671	next	-	0	-	4000	cris-standby-1	claude-code
+1797890672	status	DSK-112	0	-	4000	cris-2	claude-code
+1797890691	review	DSK-112	0	-	8000	cris-2	claude-code
+1797890700	hook-digest	-	0	-	2000	-	claude-code
+1797890700	decision	DSK-105	0	-	8000	cris-terminal-18	claude-code
+1797890706	wait	DSK-112	3	-	68000	cris-terminal-15	claude-code
+1797890708	status	DSK-112	0	-	2000	cris-terminal-15	claude-code
+1797890710	inbox	-	0	-	1000	cris-terminal-15	claude-code
+1797890963	inbox	-	2	no-identity	0	-	claude-code
+1797890913	decision	DSK-104	0	-	4000	cris-terminal-17	claude-code
+1797890917	decision	DSK-103	0	-	4000	cris-terminal-16	claude-code
