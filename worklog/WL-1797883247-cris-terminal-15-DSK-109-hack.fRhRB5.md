@@ -11,3 +11,4 @@
 ## History
 - 1797883247 | CLAIMED | cris-terminal-15 | claim; next: prueba: una sesión de 5 combates con 3 resultados dice «3 de 5 con resultado»; lessons shown #23,#20,#19,#13 | Harness: unknown | Model: unknown
 - 1797883313 | AVAILABLE | cris-terminal-15 | release; claim released by cris-terminal-15; reason: -; summary kept | Harness: unknown | Model: unknown
+- 1797892236 | CLAIMED | cris-terminal-19 | claim; next: prueba: una sesión de 5 combates con 3 resultados dice «3 de 5 con resultado»; lessons shown #23,#20,#19,#13 | Harness: unknown | Model: unknown
