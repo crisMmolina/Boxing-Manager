@@ -2,6 +2,7 @@ package com.sigebox.central;
 
 import com.sigebox.central.db.Database;
 import com.sigebox.core.model.EstadoRound;
+import com.sigebox.core.model.Pelea;
 import com.sigebox.central.db.PeleaRepository;
 import com.sigebox.central.db.RecoveryService;
 import com.sigebox.central.export.ExportService;
@@ -114,6 +115,14 @@ public final class App {
         Nav.markDone(bar, id);
     }
 
+    /**
+     * El chip de conexión de la barra (DSK-100, v7 §5.2): la pelea activa, cuántos jueces se esperan y la dirección que se
+     * da a los jueces. Los conectados salen del hub en memoria; esto solo se lee al cambiar de pantalla.
+     */
+    public static void conexion(SideNav bar, Optional<Pelea> activa, String direccion) {
+        bar.showConexion(activa.map(Pelea::id).orElse(null), activa.map(Pelea::jueces).orElse(0), direccion);
+    }
+
     /** Pantalla después de la carga: los términos si no están aceptados; si no, Inicio. */
     static String firstScreen(TermsGate gate) {
         return gate.firstScreen(InicioScreen.ID);
@@ -177,6 +186,7 @@ public final class App {
             root.getStyleClass().add("app-root");
             var screens = new Screens<Node>();
             var bar = new SideNav(Nav.STEPS_CON_TORNEO, Nav.LINKS, RoundsScreen.ID, id -> show(screens, root, content, id));
+            bar.conexion(hub.presencias()); // DSK-100: el chip de conexión lee el hub, nunca la base de datos
             root.setLeft(bar);
             root.setCenter(content);
 
@@ -184,8 +194,6 @@ public final class App {
             var fights = new FightService(db, loaded.tokens());
             var service = funciones(db, fights, hub);
             var flow = new FuncionFlow(service, new FuncionQuery(db));
-            InicioScreen.register(screens, new InicioQuery(db, service), service,
-                    id -> show(screens, root, content, id));
             var setup = new SetupScreen(fights, hub, JudgeServer.DEFAULT_PORT,
                     () -> show(screens, root, content, RoundsScreen.ID));
             setup.alEvento(() -> show(screens, root, content, FuncionScreen.ID)); // spec 005: Jueces sin pelea
@@ -234,6 +242,10 @@ public final class App {
             var sesiones = new SesionService(db, torneo.torneo(), combates);
             var delEvento = new PeleasDelEvento(db, torneo.torneo(), combates, sesiones, service);
             flow.conTorneo(delEvento, combates);
+            // DSK-094: Inicio dice «N de M peleas» de cada evento con las peleas del evento; se registra aquí porque
+            // PeleasDelEvento necesita el torneo y los combates.
+            InicioScreen.register(screens, new InicioQuery(db, service, delEvento), service,
+                    id -> show(screens, root, content, id));
             SesionesScreen.register(screens, torneo, sesiones, id -> show(screens, root, content, id),
                     SesionesScreen.acciones(() -> show(screens, root, content, JUECES)));
             var current = new String[1];
@@ -242,6 +254,11 @@ public final class App {
                 Nav.apply(bar, s.id()); // spec 005: Inicio sin barra del evento
                 bar.setDisable(TermsScreen.ID.equals(s.id()));
                 refreshNav(bar, s.id(), flow, service, delEvento, rounds, fightId);
+                try {
+                    conexion(bar, peleas.findActive(), setup.direccion());
+                } catch (RuntimeException e) {
+                    bar.showConexion(null, 0, ""); // el chip nunca tumba la navegación
+                }
             });
 
             show(screens, root, content, firstScreen(gate));

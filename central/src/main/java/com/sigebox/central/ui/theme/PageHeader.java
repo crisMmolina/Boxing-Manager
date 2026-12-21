@@ -1,6 +1,7 @@
 package com.sigebox.central.ui.theme;
 
 import java.util.List;
+import java.util.Locale;
 
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -10,12 +11,15 @@ import javafx.scene.layout.VBox;
 
 /**
  * Encabezado de pantalla v5 (spec 006 §Central): arriba una línea de contexto (evento o pelea "Roja vs Azul"), debajo
- * el título y a la derecha la acción principal.
+ * el título y a la derecha la acción principal. DSK-100 (spec 013): {@link #paso} y {@link #eyebrow} le dan el look v7,
+ * con el eyebrow «PASO N DE 4 · PELEA N» y el título en mayúsculas; sin llamarlos, el encabezado sigue como en la v5.
  */
 public final class PageHeader extends HBox {
 
+    private final Label eyebrow = new Label();
     private final Label context = new Label();
     private final Label title;
+    private final String titleText;
     private final HBox actionBox = new HBox(8);
 
     public PageHeader(String titleText) {
@@ -23,8 +27,11 @@ public final class PageHeader extends HBox {
         setAlignment(Pos.BOTTOM_LEFT);
         setSpacing(16);
         context.getStyleClass().add("page-context");
+        eyebrow.getStyleClass().add("page-eyebrow");
+        eyebrow(null);
+        this.titleText = titleText;
         title = Ui.screenTitle(titleText);
-        var left = new VBox(2, context, title);
+        var left = new VBox(2, eyebrow, context, title);
         actionBox.setAlignment(Pos.CENTER_RIGHT);
         getChildren().addAll(left, Ui.grow(), actionBox);
         context(null);
@@ -54,12 +61,53 @@ public final class PageHeader extends HBox {
         return this;
     }
 
+    /** Cantidad de pasos de una pelea en la barra: Evento, Jueces, En vivo y Resultado (v7 §5.3). */
+    public static final int PASOS = 4;
+
+    /**
+     * Encabezado v7 (docs/design/v7.md §5.3): el eyebrow «PASO N DE 4 · PELEA N» arriba (sin pelea si es {@code null}) y
+     * el título en mayúsculas debajo, en Montserrat ExtraBold. {@code pelea} es el número de pelea del evento (spec 012).
+     */
+    public PageHeader paso(int n, Integer pelea) {
+        return eyebrow("Paso " + n + " de " + PASOS + (pelea == null ? "" : " · Pelea " + pelea));
+    }
+
+    /** Eyebrow v7 en mayúsculas («TORNEO», «EN VIVO · PELEA 8»); nulo o vacío lo quita. Pone el encabezado en v7. */
+    public PageHeader eyebrow(String text) {
+        boolean on = text != null && !text.isBlank();
+        eyebrow.setText(on ? text.toUpperCase(Locale.ROOT) : "");
+        eyebrow.setVisible(on);
+        eyebrow.setManaged(on);
+        if (on) {
+            v7();
+        }
+        return this;
+    }
+
+    /** El look v7: título en mayúsculas (el texto que lee {@link #titleText()} no cambia). */
+    private void v7() {
+        if (!getStyleClass().contains("v7")) {
+            getStyleClass().add("v7");
+            title.getStyleClass().add("page-title-v7");
+        }
+        title.setText(titleText.toUpperCase(Locale.ROOT));
+    }
+
+    public String eyebrowText() {
+        return eyebrow.isVisible() ? eyebrow.getText() : "";
+    }
+
+    /** El título tal como se ve: en mayúsculas con el encabezado v7. */
+    public String titleShown() {
+        return title.getText();
+    }
+
     public String contextText() {
         return context.isVisible() ? context.getText() : "";
     }
 
     public String titleText() {
-        return title.getText();
+        return titleText;
     }
 
     public Node actionNode() {

@@ -1,1 +1,146 @@
-/* SIGEBOX · Central v7 (docs/design/v7.md). Shell (barra lateral, chip, encabezado y logo). Nace vacía en DSK-099; la llena DSK-100. Solo variables -sg7-, sin cursiva. Se importa desde app.css. */
+/* SIGEBOX · Central v7 (docs/design/v7.md §5.1 a §5.3, DSK-100). Shell: barra lateral, chip de conexión, encabezado y logo. Solo variables -sg7-, sin cursiva. Se importa desde app.css después de v5-shell.css; los selectores llevan .v7 para ganarle a la v5. */
+
+/* §5.1 Barra lateral: 240 px, superficie, borde derecho en línea. */
+.side-nav.v7 {
+    -fx-background-color: -sg7-superficie;
+    -fx-border-color: transparent -sg7-linea transparent transparent;
+    -fx-border-width: 0 1px 0 0;
+    -fx-pref-width: 240px;
+    -fx-min-width: 240px;
+    -fx-max-width: 240px;
+    -fx-padding: 20px 12px 12px 12px;
+    -fx-spacing: 16px;
+}
+
+.side-nav.v7 .side-brand { -fx-padding: 0 0 0 4px; }
+
+/* Bloque «EVENTO · nombre» sobre el fondo, radio 12. */
+.side-nav.v7 .side-event {
+    -fx-background-color: -sg7-fondo;
+    -fx-background-radius: 12px;
+    -fx-padding: 10px 12px 10px 12px;
+    -fx-spacing: 2px;
+}
+.side-nav.v7 .side-event-eyebrow {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 11px;
+    -fx-text-fill: -sg7-texto-2;
+}
+.side-nav.v7 .side-event-name {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 14px;
+    -fx-font-weight: normal;
+    -fx-text-fill: -sg7-texto;
+}
+.side-nav.v7 .side-event-progress {
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 12px;
+    -fx-text-fill: -sg7-texto-2;
+}
+
+/* Ítems de 40 px: ícono de 18, texto de 14 px Medium. */
+.side-nav.v7 .side-steps { -fx-spacing: 2px; }
+.side-nav.v7 .side-step, .side-nav.v7 .side-link {
+    -fx-background-color: transparent;
+    -fx-background-radius: 8px;
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 14px;
+    -fx-font-weight: normal;
+    -fx-text-fill: -sg7-texto-2;
+    -fx-min-height: 40px;
+    -fx-pref-height: 40px;
+    -fx-padding: 0 12px 0 12px;
+    -fx-graphic-text-gap: 10px;
+    -fx-cursor: hand;
+}
+.side-nav.v7 .side-step:hover, .side-nav.v7 .side-link:hover {
+    -fx-background-color: -sg7-fondo;
+    -fx-text-fill: -sg7-texto;
+}
+/* Activo: fondo suave y franja de 3 px marino a la izquierda (decisión de cris: marino, no roja). */
+.side-nav.v7 .side-step.current, .side-nav.v7 .side-link.current {
+    -fx-background-color: -sg7-texto, -sg7-fondo;
+    -fx-background-insets: 0, 0 0 0 3px;
+    -fx-background-radius: 8px, 0 8px 8px 0;
+    -fx-text-fill: -sg7-texto;
+}
+.side-nav.v7 .side-step.done { -fx-text-fill: -sg7-texto; }
+.side-nav.v7 .side-step:focused, .side-nav.v7 .side-link:focused {
+    -fx-border-color: -sg7-texto;
+    -fx-border-width: 2px;
+    -fx-border-radius: 8px;
+}
+
+/* Íconos con la tinta de la barra: -sg7-texto-2 y, activos o con el puntero, -sg7-texto. */
+.side-nav.v7 .icon-shape { -fx-stroke: -sg7-texto-2; }
+.side-nav.v7 .side-step:hover .icon-shape, .side-nav.v7 .side-step.current .icon-shape,
+.side-nav.v7 .side-step.done .icon-shape, .side-nav.v7 .side-link:hover .icon-shape,
+.side-nav.v7 .side-link.current .icon-shape { -fx-stroke: -sg7-texto; }
+/* ✓ verde a la derecha del paso terminado. */
+.side-nav.v7 .side-check { -fx-padding: 0 8px 0 0; }
+.side-nav.v7 .side-check .icon-shape { -fx-stroke: -sg7-verde; }
+
+/* Separador entre Sesiones y Jueces. */
+.side-nav.v7 .side-sep {
+    -fx-background-color: -sg7-linea;
+    -fx-background-insets: 4px 12px 4px 12px;
+    -fx-min-height: 9px;
+    -fx-pref-height: 9px;
+    -fx-max-height: 9px;
+}
+
+/* Abajo: Inicio y Bitácora, "?" y tema. */
+.side-nav.v7 .side-bottom {
+    -fx-border-color: -sg7-linea transparent transparent transparent;
+    -fx-border-width: 1px 0 0 0;
+    -fx-padding: 12px 0 0 0;
+    -fx-spacing: 2px;
+}
+.side-nav.v7 .side-live { -fx-padding: 0 8px 0 0; }
+
+/* §5.2 Chip de conexión: 44 px, radio 12; verde si están todos, ámbar si faltan, gris si no hay ninguno. */
+.side-nav.v7 .conexion-chip {
+    -fx-min-height: 44px;
+    -fx-pref-height: 44px;
+    -fx-max-height: 44px;
+    -fx-padding: 0 10px 0 10px;
+    -fx-spacing: 6px;
+    -fx-background-radius: 12px;
+}
+.side-nav.v7 .conexion-chip.chip-todos { -fx-background-color: -sg7-verde-suave; }
+.side-nav.v7 .conexion-chip.chip-faltan { -fx-background-color: -sg7-ambar-suave; }
+.side-nav.v7 .conexion-chip.chip-ninguno { -fx-background-color: -sg7-gris-suave; }
+.side-nav.v7 .conexion-chip.chip-todos .icon-shape { -fx-stroke: -sg7-verde; }
+.side-nav.v7 .conexion-chip.chip-faltan .icon-shape { -fx-stroke: -sg7-ambar; }
+.side-nav.v7 .conexion-chip.chip-ninguno .icon-shape { -fx-stroke: -sg7-gris; }
+.side-nav.v7 .conexion-chip.chip-todos .cifra-celda { -fx-text-fill: -sg7-verde; }
+.side-nav.v7 .conexion-chip.chip-faltan .cifra-celda { -fx-text-fill: -sg7-ambar; }
+.side-nav.v7 .conexion-chip.chip-ninguno .cifra-celda { -fx-text-fill: -sg7-gris; }
+.side-nav.v7 .conexion-direccion {
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 11px;
+    -fx-text-fill: -sg7-texto-2;
+    -fx-text-overrun: ellipsis;
+}
+
+/* §5.3 Encabezado de página: eyebrow arriba y título en ExtraBold mayúsculas de 32 px. */
+.page-header.v7 {
+    -fx-padding: 0 0 20px 0;
+    -fx-alignment: bottom-left;
+}
+.page-header.v7 .page-eyebrow {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 12px;
+    -fx-text-fill: -sg7-texto-2;
+}
+.page-header.v7 .page-context {
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 14px;
+    -fx-text-fill: -sg7-texto-2;
+}
+.page-header.v7 .screen-title.page-title-v7 {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 32px;
+    -fx-font-weight: normal;
+    -fx-text-fill: -sg7-texto;
+}

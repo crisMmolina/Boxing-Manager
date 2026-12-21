@@ -1,5 +1,7 @@
 package com.sigebox.central.ui.theme;
 
+import com.sigebox.central.server.JudgeHub;
+import com.sigebox.central.ui.LiveRefresh;
 import com.sigebox.central.ui.help.HelpButton;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -17,15 +19,34 @@ import javafx.scene.layout.VBox;
 import javafx.scene.shape.Circle;
 
 /**
- * Barra lateral de la central v5 (spec 006 §Central): logo, el evento actual con su avance ("2 de 5") y los pasos con
- * ícono; los pasos terminados llevan ✓ y En vivo un punto que late mientras hay un round abierto. Abajo, los enlaces
- * (Bitácora, Inicio), el "?" de ayuda y el tema. Misma API que {@link StepsBar}: {@link #select} y {@link #showEvent}.
+ * Barra lateral de la central v7 (spec 013, docs/design/v7.md §5.1 y §5.2): el logo SIGEBOX, el bloque «EVENTO · nombre»
+ * con su avance ("2 de 5") y los pasos con ícono en el orden de la spec 012 (Evento, Divisiones, Sesiones | Jueces, En
+ * vivo, Resultado); los pasos terminados llevan ✓ y En vivo un punto que late mientras hay un round abierto. Abajo, los
+ * enlaces (Inicio, Bitácora), el "?" de ayuda, el tema y el chip de conexión: jueces conectados sobre esperados y la
+ * dirección {@code IP:puerto}. Misma API que {@link StepsBar}: {@link #select} y {@link #showEvent}.
  */
 public final class SideNav extends VBox implements PageHeader.NavBar {
 
     /** Ícono de cada paso conocido; un paso sin ícono no lleva ninguno. */
     private static final Map<String, String> ICONS = Map.of("funcion", "calendar", "torneo", "layers", "sesiones",
             "list-ordered", "jueces", "users", "rounds", "activity", "resultado", "trophy");
+
+    /** Paso ante el que va el separador de la barra: Evento, Divisiones y Sesiones | Jueces, En vivo y Resultado. */
+    static final String SEPARA_ANTES = "jueces";
+
+    /** Tamaño en px del «3/3» del chip. */
+    private static final double CHIP_CIFRA = 15;
+
+    /** Lo que dice el chip: jueces conectados sobre esperados y la dirección de la central. */
+    record Conexion(int conectados, int esperados, String direccion) {
+
+        String estado() {
+            if (conectados <= 0) {
+                return "ninguno";
+            }
+            return esperados > 0 && conectados >= esperados ? "todos" : "faltan";
+        }
+    }
 
     private final Map<String, Button> steps = new LinkedHashMap<>();
     private final Map<String, Button> links = new LinkedHashMap<>();
@@ -36,6 +57,16 @@ public final class SideNav extends VBox implements PageHeader.NavBar {
     private final Label eventProgress = new Label();
     private final StackPane liveDot = new StackPane();
     private final String liveId;
+    private final HBox chip = new HBox(8);
+    private final StackPane chipIcon = new StackPane();
+    private final Label chipAddress = new Label();
+    private final Cifra chipCount = new Cifra("0/0", CHIP_CIFRA);
+    private final LiveRefresh<Conexion> chipLive;
+    private JudgeHub.Presencias hub;
+    private String chipFight;
+    private int chipExpected;
+    private String chipDirection = "";
+    private Conexion chipShown = new Conexion(0, 0, "");
     private Animation pulse;
     private String currentId;
     private boolean live;
@@ -46,14 +77,22 @@ public final class SideNav extends VBox implements PageHeader.NavBar {
     public SideNav(List<StepsBar.Item> stepItems, List<StepsBar.Item> linkItems, String liveId,
             Consumer<String> onSelect) {
         this.liveId = liveId;
-        getStyleClass().add("side-nav");
+        getStyleClass().addAll("side-nav", "v7");
         setFillWidth(true);
         eventBox.getStyleClass().add("side-event");
+        // En mayúsculas desde el código (LabelsTest toma todo literal en mayúsculas por un tipo de evento).
+        var eventEyebrow = new Label("Evento".toUpperCase(java.util.Locale.ROOT));
+        eventEyebrow.getStyleClass().add("side-event-eyebrow");
         eventName.getStyleClass().add("side-event-name");
         eventProgress.getStyleClass().add("side-event-progress");
-        eventBox.getChildren().addAll(eventName, eventProgress);
+        eventBox.getChildren().addAll(eventEyebrow, eventName, eventProgress);
         stepsBox.getStyleClass().add("side-steps");
         for (var item : stepItems) {
+            if (item.id().equals(SEPARA_ANTES) && !stepsBox.getChildren().isEmpty()) {
+                var sep = new Region();
+                sep.getStyleClass().add("side-sep");
+                stepsBox.getChildren().add(sep);
+            }
             var b = new Button(item.label());
             b.getStyleClass().setAll("side-step");
             b.setMaxWidth(Double.MAX_VALUE);
@@ -106,8 +145,89 @@ public final class SideNav extends VBox implements PageHeader.NavBar {
         bottom.getChildren().add(tools);
         var spacer = new Region();
         VBox.setVgrow(spacer, javafx.scene.layout.Priority.ALWAYS);
-        getChildren().addAll(Ui.brand(), eventBox, stepsBox, spacer, bottom);
+        var brand = new HBox(Logo.sigebox(BRAND_HEIGHT));
+        brand.getStyleClass().add("side-brand");
+        brand.setAlignment(Pos.CENTER_LEFT);
+        chip.getStyleClass().add("conexion-chip");
+        chip.setAlignment(Pos.CENTER_LEFT);
+        chipIcon.getStyleClass().add("conexion-icon");
+        chipAddress.getStyleClass().add("conexion-direccion");
+        chip.getChildren().addAll(chipIcon, chipCount, chipAddress);
+        chipLive = LiveRefresh.watch(this, LiveRefresh.DIRECT, this::leerConexion, this::dibujarConexion);
+        getChildren().addAll(brand, eventBox, stepsBox, spacer, bottom, chip);
         show(eventBox, false);
+        show(chip, false);
+    }
+
+    /** Alto en px del logo de la barra. */
+    private static final double BRAND_HEIGHT = 28;
+
+    // ---- Chip de conexión (v7 §5.2) ----
+
+    /**
+     * De dónde sale la cuenta del chip: las presencias del hub, en memoria; el chip nunca consulta la base de datos.
+     * Se redibuja cada segundo y al momento con los avisos del servidor ({@link LiveRefresh#EVENTS}) mientras la barra
+     * está en escena.
+     */
+    public void conexion(JudgeHub.Presencias hub) {
+        this.hub = hub;
+        refrescarConexion();
+    }
+
+    /**
+     * La pelea a la que pertenece el chip: sus jueces conectados (de {@code fightId}, o ninguno si es {@code null})
+     * sobre los {@code esperados} y la dirección que se da a los jueces.
+     */
+    public void showConexion(String fightId, int esperados, String direccion) {
+        chipFight = fightId;
+        chipExpected = Math.max(0, esperados);
+        chipDirection = direccion == null ? "" : direccion;
+        refrescarConexion();
+    }
+
+    /** Vuelve a leer las presencias del hub y redibuja el chip ya. */
+    public void refrescarConexion() {
+        chipLive.poke();
+    }
+
+    private Conexion leerConexion() {
+        int conectados = 0;
+        if (hub != null && chipFight != null) {
+            conectados = (int) hub.presencia(chipFight).stream()
+                    .filter(p -> p.enlace() == JudgeHub.Enlace.CONECTADO).count();
+        }
+        return new Conexion(conectados, chipExpected, chipDirection);
+    }
+
+    private void dibujarConexion(Conexion c) {
+        chipShown = c;
+        var cuenta = c.conectados() + "/" + c.esperados();
+        if (!chipCount.getText().equals(cuenta)) {
+            chipCount.setText(cuenta);
+        }
+        chipAddress.setText(c.direccion());
+        show(chipAddress, !c.direccion().isEmpty());
+        chip.getStyleClass().removeAll("chip-todos", "chip-faltan", "chip-ninguno");
+        chip.getStyleClass().add("chip-" + c.estado());
+        chipIcon.getChildren().setAll(Icons.icon(c.conectados() > 0 ? "wifi" : "wifi-off", 18));
+        chip.setAccessibleText("Jueces conectados: " + c.conectados() + " de " + c.esperados()
+                + (c.direccion().isEmpty() ? "" : ". Dirección " + c.direccion()));
+    }
+
+    /** Lo que dice el chip: «2/3 192.168.43.1:8765» (sin dirección, solo la cuenta). */
+    public String chipText() {
+        return chipShown.conectados() + "/" + chipShown.esperados()
+                + (chipShown.direccion().isEmpty() ? "" : " " + chipShown.direccion());
+    }
+
+    /** «todos» (verde), «faltan» (ámbar) o «ninguno» (gris), según los jueces conectados sobre los esperados. */
+    public String chipEstado() {
+        return chipShown.estado();
+    }
+
+    /** {@code true} si el chip se ve: solo dentro de un evento. */
+    public boolean chipVisible() {
+        return chip.isVisible();
     }
 
     /** Marca el paso o enlace de la pantalla visible; un id que no está en la barra no marca ninguno. */
@@ -128,6 +248,7 @@ public final class SideNav extends VBox implements PageHeader.NavBar {
         show(stepsBox, inEvent);
         show(eventBox, inEvent && !eventName.getText().isEmpty());
         links.forEach((k, b) -> show(b, inEvent || k.equals(keepLink)));
+        show(chip, inEvent);
         setLive(live && inEvent);
     }
 
