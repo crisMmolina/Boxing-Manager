@@ -4,6 +4,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797821137	dash	-	0	-	4184	-	claude-code
 1797821969	status	-	0	-	4000	-	other
 1797821983	status	DSK-081	0	-	2000	-	other
@@ -154,3 +155,28 @@
 1797830162	integrate	CORE-016	0	-	4000	cris-devin-1	other
 1797830181	status	DSK-084	0	-	4000	cris-devin-1	other
 1797830185	merge	DSK-084	3	-	4000	cris-devin-1	other
+1797830656	integrate	DSK-084	0	-	16000	cris-2	claude-code
+1797830669	status	-	0	-	5000	cris-2	claude-code
+1797831691
+1797830674	status	QA-013	1	-	1000	cris-2	claude-code
+1797831691
+1797830686	status	DSK-084	1	-	0	cris-v6	claude-code
+1797830687	next	-	0	-	1000	cris-v6	claude-code
+1797830697	claim	QA-013	0	-	5000	cris-v6	claude-code
+1797830703	inbox	-	0	-	2000	cris-v6	claude-code
+1797830753	status	-	0	-	2000	-	other
+1797830877	hook-digest	-	0	-	2000	-	claude-code
+1797831391	hook-digest	-	0	-	1000	-	other
+1797831440	hook-digest	-	0	-	1000	-	other
+1797831479	next	-	0	-	2000	-	other
+1797831490	status	-	0	-	1000	-	other
+1797831494	status	-	0	-	1000	-	other
+1797831471	lint	-	0	-	30000	-	claude-code
+1797831499	status	QA-013	0	-	3000	-	other
+1797831505	digest	-	0	-	2000	-	other
+1797831691	graph	-	0	-	3000	-	other
+1797831510	inbox	-	0	-	1000	cris-1	other
+1797831507	lint	-	0	-	28000	-	claude-code
+1797831616	hook-digest	-	0	-	2000	-	other
+1797831691
+1797831686	status	DSK-087	1	-	3000	cris-2	claude-code
