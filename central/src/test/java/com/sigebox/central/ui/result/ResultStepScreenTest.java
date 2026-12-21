@@ -144,11 +144,12 @@ class ResultStepScreenTest {
 
         var texts = FxTest.onFx(() -> texts(screen()));
 
-        assertTrue(texts.containsAll(List.of("R1", "R4", "Descuentos", "Suma", "R2 Roja −1", "38", "36")),
+        assertTrue(texts.containsAll(List.of("R1", "R4", "DESC.", "TOTAL", "−1", "38", "36")),
                 texts.toString());
         assertFalse(texts.contains("Terminar pelea"), texts.toString());
         assertFalse(texts.contains("Actualizar"), texts.toString());
-        assertNoWinner(texts);
+        // «GANADOR» es la cabecera de la columna, no un ganador: se quita antes de buscar uno.
+        assertNoWinner(texts.stream().filter(t -> !"GANADOR".equals(t)).toList());
     }
 
     @Test
@@ -171,7 +172,7 @@ class ResultStepScreenTest {
         var texts = FxTest.onFx(() -> texts(ready));
         assertTrue(texts.contains("Pelea cerrada"), texts.toString());
         assertTrue(FxTest.onFx(() -> closeButton(ready).isEmpty()));
-        assertNoWinner(texts);
+        assertTrue(texts.contains("GANA ROJA"), "el ganador va en el banner al cerrar: " + texts);
     }
 
     @Test
@@ -181,10 +182,10 @@ class ResultStepScreenTest {
         var scene = FxTest.onFx(() -> new Scene(new Group((Parent) root)));
 
         new PeleaRepository(db).updateEstado(fight, EstadoPelea.TERMINADA);
-        assertTrue(appears(root, "Suma"));
+        assertTrue(appears(root, "TOTAL"));
 
         new DescuentoRepository(db).save(fight, 2, Esquina.ROJA, 1L);
-        assertTrue(appears(root, "R2 Roja −1"));
+        assertTrue(appears(root, "−1"));
 
         finalCards();
         assertTrue(appears(root, "Listo para cerrar"));
@@ -238,7 +239,7 @@ class ResultStepScreenTest {
 
         assertEquals(1, shown.size());
         assertEquals(fight, shown.get(0).pelea().id());
-        assertNoWinner(texts);
+        assertTrue(texts.contains("GANA ROJA"), "el ganador va en el banner al cerrar: " + texts);
     }
 
     /** DSK-057: "Cerrar pelea" pide confirmación; mientras no se confirme, la pelea sigue sin cerrar. */

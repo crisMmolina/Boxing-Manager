@@ -40,6 +40,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
@@ -89,7 +90,13 @@ class ScreensTourTest {
     private static final Set<String> codes = new TreeSet<>();
     private static final Set<String> funcion = new TreeSet<>();
     private static final Set<String> visited = new TreeSet<>();
-    private static final Set<String> allowed = new TreeSet<>(Set.of("SIGEBOX", "EVENTOS", "ANTERIORES"));
+    private static final Set<String> allowed = new TreeSet<>(Set.of(
+            "SIGEBOX", "EVENTOS", "ANTERIORES",
+            // v7: textos en mayúsculas
+            "CONECTA", "JUECES", "PASO", "JUEZ", "CÓDIGO", "DIRECCIÓN", "PARA", "VIVO", "PELEA", "PELEAS", "CURSO",
+            "ROUND", "ROUNDS", "ABIERTO", "ABRIR", "TERMINADOS", "ACTIVA", "ESQUINA", "ROJA", "AZUL", "TARJETAS",
+            "RECIBIDAS", "AVANZAR", "RESULTADO", "FINAL", "GANA", "EMPATE", "DECISIÓN", "DESC", "TOTAL", "GANADOR",
+            "CERRAR", "SIGUIENTE", "BASE", "EVENTO"));
 
     private static final List<String> decodedQrs = new ArrayList<>();
     private static final List<String> shownCodes = new ArrayList<>();
@@ -122,9 +129,12 @@ class ScreensTourTest {
 
         rig.join(first, 1, 2);
         JudgeSimRig.await(() -> rig.hub.connectedSeats(first).contains(1), 10_000, "juez conectado");
-        huella = FightService.shortFingerprint(
-                new LugarJuezRepository(rig.db).find(first, 1).orElseThrow().huellaCredencial());
+        var credencial = new LugarJuezRepository(rig.db).find(first, 1).orElseThrow().huellaCredencial();
+        huella = FightService.shortFingerprint(credencial);
         allowed.addAll(List.of(huella.split(" ")));
+        // DSK-103: la misma huella (DeviceProof.fingerprint de la llave) se muestra con 16 hex en cuatro grupos de cuatro.
+        var hex = credencial.substring(0, 16).toUpperCase(Locale.ROOT);
+        allowed.addAll(List.of(hex.substring(0, 4), hex.substring(4, 8), hex.substring(8, 12), hex.substring(12, 16)));
         visit("juez conectado");
 
         rig.rounds.openRound(first, 1);
