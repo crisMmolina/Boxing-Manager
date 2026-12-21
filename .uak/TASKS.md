@@ -3775,3 +3775,22 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
   - Un evento anterior, con cartelera, sigue igual
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.funcion.*' --tests 'com.sigebox.central.ui.log.*'`
 - **Next step:** prueba: papel en un combate cuyo id no es su número sale «Pelea N · Roja vs Azul» en la Bitácora
+
+## DSK-112 · Divisiones nombra «Desbloquear sorteo» igual que la Llave
+
+- **Type:** fix
+- **Priority:** P2
+- **Estimate:** 0.25 d
+- **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Inventario · decisión de cris (21/12): «Desbloquear sorteo es lo mejor» · menor que dejó el design-critic en DSK-107
+- **Depends on:** DSK-107
+- **Paths:** central/src/main/java/com/sigebox/central/ui/torneo/DivisionesScreen.java, central/src/test/java/com/sigebox/central/ui/torneo/DivisionesV7Test.java, docs/specs/013-rediseno-v7/spec.md, docs/specs/013-rediseno-v7/plan.md
+- **Reads:** central/src/main/java/com/sigebox/central/ui/torneo/LlaveScreen.java, central/src/test/java/com/sigebox/central/ui/torneo/DivisionesScreenTest.java, central/src/test/java/com/sigebox/central/ui/torneo/LlaveDesbloquearTest.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - La entrada del menú ⋯ de Divisiones dice «Desbloquear sorteo» (sin «llave…»), igual que la Llave y que la nota «Ábrela y usa ⋯ › Desbloquear sorteo» (prueba)
+  - Sigue abriendo el mismo diálogo de DSK-097, y sigue desactivada con su motivo si no se puede desbloquear (las pruebas actuales)
+  - Solo cambia el valor de la constante `DESBLOQUEAR` en `DivisionesV7Test` (línea 74); ninguna otra aserción de `DivisionesV7Test` cambia; `DivisionesScreenTest`, `DivisionesLlaveTest` y `LlaveDesbloquearTest` siguen verdes sin tocarlos
+  - `spec.md` y `plan.md` de 013 nombran «Desbloquear sorteo» donde decían «Desbloquear llave…» (solo ese texto)
+- **Tests:** elMenuTraeVerLlaveInscritosDescargarYDesbloquear, desbloquearDesdeElMenuUsaElDialogoDeLaLlave
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.torneo.*'`
+- **Next step:** cris corre `uak allow DSK-112 --tests`; luego cambiar `DESBLOQUEAR` en `DivisionesV7Test.java:74` a «Desbloquear sorteo» (rojo) y la constante en `DivisionesScreen.java:61` (verde)
