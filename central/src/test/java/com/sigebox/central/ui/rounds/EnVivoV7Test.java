@@ -36,6 +36,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.Labeled;
 import javafx.scene.layout.HBox;
 import javafx.scene.image.WritableImage;
+import javafx.scene.text.Text;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -278,9 +279,25 @@ class EnVivoV7Test {
         Files.createDirectories(out);
         peleaDeDoceRounds();
         captura(out, "en-vivo-doce-rounds", () -> RoundsScreen.build(service, () -> "pelea-12"));
+        // Nombres largos a 1100×700 (ventana): 12 rounds y 6 rounds, cinco jueces.
+        var nombres = List.of("Fernanda Castillo Ramírez", LARGO, "Ana", "Tomás Vela", "Diego Cruz");
+        peleaCon("captura-6", 6, nombres);
+        peleaCon("captura-12", 12, nombres);
+        capturaVentana(out, "en-vivo-nombres-6", () -> RoundsScreen.build(service, () -> "captura-6"));
+        capturaVentana(out, "en-vivo-nombres-12", () -> RoundsScreen.build(service, () -> "captura-12"));
+    }
+
+    /** Captura de la pantalla a 1084×660, la vista de una ventana de 1100×700 (DSK-104, P1). */
+    private static void capturaVentana(Path out, String nombre, Supplier<Node> pantalla) throws Exception {
+        captura(out, nombre, pantalla, 1084, 660);
     }
 
     private static void captura(Path out, String nombre, Supplier<Node> pantalla) throws Exception {
+        captura(out, nombre, pantalla, 1280, 800);
+    }
+
+    private static void captura(Path out, String nombre, Supplier<Node> pantalla, int ancho, int alto)
+            throws Exception {
         for (var mode : Theme.Mode.values()) {
             FxTest.onFx(() -> {
                 if (Theme.mode() != mode) {
@@ -290,7 +307,7 @@ class EnVivoV7Test {
             });
             var sufijo = mode == Theme.Mode.LIGHT ? "claro" : "oscuro";
             WritableImage img = FxTest.onFx(() -> {
-                var escena = EnVivoEscena.montar(pantalla.get(), 1280, 800);
+                var escena = EnVivoEscena.montar(pantalla.get(), ancho, alto);
                 try {
                     return escena.scene.snapshot(null);
                 } finally {
@@ -407,5 +424,119 @@ class EnVivoV7Test {
         assertEquals(List.of(), m.get(3), "ningún encabezado sale elidido con «…» a 1280");
         assertEquals(List.of(), m.get(4), "ningún encabezado queda fuera de la ventana a 1280");
         assertEquals(List.of(), m.get(5), "las columnas de encabezado y de marcas van alineadas");
+    }
+
+    /** Un nombre largo de juez (de 80 caracteres o más) para la prueba de alineación (DSK-104, P1). */
+    private static final String LARGO = "Hermenegildo Maximiliano Alfonso de los Santos Fernández de la Vega Ramírez y Castillo Soto";
+
+    /** Pelea de {@code rounds} rounds con un juez por nombre y el round 1 abierto. */
+    private void peleaCon(String id, int rounds, List<String> nombres) {
+        new PeleaRepository(db).save(new Pelea(id, ROJA, AZUL, rounds, nombres.size(), EstadoPelea.EN_CURSO,
+                "2026-11-04"));
+        var seats = new LugarJuezRepository(db);
+        for (int i = 0; i < nombres.size(); i++) {
+            seats.save(new LugarJuez(id, i + 1, nombres.get(i), "X", "fp", EstadoConexion.CONECTADO, "central", 1L));
+        }
+        service.openRound(id, 1);
+    }
+
+    @Test
+    void laMatrizAlineaCadaMarcaBajoSuEncabezadoConNombresLargos() throws Exception {
+        assertTrue(LARGO.length() >= 80, "el nombre largo tiene al menos 80 caracteres");
+        var nombres = List.of("Fernanda Castillo Ramírez", LARGO, "Ana", "Tomás Vela", "Diego Cruz");
+        var fallos = new ArrayList<String>();
+        int caso = 0;
+        for (int rounds : new int[] {6, 12}) {
+            for (var medida : List.of(new int[] {1084, 660}, new int[] {1280, 800})) {
+                var id = "pelea-alinea-" + caso++;
+                peleaCon(id, rounds, nombres);
+                var quien = rounds + " rounds a " + medida[0] + "×" + medida[1];
+                FxTest.onFx(() -> alineacion(id, medida[0], medida[1])).stream().limit(4)
+                        .forEach(p -> fallos.add(quien + ": " + p));
+            }
+        }
+        assertEquals(List.of(), fallos, "cada marca centrada bajo su encabezado (±2 px) y dentro de la vista");
+    }
+
+    /** Problemas de alineación y de vista de la matriz de una pelea a un tamaño dado; vacía si todo va bien. */
+    private List<String> alineacion(String id, int ancho, int alto) {
+        var screen = RoundsScreen.build(service, () -> id);
+        var escena = EnVivoEscena.montar(screen, ancho, alto);
+        try {
+            var problemas = new ArrayList<String>();
+            double tope = maxX(escena.scroll.lookup(".viewport"));
+            var encabezados = withClass(screen, "envivo-columna").stream()
+                    .filter(n -> n instanceof Label l && !"JUEZ".equals(l.getText())).toList();
+            var filas = withClass(screen, "envivo-fila");
+            if (filas.size() != 5) {
+                problemas.add("cinco filas de juez, hay " + filas.size());
+            }
+            for (var fila : filas) {
+                var hijos = ((HBox) fila).getChildren();
+                var marcas = ((HBox) hijos.get(hijos.size() - 1)).getChildren();
+                if (marcas.size() != encabezados.size()) {
+                    problemas.add("marcas " + marcas.size() + " frente a encabezados " + encabezados.size());
+                }
+                for (int r = 0; r < Math.min(marcas.size(), encabezados.size()); r++) {
+                    double desfase = centro(marcas.get(r)) - centro(encabezados.get(r));
+                    if (Math.abs(desfase) > 2.0) {
+                        problemas.add("round " + (r + 1) + " desfasado " + Math.round(desfase) + " px");
+                    }
+                    if (maxX(marcas.get(r)) > tope + 0.5) {
+                        problemas.add("marca del round " + (r + 1) + " fuera de la vista");
+                    }
+                }
+            }
+            for (var h : encabezados) {
+                if (maxX(h) > tope + 0.5) {
+                    problemas.add("encabezado «" + ((Labeled) h).getText() + "» fuera de la vista");
+                }
+            }
+            return problemas;
+        } finally {
+            escena.desmontar();
+        }
+    }
+
+    private static double maxX(Node n) {
+        return n.localToScene(n.getBoundsInLocal()).getMaxX();
+    }
+
+    private static double centro(Node n) {
+        var b = n.localToScene(n.getBoundsInLocal());
+        return (b.getMinX() + b.getMaxX()) / 2;
+    }
+
+    @Test
+    void elRoundYElEnviadoNoSePartenEnVariasLineasA1100() throws Exception {
+        peleaDeDoceRounds(); // 12 rounds y 5 jueces: el peor texto de «Round N de M» y «Enviaron N de M jueces»
+        var problemas = FxTest.onFx(() -> {
+            var screen = RoundsScreen.build(service, () -> "pelea-12");
+            var escena = EnVivoEscena.montar(screen, 1084, 660);
+            try {
+                var salida = new ArrayList<String>();
+                var caption = (Label) withClass(screen, "envivo-caption").get(0);
+                var sent = (Label) withClass(screen, "envivo-nota").stream()
+                        .filter(n -> ((Label) n).getText().startsWith("Enviaron")).findFirst().orElseThrow();
+                for (var l : List.of(caption, sent)) {
+                    if (l.isWrapText()) {
+                        salida.add("«" + l.getText() + "» parte en líneas");
+                    }
+                }
+                // Con el texto más largo que puede salir («Round 10 de 12»), la etiqueta cabe en una línea.
+                var casos = java.util.Map.of(caption, "Round 10 de 12", sent, "Enviaron 5 de 5 jueces");
+                for (var e : casos.entrySet()) {
+                    var medida = new Text(e.getValue());
+                    medida.setFont(e.getKey().getFont());
+                    if (e.getKey().getWidth() + 0.5 < medida.getLayoutBounds().getWidth()) {
+                        salida.add("«" + e.getValue() + "» no cabe en " + Math.round(e.getKey().getWidth()) + " px");
+                    }
+                }
+                return salida;
+            } finally {
+                escena.desmontar();
+            }
+        });
+        assertEquals(List.of(), problemas, "a 1100 el round y el enviado van en una línea");
     }
 }

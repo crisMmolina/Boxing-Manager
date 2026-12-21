@@ -179,11 +179,12 @@ public final class RoundsScreen {
         var cifra = new Cifra("–", 36);
         var caption = Ui.statBig("");
         caption.getStyleClass().add("envivo-caption");
-        caption.setWrapText(true); // en una ventana angosta baja a dos líneas; nunca «Round …» cortado (DSK-060)
+        caption.setWrapText(false); // «Round 10 de 12» en una línea: la cifra va encima, no al lado (DSK-104, P2)
         var segments = new HBox(6);
         segments.getStyleClass().add("round-segments");
         var sent = Ui.body("");
         sent.getStyleClass().add("envivo-nota");
+        sent.setWrapText(false);
         // Sin texto no ocupa lugar: no deja un hueco bajo la barra.
         sent.managedProperty().bind(sent.textProperty().isNotEmpty());
         sent.visibleProperty().bind(sent.textProperty().isNotEmpty());
@@ -211,7 +212,14 @@ public final class RoundsScreen {
             status.managedProperty().bind(status.textProperty().isNotEmpty());
             status.visibleProperty().bind(status.textProperty().isNotEmpty());
         }
-        var cifraRonda = new HBox(14, cifra, new VBox(2, caption, sent));
+        // Sin ancho mínimo, el texto no empuja la tarjeta: la cifra cambia de sitio según el ancho (DSK-104, P2).
+        caption.setMaxWidth(Double.MAX_VALUE);
+        caption.setMinWidth(0);
+        sent.setMaxWidth(Double.MAX_VALUE);
+        sent.setMinWidth(0);
+        // La cifra va al lado del round y del enviado si hay ancho; si no, encima, sin que ninguno se parta (DSK-104).
+        var textos = new VBox(2, caption, sent);
+        var cifraRonda = new HBox(14, cifra, textos);
         cifraRonda.setAlignment(Pos.CENTER_LEFT);
         var ronda = Ui.card(estadoRonda, cifraRonda, segments, accionesTitulo, action, why, keys, status);
         ronda.getStyleClass().addAll("envivo-round", "envivo-card");
@@ -252,25 +260,42 @@ public final class RoundsScreen {
         // El tablero que muestran las filas de los jueces y si van compactas.
         var pintado = new Dibujo[1];
         var compacto = new boolean[1];
+        // Si la cifra va al lado o encima del texto, según el ancho de su tarjeta (DSK-104, P2).
+        var cifraAlLado = new boolean[] {true};
+        // Ancho de la matriz con el que se pintó: si cambia, las celdas se recalculan (DSK-104, P1).
+        var anchoPintado = new double[1];
         // DSK-060: si la pantalla no cabe en el alto que se ve, las filas pasan a compactas antes de que haya que
         // desplazar. Sin vista que la contenga (pruebas sueltas), van con su alto normal.
         Runnable acomodar = () -> {
+            // Con el peor texto de esta pelea («Round 12 de 12», «Enviaron 5 de 5 jueces»), ¿cabe la cifra al lado?
+            int rondas = drawn[0] == null ? 0 : drawn[0].live().rounds();
+            int jueces = drawn[0] == null ? 0 : drawn[0].live().judges().size();
+            double texto = Math.max(anchoDelTexto("Round " + rondas + " de " + rondas, caption.getFont()),
+                    anchoDelTexto("Enviaron " + jueces + " de " + jueces + " jueces", sent.getFont()));
+            boolean lado = ronda.getWidth() <= 0 || ronda.getWidth() - 40 >= cifra.prefWidth(-1) + 14 + texto;
+            if (lado != cifraAlLado[0]) {
+                cifraAlLado[0] = lado;
+                cifraRonda.getChildren().setAll(lado ? List.<Node>of(cifra, textos)
+                        : List.<Node>of(new VBox(2, cifra, textos)));
+            }
             var d = drawn[0];
             if (d == null) {
                 pintado[0] = null;
                 return;
             }
             // Con filas a la vista del mismo tablero basta medir: no se redibuja lo que hay bajo el cursor.
-            if (compacto[0] || pintado[0] != d) {
-                fillJudges(d.live(), d.enlaces(), estados, ultimos, judges, columnas, false);
+            double anchoMatriz = anchoDeLaMatriz(root);
+            if (compacto[0] || pintado[0] != d || anchoPintado[0] != anchoMatriz) {
+                fillJudges(d.live(), d.enlaces(), estados, ultimos, judges, columnas, false, anchoMatriz);
                 compacto[0] = false;
                 pintado[0] = d;
+                anchoPintado[0] = anchoMatriz;
             }
             double alto = Viewport.alto(root);
             if (alto > 0) {
                 root.applyCss();
                 if (Math.ceil(root.prefHeight(Viewport.ancho(root))) > alto) {
-                    fillJudges(d.live(), d.enlaces(), estados, ultimos, judges, columnas, true);
+                    fillJudges(d.live(), d.enlaces(), estados, ultimos, judges, columnas, true, anchoMatriz);
                     compacto[0] = true;
                 }
             }
@@ -400,6 +425,7 @@ public final class RoundsScreen {
         });
         // Al entrar a la ventana y cada vez que cambia su tamaño se decide otra vez entre filas y compactas.
         Viewport.observar(root, acomodar);
+        ronda.widthProperty().addListener((o, antes, ahora) -> acomodar.run());
         return root;
     }
 
@@ -414,14 +440,59 @@ public final class RoundsScreen {
 
     /** Ancho de una columna de round en la matriz (v7 §5.5): cabe «ROUND 3» y la marca de 28 px. */
     static final double CELDA = 96;
-    /** Ancho máximo de las marcas de un juez: con más rounds cada columna se estrecha sin pasar de aquí (DSK-104). */
-    static final double MARCAS_MAX = 600;
+    /**
+     * Columna de juez: igual en el encabezado y en cada fila. Mide entre {@link #JUECES_MIN} y {@link #JUECES_MAX};
+     * con sitio, toma lo que sobra de la matriz y el enlace va en una línea. El nombre largo se corta con «…».
+     */
+    static final double JUECES_MIN = 340;
+    static final double JUECES_MAX = 520;
+    /** Ancho del nombre del juez dentro de su columna; lo que queda a su derecha es para el enlace y el estado. */
+    static final double NOMBRE_ANCHO = 150;
+    /** Lo que ocupan el avatar y sus huecos dentro de la columna: el enlace va a lo que queda. */
+    static final double AVATAR_Y_HUECOS = 60;
+    /** Ancho máximo de la pantalla En vivo: la matriz no se mide con más que esto (v7). */
+    static final double PANTALLA_MAXIMA = 1100;
+    /** Márgenes de la pantalla y de la tarjeta de la matriz, a cada lado: lo que la matriz no ocupa. */
+    static final double MARGENES_MATRIZ = 100;
+    /** Hueco entre la columna de juez y las marcas, y entre las marcas. */
+    static final double HUECO = 12;
     /** Desde este ancho de columna cabe «ROUND n» entero; por debajo, el encabezado es solo el número. */
     static final double ANCHO_ROTULO_COMPLETO = 80;
 
-    /** Ancho de cada columna de round: hasta {@link #CELDA}; con muchos rounds, menos, para caber a 1280×720. */
-    static double celdaPara(int rounds) {
-        return Math.min(CELDA, Math.floor(MARCAS_MAX / Math.max(1, rounds)));
+    /**
+     * Ancho que tendrá la matriz, medido desde la vista del desplazamiento y no desde su contenido: el contenido
+     * (las celdas) no puede agrandar la pantalla y tapar rounds (DSK-104, P1). 0 si aún no hay vista.
+     */
+    static double anchoDeLaMatriz(Region root) {
+        double vista = Viewport.ancho(root);
+        return vista <= 0 ? 0 : Math.min(vista, PANTALLA_MAXIMA) - MARGENES_MATRIZ;
+    }
+
+    /** Ancho que ocupa {@code texto} en la fuente {@code font}: sin cortarlo ni ajustarlo. */
+    static double anchoDelTexto(String texto, javafx.scene.text.Font font) {
+        var medida = new javafx.scene.text.Text(texto);
+        medida.setFont(font);
+        return medida.getLayoutBounds().getWidth();
+    }
+
+    /** Anchos de la columna de juez y de cada columna de round dentro de una matriz de {@code anchoMatriz}. */
+    record Medidas(double juez, double celda) {}
+
+    /**
+     * Con sitio, cada round mide {@link #CELDA} y la columna de juez toma lo que sobra (hasta {@link #JUECES_MAX}).
+     * Sin sitio, la columna de juez se queda en {@link #JUECES_MIN} y las celdas se estrechan para que todos los
+     * rounds quepan en la vista (DSK-104, P1). Sin ancho medido, van a su ancho normal.
+     */
+    static Medidas medidas(int rounds, double anchoMatriz) {
+        if (anchoMatriz <= 0) {
+            return new Medidas(JUECES_MIN, CELDA);
+        }
+        double libre = anchoMatriz - HUECO;
+        double marcas = rounds * CELDA;
+        if (libre - marcas >= JUECES_MIN) {
+            return new Medidas(Math.min(JUECES_MAX, libre - marcas), CELDA);
+        }
+        return new Medidas(JUECES_MIN, Math.max(24, Math.floor((libre - JUECES_MIN) / Math.max(1, rounds))));
     }
 
     /**
@@ -501,12 +572,13 @@ public final class RoundsScreen {
      * que la pantalla quepa sin desplazar. {@code ultimos} trae lo último que dijo el enlace de cada juez.
      */
     private static void fillJudges(RoundService.Live live, Map<Integer, Enlace> enlaces, Map<Integer, Label> estados,
-            Map<Integer, String> ultimos, VBox judges, HBox columnas, boolean compact) {
+            Map<Integer, String> ultimos, VBox judges, HBox columnas, boolean compact, double anchoMatriz) {
         int n = live.judges().size();
         var current = live.rows().stream().filter(r -> r.round() == live.current()).findFirst().orElse(null);
-        double ancheCelda = celdaPara(live.rows().size());
+        var medidas = medidas(live.rows().size(), anchoMatriz);
+        double ancheCelda = medidas.celda();
         double ancho = live.rows().size() * ancheCelda;
-        encabezado(columnas, live.rows().size(), ancheCelda);
+        encabezado(columnas, live.rows().size(), ancheCelda, medidas.juez());
         judges.getChildren().clear();
         estados.clear();
         for (int i = 0; i < n; i++) {
@@ -537,16 +609,17 @@ public final class RoundsScreen {
             for (var row : live.rows()) {
                 celdas.add(celda(i < row.cells().size() ? row.cells().get(i).casilla() : null, row.estado(), ancheCelda));
             }
-            judges.getChildren().add(fila(name, who, enlace, estado, chip, celdas, ancho, compact));
+            judges.getChildren().add(fila(name, who, enlace, estado, chip, celdas, ancho, medidas.juez(), compact));
         }
     }
 
     /** Encabezado de la matriz: «JUEZ» y una columna por round, a la misma anchura que sus celdas. */
-    private static void encabezado(HBox columnas, int rounds, double ancheCelda) {
+    private static void encabezado(HBox columnas, int rounds, double ancheCelda, double ancheJuez) {
         var juez = new Label("juez".toUpperCase(Locale.ROOT)); // en minúsculas en el código; se pinta en mayúsculas
         juez.getStyleClass().add("envivo-columna");
-        juez.setMaxWidth(Double.MAX_VALUE);
-        HBox.setHgrow(juez, Priority.ALWAYS);
+        juez.setMinWidth(ancheJuez);
+        juez.setPrefWidth(ancheJuez);
+        juez.setMaxWidth(ancheJuez);
         var cabeceras = new HBox();
         cabeceras.setMinWidth(rounds * ancheCelda);
         cabeceras.setPrefWidth(rounds * ancheCelda);
@@ -559,37 +632,42 @@ public final class RoundsScreen {
             round.setAlignment(Pos.CENTER);
             cabeceras.getChildren().add(round);
         }
+        columnas.setSpacing(HUECO);
         columnas.getChildren().setAll(juez, cabeceras);
     }
 
     /** Una fila del juez: nombre, enlace y estado del round a la izquierda; sus marcas por round a la derecha. */
     private static Region fila(Label name, String who, Enlace enlace, Label estado, Node chip, List<Node> celdas,
-            double ancho, boolean compact) {
+            double ancho, double ancheJuez, boolean compact) {
         // El nombre y el lugar no se parten: el espacio que sobra es para el enlace y el estado (DSK-060).
         var quien = Ui.support(who);
         quien.setWrapText(false);
+        // El nombre largo se corta con «…» y su nombre completo sale al pasar el ratón (DSK-104, P1).
+        name.setMaxWidth(NOMBRE_ANCHO);
+        name.setTooltip(new Tooltip(name.getText()));
         var head = new HBox(10, Ui.avatar(name.getText()), new VBox(2, name, quien));
         head.setAlignment(Pos.CENTER_LEFT);
-        head.setMinWidth(Region.USE_PREF_SIZE);
         // Sin texto (sin conexión y nunca visto) el enlace no ocupa lugar.
         estado.visibleProperty().bind(estado.textProperty().isNotEmpty());
         estado.managedProperty().bind(estado.visibleProperty());
         var linea = new FlowPane(8, 4, EnlaceVista.indicador(enlace, who), estado);
-        linea.setPrefWrapLength(320); // ancho preferido de un renglón corto: el enlace baja solo si de verdad no cabe
+        linea.setPrefWrapLength(ancheJuez - NOMBRE_ANCHO - AVATAR_Y_HUECOS); // baja solo si no cabe en la columna
         linea.setAlignment(Pos.CENTER_LEFT);
         linea.setRowValignment(VPos.CENTER);
         if (enlace == Enlace.SIN_CONEXION) {
             linea.getChildren().add(HelpButton.reconnect(who)); // el chip ya dice «Sin conexión»
         }
         linea.getChildren().add(chip);
-        var info = new HBox(16, head, linea);
+        // La columna de juez mide lo mismo que su encabezado: la fila no se estira ni se encoge según su nombre.
+        var info = new HBox(12, head, linea);
         info.setAlignment(Pos.CENTER_LEFT);
-        HBox.setHgrow(linea, Priority.ALWAYS);
-        HBox.setHgrow(info, Priority.ALWAYS);
+        info.setMinWidth(ancheJuez);
+        info.setPrefWidth(ancheJuez);
+        info.setMaxWidth(ancheJuez);
         var marcas = new HBox(celdas.toArray(Node[]::new));
         marcas.setMinWidth(ancho);
         marcas.setPrefWidth(ancho);
-        var row = new HBox(12, info, marcas);
+        var row = new HBox(HUECO, info, marcas);
         row.setAlignment(Pos.CENTER_LEFT);
         row.getStyleClass().addAll("judge-card", "envivo-fila");
         if (compact) {
