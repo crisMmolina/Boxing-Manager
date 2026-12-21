@@ -680,3 +680,4 @@ Append-only; use bash .uak/bin/uak msg / inbox. Format: - N | epoch | from | to 
 - 676 | 1797843945 | cris | all | info | - | Test change allowed by cris: DSK-102. Why: spec 012/013: las pruebas de la cartelera a mano y del look v6 se reemplazan por las nuevas (cris, 21/12)
 - 677 | 1797843949 | cris | all | info | - | Test change allowed by cris: DSK-105. Why: spec 012/013: las pruebas de la cartelera a mano y del look v6 se reemplazan por las nuevas (cris, 21/12)
 - 678 | 1797843953 | cris | all | info | - | Test change allowed by cris: DSK-106. Why: spec 012/013: las pruebas de la cartelera a mano y del look v6 se reemplazan por las nuevas (cris, 21/12)
+- 679 | 1797843959 | cris | all | info | - | Test change allowed by cris: AND-045. Why: spec 012/013: las pruebas de la cartelera a mano y del look v6 se reemplazan por las nuevas (cris, 21/12)
