@@ -36,12 +36,13 @@ public class TopBarV4Test {
         return Robolectric.buildActivity(TermsActivity.class).setup().get();
     }
 
+    /** AND-045 (spec 013, v7 §4.3): la marca va en blanco sobre la cabecera marino, ya no en dorado. */
     @Test
-    public void laBarraLlevaLogoYMarcaDorada() {
+    public void laBarraLlevaLogoYMarcaBlanca() {
         TermsActivity activity = terms();
         ViewGroup bar = activity.findViewById(R.id.top_bar);
         assertTrue("logo", bar.getChildAt(0) instanceof ImageView);
-        assertEquals(ContextCompat.getColor(activity, R.color.bar_accent),
+        assertEquals(ContextCompat.getColor(activity, R.color.v7_sobre_cabecera),
                 ((TextView) bar.getChildAt(1)).getCurrentTextColor());
     }
 

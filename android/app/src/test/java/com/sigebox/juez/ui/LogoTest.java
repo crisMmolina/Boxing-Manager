@@ -10,7 +10,10 @@ import java.nio.file.Files;
 
 import org.junit.Test;
 
-/** DESIGN.md v4 §4: la carga y el ícono dibujan el logo con los tokens logo_*, no con colores del framework. */
+/**
+ * DESIGN.md v4 §4: la carga dibuja el logo con los tokens logo_*, no con colores del framework. El ícono de la app es
+ * el de la v7 (AND-045).
+ */
 public class LogoTest {
 
     private static final File DRAWABLE = new File("src/main/res/drawable");
@@ -37,11 +40,15 @@ public class LogoTest {
         assertUsesLogoTokens("logo.xml");
     }
 
+    /** AND-045 (spec 013, v7 §4.2): el ícono ya no son los guantes sobre negro: es el ring blanco sobre rojo. */
     @Test
-    public void elIconoEsElLogoSobreNegroConFileteDorado() throws IOException {
-        assertUsesLogoTokens("ic_launcher_foreground.xml");
+    public void elIconoEsElRingBlancoSobreRojo() throws IOException {
+        String foreground = read("ic_launcher_foreground.xml");
+        assertFalse("sin los guantes", foreground.contains("@color/logo_negro"));
+        assertTrue("ring blanco", foreground.contains("android:fillColor=\"#FFFFFF\""));
+        assertTrue("punto marino", foreground.contains("android:fillColor=\"#0A1F44\""));
         String background = read("ic_launcher_background.xml");
-        assertTrue("fondo #111110", background.contains("#111110"));
-        assertTrue("filete dorado", background.contains("android:strokeColor=\"#C9A35E\""));
+        assertTrue("fondo rojo esquina", background.contains("android:fillColor=\"#B22234\""));
+        assertFalse("sin el filete dorado", background.contains("#C9A35E"));
     }
 }

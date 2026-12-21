@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Barra superior solo con la marca (pantallas sin estado de conexión). -->
+<!-- Barra superior v7 solo con la marca (pantallas sin estado de conexión): cabecera marino con el ring (logo_v7) y
+     «BOX JUEZ» en Montserrat ExtraBold, sin inclinar (docs/design/v7.md §4.3). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/top_bar"
     android:layout_width="match_parent"
@@ -8,7 +9,7 @@
     android:layout_marginTop="@dimen/screen_margin_neg"
     android:layout_marginEnd="@dimen/screen_margin_neg"
     android:layout_marginBottom="@dimen/gap"
-    android:background="@drawable/bar_background"
+    android:background="@color/v7_cabecera"
     android:gravity="center_vertical"
     android:minHeight="@dimen/bar_height"
     android:orientation="horizontal"
@@ -18,15 +19,20 @@
     android:paddingBottom="4dp">
 
     <ImageView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginEnd="@dimen/gap_small"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:layout_marginEnd="10dp"
         android:importantForAccessibility="no"
-        android:src="@drawable/logo" />
+        android:src="@drawable/logo_v7" />
 
-    <com.sigebox.juez.ui.BrandText
-        style="@style/Text.Sigebox.Brand.Bar"
+    <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="@string/app_name" />
+        android:fontFamily="@font/montserrat_extrabold"
+        android:letterSpacing="0.04"
+        android:maxLines="1"
+        android:text="@string/app_name"
+        android:textAllCaps="true"
+        android:textColor="@color/v7_sobre_cabecera"
+        android:textSize="18sp" />
 </LinearLayout>

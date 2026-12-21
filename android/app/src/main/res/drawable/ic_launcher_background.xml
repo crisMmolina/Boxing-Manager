@@ -1,15 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Fondo del ícono: negro de la barra con un filete dorado (DESIGN.md v4 §4). -->
+<!-- Fondo del ícono de Box Juez (docs/design/v7.md §4.2): rojo esquina, la capa «fondo» de
+     docs/design/logo/box-juez-icono.svg. Sin esquinas redondeadas: la máscara la pone el teléfono. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:fillColor="#111110"
-        android:pathData="M0,0h108v108h-108z" />
-    <path
-        android:strokeColor="#C9A35E"
-        android:strokeWidth="1"
-        android:pathData="M54,19a35,35 0 1,1 0,70a35,35 0 1,1 0,-70z" />
+        android:fillColor="#B22234"
+        android:pathData="M0 0L108 0L108 108L0 108Z" />
 </vector>
