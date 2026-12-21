@@ -232,3 +232,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1797874438 | QA-014 | no tocar producto ni debilitar aserciones; no push con Verify en rojo | Why: Inicio App.java:187 da '0 peleas · 0 cerradas'; Reporte App.java:210 sin conTorneo da 'El evento no tiene peleas'; FuncionScreen.puerta no ofrece reporte; Bitácora de papel dice 'combate 4' y no 'Pelea 3' (CombateService.java:243)
 - 1797874718 | DSK-100 | celdas de Cifra con text-overrun clip; ayuda sin clase help-button (NavTorneoTest cuenta side-link) | Why: la elipsis borraba el 0
 - 1797875103 | DSK-100 | ThemeV7Test/ThemeToggleTest pendientes de PR #298 (OPEN) | Why: gate de Paths
+- 1797875770 | DSK-100 | solo esas dos aserciones | Why: PR #298 mergeado
