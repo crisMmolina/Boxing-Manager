@@ -32,7 +32,8 @@ import java.util.regex.Pattern;
  * de sus peleas ({@code event_log}) y lo del torneo ({@code funcion_log}) por hora, lo más reciente primero, y nombra
  * cada pelea con el número del evento que da {@link PeleasDelEvento}. Se filtra por pelea, por división y por tipo;
  * un filtro {@code null} no filtra y {@link #GLOBAL} pide lo que no es de ninguna pelea (el torneo). El resultado
- * de papel y su anulación se escriben en {@code funcion_log}, pero son de una pelea y salen como tal (DSK-111).
+ * de papel y su anulación se escriben en {@code funcion_log}, pero son de una pelea y salen como tal (DSK-111). En las
+ * filas que ya nombran la pelea, el detalle no repite el id del combate: en pantalla hay un solo número.
  *
  * <p>Sin un evento abierto (nada creado todavía) se ve la bitácora completa, como antes: arranque, términos y
  * peleas sueltas.
@@ -47,6 +48,7 @@ public final class LogQuery {
     private static final Pattern DIVISION = Pattern.compile("divisi[oó]n (\\d+)");
     private static final Pattern COMBATE = Pattern.compile("combate (\\d+)");
     private static final Set<String> DE_PAPEL = Set.of("RESULTADO_PAPEL", "RESULTADO_ANULADO");
+    private static final Pattern COMBATE_AL_INICIO = Pattern.compile("^combate \\d+ · ");
 
     private final Database db;
     private final Supplier<Optional<String>> evento;
@@ -283,9 +285,9 @@ public final class LogQuery {
         return p.combateId() == null ? null : "combate:" + p.combateId() + ":";
     }
 
-    /** La pelea de la que habla una fila de papel («combate 12 · …»), o {@code null} si todavía no tiene número. */
-    private static String peleaDePapel(String tipo, String detalle, Map<Long, String> claves) {
-        if (!DE_PAPEL.contains(tipo) || detalle == null) {
+    /** La pelea del combate que nombra un detalle («combate 12 · …»), o {@code null} si todavía no tiene número. */
+    private static String peleaDelCombate(String detalle, Map<Long, String> claves) {
+        if (detalle == null) {
             return null;
         }
         var c = COMBATE.matcher(detalle);
@@ -370,8 +372,13 @@ public final class LogQuery {
                     while (rs.next()) {
                         var tipo = rs.getString(2);
                         var detalle = rs.getString(3);
-                        var pelea = peleaDePapel(tipo, detalle, claves);
-                        crudas.add(new Cruda(new EventoBitacora(pelea, tipo, detalle, rs.getLong(4)),
+                        var clave = peleaDelCombate(detalle, claves);
+                        var pelea = DE_PAPEL.contains(tipo) ? clave : null;
+                        // Solo lo que se muestra; la división se sigue sacando del detalle guardado. «En vivo» nombra
+                        // la pelea en su propio detalle.
+                        var visible = clave != null && (pelea != null || "COMBATE_EN_VIVO".equals(tipo))
+                                ? COMBATE_AL_INICIO.matcher(detalle).replaceFirst("") : detalle;
+                        crudas.add(new Cruda(new EventoBitacora(pelea, tipo, visible, rs.getLong(4)),
                                 divisionesDe(detalle, divisionDeCombate), rs.getLong(1), 1));
                     }
                 }

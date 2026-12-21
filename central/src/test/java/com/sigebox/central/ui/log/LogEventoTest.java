@@ -305,6 +305,60 @@ class LogEventoTest {
         assertTrue(deLaPelea.containsAll(List.of("RESULTADO_PAPEL", "RESULTADO_ANULADO")), deLaPelea.toString());
     }
 
+    /** Spec 012: un solo número en pantalla. El id del combate («combate 4») queda en la base, no en la vista. */
+    @Test
+    void enLasFilasQueNombranLaPeleaElDetalleNoRepiteElNumeroDelCombate() throws Exception {
+        int numero = papelHastaQueElIdNoSeaElNumero();
+        long combate = pelea(numero).combateId();
+        long division = pelea(numero).division().id();
+        combates.anular(EVENTO, combate, "se capturó la pelea equivocada");
+        enVivo(numero);
+
+        // Lo que la pantalla escribe: columna Tipo (código), Pelea y Detalle.
+        var filas = FxTest.onFx(() -> {
+            var root = new StackPane(LogScreen.build(consulta(), LiveRefresh.DIRECT));
+            new Scene(root, 1280, 800);
+            root.applyCss();
+            root.layout();
+            var out = new ArrayList<List<String>>();
+            for (var n : todos(root)) {
+                if (n instanceof TableView<?> t) {
+                    for (int r = 0; r < t.getItems().size(); r++) {
+                        out.add(List.of(String.valueOf(t.getColumns().get(2).getCellData(r)),
+                                String.valueOf(t.getColumns().get(1).getCellData(r)),
+                                String.valueOf(t.getColumns().get(3).getCellData(r))));
+                    }
+                }
+            }
+            root.getScene().setRoot(new StackPane());
+            return out;
+        });
+
+        var nombran = filas.stream().filter(f -> (f.get(1) + f.get(2)).contains("Pelea " + numero + " · ")).toList();
+        assertTrue(nombran.stream().map(f -> f.get(0)).toList().containsAll(
+                List.of("RESULTADO_PAPEL", "RESULTADO_ANULADO", "COMBATE_EN_VIVO")), filas.toString());
+        for (var f : filas) {
+            if ((f.get(1) + f.get(2)).contains("Pelea ")) {
+                assertFalse(f.get(2).matches(".*combate \\d+.*"), f.toString());
+            }
+        }
+        // Ni el filtro por división ni lo guardado cambian.
+        assertTrue(tipos(consulta().find(new Filtro(null, division, null), 500)).containsAll(
+                List.of("RESULTADO_PAPEL", "RESULTADO_ANULADO", "COMBATE_EN_VIVO")));
+        var guardados = db.inTransaction(c -> {
+            try (var st = c.createStatement(); var rs = st.executeQuery(
+                    "SELECT detail FROM funcion_log WHERE type = 'RESULTADO_PAPEL'")) {
+                var out = new ArrayList<String>();
+                while (rs.next()) {
+                    out.add(rs.getString(1));
+                }
+                return out;
+            }
+        });
+        assertTrue(!guardados.isEmpty() && guardados.stream().allMatch(d -> d.startsWith("combate ")),
+                guardados.toString());
+    }
+
     // ------------------------------------------------------------------ filtros
 
     @Test
