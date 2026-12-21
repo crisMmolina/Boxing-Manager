@@ -6,7 +6,7 @@
 - Why: Parallel work without touching the main checkout
 - Failing: No validation run yet
 - Commands: `central/gradlew -p central test --tests 'com.sigebox.central.ui.result.*'`
-- Next: Another agent reviews branch feat/dsk-105 (no PR); run .uak/bin/smoke
+- Next: Integrated in main: 0a63ca6f1bbdc9d2115fe6dd8ee58c77b7bd745d
 
 ## History
 - 1797889811 | CLAIMED | cris-terminal-18 | claim; next: prueba: la pelea de referencia (dividida 2–1 Roja) pinta el banner con `-sg7-rojo` y «2:1»; lessons shown #23,#20,#19,#13 | Harness: unknown | Model: unknown
@@ -14,3 +14,4 @@
 - 1797891230 | CLAIMED | cris-terminal-18 | pending decision DSK-105-1797891230; option: Ampliar Paths de DSK-105 con central/src/test/java/com/sigebox/central/ui/LiveRefreshTest.java (espera «Suma»; v7 dice «TOTAL») y central/src/test/java/com/sigebox/central/it/EventoTorneoTest.java (línea 265, «Cerrar pelea 1»; v7 dice «CERRAR PELEA 1»); Why: Autorizado por cris en el chat («autorizo»): solo archivos de prueba que el diseño v7 contradice; salieron en la suite completa | Harness: unknown | Model: unknown
 - 1797892999 | REVIEW | cris-terminal-18 | done; PR none; evidence: central/gradlew -p central --no-daemon --no-build-cache cleanTest test sobre ed2f99cf (main fusionado): 932 pruebas, 0 fallos, 40 omitidas, corrida del lead. design-critic SHIP ed2f99c (.uak-shots/DSK-105/critic.txt). uak red DSK-105 antes de implementar. Aserciones existentes cambiadas con allow --tests de cris: ResultStepScreenTest, ResultadoTorneoTest, LiveRefreshTest, it/EventoTorneoTest, y las compartidas ConsistencyTest y ScreensTourTest (título y palabras en mayúsculas v7, para DSK-102 a 105). · existing tests changed with a human's approval (cris) · red at 84e7728:     org.opentest4j.AssertionFailedError at ResultadoV7Test.java:240; reviewer: - | Harness: unknown | Model: unknown
 - 1797893092 | REVIEW | cris-2 | review; approve; SHA ed2f99cf39ffae1b6649d2cd56e7dbddc8288a01; reviewer cris-2 (checks unknown) | Harness: claude-code | Model: claude-haiku-5-5
+- 1797893409 | INTEGRATED | cris-terminal-18 | merge; smoke and Verify PASS (smoke: full); commit 0a63ca6f1bbdc9d2115fe6dd8ee58c77b7bd745d; reviewer cris-2 | Harness: unknown | Model: unknown
