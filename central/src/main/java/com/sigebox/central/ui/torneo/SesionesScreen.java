@@ -78,11 +78,11 @@ public final class SesionesScreen {
     /** Anchos de las columnas: el encabezado y cada fila usan los mismos, para que queden alineados (§5.5). */
     private static final double ANCHO_MANIJA = 20;
     private static final double ANCHO_NUMERO = 44;
-    private static final double ANCHO_DIVISION = 170;
-    private static final double ANCHO_ESQUINA = 180;
-    private static final double ANCHO_RESULTADO = 210;
+    private static final double ANCHO_DIVISION = 150;
+    private static final double ANCHO_ESQUINA = 150;
+    private static final double ANCHO_RESULTADO = 260;
     private static final double ANCHO_MENU = 44;
-    private static final double SEPARACION = 12;
+    private static final double SEPARACION = 10;
 
     private static final Map<String, String> ABREVIADAS = Map.of("Femenil", "Fem", "Varonil", "Var", "Juvenil", "Juv");
 
@@ -340,7 +340,7 @@ public final class SesionesScreen {
     static String subtitulo(Sesion sesion) {
         var ronda = RONDAS.getOrDefault(sesion.numero(), "Ronda " + sesion.numero());
         if (sesion.peleas().isEmpty()) {
-            return ronda + " · sin combates todavía";
+            return ronda + " · sin peleas listas todavía";
         }
         return ronda + " · " + sesion.conResultado() + " de " + sesion.peleas().size() + " con resultado";
     }
@@ -596,15 +596,17 @@ public final class SesionesScreen {
             var resultado = p.resultado();
             var clase = resultado.ganador() == Ganador.ROJA ? "resultado-red"
                     : resultado.ganador() == Ganador.AZUL ? "resultado-blue" : "resultado-neutro";
+            // Sin recorte: el resultado y la insignia toman su ancho natural (no dicen «…»).
             var linea = new Label(Labels.resultado(resultado));
             linea.getStyleClass().add(clase);
-            linea.setWrapText(true);
+            linea.setMinWidth(Region.USE_PREF_SIZE);
             var box = new HBox(8, linea);
             box.setAlignment(Pos.CENTER_LEFT);
             if (p.papel()) {
                 // Insignia «papel»: contorno punteado, texto secundario (§5.12).
                 var insignia = new Label("papel".toUpperCase(Locale.ROOT));
                 insignia.getStyleClass().add("insignia-papel");
+                insignia.setMinWidth(Region.USE_PREF_SIZE);
                 box.getChildren().add(insignia);
             }
             out = box;

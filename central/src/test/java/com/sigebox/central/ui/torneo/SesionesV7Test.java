@@ -317,11 +317,19 @@ class SesionesV7Test {
         });
         capturar(out, "sesiones-vacia");
         cincoCombates();
+        // Una división de tres inscritos: su final de la sesión 2 tiene una esquina por definir.
+        long tres = torneo.crearDivision(EVENTO, "femenil", "Juvenil", "70");
+        for (var nombre : List.of("Rosa Ficticia", "Sara Ficticia", "Tania Ficticia")) {
+            torneo.agregarInscrito(EVENTO, tres, nombre, "Club Oeste");
+        }
+        torneo.sortear(EVENTO, tres);
         var p = peleas(1);
-        sesiones.capturarPapel(EVENTO, p.get(0).combateId(), Ganador.ROJA, Metodo.WP, null, new Votos(3, 0));
-        sesiones.capturarPapel(EVENTO, p.get(1).combateId(), Ganador.AZUL, Metodo.RSC, 2, null);
-        sesiones.pelearEnVivo(EVENTO, p.get(2).combateId());
+        // p.get(0) es la división de tres (sin resultado: su final queda por definir); los resultados van a Sub 15.
+        sesiones.capturarPapel(EVENTO, p.get(1).combateId(), Ganador.ROJA, Metodo.WP, null, new Votos(3, 0));
+        sesiones.capturarPapel(EVENTO, p.get(2).combateId(), Ganador.AZUL, Metodo.RSC, 2, null);
+        sesiones.pelearEnVivo(EVENTO, p.get(3).combateId());
         capturar(out, "sesiones-1");
+        capturar(out, "sesiones-2", 1.0);
         Files.copy(out.resolve("sesiones-1-claro.png"), out.resolve("1280.png"),
                 java.nio.file.StandardCopyOption.REPLACE_EXISTING);
     }
@@ -369,19 +377,24 @@ class SesionesV7Test {
 
     /** Claro y oscuro a 1280×800, dentro de la app: barra lateral v7 y fondo de la app (como DivisionesV7Test). */
     private void capturar(Path out, String nombre) throws Exception {
+        capturar(out, nombre, 0);
+    }
+
+    /** {@code desplazamiento} de 0 (arriba) a 1 (abajo) de la página, para ver lo que queda debajo del pliegue. */
+    private void capturar(Path out, String nombre, double desplazamiento) throws Exception {
         for (var mode : Theme.Mode.values()) {
             String sufijo = mode == Theme.Mode.LIGHT ? "claro" : "oscuro";
             var img = FxTest.onFx(() -> {
                 if (Theme.mode() != mode) {
                     Theme.toggle();
                 }
-                return captura();
+                return captura(desplazamiento);
             });
             write(out.resolve(nombre + "-" + sufijo + ".png"), img);
         }
     }
 
-    private WritableImage captura() {
+    private WritableImage captura(double desplazamiento) {
         var root = new BorderPane();
         root.getStyleClass().add("app-root");
         var bar = new SideNav(Nav.STEPS_CON_TORNEO, Nav.LINKS, RoundsScreen.ID, x -> { });
@@ -394,6 +407,9 @@ class SesionesV7Test {
         var scene = new Scene(root, 1280, 800);
         scenes.add(scene);
         Theme.apply(scene);
+        root.applyCss();
+        root.layout();
+        scroll.setVvalue(desplazamiento);
         root.applyCss();
         root.layout();
         scene.snapshot(null); // el primer dibujo de una escena nueva sale a medias (ResultadoV7Test)
