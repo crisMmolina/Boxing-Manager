@@ -17,6 +17,7 @@ import com.sigebox.central.service.SesionService.PeleaSesion;
 import com.sigebox.central.service.TorneoService;
 import com.sigebox.central.ui.inicio.Nav;
 import com.sigebox.central.ui.rounds.RoundsScreen;
+import com.sigebox.central.ui.theme.ActionMenu;
 import com.sigebox.central.ui.theme.FxTest;
 import com.sigebox.central.ui.theme.PageHeader;
 import com.sigebox.central.ui.theme.SideNav;
@@ -38,7 +39,9 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.image.WritableImage;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
@@ -304,6 +307,67 @@ class SesionesV7Test {
         });
     }
 
+    @Test
+    void laFilaQueSigueEsLaPeleaEnVivoSiLaHay() throws Exception {
+        cincoCombates();
+        var p = peleas(1);
+        sesiones.pelearEnVivo(EVENTO, p.get(3).combateId());
+        var root = open();
+        FxTest.onFx(() -> {
+            var resaltadas = all(root).stream().filter(n -> n.getStyleClass().contains("siguiente-red")).toList();
+            assertEquals(1, resaltadas.size(), "una sola fila resaltada");
+            assertEquals(p.get(3).combateId(), resaltadas.get(0).getUserData(), "la resaltada es la que pelea en vivo");
+            return null;
+        });
+    }
+
+    @Test
+    void laSesionSinPeleasDiceCuantosCombatesEsperanConResultado() throws Exception {
+        // La final de la sesión 2 tiene una esquina por definir: no hay pelea todavía, pero sí un combate que espera.
+        tresInscritos();
+        var root = open();
+        FxTest.onFx(() -> {
+            assertTrue(textos(root).contains("Segunda ronda · 0 de 1 con resultado"), textos(root).toString());
+            return null;
+        });
+    }
+
+    @Test
+    void enLaVentanaMinimaPdfExcelYLosMenusQuedanDentro() throws Exception {
+        sesionLarga();
+        sesiones.capturarPapel(EVENTO, peleas(1).get(0).combateId(), Ganador.ROJA, Metodo.WP, null, new Votos(3, 0));
+        var v = FxTest.onFx(() -> ventana(1100, 700));
+        FxTest.onFx(() -> {
+            var root = v.escena().getRoot();
+            root.applyCss();
+            root.layout();
+            // Lo que se ve de la página: lo que queda fuera de su área está cortado (HbarPolicy.NEVER).
+            var area = v.pagina().localToScene(v.pagina().getBoundsInLocal());
+            var fuera = new ArrayList<String>();
+            for (var n : all(root)) {
+                String nombre = null;
+                if (n instanceof Button b && ("PDF".equals(b.getText()) || "Excel".equals(b.getText()))) {
+                    nombre = b.getText();
+                } else if (n instanceof ActionMenu m) {
+                    nombre = m.getAccessibleText();
+                }
+                if (nombre == null) {
+                    continue;
+                }
+                var caja = n.localToScene(n.getBoundsInLocal());
+                if (caja.getMinX() < area.getMinX() - 0.5 || caja.getMaxX() > area.getMaxX() + 0.5) {
+                    fuera.add(nombre + " (hasta x " + Math.round(caja.getMaxX()) + ", la página llega a "
+                            + Math.round(area.getMaxX()) + ")");
+                }
+            }
+            assertEquals(List.of(), fuera, "PDF, Excel y cada ⋯ enteros dentro de la ventana de 1100 px");
+            var cortados = all(root).stream().filter(n -> n instanceof Text t && t.getText().contains("…"))
+                    .map(n -> ((Text) n).getText()).toList();
+            assertEquals(List.of(), cortados, "ningún texto se corta con «…» a 1100 px");
+            return null;
+        });
+    }
+
     // ------------------------------------------------------------------ capturas (solo con SIGEBOX_SCREENSHOTS)
 
     @Test
@@ -330,6 +394,8 @@ class SesionesV7Test {
         sesiones.pelearEnVivo(EVENTO, p.get(3).combateId());
         capturar(out, "sesiones-1");
         capturar(out, "sesiones-2", 1.0);
+        // El ancho mínimo de la app (App.java:161): PDF, Excel y los ⋯ tienen que verse completos.
+        capturar(out, "sesiones-1100", 0, 1100, 700);
         Files.copy(out.resolve("sesiones-1-claro.png"), out.resolve("1280.png"),
                 java.nio.file.StandardCopyOption.REPLACE_EXISTING);
     }
@@ -382,36 +448,51 @@ class SesionesV7Test {
 
     /** {@code desplazamiento} de 0 (arriba) a 1 (abajo) de la página, para ver lo que queda debajo del pliegue. */
     private void capturar(Path out, String nombre, double desplazamiento) throws Exception {
+        capturar(out, nombre, desplazamiento, 1280, 800);
+    }
+
+    /** Lo mismo a otro tamaño de ventana (1100×700 es el mínimo de la app, App.java:161). */
+    private void capturar(Path out, String nombre, double desplazamiento, double ancho, double alto) throws Exception {
         for (var mode : Theme.Mode.values()) {
             String sufijo = mode == Theme.Mode.LIGHT ? "claro" : "oscuro";
             var img = FxTest.onFx(() -> {
                 if (Theme.mode() != mode) {
                     Theme.toggle();
                 }
-                return captura(desplazamiento);
+                return captura(desplazamiento, ancho, alto);
             });
             write(out.resolve(nombre + "-" + sufijo + ".png"), img);
         }
     }
 
-    private WritableImage captura(double desplazamiento) {
+    /** La ventana de la app como la arma App.java: barra lateral v7 y la página en su desplazamiento sin barra horizontal. */
+    private record Ventana(Scene escena, ScrollPane pagina) {}
+
+    private Ventana ventana(double ancho, double alto) {
         var root = new BorderPane();
         root.getStyleClass().add("app-root");
         var bar = new SideNav(Nav.STEPS_CON_TORNEO, Nav.LINKS, RoundsScreen.ID, x -> { });
         Nav.apply(bar, SesionesScreen.ID);
         bar.showProgress(query.nombreEvento(EVENTO), 0, 0);
         root.setLeft(bar);
-        var scroll = new javafx.scene.control.ScrollPane(pantalla());
+        var scroll = new ScrollPane(pantalla());
         scroll.setFitToWidth(true);
+        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         root.setCenter(new StackPane(scroll));
-        var scene = new Scene(root, 1280, 800);
+        var scene = new Scene(root, ancho, alto);
         scenes.add(scene);
         Theme.apply(scene);
-        root.applyCss();
-        root.layout();
-        scroll.setVvalue(desplazamiento);
-        root.applyCss();
-        root.layout();
+        return new Ventana(scene, scroll);
+    }
+
+    private WritableImage captura(double desplazamiento, double ancho, double alto) {
+        var v = ventana(ancho, alto);
+        var scene = v.escena();
+        scene.getRoot().applyCss();
+        scene.getRoot().layout();
+        v.pagina().setVvalue(desplazamiento);
+        scene.getRoot().applyCss();
+        scene.getRoot().layout();
         scene.snapshot(null); // el primer dibujo de una escena nueva sale a medias (ResultadoV7Test)
         return scene.snapshot(null);
     }

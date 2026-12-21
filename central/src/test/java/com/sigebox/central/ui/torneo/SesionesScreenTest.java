@@ -328,7 +328,8 @@ class SesionesScreenTest {
             var tarjetas = cartas(root);
             assertEquals(3, filas(tarjetas.get(0)).size(), "la sesión 1 se queda con tres");
             assertEquals(1, filas(tarjetas.get(1)).size(), "la sesión 2 recibe la pelea movida");
-            assertTrue(textos(root).contains("Segunda ronda · 0 de 1 con resultado"), textos(root).toString());
+            // La pelea movida más los dos combates de la ronda que esperan a sus esquinas: el total que la tarjeta muestra.
+            assertTrue(textos(root).contains("Segunda ronda · 0 de 3 con resultado"), textos(root).toString());
             return null;
         });
         assertEquals(movido, peleas(2).get(0).combateId());

@@ -78,9 +78,13 @@ public final class SesionesScreen {
     /** Anchos de las columnas: el encabezado y cada fila usan los mismos, para que queden alineados (§5.5). */
     private static final double ANCHO_MANIJA = 20;
     private static final double ANCHO_NUMERO = 44;
-    private static final double ANCHO_DIVISION = 150;
-    private static final double ANCHO_ESQUINA = 150;
-    private static final double ANCHO_RESULTADO = 260;
+    // Mínimos (a 1100 px, el ancho mínimo de la app, la fila entera debe caber) y preferidos (con espacio, los nombres
+    // van en una línea). Encabezado y filas usan los mismos, para que las columnas queden alineadas.
+    private static final double ANCHO_DIVISION = 110;
+    private static final double PREF_DIVISION = 150;
+    private static final double ANCHO_ESQUINA = 120;
+    private static final double PREF_ESQUINA = 200;
+    private static final double ANCHO_RESULTADO = 170;
     private static final double ANCHO_MENU = 44;
     private static final double SEPARACION = 10;
 
@@ -321,9 +325,9 @@ public final class SesionesScreen {
         division.getStyleClass().add("sesion-division");
         division.setWrapText(true);
         var linea = new HBox(SEPARACION, celda(new Region(), ANCHO_MANIJA, false),
-                celda(numero, ANCHO_NUMERO, false), celda(division, ANCHO_DIVISION, false),
-                celda(esquina(x.roja(), true, false, false), ANCHO_ESQUINA, true),
-                celda(esquina(x.azul(), false, false, false), ANCHO_ESQUINA, true),
+                celda(numero, ANCHO_NUMERO, false), celda(division, ANCHO_DIVISION, PREF_DIVISION, false),
+                columnaEsquina(esquina(x.roja(), true, false, false)),
+                columnaEsquina(esquina(x.azul(), false, false, false)),
                 celda(alIzquierda(punto("Por definir", "punto-gris")), ANCHO_RESULTADO, false),
                 celda(new Label(""), ANCHO_MENU, false));
         linea.setAlignment(Pos.CENTER_LEFT);
@@ -336,19 +340,28 @@ public final class SesionesScreen {
         return linea;
     }
 
-    /** «Primera ronda · 3 de 5 con resultado»: la ronda de la sesión y cuántos combates ya tienen resultado. */
+    /**
+     * «Primera ronda · 3 de 5 con resultado»: la ronda de la sesión y cuántos de sus combates ya tienen resultado. Los
+     * combates son sus peleas más los que esperan a sus esquinas (no tienen fila de pelea, pero sí aparecen en la tarjeta).
+     */
     static String subtitulo(Sesion sesion) {
         var ronda = RONDAS.getOrDefault(sesion.numero(), "Ronda " + sesion.numero());
-        if (sesion.peleas().isEmpty()) {
+        int total = sesion.peleas().size() + sesion.esperan();
+        if (total == 0) {
             return ronda + " · sin peleas listas todavía";
         }
-        return ronda + " · " + sesion.conResultado() + " de " + sesion.peleas().size() + " con resultado";
+        return ronda + " · " + sesion.conResultado() + " de " + total + " con resultado";
     }
 
-    /** La primera pelea sin resultado y sin pelear en vivo: la fila que sigue (§5.5). */
+    /**
+     * La pelea en vivo si la hay (es la que sigue, aunque otra sea la primera sin resultado); si no, la primera sin
+     * resultado. Es la fila resaltada (§5.5).
+     */
     private static Long proxima(List<Sesion> todas) {
-        return todas.stream().flatMap(s -> s.peleas().stream())
-                .filter(p -> !p.conResultado() && !p.enVivo()).map(PeleaSesion::combateId).findFirst().orElse(null);
+        var peleas = todas.stream().flatMap(s -> s.peleas().stream()).toList();
+        return peleas.stream().filter(PeleaSesion::enVivo).findFirst()
+                .or(() -> peleas.stream().filter(p -> !p.conResultado()).findFirst())
+                .map(PeleaSesion::combateId).orElse(null);
     }
 
     /** «Pelea o captura la pelea 37.»: la primera pelea sin resultado de cualquier sesión. */
@@ -380,10 +393,7 @@ public final class SesionesScreen {
         var excel = Ui.secondary("Excel");
         excel.setAccessibleText("Descargar la sesión " + sesion.numero() + " en Excel");
         excel.setOnAction(e -> guardar(evento, sesion, "xlsx", excel, status));
-        // Ícono decorativo de descarga: sin texto ni acción, el accesible lo dicen los botones.
-        var flecha = Icons.icon("arrow-down", 16);
-        flecha.getStyleClass().add("sesion-descarga-icono");
-        var grupo = new HBox(8, flecha, pdf, excel);
+        var grupo = new HBox(8, pdf, excel);
         grupo.setAlignment(Pos.CENTER_RIGHT);
         grupo.getStyleClass().add("sesion-descarga");
         return grupo;
@@ -416,9 +426,9 @@ public final class SesionesScreen {
     private static Node encabezado() {
         var manija = celda(new Label(""), ANCHO_MANIJA, false);
         var numero = celda(encabezadoTexto("#"), ANCHO_NUMERO, false);
-        var division = celda(encabezadoTexto("división"), ANCHO_DIVISION, false);
-        var roja = celda(encabezadoTexto("roja"), ANCHO_ESQUINA, true);
-        var azul = celda(encabezadoTexto("azul"), ANCHO_ESQUINA, true);
+        var division = celda(encabezadoTexto("división"), ANCHO_DIVISION, PREF_DIVISION, false);
+        var roja = columnaEsquina(encabezadoTexto("roja"));
+        var azul = columnaEsquina(encabezadoTexto("azul"));
         var resultado = celda(encabezadoTexto("resultado"), ANCHO_RESULTADO, false);
         var menu = celda(new Label(""), ANCHO_MENU, false);
         var fila = new HBox(SEPARACION, manija, numero, division, roja, azul, resultado, menu);
@@ -437,9 +447,17 @@ public final class SesionesScreen {
 
     /** Un ancho fijo, o uno que crece (y tiene el mismo mínimo que su pareja, para que la Roja y la Azul queden iguales). */
     private static Node celda(Node n, double ancho, boolean crece) {
+        return celda(n, ancho, ancho, crece);
+    }
+
+    /**
+     * Una columna entre {@code minimo} y {@code preferido}: con espacio ocupa su preferido (y crece si {@code crece}), y
+     * sin él se encoge hasta su mínimo.
+     */
+    private static Node celda(Node n, double minimo, double preferido, boolean crece) {
         if (n instanceof Region r) {
-            r.setMinWidth(ancho);
-            r.setPrefWidth(ancho);
+            r.setMinWidth(minimo);
+            r.setPrefWidth(preferido);
         }
         if (crece) {
             HBox.setHgrow(n, Priority.ALWAYS);
@@ -447,9 +465,14 @@ public final class SesionesScreen {
                 r.setMaxWidth(Double.MAX_VALUE);
             }
         } else if (n instanceof Region r) {
-            r.setMaxWidth(ancho);
+            r.setMaxWidth(preferido);
         }
         return n;
+    }
+
+    /** La columna de una esquina (encabezado o fila). */
+    private static Node columnaEsquina(Node n) {
+        return celda(n, ANCHO_ESQUINA, PREF_ESQUINA, true);
     }
 
     private Node fila(String evento, PeleaSesion p, Sesion sesion, int cuantas, boolean hayEnVivo, Long proxima) {
@@ -462,8 +485,8 @@ public final class SesionesScreen {
         division.setWrapText(true);
         var menu = menu(evento, p, sesion, cuantas, hayEnVivo);
         var linea = new HBox(SEPARACION, celda(agarradera, ANCHO_MANIJA, false), celda(numero, ANCHO_NUMERO, false),
-                celda(division, ANCHO_DIVISION, false), celda(esquina(p, true), ANCHO_ESQUINA, true),
-                celda(esquina(p, false), ANCHO_ESQUINA, true), celda(alIzquierda(estado(p)), ANCHO_RESULTADO, false),
+                celda(division, ANCHO_DIVISION, PREF_DIVISION, false), columnaEsquina(esquina(p, true)),
+                columnaEsquina(esquina(p, false)), celda(alIzquierda(estado(p)), ANCHO_RESULTADO, false),
                 celda(menu, ANCHO_MENU, false));
         linea.setAlignment(Pos.CENTER_LEFT);
         linea.setMinHeight(56);

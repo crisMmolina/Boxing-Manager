@@ -47,7 +47,6 @@
     -fx-border-insets: 0;
     -fx-border-radius: 12px;
 }
-.sesiones-v7 .sesion-descarga-icono .icon-shape { -fx-stroke: -sg7-texto-2; }
 
 /* Tarjeta por sesión (§5.5 sobre superficie, radio 16, borde de línea). */
 .sesiones-v7 .sesion-card {
