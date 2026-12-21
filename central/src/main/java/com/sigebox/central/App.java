@@ -215,7 +215,8 @@ public final class App {
             LlaveScreen.register(screens, torneo, db, id -> show(screens, root, content, id));
             // DSK-082: Sesiones, la ronda de todo el evento; «Pelear en vivo» lleva a Jueces con la pelea creada.
             var sesiones = new SesionService(db, torneo.torneo(), combates);
-            flow.conTorneo(new PeleasDelEvento(db, torneo.torneo(), combates, sesiones, service), combates);
+            var delEvento = new PeleasDelEvento(db, torneo.torneo(), combates, sesiones, service);
+            flow.conTorneo(delEvento, combates);
             SesionesScreen.register(screens, torneo, sesiones, id -> show(screens, root, content, id),
                     SesionesScreen.acciones(() -> show(screens, root, content, JUECES)));
             var current = new String[1];
@@ -223,7 +224,7 @@ public final class App {
                 current[0] = s.id();
                 Nav.apply(bar, s.id()); // spec 005: Inicio sin barra del evento
                 bar.setDisable(TermsScreen.ID.equals(s.id()));
-                refreshNav(bar, s.id(), flow, service, rounds, fightId);
+                refreshNav(bar, s.id(), flow, service, delEvento, rounds, fightId);
             });
 
             show(screens, root, content, firstScreen(gate));
@@ -241,16 +242,15 @@ public final class App {
 
         /** Spec 006: avance del evento ("2 de 5"), pasos hechos con ✓ y punto en vivo si hay un round abierto. */
         private static void refreshNav(SideNav bar, String id, FuncionFlow flow, FuncionService service,
-                RoundService rounds, Supplier<String> fightId) {
+                PeleasDelEvento delEvento, RoundService rounds, Supplier<String> fightId) {
             try {
                 var fid = flow.funcionId();
                 if (fid.isPresent()) {
-                    var p = Nav.progress(service.cartelera(fid.get()));
-                    bar.showProgress(service.funcion(fid.get()).nombre(), p[0], p[1]);
+                    Nav.showProgress(bar, delEvento, fid.get(), service.funcion(fid.get()).nombre());
                 } else {
                     bar.showProgress(null, 0, 0);
                 }
-                bar.markDone(Nav.doneBefore(id));
+                Nav.markDone(bar, id);
                 var fight = fightId.get();
                 bar.setLive(fight != null
                         && rounds.live(fight).rows().stream().anyMatch(r -> r.estado() == EstadoRound.ABIERTO));
