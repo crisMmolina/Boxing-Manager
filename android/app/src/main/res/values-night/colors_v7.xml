@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tokens v7 «Rojo, blanco y azul» (docs/design/v7.md §2.1), tema oscuro: fondo Marino y superficies un paso más
+     claras. El claro está en values/colors_v7.xml.
+     Pruebas: ThemeV7Test (valores) y ContrastV7Test (pares AA de §2.3). -->
+<resources>
+    <!-- fondo de la pantalla -->
+    <color name="v7_fondo">#0A1F44</color>
+    <!-- tarjetas, tablas, campos -->
+    <color name="v7_superficie">#132B52</color>
+    <!-- cabecera del juez -->
+    <color name="v7_cabecera">#061430</color>
+    <!-- botón principal marino -->
+    <color name="v7_marino">#1D3A6B</color>
+    <!-- franja, cifra y texto de la Roja -->
+    <color name="v7_rojo_esquina">#FF7A8A</color>
+    <!-- fondo de la acción principal roja -->
+    <color name="v7_rojo_accion">#B22234</color>
+    <!-- franja, cifra y texto de la Azul -->
+    <color name="v7_azul_esquina">#8DB4F0</color>
+    <!-- botón + de la Azul -->
+    <color name="v7_azul_accion">#1F4FA8</color>
+    <!-- texto principal -->
+    <color name="v7_texto">#F3F5F9</color>
+    <!-- etiquetas, subtítulos -->
+    <color name="v7_texto_2">#B9C6DE</color>
+    <!-- texto sobre marino, rojo acción, azul acción -->
+    <color name="v7_sobre">#F3F5F9</color>
+    <!-- título sobre la cabecera -->
+    <color name="v7_sobre_cabecera">#F3F5F9</color>
+    <!-- texto secundario sobre la cabecera -->
+    <color name="v7_sobre_cabecera_2">#B9C6DE</color>
+    <!-- separadores y borde de tarjeta -->
+    <color name="v7_linea">#2A4470</color>
+    <!-- borde de campo y de casilla -->
+    <color name="v7_campo">#8794AD</color>
+    <!-- superficie de la esquina Roja -->
+    <color name="v7_rojo_suave">#3B1A23</color>
+    <!-- superficie de la esquina Azul -->
+    <color name="v7_azul_suave">#172C4F</color>
+    <!-- texto e ícono de éxito y conectado -->
+    <color name="v7_verde">#8EE5AE</color>
+    <!-- aviso de éxito, chip conectado -->
+    <color name="v7_verde_suave">#173A2A</color>
+    <!-- texto e ícono de esperando y tardío -->
+    <color name="v7_ambar">#F2CF7A</color>
+    <!-- aviso de tardío, borde de juez pendiente -->
+    <color name="v7_ambar_suave">#3D3212</color>
+    <!-- texto e ícono de sin conexión y deshabilitado -->
+    <color name="v7_gris">#C5CCD8</color>
+    <!-- fondo deshabilitado, sin conexión -->
+    <color name="v7_gris_suave">#252F40</color>
+</resources>

@@ -3105,7 +3105,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 1 d
 - **Rubric / Spec:** docs/specs/012-evento-torneo/spec.md §F, docs/specs/011-torneos/spec.md §F
 - **Depends on:** DSK-088
-- **Paths:** central/src/main/java/com/sigebox/central/ui/log/LogQuery.java, central/src/main/java/com/sigebox/central/ui/log/LogScreen.java, central/src/main/java/com/sigebox/central/ui/Labels.java, central/src/test/java/com/sigebox/central/ui/log/LogEventoTest.java, central/src/test/java/com/sigebox/central/ui/log/LogNombresTest.java
+- **Paths:** central/src/main/java/com/sigebox/central/ui/log/LogQuery.java, central/src/main/java/com/sigebox/central/ui/log/LogScreen.java, central/src/main/java/com/sigebox/central/ui/Labels.java, central/src/test/java/com/sigebox/central/ui/log/LogEventoTest.java, central/src/test/java/com/sigebox/central/ui/log/LogNombresTest.java, central/src/test/java/com/sigebox/central/ui/LiveRefreshTest.java
 - **Reads:** central/src/main/java/com/sigebox/central/service/PeleasDelEvento.java, central/src/main/java/com/sigebox/central/service/TorneoService.java, central/src/main/java/com/sigebox/central/service/CombateService.java, central/src/main/java/com/sigebox/central/service/SesionService.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
@@ -3276,7 +3276,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 0.5 d
 - **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Inventario (Marca) · ref: marca p.1, juez p.1–p.4 y p.8
 - **Depends on:** DSN-010, DSN-011, AND-044
-- **Paths:** android/app/src/main/java/com/sigebox/juez/ui/TopBar.java, android/app/src/main/res/layout/view_top_bar.xml, android/app/src/main/res/layout/view_top_bar_brand.xml, android/app/src/main/res/drawable/logo_v7.xml, android/app/src/main/res/drawable/ic_launcher_foreground.xml, android/app/src/main/res/drawable/ic_launcher_background.xml, android/app/src/main/res/mipmap-anydpi/ic_launcher.xml, android/app/src/main/res/mipmap-anydpi/ic_launcher_round.xml, android/app/src/test/java/com/sigebox/juez/ui/TopBarV7Test.java, android/app/src/test/java/com/sigebox/juez/ui/TopBarV6Test.java, android/app/src/test/java/com/sigebox/juez/ui/LogoTest.java
+- **Paths:** android/app/src/main/java/com/sigebox/juez/ui/TopBar.java, android/app/src/main/res/layout/view_top_bar.xml, android/app/src/main/res/layout/view_top_bar_brand.xml, android/app/src/main/res/drawable/logo_v7.xml, android/app/src/main/res/drawable/ic_launcher_foreground.xml, android/app/src/main/res/drawable/ic_launcher_background.xml, android/app/src/main/res/mipmap-anydpi/ic_launcher.xml, android/app/src/main/res/mipmap-anydpi/ic_launcher_round.xml, android/app/src/test/java/com/sigebox/juez/ui/TopBarV7Test.java, android/app/src/test/java/com/sigebox/juez/ui/TopBarV6Test.java, android/app/src/test/java/com/sigebox/juez/ui/LogoTest.java, android/app/src/test/java/com/sigebox/juez/ui/TopBarV4Test.java, android/app/src/main/java/com/sigebox/juez/ui/ConnectionChip.java
 - **Reads:** docs/design/, android/app/src/main/java/com/sigebox/juez/ui/ConnectionChip.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
