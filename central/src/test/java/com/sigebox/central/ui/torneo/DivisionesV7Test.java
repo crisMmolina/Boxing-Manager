@@ -61,7 +61,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * DSK-107 · Divisiones v7 (docs/design/v7.md §8.14, spec 013): las cuatro cifras del torneo, los filtros por rama, la
- * barra de avance de cada división y el menú ⋯ con «Desbloquear llave…», que abre el diálogo de la Llave (DSK-097).
+ * barra de avance de cada división y el menú ⋯ con «Desbloquear sorteo», que abre el diálogo de la Llave (DSK-097).
  * Datos inventados.
  */
 class DivisionesV7Test {
@@ -71,7 +71,7 @@ class DivisionesV7Test {
     private static final String SUB17 = "Femenil · Sub 17 · 60 kg";
     private static final String VARONIL = "Varonil · Sub 17 · +90 kg";
     private static final String JUVENIL = "Varonil · Juvenil · 60 kg";
-    private static final String DESBLOQUEAR = "Desbloquear llave…";
+    private static final String DESBLOQUEAR = "Desbloquear sorteo";
 
     @TempDir
     Path dir;
@@ -373,6 +373,22 @@ class DivisionesV7Test {
             assertFalse(opcion(root, SUB15, DESBLOQUEAR).isDisable(), "bloqueada y sin resultados: se puede");
             assertTrue(opcion(root, SUB17, DESBLOQUEAR).isDisable(), "sin bloquear no hay qué desbloquear");
             assertTrue(opcion(root, VARONIL, DESBLOQUEAR).isDisable());
+            return null;
+        });
+    }
+
+    /** DSK-112: la entrada del menú ⋯ se llama como en la Llave, «Desbloquear sorteo», y no «Desbloquear llave…». */
+    @Test
+    void elMenuDeDivisionesNombraLaAccionComoLaLlave() throws Exception {
+        tres();
+        bloquearSinSorteo(division("54"));
+        var root = open();
+        FxTest.onFx(() -> {
+            var items = menu(root, "Más acciones de la división " + SUB15).getItems().stream()
+                    .map(MenuItem::getText).toList();
+            assertTrue(items.contains("Desbloquear sorteo"), "falta «Desbloquear sorteo»: " + items);
+            assertTrue(items.stream().noneMatch(t -> t != null && t.startsWith("Desbloquear llave")),
+                    "ya no se llama «Desbloquear llave…»: " + items);
             return null;
         });
     }
