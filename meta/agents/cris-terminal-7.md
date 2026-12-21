@@ -1,11 +1,11 @@
 # cris-terminal-7
 Agent: cris-terminal-7
 Started: 1797868274
-Events: 3
-Events-Since-Checkpoint: 1
+Events: 4
+Events-Since-Checkpoint: 2
 Checkpoints: 1
 Sessions: 1
 Last-Checkpoint: 1797869247
 Human: crisMmolina
 Last-Session: cris-terminal-7-1797868273
-Updated: 1797869513
+Updated: 1797869919
