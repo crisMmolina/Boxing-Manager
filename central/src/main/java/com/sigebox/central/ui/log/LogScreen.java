@@ -26,7 +26,10 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
 
-/** Vista de bitácora filtrable por pelea y tipo; los eventos nuevos aparecen solos. */
+/**
+ * Vista de la bitácora del evento abierto (spec 012 §F): sus peleas y su torneo juntos por hora, filtrable por pelea,
+ * por división y por tipo; los eventos nuevos aparecen solos.
+ */
 public final class LogScreen {
 
     public static final String ID = "bitacora";
@@ -35,12 +38,12 @@ public final class LogScreen {
     private static final DateTimeFormatter TIME =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").withZone(ZoneId.systemDefault());
 
-    /** Filtros elegidos; {@code null} es "Todos". */
-    private record Filter(String fight, String type) {
+    /** Filtros elegidos; {@code null} es "Todos". La división es su id. */
+    private record Filter(String fight, String division, String type) {
     }
 
-    private record Snapshot(Filter filter, List<EventoBitacora> rows, List<String> fights, List<String> types,
-            java.util.Map<String, String> nombres) {
+    private record Snapshot(Filter filter, List<EventoBitacora> rows, List<String> fights, List<String> divisions,
+            List<String> types, java.util.Map<String, String> nombres, java.util.Map<String, String> divisiones) {
     }
 
     private LogScreen() {
@@ -61,15 +64,30 @@ public final class LogScreen {
 
     static Node build(LogQuery query, Executor reads) {
         var fight = new ComboBox<String>();
+        var division = new ComboBox<String>();
         var type = new ComboBox<String>();
         fight.getItems().add(ALL);
+        division.getItems().add(ALL);
         type.getItems().add(ALL);
         fight.setValue(ALL);
+        division.setValue(ALL);
         type.setValue(ALL);
         type.setConverter(new StringConverter<>() { // muestra la etiqueta; el valor sigue siendo el código
             @Override
             public String toString(String code) {
                 return typeLabel(code);
+            }
+
+            @Override
+            public String fromString(String text) {
+                return text;
+            }
+        });
+        var titulos = new AtomicReference<java.util.Map<String, String>>(java.util.Map.of());
+        division.setConverter(new StringConverter<>() { // muestra el título; el valor sigue siendo el id
+            @Override
+            public String toString(String id) {
+                return id == null || ALL.equals(id) ? ALL : titulos.get().getOrDefault(id, "División");
             }
 
             @Override
@@ -106,42 +124,65 @@ public final class LogScreen {
         });
         tipo.setMinWidth(170); // el chip completo ("Tarjeta de round", "Pelea terminada")
         table.getColumns().add(tipo);
-        table.getColumns().add(column("Detalle",
-                e -> Labels.mensaje(e.tipo(), e.detalle()).replace("función ", "evento ")));
+        table.getColumns().add(column("Detalle", e -> sinIds(
+                Labels.mensaje(e.tipo(), e.detalle()).replace("función ", "evento "), nombres.get())));
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
         VBox.setVgrow(table, Priority.ALWAYS);
         var slot = new VBox(Skeleton.lines(3));
         VBox.setVgrow(slot, Priority.ALWAYS);
         var count = Ui.support("");
 
-        var filters = new HBox(12, Ui.field("Pelea", fight), Ui.field("Tipo", type), count);
+        var divisionField = Ui.field("División", division);
+        var filters = new HBox(12, Ui.field("Pelea", fight), divisionField, Ui.field("Tipo", type), count);
         filters.setAlignment(javafx.geometry.Pos.BOTTOM_LEFT);
         var card = Ui.card(filters, slot);
         VBox.setVgrow(card, Priority.ALWAYS);
         var root = new VBox(16, new com.sigebox.central.ui.theme.PageHeader("Bitácora"),
-                Ui.next("Filtra por pelea o tipo para revisar lo ocurrido."), card);
+                Ui.next("Filtra por pelea, división o tipo para revisar lo ocurrido en el evento."), card);
 
-        var filter = new AtomicReference<>(new Filter(null, null));
+        var filter = new AtomicReference<>(new Filter(null, null, null));
         var live = LiveRefresh.watch(root, reads, () -> {
             var f = filter.get();
-            return new Snapshot(f, query.find(f.fight(), f.type(), LogQuery.DEFAULT_LIMIT), query.fights(), query.types(),
-                    query.nombres());
+            var elegida = f.division() == null ? null : Long.valueOf(f.division());
+            var divisiones = query.divisiones();
+            var rows = query.find(new LogQuery.Filtro(f.fight(), elegida, f.type()), LogQuery.DEFAULT_LIMIT);
+            var porId = new java.util.LinkedHashMap<String, String>();
+            divisiones.forEach(d -> porId.put(String.valueOf(d.id()), d.titulo()));
+            return new Snapshot(f, rows, query.fights(), List.copyOf(porId.keySet()), query.types(),
+                    query.nombres(), porId);
         }, s -> {
             nombres.set(s.nombres());
+            titulos.set(s.divisiones());
             sync(fight, s.fights());
+            sync(division, s.divisions());
             sync(type, s.types());
+            // Un evento anterior, sin divisiones, no muestra un filtro vacío.
+            divisionField.setVisible(!s.divisions().isEmpty());
+            divisionField.setManaged(!s.divisions().isEmpty());
             show(table, s.rows());
             count.setText(s.rows().size() + " eventos"
                     + (s.rows().size() == LogQuery.DEFAULT_LIMIT ? " (los más recientes)" : ""));
             LiveRefresh.swap(slot, List.of(table));
         });
         Runnable choose = () -> {
-            filter.set(new Filter(chosen(fight), chosen(type)));
+            filter.set(new Filter(chosen(fight), chosen(division), chosen(type)));
             live.poke();
         };
         fight.setOnAction(e -> choose.run());
+        division.setOnAction(e -> choose.run());
         type.setOnAction(e -> choose.run());
         return root;
+    }
+
+    /** Cambia el id interno de una pelea que aparezca en un detalle por su nombre (spec 005). */
+    private static String sinIds(String texto, java.util.Map<String, String> nombres) {
+        var out = texto;
+        for (var e : nombres.entrySet()) {
+            if (out.contains(e.getKey())) {
+                out = out.replace(e.getKey(), e.getValue());
+            }
+        }
+        return out;
     }
 
     private static String chosen(ComboBox<String> box) {
