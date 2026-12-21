@@ -1,1 +1,177 @@
-/* SIGEBOX · Central v7 (docs/design/v7.md). Eventos e Inicio. Nace vacía en DSK-099; la llena DSK-101. Solo variables -sg7-, sin cursiva. Se importa desde app.css. */
+/* SIGEBOX · Central v7 (docs/design/v7.md §8.2 · 9). Eventos e Inicio (DSK-101): barra superior, título, tarjeta «En curso» con sus tres cifras y la lista «ANTERIORES». Solo variables -sg7-, sin cursiva. El rojo solo en selectores de la esquina roja («-red»: la franja, el punto y la cifra de la pelea actual) o de la acción principal; el azul en los «-blue». Se importa desde app.css. */
+
+/* Barra superior: logo, «Box Central», «Términos» y «?». */
+.inicio-barra {
+    -fx-background-color: -sg7-superficie;
+    -fx-background-radius: 12px;
+    -fx-border-color: -sg7-linea;
+    -fx-border-radius: 12px;
+    -fx-border-width: 1px;
+    -fx-padding: 10px 16px 10px 16px;
+}
+.inicio-barra-sep { -fx-background-color: -sg7-linea; }
+.inicio-barra-marca {
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 13px;
+    -fx-text-fill: -sg7-texto-2;
+}
+.button.inicio-terminos {
+    -fx-background-color: transparent;
+    -fx-background-radius: 8px;
+    -fx-border-color: transparent;
+    -fx-border-width: 2px;
+    -fx-border-radius: 8px;
+    -fx-padding: 6px 8px 6px 8px;
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 13px;
+    -fx-font-weight: normal;
+    -fx-text-fill: -sg7-texto;
+    -fx-underline: true;
+    -fx-cursor: hand;
+}
+.button.inicio-terminos:hover { -fx-background-color: -sg7-fondo; }
+.button.inicio-terminos:focused { -fx-border-color: -sg7-texto; }
+.inicio-barra .button.help-button .icon-shape { -fx-stroke: -sg7-texto-2; }
+.inicio-barra .button.help-button:hover .icon-shape { -fx-stroke: -sg7-texto; }
+.inicio-barra .button.help-button:focused { -fx-border-color: -sg7-texto; }
+
+/* Título y subtítulo; «+ Nuevo evento» es .accion-principal (v7.css). */
+.screen-title.inicio-titulo {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 32px;
+    -fx-font-weight: normal;
+    -fx-text-fill: -sg7-texto;
+}
+.inicio-subtitulo {
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 14px;
+    -fx-text-fill: -sg7-texto-2;
+}
+/* «Nuevo evento» sigue llevando .primary (la prueba de Inicio lo cuenta); estas reglas, con una clase más, le ganan al
+   botón principal v5 (tinta o dorado) y lo dejan rojo en los dos temas. */
+.inicio .button.primary.accion-principal {
+    -fx-background-color: -sg7-rojo-accion;
+    -fx-border-color: transparent;
+    -fx-text-fill: -sg7-sobre;
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 14px;
+    -fx-background-radius: 12px;
+    -fx-border-radius: 12px;
+    -fx-min-height: 44px;
+    -fx-padding: 10px 20px 10px 20px;
+}
+.inicio .button.primary.accion-principal:hover { -fx-opacity: 0.92; }
+.inicio .button.primary.accion-principal:focused {
+    -fx-border-color: -sg7-texto;
+    -fx-border-width: 2px;
+    -fx-border-insets: 0;
+    -fx-border-radius: 12px;
+}
+.inicio .button.accion-principal .icon-shape { -fx-stroke: -sg7-sobre; }
+
+/* Punto de estado (§5.6): 8 px, siempre con su texto al lado. */
+.inicio-punto { -fx-background-radius: 4px; }
+.inicio-punto-red { -fx-background-color: -sg7-rojo-esquina; }
+.inicio-punto-blue { -fx-background-color: -sg7-azul-esquina; }
+.inicio-punto-gris { -fx-background-color: -sg7-gris; }
+
+/* Tarjeta «En curso»: franja roja a la izquierda, datos y, en un panel aparte, las tres cifras (§5.4). */
+.inicio-curso-card {
+    -fx-background-color: -sg7-superficie;
+    -fx-background-radius: 16px;
+    -fx-border-color: -sg7-linea;
+    -fx-border-radius: 16px;
+    -fx-border-width: 1px;
+}
+.inicio-curso:hover .inicio-curso-card { -fx-border-color: -sg7-campo; }
+.inicio-curso:focused .inicio-curso-card { -fx-border-color: -sg7-texto; -fx-border-width: 2px; }
+.inicio-franja-red { -fx-background-color: -sg7-rojo-esquina; -fx-background-radius: 16px 0 0 16px; }
+.inicio-curso-info { -fx-padding: 20px 24px 20px 24px; }
+.inicio-curso-estado {
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 12px;
+    -fx-text-fill: -sg7-texto;
+}
+.inicio-curso-nombre {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 24px;
+    -fx-text-fill: -sg7-texto;
+}
+.inicio-curso-detalle {
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 14px;
+    -fx-text-fill: -sg7-texto-2;
+}
+.inicio-curso-resumen {
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 12px;
+    -fx-text-fill: -sg7-texto-2;
+}
+.inicio-cifras {
+    -fx-background-color: -sg7-fondo;
+    -fx-background-radius: 0 16px 16px 0;
+    -fx-padding: 0 32px 0 32px;
+    -fx-min-width: 400px;
+    -fx-pref-width: 400px;
+    -fx-max-width: 400px;
+}
+.inicio-cifra .cifra-celda { -fx-text-fill: -sg7-texto; }
+.inicio-cifra-red .cifra-celda { -fx-text-fill: -sg7-rojo-esquina; }
+.inicio-cifra-leyenda {
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 12px;
+    -fx-text-fill: -sg7-texto-2;
+}
+
+/* «ANTERIORES»: una tarjeta con una fila por evento, separadas por línea. */
+.inicio-seccion {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 12px;
+    -fx-text-fill: -sg7-texto-2;
+    -fx-padding: 0 0 0 2px;
+}
+.inicio-anteriores {
+    -fx-background-color: -sg7-superficie;
+    -fx-background-radius: 16px;
+    -fx-border-color: -sg7-linea;
+    -fx-border-radius: 16px;
+    -fx-border-width: 1px;
+}
+.inicio-linea { -fx-background-color: -sg7-linea; -fx-background-insets: 0 1px 0 1px; }
+.inicio-fila-contenido {
+    -fx-background-radius: 14px;
+    -fx-border-color: transparent;
+    -fx-border-radius: 14px;
+    -fx-border-width: 2px;
+    -fx-padding: 12px 18px 12px 18px;
+    -fx-min-height: 56px;
+}
+.inicio-fila:hover .inicio-fila-contenido { -fx-background-color: -sg7-fondo; }
+.inicio-fila:focused .inicio-fila-contenido { -fx-border-color: -sg7-texto; }
+.inicio-fila-nombre {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 16px;
+    -fx-text-fill: -sg7-texto;
+}
+.inicio-fila-resumen {
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 12px;
+    -fx-text-fill: -sg7-texto-2;
+}
+.inicio-fila-fecha {
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 13px;
+    -fx-text-fill: -sg7-texto-2;
+}
+.inicio-estado {
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 13px;
+    -fx-text-fill: -sg7-texto;
+}
+/* Los enlaces van en el color del texto y subrayados, no en azul (§10.6). */
+.inicio-enlace {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 13px;
+    -fx-text-fill: -sg7-texto;
+    -fx-underline: true;
+}
