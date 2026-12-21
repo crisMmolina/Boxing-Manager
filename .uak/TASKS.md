@@ -3384,7 +3384,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 0.5 d
 - **Rubric / Spec:** docs/specs/013-rediseno-v7/spec.md §Inventario · ref: juez p.5
 - **Depends on:** DSN-010, AND-045
-- **Paths:** android/app/src/main/java/com/sigebox/juez/ui/ConfirmSheet.java, android/app/src/main/java/com/sigebox/juez/ui/HoldToSendButton.java, android/app/src/main/res/layout/view_confirm_sheet.xml, android/app/src/test/java/com/sigebox/juez/ui/ConfirmSheetV7Test.java
+- **Paths:** android/app/src/main/java/com/sigebox/juez/ui/ConfirmSheet.java, android/app/src/main/java/com/sigebox/juez/ui/HoldToSendButton.java, android/app/src/main/res/layout/view_confirm_sheet.xml, android/app/src/test/java/com/sigebox/juez/ui/ConfirmSheetV7Test.java, android/app/src/main/res/values/strings_confirm_v7.xml, android/app/src/test/java/com/sigebox/juez/shots/ConfirmSheetV7Shot.java
 - **Reads:** android/app/src/main/java/com/sigebox/juez/ui/Motion.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
