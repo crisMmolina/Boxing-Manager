@@ -30,7 +30,12 @@ public final class Sorteo {
      * @throws NullPointerException si la lista o algún inscrito es {@code null}
      */
     public static <T> Acomodo<T> sortear(List<T> inscritos, long semilla) {
-        List<T> lugares = new ArrayList<>(List.copyOf(Objects.requireNonNull(inscritos, "inscritos")));
+        Objects.requireNonNull(inscritos, "inscritos");
+        List<T> lugares = new ArrayList<>(inscritos.size());
+        for (T inscrito : inscritos) {
+            // Mismo contrato que List.copyOf: un inscrito null es NPE (API 26 no tiene List.copyOf).
+            lugares.add(Objects.requireNonNull(inscrito));
+        }
         if (lugares.isEmpty()) {
             throw new IllegalArgumentException("No hay inscritos que sortear");
         }

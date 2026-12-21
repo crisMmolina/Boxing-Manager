@@ -1,10 +1,12 @@
 package com.sigebox.core.torneo;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 /**
  * Avance de una llave (spec 011 §D, ADR 0007): quién está en cada combate de cada ronda, a partir del acomodo y de los
@@ -136,7 +138,7 @@ public final class Avance<T> {
             if (!resultados.isEmpty()) {
                 throw new IllegalArgumentException("una llave de 1 no tiene combates");
             }
-            return new Avance<>(1, List.of(), acomodo.en(1));
+            return new Avance<>(1, Collections.emptyList(), acomodo.en(1));
         }
         int numRondas = Integer.numberOfTrailingZeros(llave.tamano());
         int usados = 0;
@@ -197,14 +199,14 @@ public final class Avance<T> {
                         : c.estado() == Estado.LISTO || c.estado() == Estado.PENDIENTE ? Lugar.PENDIENTE
                         : Lugar.VACIO);
             }
-            todas.add(List.copyOf(ronda));
+            todas.add(Collections.unmodifiableList(new ArrayList<>(ronda)));
             salen = siguen;
             estadoSalen = estadoSiguen;
         }
         if (usados != resultados.size()) {
             throw new IllegalArgumentException("hay resultados de combates que no están en la llave");
         }
-        return new Avance<>(llave.tamano(), List.copyOf(todas), salen.get(0));
+        return new Avance<>(llave.tamano(), Collections.unmodifiableList(new ArrayList<>(todas)), salen.get(0));
     }
 
     /** Cuántas rondas tiene la llave; 0 con un solo inscrito. */
@@ -226,7 +228,7 @@ public final class Avance<T> {
     public List<Combate<T>> combates() {
         List<Combate<T>> todos = new ArrayList<>();
         rondas.forEach(todos::addAll);
-        return List.copyOf(todos);
+        return Collections.unmodifiableList(new ArrayList<>(todos));
     }
 
     /**
@@ -251,7 +253,8 @@ public final class Avance<T> {
 
     /** Los combates listos para pelearse (dos esquinas, sin resultado), por ronda y posición. */
     public List<Combate<T>> listos() {
-        return combates().stream().filter(c -> c.estado() == Estado.LISTO).toList();
+        return Collections.unmodifiableList(
+                combates().stream().filter(c -> c.estado() == Estado.LISTO).collect(Collectors.toList()));
     }
 
     /** El ganador de la final (o el único inscrito); vacío si la final no tiene ganador todavía o no lo tendrá. */
@@ -265,13 +268,13 @@ public final class Avance<T> {
      */
     public List<T> perdedoresSemifinal() {
         if (rondas.size() < 2) {
-            return List.of();
+            return Collections.emptyList();
         }
         List<T> perdedores = new ArrayList<>();
         for (Combate<T> c : rondas.get(rondas.size() - 2)) {
             c.perdedor().ifPresent(perdedores::add);
         }
-        return List.copyOf(perdedores);
+        return Collections.unmodifiableList(new ArrayList<>(perdedores));
     }
 
     @Override

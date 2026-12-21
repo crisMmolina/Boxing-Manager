@@ -1,6 +1,7 @@
 package com.sigebox.core.torneo;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
@@ -50,7 +51,7 @@ public final class Llave {
         if (n > 1) {
             repartir(1, n, tamano, cruces);
         }
-        return new Llave(n, tamano, List.copyOf(cruces));
+        return new Llave(n, tamano, Collections.unmodifiableList(new ArrayList<>(cruces)));
     }
 
     /** Reparte los inscritos {@code primero}…{@code primero + cuantos - 1} en {@code lugares} lugares. */
