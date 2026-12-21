@@ -29,6 +29,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797821137	dash	-	0	-	4184	-	claude-code
 1797821969	status	-	0	-	4000	-	other
 1797821983	status	DSK-081	0	-	2000	-	other
@@ -1568,3 +1569,29 @@
 1797874718	checkpoint	DSK-100	0	-	4000	cris-terminal-10	claude-code
 1797874841	decision	DSK-100	0	-	4000	cris-terminal-10	claude-code
 1797875103	checkpoint	DSK-100	0	-	4000	cris-terminal-10	claude-code
+1797875770	checkpoint	DSK-100	0	-	7000	cris-terminal-10	claude-code
+1797875780	wait	-	4	-	3000000	cris-standby-1	claude-code
+1797875899	inbox	-	0	-	2000	cris-standby-1	claude-code
+1797875901	next	-	0	-	6000	cris-standby-1	claude-code
+1797876011	learn	-	2	error	2000	cris-terminal-10	claude-code
+1797876017	learn	-	0	-	3000	cris-terminal-10	claude-code
+1797876213	done	DSK-100	0	-	8000	cris-terminal-10	claude-code
+1797876227	wait	-	0	-	3283000	cris-2	claude-code
+1797876236	wait	-	0	-	329000	cris-standby-1	claude-code
+1797876237	status	-	0	-	4000	cris-2	claude-code
+1797876240	inbox	-	0	-	2000	cris-standby-1	claude-code
+1797876243	next	-	0	-	1000	cris-standby-1	claude-code
+1797876243	status	DSK-100	0	-	3000	cris-2	claude-code
+1797876246	review	DSK-100	0	-	3000	cris-standby-1	claude-code
+1797876246	review	DSK-100	0	-	24000	cris-2	claude-code
+1797876249	next	-	0	-	24000	cris-standby-1	claude-code
+1797876313	review	DSK-100	0	-	9000	cris-2	claude-code
+1797876324	wait	DSK-100	0	-	98000	cris-terminal-10	claude-code
+1797876325	status	-	0	-	1000	cris-2	claude-code
+1797876327	status	DSK-100	0	-	2000	cris-terminal-10	claude-code
+1797876328	inbox	-	0	-	2000	cris-terminal-10	claude-code
+1797876336	status	QA-014	0	-	5000	cris-2	claude-code
+1797876342	merge	DSK-100	3	-	18000	cris-2	claude-code
+1797876450	merge	DSK-100	3	-	17000	cris-2	claude-code
+1797876558	merge	DSK-100	3	-	11000	cris-2	claude-code
+1797876751	merge	DSK-100	0	-	425000	cris-terminal-10	claude-code
