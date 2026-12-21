@@ -696,6 +696,14 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
         return List.copyOf(out);
     }
 
+    /**
+     * DSK-103: la hora ({@code ms} del reloj del hub) del último mensaje del lugar, o {@code -1} si nunca llegó uno.
+     * Solo lee: no toca el orden de persistir y responder con ACK.
+     */
+    public synchronized long ultimoMensajeMs(String fightId, int seat) {
+        return vistos.getOrDefault(new SeatKey(fightId, seat), -1L);
+    }
+
     /** Lugares con conexión abierta en este momento. */
     public synchronized List<Integer> connectedSeats(String fightId) {
         return holders.keySet().stream()

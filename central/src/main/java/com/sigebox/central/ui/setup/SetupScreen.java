@@ -7,9 +7,12 @@ import com.sigebox.central.ui.LiveRefresh;
 import com.sigebox.central.ui.Screens;
 import com.sigebox.central.ui.help.HelpButton;
 import com.sigebox.central.ui.rounds.EnlaceVista;
+import com.sigebox.central.ui.theme.Icons;
+import com.sigebox.central.ui.theme.PageHeader;
 import com.sigebox.central.ui.theme.Skeleton;
 import com.sigebox.central.ui.theme.Ui;
 import com.sigebox.core.model.Pelea;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -32,9 +35,9 @@ import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 
 /**
- * Emparejar a los jueces de la pelea que sigue (DESIGN v3 §7.1, spec 005): la pelea a la
- * izquierda, una tarjeta por lugar a la derecha (QR + código, aprobar con la huella corta, estado de
- * conexión) y el pie con la dirección para los jueces e "Iniciar pelea".
+ * Emparejar a los jueces de la pelea que sigue (spec 005; v7 en DSK-103, docs/design/v7.md §5.17 y §8.2 · 11): el
+ * encabezado «PASO 2 DE 4», la dirección «IP:puerto» en grande, una tarjeta por lugar (estado con ícono, QR y código,
+ * huella para aprobar, «Visto hace N s») y el pie con «Falta…» y «Iniciar pelea →».
  *
  * <p>Las invitaciones se guardan entre vistas: volver a la pantalla no invalida un QR ya mostrado.
  * Solo "Nuevo código" emite uno nuevo.
@@ -92,18 +95,18 @@ public final class SetupScreen {
 
     Node build() {
         var status = Ui.support("");
-        var left = new VBox(16, Skeleton.lines(3));
-        // 260 + 24 + 3 × 240 + 2 × 16 = 1036: los 3 lugares caben en una fila dentro de 1100 px.
-        left.setPrefWidth(260);
-        left.setMinWidth(260);
-        // Las tarjetas se reparten todo el ancho de la fila, alineadas arriba.
+        // DSK-103: encabezado v7 «PASO 2 DE 4 · CONECTA A LOS JUECES»; el número de pelea llega con la lectura.
+        var header = new PageHeader("Conecta a los jueces").paso(2, null);
+        // Las tarjetas se reparten todo el ancho de la fila, alineadas arriba (sin columna de pelea: la recipe v7).
         var seats = new HBox(16, Skeleton.block(240, 200));
         seats.setAlignment(Pos.TOP_LEFT);
         HBox.setHgrow(seats, Priority.ALWAYS);
+        var direccion = new VBox(12);
         var footer = new HBox(16);
         footer.setAlignment(Pos.CENTER_LEFT);
         var next = Ui.next("Espera a que se lea la pelea.");
-        var root = new VBox(16, Ui.screenTitle("Jueces"), next, new HBox(24, left, seats), footer, status);
+        var root = new VBox(16, header, next, direccion, seats, footer, status);
+        root.getStyleClass().add("jueces");
         // DSK-059: «visto hace N s» corre cada segundo en su etiqueta; la tarjeta no se redibuja (no pierde el foco).
         var estados = new ConcurrentHashMap<Integer, Label>();
         var fight = new String[1];
@@ -130,7 +133,9 @@ public final class SetupScreen {
                     toEventoButton.setOnAction(e -> go.run());
                     card.getChildren().add(toEventoButton);
                 }
-                LiveRefresh.swap(left, List.of(card));
+                header.context(null);
+                header.action(null);
+                LiveRefresh.swap(direccion, List.of(card));
                 LiveRefresh.swap(seats, List.of(Ui.support("Crea la pelea en Evento para ver el código de cada lugar.")));
                 footer.getChildren().clear();
                 estados.clear();
@@ -139,13 +144,16 @@ public final class SetupScreen {
             }
             var id = s.pelea().id();
             Ui.next(next, nextStep(s));
-            LiveRefresh.swap(left, List.of(summary(s.pelea())));
+            header.context(contexto(s.pelea()));
             estados.clear();
             fight[0] = id;
+            LiveRefresh.swap(direccion, List.of(tarjetaDireccion()));
             LiveRefresh.swap(seats, s.seats().stream()
                     .map(seat -> seatCard(id, seat, status, s.enlaces().get(seat.seat()), estados)).toList());
             vistos(id, estados);
-            footer.getChildren().setAll(footer(id, s.connected()));
+            var aviso = aviso(s.seats());
+            footer.getChildren().setAll(aviso);
+            header.action(iniciar(id, s.connected(), aviso));
         });
         return root;
     }
@@ -182,7 +190,7 @@ public final class SetupScreen {
                 List.copyOf(rejoins.values()), Map.copyOf(replacements), Map.copyOf(enlaces));
     }
 
-    /** Escribe en cada etiqueta de estado su enlace y hace cuánto se vio al juez. */
+    /** Escribe en cada etiqueta de estado su texto y hace cuánto se vio al juez (DSK-059, DSK-103). */
     private void vistos(String fightId, Map<Integer, Label> estados) {
         if (fightId == null || estados.isEmpty()) {
             return;
@@ -190,52 +198,124 @@ public final class SetupScreen {
         long ahora = hub.ahora();
         for (var p : hub.presencia(fightId)) {
             var label = estados.get(p.seat());
-            if (label != null) {
+            if (label == null) {
+                continue;
+            }
+            if (label.getStyleClass().contains(SOLO_VISTO)) {
                 // DSK-064: en la tarjeta sin conexión el chip ya lo dice; la fila solo lleva hace cuánto se le vio.
-                label.setText(label.getStyleClass().contains(SOLO_VISTO) ? EnlaceVista.visto(p.vistoMs(), ahora)
-                        : EnlaceVista.estado(p.enlace(), p.vistoMs(), ahora));
+                label.setText(EnlaceVista.visto(p.vistoMs(), ahora));
+            } else if (p.enlace() == Enlace.CONECTADO) {
+                // DSK-103: «Visto hace N s», con la hora del último mensaje del lugar (JudgeHub.ultimoMensajeMs).
+                long visto = hub.ultimoMensajeMs(fightId, p.seat());
+                label.setText(visto < 0 ? EnlaceVista.texto(Enlace.CONECTADO) : "Visto hace " + hace(ahora - visto));
+            } else {
+                label.setText(EnlaceVista.estado(p.enlace(), p.vistoMs(), ahora));
             }
         }
     }
 
-    /** DSK-059: el punto con su forma y la etiqueta «Conectado · visto hace 2 s», que corre cada segundo. */
-    private static Node estado(int seat, String who, Enlace enlace, Map<Integer, Label> estados) {
-        var label = Ui.support(EnlaceVista.texto(enlace));
-        label.getStyleClass().add("judge-link");
-        label.setWrapText(false); // «visto hace 12 s» no deja la unidad sola en otra línea
-        label.setMinWidth(Region.USE_PREF_SIZE);
-        estados.put(seat, label);
-        var row = new HBox(6, EnlaceVista.indicador(enlace, who), label);
-        row.setAlignment(Pos.CENTER_LEFT);
-        return row;
+    /** «2 s» o «3 min», como en el resto de la central. */
+    static String hace(long ms) {
+        long segundos = Math.max(0, ms / 1000);
+        return segundos < 60 ? segundos + " s" : segundos / 60 + " min";
     }
 
-    /** La pelea que se empareja; los jueces solo usan el código de 6 números de su lugar (spec 005). */
-    private Node summary(com.sigebox.core.model.Pelea p) {
-        var red = new HBox(8, Ui.cornerDot(true), Ui.body(p.esquinaRoja()));
-        red.setAlignment(Pos.CENTER_LEFT);
-        var blue = new HBox(8, Ui.cornerDot(false), Ui.body(p.esquinaAzul()));
-        blue.setAlignment(Pos.CENTER_LEFT);
-        return Ui.card(Ui.cardTitle("Pelea"), red, blue,
-                Ui.support(p.rounds() + " rounds · " + p.jueces() + (p.jueces() == 1 ? " juez" : " jueces")));
+    /** DSK-103: el texto del estado con su antigüedad, que corre cada segundo sin redibujar la tarjeta. */
+    private static Label estado(int seat, Enlace enlace, Map<Integer, Label> estados) {
+        var label = Ui.support(EnlaceVista.texto(enlace));
+        label.getStyleClass().add("judge-link");
+        label.setWrapText(false); // «Visto hace 12 s» no deja la unidad sola en otra línea
+        label.setMinWidth(Region.USE_PREF_SIZE);
+        estados.put(seat, label);
+        return label;
+    }
+
+    /**
+     * DSK-103 (§5.7): el estado sin texto, un círculo suave de 28 px con su ícono. El nombre del estado va en la
+     * etiqueta de accesibilidad: el estado no depende solo del color.
+     */
+    static Node estadoIcono(FightService.SeatState st, Enlace enlace) {
+        String nombre;
+        String icono;
+        String variante;
+        if (st == FightService.SeatState.CONECTADO && enlace == Enlace.RECONECTANDO) {
+            nombre = "Reconectando…";
+            icono = "clock";
+            variante = "juez-ambar";
+        } else if (st == FightService.SeatState.CONECTADO) {
+            nombre = "Conectado";
+            icono = "wifi";
+            variante = "juez-verde";
+        } else if (st == FightService.SeatState.ESPERANDO_APROBACION) {
+            nombre = "Esperando aprobación";
+            icono = "clock";
+            variante = "juez-ambar";
+        } else {
+            nombre = switch (st) {
+                case SIN_CONECTAR -> "Sin conectar";
+                case RECHAZADO -> "Rechazado";
+                default -> "Sin conexión";
+            };
+            icono = "wifi-off";
+            variante = "juez-gris";
+        }
+        var glifo = Icons.icon(icono, 16);
+        glifo.getStyleClass().add(variante);
+        var box = new StackPane(glifo);
+        box.getStyleClass().addAll("juez-estado", variante);
+        box.setMinSize(28, 28);
+        box.setPrefSize(28, 28);
+        box.setMaxSize(28, 28);
+        box.setAccessibleText(nombre);
+        return box;
+    }
+
+    /** DSK-103: «Falta conectar al Juez 3 y aprobar al Juez 2 para iniciar la pelea.», o el aviso de que está todo. */
+    static String falta(List<FightService.Seat> seats) {
+        var conectar = seats.stream()
+                .filter(s -> s.state() == FightService.SeatState.SIN_CONECTAR
+                        || s.state() == FightService.SeatState.RECHAZADO
+                        || s.state() == FightService.SeatState.SIN_CONEXION)
+                .map(FightService.Seat::seat).toList();
+        var aprobar = seats.stream().filter(s -> s.state() == FightService.SeatState.ESPERANDO_APROBACION)
+                .map(FightService.Seat::seat).toList();
+        var partes = new ArrayList<String>();
+        if (!conectar.isEmpty()) {
+            partes.add("conectar " + jueces(conectar));
+        }
+        if (!aprobar.isEmpty()) {
+            partes.add("aprobar " + jueces(aprobar));
+        }
+        return partes.isEmpty() ? "Todos los jueces están conectados y aprobados. Puedes iniciar la pelea."
+                : "Falta " + String.join(" y ", partes) + " para iniciar la pelea.";
+    }
+
+    /** «al Juez 3», «a los Jueces 1, 2 y 3». */
+    private static String jueces(List<Integer> lugares) {
+        if (lugares.size() == 1) {
+            return "al Juez " + lugares.get(0);
+        }
+        var nums = lugares.stream().map(String::valueOf).toList();
+        return "a los Jueces " + String.join(", ", nums.subList(0, nums.size() - 1)) + " y " + nums.get(nums.size() - 1);
+    }
+
+    /** La pelea que se empareja, en el encabezado: «Rojo vs Azul · 3 rounds · 3 jueces». */
+    private static String contexto(Pelea p) {
+        return p.esquinaRoja() + " vs " + p.esquinaAzul() + " · " + p.rounds() + " rounds · " + p.jueces()
+                + (p.jueces() == 1 ? " juez" : " jueces");
     }
 
     private Node seatCard(String fightId, FightService.Seat s, Label status, Enlace enlace,
             Map<Integer, Label> estados) {
         var who = "Juez " + s.seat();
-        var chip = switch (s.state()) {
-            case SIN_CONECTAR -> Ui.chip("Sin conectar", "neutral", "wifi-off");
-            case RECHAZADO -> Ui.chip("Rechazado", "neutral", null);
-            case ESPERANDO_APROBACION -> Ui.chip("Esperando aprobación", "pending", "clock");
-            case CONECTADO -> enlace == Enlace.RECONECTANDO ? Ui.chip("Reconectando…", "pending", "clock")
-                    : Ui.chip("Conectado", "success", "check");
-            case SIN_CONEXION -> Ui.chip("Sin conexión", "neutral", "wifi-off");
-        };
-        // El chip va debajo del título: en 240 px no caben juntos sin cortarse.
-        var head = new VBox(6, Ui.cardTitle("Lugar " + s.seat()), chip);
-        head.setAlignment(Pos.TOP_LEFT);
-        var card = Ui.card(head, Ui.support(who));
-        card.getStyleClass().add("seat-card");
+        // §5.17: «JUEZ N» a la izquierda y el estado con ícono a la derecha; sin chip con texto dentro.
+        var head = new HBox(8, Ui.cardTitle("JUEZ " + s.seat()), Ui.grow(), estadoIcono(s.state(), enlace));
+        head.setAlignment(Pos.CENTER_LEFT);
+        var card = new VBox(12, head);
+        card.getStyleClass().addAll("seat-card", "juez-tarjeta");
+        if (s.state() == FightService.SeatState.ESPERANDO_APROBACION) {
+            card.getStyleClass().add("juez-pendiente"); // borde ámbar de 2 px
+        }
         card.setPrefWidth(240);
         card.setMinWidth(220);
         card.setMaxWidth(Double.MAX_VALUE);
@@ -244,20 +324,13 @@ public final class SetupScreen {
             case SIN_CONECTAR, RECHAZADO -> {
                 var inv = invitations.computeIfAbsent(key(fightId, s.seat()),
                         k -> fights.invite(fightId, s.seat(), host(), port));
-                var code = new Label(spaced(inv.code()));
-                code.getStyleClass().add("seat-code");
-                code.setAccessibleText("Código " + String.join(" ", inv.code().split("")));
                 var again = Ui.secondary("Nuevo código");
                 again.setOnAction(e -> {
                     invitations.put(key(fightId, s.seat()), fights.invite(fightId, s.seat(), host(), port));
                     status.setText("Nuevo código para el juez " + s.seat() + ". El anterior ya no sirve.");
                 });
-                var qr = qr(inv.qrUri());
-                qr.getStyleClass().add("seat-qr");
-                var qrBox = new StackPane(qr);
-                qrBox.getStyleClass().add("seat-qr-box");
-                qrBox.setMaxWidth(Region.USE_PREF_SIZE);
-                card.getChildren().addAll(qrBox, code, again);
+                again.setMaxWidth(Double.MAX_VALUE);
+                card.getChildren().addAll(qrBox(inv.qrUri()), eyebrow("CÓDIGO"), codigo(inv.code()), again);
             }
             case ESPERANDO_APROBACION -> {
                 var approve = Ui.primary("Aprobar");
@@ -270,24 +343,31 @@ public final class SetupScreen {
                 reject.setOnAction(e -> hub.reject(fightId, s.seat()));
                 approve.setMaxWidth(Double.MAX_VALUE);
                 reject.setMaxWidth(Double.MAX_VALUE);
-                var print = Ui.numeral(s.shortFingerprint() == null ? "—" : s.shortFingerprint(), "neutral");
+                HBox.setHgrow(approve, Priority.ALWAYS);
+                HBox.setHgrow(reject, Priority.ALWAYS);
                 card.getChildren().addAll(Ui.body(s.judgeName() == null ? "Sin nombre" : s.judgeName()),
-                        Ui.field("Huella del teléfono", print),
-                        Ui.support("Compárala con la que muestra el teléfono del juez."), new VBox(8, approve, reject));
+                        Ui.support("Compara la huella con la de su teléfono:"),
+                        huellaGrupos(s.shortFingerprint()), new HBox(8, approve, reject));
             }
-            case CONECTADO -> card.getChildren().addAll(Ui.body(s.judgeName()),
-                    estado(s.seat(), who, enlace == null ? Enlace.CONECTADO : enlace, estados));
+            case CONECTADO -> {
+                // Iniciales, nombre y «Visto hace N s» (se actualiza cada segundo, sin redibujar la tarjeta).
+                var nombre = s.judgeName() == null ? "Sin nombre" : s.judgeName();
+                var texto = new VBox(2, Ui.body(nombre),
+                        estado(s.seat(), enlace == null ? Enlace.CONECTADO : enlace, estados));
+                var fila = new HBox(12, Ui.avatar(nombre), texto);
+                fila.setAlignment(Pos.CENTER_LEFT);
+                card.getChildren().add(fila);
+            }
             case SIN_CONEXION -> {
                 card.getChildren().add(Ui.body(s.judgeName()));
                 if (enlace != null) {
-                    // El chip ya dice «Sin conexión»: la fila solo lleva el anillo y «visto hace».
-                    var row = estado(s.seat(), who, Enlace.SIN_CONEXION, estados);
-                    var label = estados.get(s.seat());
+                    // El ícono ya dice «Sin conexión»: la línea solo lleva «visto hace», si lo hay.
+                    var label = estado(s.seat(), Enlace.SIN_CONEXION, estados);
                     label.setText("");
                     label.getStyleClass().add(SOLO_VISTO);
-                    row.visibleProperty().bind(label.textProperty().isNotEmpty());
-                    row.managedProperty().bind(row.visibleProperty());
-                    card.getChildren().add(row);
+                    label.visibleProperty().bind(label.textProperty().isNotEmpty());
+                    label.managedProperty().bind(label.visibleProperty());
+                    card.getChildren().add(label);
                 }
                 card.getChildren().add(HelpButton.reconnect(who));
                 var replacement = hub.replacementFingerprint(fightId, s.seat());
@@ -313,15 +393,8 @@ public final class SetupScreen {
                 }
                 var inv = rejoins.get(key(fightId, s.seat()));
                 if (inv != null) {
-                    var code = new Label(spaced(inv.code()));
-                    code.getStyleClass().add("seat-code");
-                    code.setAccessibleText("Código " + String.join(" ", inv.code().split("")));
-                    var qr = qr(inv.qrUri());
-                    qr.getStyleClass().add("seat-qr");
-                    var qrBox = new StackPane(qr);
-                    qrBox.getStyleClass().add("seat-qr-box");
-                    qrBox.setMaxWidth(Region.USE_PREF_SIZE);
-                    card.getChildren().addAll(qrBox, code, Ui.support("El juez lo escribe para volver a su lugar."));
+                    card.getChildren().addAll(qrBox(inv.qrUri()), eyebrow("CÓDIGO"), codigo(inv.code()),
+                            Ui.support("El juez lo escribe para volver a su lugar."));
                 }
                 var again = Ui.secondary("Nuevo código");
                 again.setOnAction(e -> {
@@ -334,31 +407,58 @@ public final class SetupScreen {
         return card;
     }
 
-    private Node footer(String fightId, List<Integer> connected) {
+    /**
+     * DSK-103: «DIRECCIÓN PARA LOS JUECES» con «IP:puerto» en 32 px, la red que se elige y la nota del Wi-Fi. El QR
+     * lleva la IP: al cambiarla se emiten las invitaciones de nuevo.
+     */
+    private Node tarjetaDireccion() {
+        var grande = new Label(direccion().replace(":", " : "));
+        grande.getStyleClass().add("direccion-ip");
+        var izquierda = new VBox(8, eyebrow("DIRECCIÓN PARA LOS JUECES"), grande);
         var addresses = FightService.localAddresses();
-        var choose = new ComboBox<>(FXCollections.observableArrayList(addresses));
-        choose.setValue(host());
-        choose.setOnAction(e -> {
-            if (choose.getValue() != null && !choose.getValue().equals(host)) {
-                host = choose.getValue();
-                invitations.clear(); // el QR lleva la IP: se emiten de nuevo
-            }
-        });
+        if (addresses.size() > 1) {
+            // Con varias redes, la laptop elige cuál da a los jueces; el QR lleva esa IP.
+            var choose = new ComboBox<>(FXCollections.observableArrayList(addresses));
+            choose.setValue(host());
+            choose.setOnAction(e -> {
+                if (choose.getValue() != null && !choose.getValue().equals(host)) {
+                    host = choose.getValue();
+                    invitations.clear(); // el QR lleva la IP: se emiten de nuevo
+                    grande.setText(direccion().replace(":", " : "));
+                }
+            });
+            izquierda.getChildren().add(Ui.field("Red de esta laptop", choose));
+        }
+        var nota = Ui.support("Los teléfonos deben estar en el mismo Wi\u2011Fi que esta laptop.");
+        nota.setWrapText(true);
+        var card = new HBox(16, izquierda, Ui.grow(), nota);
+        card.setAlignment(Pos.CENTER_LEFT);
+        card.getStyleClass().add("direccion-card");
+        return card;
+    }
+
+    /** «Falta conectar al Juez 3 y aprobar al Juez 2 para iniciar la pelea.»: siempre visible, en contorno. */
+    private static Label aviso(List<FightService.Seat> seats) {
+        var aviso = Ui.support(falta(seats));
+        aviso.getStyleClass().add("jueces-aviso");
+        aviso.setWrapText(true);
+        aviso.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(aviso, Priority.ALWAYS); // ocupa la fila, como en la referencia
+        return aviso;
+    }
+
+    /**
+     * «Iniciar pelea →» en el encabezado (gris mientras falte un juez, rojo cuando esté listo). El aviso queda enlazado
+     * al botón deshabilitado, como cualquier «por qué» de la central ({@link Ui#WHY}).
+     */
+    private Node iniciar(String fightId, List<Integer> connected, Label aviso) {
         int pending = fights.pendingSeats(fightId, connected);
-        var start = Ui.primary("Iniciar pelea");
+        var start = Ui.primary("Iniciar pelea →");
+        start.getStyleClass().add("accion-principal");
         start.setDisable(pending > 0);
         start.setOnAction(e -> onStart.run());
-        var why = Ui.why("Falta que se conecte" + (pending == 1 ? " 1 juez." : "n " + pending + " jueces."), start);
-        var address = new HBox(8, Ui.field("Dirección para los jueces", choose), Ui.support(":" + port));
-        address.setAlignment(Pos.BOTTOM_LEFT);
-        var sides = new HBox(16, address, Ui.grow(), start);
-        sides.setAlignment(Pos.BOTTOM_LEFT); // campo y botón sobre la misma línea de abajo
-        sides.setPickOnBounds(false);
-        // El aviso va al centro de la fila, sin importar el ancho del campo o del botón.
-        var row = new StackPane(sides, why);
-        StackPane.setAlignment(why, Pos.BOTTOM_CENTER);
-        HBox.setHgrow(row, Priority.ALWAYS); // el botón va al borde derecho
-        return row;
+        start.getProperties().put(Ui.WHY, aviso);
+        return start;
     }
 
     /** La dirección que se da a los jueces, con su puerto: "192.168.43.1:8765" (ayuda de conexión, DSK-064). */
@@ -375,6 +475,59 @@ public final class SetupScreen {
 
     private static String key(String fightId, int seat) {
         return fightId + "/" + seat;
+    }
+
+    /**
+     * DSK-103: la huella que compara el operador, igual que la del teléfono (WaitingText.grupos): las primeras 16 hex
+     * de {@code DeviceProof.fingerprint} en mayúsculas, en 4 grupos de 4 («7F3A C21E 09B4 D85A»).
+     */
+    static String huellaEnGrupos(String fingerprint) {
+        var hex = fingerprint.substring(0, 16).toUpperCase(java.util.Locale.ROOT);
+        return hex.substring(0, 4) + " " + hex.substring(4, 8) + " " + hex.substring(8, 12) + " " + hex.substring(12);
+    }
+
+    /** QR de 96 px (§5.17) sobre su caja blanca, con las clases de la central. */
+    private static StackPane qrBox(String uri) {
+        var qr = qr(uri);
+        qr.getStyleClass().add("seat-qr");
+        qr.setFitWidth(96);
+        qr.setFitHeight(96);
+        qr.setSmooth(false); // el QR se ve nítido en 96 px: sin suavizar los módulos
+        var box = new StackPane(qr);
+        box.getStyleClass().add("seat-qr-box");
+        box.setMaxWidth(Region.USE_PREF_SIZE);
+        return box;
+    }
+
+    /** El código de 6 números en dos grupos, grande y de solo lectura (§5.8). */
+    private static Label codigo(String code) {
+        var label = new Label(spaced(code));
+        label.getStyleClass().add("seat-code");
+        label.setAccessibleText("Código " + String.join(" ", code.split("")));
+        return label;
+    }
+
+    /** DSK-103 (§5.9): la huella en sus grupos, cada uno en su celda; «—» mientras no se conoce. */
+    private static HBox huellaGrupos(String grupos) {
+        var celdas = new HBox(6);
+        celdas.setAlignment(Pos.CENTER_LEFT);
+        if (grupos == null) {
+            celdas.getChildren().add(new Label("—"));
+            return celdas;
+        }
+        for (var grupo : grupos.split(" ")) {
+            var celda = new Label(grupo);
+            celda.getStyleClass().add("huella-grupo");
+            celdas.getChildren().add(celda);
+        }
+        return celdas;
+    }
+
+    /** Eyebrow de la tarjeta de juez («CÓDIGO», «DIRECCIÓN…»): 12 px, mayúsculas, espaciado. */
+    private static Label eyebrow(String text) {
+        var label = new Label(text);
+        label.getStyleClass().add("jueces-eyebrow");
+        return label;
     }
 
     /** "482913" → "482 913". */
