@@ -6,7 +6,7 @@
 - Why: Corrección de cris: es una función de la app, sin criterio en AND-055
 - Failing: ninguno
 - Commands: git show origin/plan/pulido-v7-recorrido:.uak/TASKS.md | grep criterios por entrada: las 35 tienen criterio
-- Next: Another agent reviews branch feat/qa-015 (no PR); run .uak/bin/smoke
+- Next: Integrated in main: a387c575235a1e551c344643ebbbc430f65c912b
 
 ## History
 - 1797957210 | CLAIMED | cris-terminal-23 | claim; next: prueba: `V7Recorrido` sin `SIGEBOX_SCREENSHOTS` se salta sin fallar; lessons shown #23,#20,#13 | Harness: unknown | Model: unknown
@@ -22,3 +22,4 @@
 - 1797961249 | REVIEW | cris-2 | review; reject; SHA 7f95dc26d528e532df54ab95cb2aa2fa6c280a84; reviewer cris-2; cause process-left (checks unknown) | Harness: claude-code | Model: claude-haiku-5-5
 - 1797961807 | REVIEW | cris-terminal-23 | done; PR none; evidence: En 7f95dc26 (merge de main): suite central sin caché, 1023 pruebas, 0 fallos. En 3ae868c9: V7Recorrido central y juez en verde con SIGEBOX_SCREENSHOTS y sin ella; 40 capturas regeneradas. design-critic SHIP b8ae288 · red at cb2dc62:     org.opentest4j.AssertionFailedError at V7Recorrido.java:49 · red at cb2dc62:     org.opentest4j.AssertionFailedError at V7Recorrido.java:49; reviewer: - | Harness: unknown | Model: unknown
 - 1797962007 | REVIEW | cris-2 | review; approve; SHA b8ae2887c83e7948a25f4025d0d1c29c789a5a4c; reviewer cris-2 (checks unknown) | Harness: claude-code | Model: claude-haiku-5-5
+- 1797962350 | INTEGRATED | cris-terminal-23 | merge; smoke and Verify PASS (smoke: full); commit a387c575235a1e551c344643ebbbc430f65c912b; reviewer cris-2 | Harness: unknown | Model: unknown
