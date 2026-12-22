@@ -229,6 +229,22 @@ class TorneoPulidoV7Test {
         });
     }
 
+    /** La barra del combate seleccionado muestra los dos nombres completos en un tooltip (se cortan a lo ancho). */
+    @Test
+    void laBarraDelCombateSeleccionadoTieneSuTooltip() throws Exception {
+        dividir(4);
+        var root = abrirLlave();
+        FxTest.onFx(() -> {
+            var nombres = nodos(root, "llave-barra-nombres");
+            assertEquals(1, nombres.size(), "una barra del combate seleccionado");
+            var barra = (Labeled) nombres.get(0);
+            assertNotNull(barra.getTooltip(), "falta el tooltip con los nombres completos de la barra");
+            assertTrue(barra.getTooltip().getText().equalsIgnoreCase(barra.getText()),
+                    "el tooltip dice los nombres completos: " + barra.getTooltip().getText());
+            return null;
+        });
+    }
+
     // ------------------------------------------------------------------ sesiones
 
     /** La ayuda va alineada a la izquierda, con el encabezado. */
