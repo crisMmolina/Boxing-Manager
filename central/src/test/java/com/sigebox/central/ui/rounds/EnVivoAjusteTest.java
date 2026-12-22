@@ -274,6 +274,53 @@ class EnVivoAjusteTest {
         }
     }
 
+    /**
+     * Capturas para el crítico: 1100 × 700 y 1280 × 800, en claro y oscuro, con cinco jueces (uno caído), un descuento,
+     * un club largo y un nombre de dos líneas. Solo con {@code SIGEBOX_SCREENSHOTS=<carpeta>}; no corre en CI.
+     */
+    @Test
+    @org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable(named = "SIGEBOX_SCREENSHOTS", matches = ".+")
+    void capturasDeEnVivoEnLaVentanaMinimaYLaDeReferencia() throws Exception {
+        var out = java.nio.file.Files.createDirectories(Path.of(System.getenv("SIGEBOX_SCREENSHOTS")));
+        nombreRoja = NOMBRE_LARGO;
+        try {
+            for (var tam : List.of(new int[] {1100, 700}, new int[] {1280, 800})) {
+                for (var modo : Theme.Mode.values()) {
+                    FxTest.onFx(() -> {
+                        if (Theme.mode() != modo) {
+                            Theme.toggle();
+                        }
+                        return null;
+                    });
+                    var img = medir(tam[0], tam[1], m -> m.escena().scene.snapshot(null));
+                    var nombre = String.format("envivo-%dx%d-%s.png", tam[0], tam[1],
+                            modo == Theme.Mode.LIGHT ? "claro" : "oscuro");
+                    escribir(out.resolve(nombre), img);
+                }
+            }
+        } finally {
+            FxTest.onFx(() -> {
+                if (Theme.mode() != Theme.Mode.LIGHT) {
+                    Theme.toggle();
+                }
+                return null;
+            });
+        }
+    }
+
+    private static void escribir(Path file, javafx.scene.image.WritableImage img) throws Exception {
+        int w = (int) img.getWidth();
+        int h = (int) img.getHeight();
+        var buf = new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        var px = img.getPixelReader();
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                buf.setRGB(x, y, px.getArgb(x, y));
+            }
+        }
+        javax.imageio.ImageIO.write(buf, "png", file.toFile());
+    }
+
     /** {@code true} si el nombre de la esquina Roja ocupa más de una línea. */
     private static boolean nombreEnDosLineas(Node screen) {
         var nombre = (Label) screen.lookup(".envivo-esquina-red").lookup(".envivo-nombre");
