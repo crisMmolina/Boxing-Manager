@@ -1,16 +1,15 @@
 # STATE
 
 Phase: execution
-Updated: 1797969983
+Updated: 1797970056
 AVAILABLE: -
 CLAIMED: -
 BLOCKED: -
-REVIEW: DSK-122 
-INTEGRATED: (223; last 12) ... QA-004 QA-005 QA-006 QA-007 QA-008 QA-009 QA-010 QA-011 QA-012 QA-013 QA-014 QA-015 
+REVIEW: -
+INTEGRATED: (224; last 12) ... QA-004 QA-005 QA-006 QA-007 QA-008 QA-009 QA-010 QA-011 QA-012 QA-013 QA-014 QA-015 
 CANCELLED: -
 
 Claims (first 24; status --task ID shows detail):
-DSK-122 | REVIEW | zoe-6 | until 1798055221
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
