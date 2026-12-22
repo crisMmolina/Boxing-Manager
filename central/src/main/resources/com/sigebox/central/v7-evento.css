@@ -157,3 +157,36 @@
 .evento-v7 .cuadro-esquina.blue {
     -fx-background-color: -sg7-azul-esquina;
 }
+
+/* DSK-115 · Modal (DESIGN §5.10): un velo oscuro cubre la ventana y un cuadro de superficie, en la misma ventana. El
+   velo usa el token «cabecera» (navy en ambos temas) con opacidad, para no fijar un color literal. */
+.modal-capa {
+    -fx-background-color: transparent;
+}
+
+.modal-velo {
+    -fx-background-color: -sg7-cabecera;
+    -fx-opacity: 0.5;
+}
+
+.modal {
+    -fx-background-color: -sg7-superficie;
+    -fx-background-radius: 28px;
+    -fx-border-color: -sg7-linea;
+    -fx-border-radius: 28px;
+    -fx-border-width: 1px;
+}
+
+.modal-titulo {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 20px;
+    -fx-text-fill: -sg7-texto;
+}
+
+.modal-cuerpo,
+.modal-cuerpo > .viewport {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 0;
+}
