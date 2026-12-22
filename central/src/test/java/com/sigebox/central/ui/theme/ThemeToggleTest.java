@@ -27,6 +27,7 @@ class ThemeToggleTest {
 
     @Test
     void togglingRepaintsTextAndLogo() throws Exception {
+        Theme.Mode inicial = Theme.mode();
         List<String> got = FxTest.onFx(() -> {
             Theme.followSystem();
             var nav = new SideNav(Nav.STEPS, Nav.LINKS, "rounds", id -> { });
@@ -50,6 +51,8 @@ class ThemeToggleTest {
             stage.close();
             return out;
         });
+        // followSystem() pone el modo del sistema: sin esto, en una Mac oscura las pruebas siguientes corren en oscuro
+        volverA(inicial);
         for (var line : got) {
             boolean dark = line.startsWith("DARK");
             String ink = dark ? "0xf5f3eeff" : "0x111110ff";
@@ -58,6 +61,31 @@ class ThemeToggleTest {
             String nav = dark ? "0xffffffff" : "0x0a1f44ff";
             assertEquals(line.substring(0, line.indexOf(' ')) + " body=" + ink + " nav=" + nav + " page=" + page, line);
         }
+    }
+
+    @Test
+    void elTemaQuedaComoEstabaAlTerminar() throws Exception {
+        // arranca en el modo contrario al del sistema, para que la prueba valga en una Mac clara o en una oscura
+        Theme.Mode antes = FxTest.onFx(() -> {
+            Theme.followSystem();
+            Theme.toggle();
+            return Theme.mode();
+        });
+        try {
+            togglingRepaintsTextAndLogo();
+            assertEquals(antes, Theme.mode());
+        } finally {
+            volverA(Theme.Mode.LIGHT);
+        }
+    }
+
+    private static void volverA(Theme.Mode modo) throws Exception {
+        FxTest.onFx(() -> {
+            if (Theme.mode() != modo) {
+                Theme.toggle();
+            }
+            return null;
+        });
     }
 
     /** Relleno del primer trazo marino del logo SIGEBOX v7 (cuerdas del ring). */
