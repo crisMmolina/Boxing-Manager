@@ -1,7 +1,7 @@
 # worklog/WL-1797957210-cris-terminal-23-QA-015-hack.uKMJ5P.md · QA-015
 
 ## Live summary
-- Done: Suite central sin cache en 8cfdef62: 1009 pruebas, 0 fallos (después solo cambian el arnés del juez y recorrido.md). Verify del juez en 12f0a0a7: V7Recorrido 2 pruebas, 0 fallos, 1 saltada sin la variable. Con SIGEBOX_SCREENSHOTS los dos recorridos guardan 38-40 PNG (lo comprobé en una carpeta aparte). design-critic SHIP 0296d7f · red at cb2dc62:     org.opentest4j.AssertionFailedError at V7Recorrido.java:49 · red at cb2dc62:     org.opentest4j.AssertionFailedError at V7Recorrido.java:49
+- Done: En 7f95dc26 (merge de main): suite central sin caché, 1023 pruebas, 0 fallos. En 3ae868c9: V7Recorrido central y juez en verde con SIGEBOX_SCREENSHOTS y sin ella; 40 capturas regeneradas. design-critic SHIP b8ae288 · red at cb2dc62:     org.opentest4j.AssertionFailedError at V7Recorrido.java:49 · red at cb2dc62:     org.opentest4j.AssertionFailedError at V7Recorrido.java:49
 - Decision: Indicador de conexión de p6 decidido por cris 22/12
 - Why: Corrección de cris: es una función de la app, sin criterio en AND-055
 - Failing: ninguno
@@ -20,3 +20,4 @@
 - 1797960695 | CLAIMED | cris-terminal-23 | checkpoint; next: Coordinación: confirmar §10.4 y §10.6 con cris y zoe | Harness: unknown | Model: unknown
 - 1797960781 | REVIEW | cris-terminal-23 | done; PR none; evidence: Suite central sin cache en 8cfdef62: 1009 pruebas, 0 fallos (después solo cambian el arnés del juez y recorrido.md). Verify del juez en 12f0a0a7: V7Recorrido 2 pruebas, 0 fallos, 1 saltada sin la variable. Con SIGEBOX_SCREENSHOTS los dos recorridos guardan 38-40 PNG (lo comprobé en una carpeta aparte). design-critic SHIP 0296d7f · red at cb2dc62:     org.opentest4j.AssertionFailedError at V7Recorrido.java:49 · red at cb2dc62:     org.opentest4j.AssertionFailedError at V7Recorrido.java:49; reviewer: - | Harness: unknown | Model: unknown
 - 1797961249 | REVIEW | cris-2 | review; reject; SHA 7f95dc26d528e532df54ab95cb2aa2fa6c280a84; reviewer cris-2; cause process-left (checks unknown) | Harness: claude-code | Model: claude-haiku-5-5
+- 1797961807 | REVIEW | cris-terminal-23 | done; PR none; evidence: En 7f95dc26 (merge de main): suite central sin caché, 1023 pruebas, 0 fallos. En 3ae868c9: V7Recorrido central y juez en verde con SIGEBOX_SCREENSHOTS y sin ella; 40 capturas regeneradas. design-critic SHIP b8ae288 · red at cb2dc62:     org.opentest4j.AssertionFailedError at V7Recorrido.java:49 · red at cb2dc62:     org.opentest4j.AssertionFailedError at V7Recorrido.java:49; reviewer: - | Harness: unknown | Model: unknown
