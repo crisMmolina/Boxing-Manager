@@ -71,6 +71,8 @@ public final class DivisionesScreen {
     private static final double COL_MENU = 40;
     /** Hueco entre columnas de la fila y de su encabezado: 12 px, para que el nombre quepa a 1100 px. */
     private static final double COL_HUECO = 12;
+    /** Ancho mínimo del buscador de la barra de filtros. */
+    private static final double BUSCAR_MIN = 180;
 
     private enum Filtro { TODAS, VARONIL, FEMENIL, SIN_SORTEAR, EN_CURSO, TERMINADAS }
 
@@ -256,26 +258,35 @@ public final class DivisionesScreen {
         return tarjeta;
     }
 
-    /** El buscador y los filtros por rama y estado; En curso y Terminadas quedan detrás de «Más filtros». */
+    /**
+     * El buscador y los filtros por rama y estado. En curso y Terminadas quedan detrás de «Más filtros»; con él abierto
+     * van en una segunda fila, para que ningún control se corte ni se encime en la tarjeta de 1100 px.
+     */
     private Node barra() {
         buscar.setMaxWidth(Double.MAX_VALUE);
+        buscar.setMinWidth(BUSCAR_MIN);
         HBox.setHgrow(buscar, Priority.ALWAYS);
-        var extras = List.of(chip(Filtro.EN_CURSO, "En curso"), chip(Filtro.TERMINADAS, "Terminadas"));
         masFiltros = masFiltros || filtro == Filtro.EN_CURSO || filtro == Filtro.TERMINADAS;
-        var mas = new Button(masFiltros ? "Menos filtros" : "Más filtros");
+        var mas = noSeCorta(new Button());
         mas.getStyleClass().add("filtro-mas");
-        extras.forEach(b -> mostrar(b, masFiltros));
-        mas.setOnAction(e -> {
-            masFiltros = !masFiltros;
-            extras.forEach(b -> mostrar(b, masFiltros));
-            mas.setText(masFiltros ? "Menos filtros" : "Más filtros");
-        });
-        var barra = new HBox(8, buscar, chip(Filtro.TODAS, "Todas"), chip(Filtro.VARONIL, "Varonil"),
-                chip(Filtro.FEMENIL, "Femenil"), chip(Filtro.SIN_SORTEAR, "Sin sortear"));
-        barra.getChildren().addAll(extras);
-        barra.getChildren().add(mas);
+        var fila = new HBox(8, buscar, chip(Filtro.TODAS, "Todas"), chip(Filtro.VARONIL, "Varonil"),
+                chip(Filtro.FEMENIL, "Femenil"), chip(Filtro.SIN_SORTEAR, "Sin sortear"), mas);
+        fila.setAlignment(Pos.CENTER_LEFT);
+        var segunda = new HBox(8, chip(Filtro.EN_CURSO, "En curso"), chip(Filtro.TERMINADAS, "Terminadas"));
+        segunda.setAlignment(Pos.CENTER_LEFT);
+        var barra = new VBox(8, fila, segunda);
         barra.getStyleClass().add("divisiones-barra");
         barra.setAlignment(Pos.CENTER_LEFT);
+        Runnable pintar = () -> {
+            mas.setText(masFiltros ? "Menos filtros" : "Más filtros");
+            segunda.getChildren().forEach(c -> mostrar(c, masFiltros));
+            mostrar(segunda, masFiltros);
+        };
+        mas.setOnAction(e -> {
+            masFiltros = !masFiltros;
+            pintar.run();
+        });
+        pintar.run();
         return barra;
     }
 

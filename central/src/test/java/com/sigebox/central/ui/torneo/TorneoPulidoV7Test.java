@@ -42,9 +42,11 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.Control;
 import javafx.scene.control.Label;
 import javafx.scene.control.Labeled;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Background;
 import javafx.scene.layout.Region;
@@ -244,11 +246,35 @@ class TorneoPulidoV7Test {
         tresDivisiones();
         for (var mode : Theme.Mode.values()) {
             modo(mode);
-            var root = abrirDivisionesEnVentana(1100, 700);
-            var img = FxTest.onFx(() -> root.getScene().snapshot(null));
             var sufijo = mode == Theme.Mode.LIGHT ? "claro" : "oscuro";
-            escribirPng(out.resolve("divisiones-1100x700-" + sufijo + ".png"), img);
+            var cerrada = abrirDivisionesEnVentana(1100, 700);
+            escribirPng(out.resolve("divisiones-1100x700-" + sufijo + ".png"),
+                    FxTest.onFx(() -> cerrada.getScene().snapshot(null)));
+            // Con «Más filtros» abierto: la pantalla se arma ya abierta (el campo masFiltros, solo en esta captura).
+            var abierta = abrirDivisionesEnVentana(1100, 700, true);
+            escribirPng(out.resolve("divisiones-1100x700-filtros-" + sufijo + ".png"),
+                    FxTest.onFx(() -> abierta.getScene().snapshot(null)));
         }
+    }
+
+    /** Divisiones a 1100×700 con nombres que llevan los años (como en el torneo real), en claro (solo con variable). */
+    @Test
+    @EnabledIfEnvironmentVariable(named = "SIGEBOX_SCREENSHOTS", matches = ".+")
+    void capturaDivisionesConAniosA1100() throws Exception {
+        var out = Path.of(System.getenv("SIGEBOX_SCREENSHOTS"));
+        Files.createDirectories(out);
+        for (var peso : List.of("54", "57")) {
+            long id = torneo.crearDivision(EVENTO, "femenil", "SUB 15 (2012-2013)", peso);
+            torneo.agregarInscrito(EVENTO, id, "Inscrita Ficticia " + peso + " A", "Club Ficticio");
+            torneo.agregarInscrito(EVENTO, id, "Inscrita Ficticia " + peso + " B", "Club Ficticio");
+        }
+        long mixto = torneo.crearDivision(EVENTO, "mixto", "SUB 15 (2012-2013)", "54");
+        torneo.agregarInscrito(EVENTO, mixto, "Inscrito Ficticio A", "Club Ficticio");
+        torneo.agregarInscrito(EVENTO, mixto, "Inscrito Ficticio B", "Club Ficticio");
+        modo(Theme.Mode.LIGHT);
+        var root = abrirDivisionesEnVentana(1100, 700);
+        escribirPng(out.resolve("divisiones-1100x700-anios-claro.png"),
+                FxTest.onFx(() -> root.getScene().snapshot(null)));
     }
 
     private static void escribirPng(Path archivo, WritableImage img) throws Exception {
@@ -262,6 +288,93 @@ class TorneoPulidoV7Test {
             }
         }
         ImageIO.write(buf, "png", archivo.toFile());
+    }
+
+    /** La barra de filtros a 1100×700 con la barra lateral, cerrada y abierta: nada cortado ni fuera, nada encimado. */
+    @Test
+    void laBarraDeFiltrosCabeA1100CerradaYAbierta() throws Exception {
+        tresDivisiones();
+        var root = abrirDivisionesEnVentana(1100, 700);
+        FxTest.onFx(() -> {
+            comprobarBarra(root, "cerrada");
+            return null;
+        });
+        FxTest.onFx(() -> {
+            boton(root, "Más filtros").orElseThrow(() -> new AssertionError("falta «Más filtros»")).fire();
+            root.applyCss();
+            root.layout();
+            return null;
+        });
+        FxTest.onFx(() -> {
+            assertTrue(boton(root, "Menos filtros").isPresent(), "tras pulsar, el botón dice «Menos filtros»");
+            var visibles = controlesVisibles(nodos(root, "divisiones-barra").get(0)).stream()
+                    .map(TorneoPulidoV7Test::etiqueta).toList();
+            assertTrue(visibles.contains("En curso") && visibles.contains("Terminadas"),
+                    "con los filtros abiertos se ven «En curso» y «Terminadas»: " + visibles);
+            comprobarBarra(root, "abierta");
+            return null;
+        });
+    }
+
+    /**
+     * A 1280 la barra sigue en una sola fila, como hoy, con los filtros cerrados. Con ellos abiertos no se corta ni se
+     * encima: si no cabe en una fila, va en dos (el ancho mínimo de todos los filtros no entra en ~1000 px).
+     */
+    @Test
+    void laBarraDeFiltrosA1280CerradaEnUnaFilaAbiertaNoSeCorta() throws Exception {
+        tresDivisiones();
+        var root = abrirDivisionesEnVentana(1280, 800);
+        FxTest.onFx(() -> {
+            var barra = nodos(root, "divisiones-barra").get(0);
+            var alturas = controlesVisibles(barra).stream().map(c -> Math.round(c.localToScene(0, 0).getY())).distinct().count();
+            assertEquals(1, alturas, "a 1280 con los filtros cerrados la barra va en una fila");
+            comprobarBarra(root, "cerrada a 1280");
+            return null;
+        });
+        FxTest.onFx(() -> {
+            boton(root, "Más filtros").orElseThrow(() -> new AssertionError("falta «Más filtros»")).fire();
+            root.applyCss();
+            root.layout();
+            return null;
+        });
+        FxTest.onFx(() -> {
+            comprobarBarra(root, "abierta a 1280");
+            return null;
+        });
+    }
+
+    /** Botones enteros, nada fuera de la barra y nada encimado entre sus controles visibles. */
+    private static void comprobarBarra(Node root, String estado) {
+        var barra = nodos(root, "divisiones-barra").get(0);
+        var limite = barra.localToScene(barra.getBoundsInLocal()).getMaxX();
+        var controles = controlesVisibles(barra);
+        assertFalse(controles.isEmpty(), "la barra tiene controles (" + estado + ")");
+        for (var c : controles) {
+            var fin = c.localToScene(c.getBoundsInLocal()).getMaxX();
+            assertTrue(fin <= limite + 0.5, "«" + etiqueta(c) + "» se sale de la barra (" + estado + ")");
+            if (c instanceof Button b) {
+                assertEquals(b.getText(), visible(b), "«" + b.getText() + "» se corta (" + estado + ")");
+            }
+        }
+        for (int i = 0; i < controles.size(); i++) {
+            for (int j = i + 1; j < controles.size(); j++) {
+                var a = controles.get(i).localToScene(controles.get(i).getBoundsInLocal());
+                var b = controles.get(j).localToScene(controles.get(j).getBoundsInLocal());
+                double ancho = Math.min(a.getMaxX(), b.getMaxX()) - Math.max(a.getMinX(), b.getMinX());
+                double alto = Math.min(a.getMaxY(), b.getMaxY()) - Math.max(a.getMinY(), b.getMinY());
+                assertFalse(ancho > 0.5 && alto > 0.5,
+                        "«" + etiqueta(controles.get(i)) + "» y «" + etiqueta(controles.get(j)) + "» se enciman (" + estado + ")");
+            }
+        }
+    }
+
+    private static List<Control> controlesVisibles(Node barra) {
+        return all(barra).stream().filter(n -> (n instanceof Button || n instanceof TextField)
+                && n.isVisible() && n.isManaged()).map(Control.class::cast).toList();
+    }
+
+    private static String etiqueta(Control c) {
+        return c instanceof Button b ? b.getText() : c.getClass().getSimpleName();
     }
 
     // ------------------------------------------------------------------ llave
@@ -489,12 +602,26 @@ class TorneoPulidoV7Test {
 
     /** La pantalla de Divisiones dentro de la ventana de la app: barra lateral y columna de contenido (como en la app). */
     private Parent abrirDivisionesEnVentana(double ancho, double alto) throws Exception {
+        return abrirDivisionesEnVentana(ancho, alto, false);
+    }
+
+    private Parent abrirDivisionesEnVentana(double ancho, double alto, boolean masAbiertos) throws Exception {
         FxTest.onFx(() -> {
             Theme.loadFonts();
             return null;
         });
         return FxTest.onFx(() -> {
-            var node = new DivisionesScreen(query, destinos::add, dialogos, () -> Optional.empty()).build();
+            var pantalla = new DivisionesScreen(query, destinos::add, dialogos, () -> Optional.empty());
+            if (masAbiertos) {
+                try {
+                    var campo = DivisionesScreen.class.getDeclaredField("masFiltros");
+                    campo.setAccessible(true);
+                    campo.setBoolean(pantalla, true);
+                } catch (ReflectiveOperationException ex) {
+                    throw new AssertionError("no se pudo abrir «Más filtros» para la captura", ex);
+                }
+            }
+            var node = pantalla.build();
             node.getStyleClass().add("screen");
             var bar = new SideNav(Nav.STEPS_CON_TORNEO, Nav.LINKS, RoundsScreen.ID, x -> { });
             Nav.apply(bar, ConcentradoScreen.TORNEO);
