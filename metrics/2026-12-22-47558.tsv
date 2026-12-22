@@ -18,6 +18,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797897106	status	-	0	-	6000	cris-2	claude-code
 1797897145	done	DSK-104	0	-	11000	cris-terminal-17	claude-code
 1797897159	wait	-	0	-	1367000	cris-2	claude-code
@@ -734,3 +735,300 @@
 1797964665	status	-	0	-	3000	cris-v6b	claude-code
 1797964673	status	DSK-122	0	-	4000	cris-v6b	claude-code
 1797964679	claim	DSK-122	3	already-claimed	3000	cris-v6b	claude-code
+1797964735	merge	DSK-116	0	-	352000	cris-v6	claude-code
+1797964744	wait	DSK-116	0	-	200000	cris-terminal-24	claude-code
+1797964749	status	DSK-116	0	-	4000	-	claude-code
+1797969150
+1797964754	status	DSK-121	1	-	1000	-	claude-code
+1797964757	status	DSK-121	0	-	3000	cris-v6	claude-code
+1797964761	status	DSK-116	0	-	1000	-	claude-code
+1797964762	claim	DSK-121	0	-	9000	cris-v6	claude-code
+1797964771	inbox	-	0	-	3000	cris-v6	claude-code
+1797969150
+1797964776	status	DSK-121	1	-	1000	-	claude-code
+1797964780	status	-	0	-	2000	-	claude-code
+1797964782	status	DSK-123	0	-	4000	-	claude-code
+1797965156	wait	-	0	-	763000	cris-standby-1	claude-code
+1797965163	inbox	-	0	-	5000	cris-standby-1	claude-code
+1797965168	next	-	0	-	7000	cris-standby-1	claude-code
+1797965177	inbox	-	0	-	5000	cris-standby-1	claude-code
+1797965613	decision	DSK-121	0	-	6000	cris-v6	claude-code
+1797965621	lint	-	0	-	36000	-	claude-code
+1797965663	hook-digest	-	0	-	2000	-	claude-code
+1797969150	red	DSK-121	0	-	12000	cris-v6	claude-code
+1797966143	inbox	-	0	-	2000	cris-terminal-24	claude-code
+1797966146	status	DSK-123	0	-	4000	-	claude-code
+1797966151	status	-	0	-	4000	-	claude-code
+1797966163	inbox	-	0	-	6000	cris-terminal-24	claude-code
+1797966171	status	DSK-123	0	-	1000	-	claude-code
+1797966234	status	DSK-123	0	-	3000	-	claude-code
+1797966299	status	DSK-123	0	-	3000	-	claude-code
+1797966364	status	DSK-123	0	-	5000	-	claude-code
+1797966430	status	DSK-123	0	-	4000	-	claude-code
+1797966443	status	DSK-121	0	-	2000	cris-v6	claude-code
+1797966496	status	DSK-123	0	-	3000	-	claude-code
+1797966561	status	DSK-123	0	-	4000	-	claude-code
+1797966577	hook-digest	-	0	-	2000	-	claude-code
+1797966608	allow	-	0	-	4000	cris	other
+1797966626	wait	-	0	-	1444000	cris-standby-1	claude-code
+1797966627	status	DSK-123	0	-	2000	-	claude-code
+1797966633	inbox	-	0	-	3000	cris-standby-1	claude-code
+1797966637	next	-	0	-	4000	cris-standby-1	claude-code
+1797966643	inbox	-	0	-	5000	cris-standby-1	claude-code
+1797966649	done	DSK-121	0	-	22000	cris-v6	claude-code
+1797966668	wait	-	0	-	21000	cris-standby-1	claude-code
+1797966668	status	-	0	-	5000	-	claude-code
+1797966673	status	DSK-121	0	-	1000	-	claude-code
+1797966672	inbox	-	0	-	3000	cris-standby-1	claude-code
+1797966675	status	DSK-122	0	-	1000	-	claude-code
+1797966675	next	-	0	-	2000	cris-standby-1	claude-code
+1797966677	status	DSK-123	0	-	1000	-	claude-code
+1797966679	status	AND-055	0	-	1000	-	claude-code
+1797966679	status	DSK-121	0	-	3000	cris-standby-1	claude-code
+1797966681	inbox	-	0	-	2000	cris-terminal-24	claude-code
+1797966684	review	DSK-121	0	-	3000	cris-standby-1	claude-code
+1797966687	next	-	0	-	5000	cris-standby-1	claude-code
+1797966686	inbox	-	0	-	7000	cris-terminal-24	claude-code
+1797966691	status	DSK-123	0	-	6000	-	claude-code
+1797966693	review	DSK-121	0	-	8000	cris-terminal-24	claude-code
+1797966701	status	DSK-121	0	-	2000	-	claude-code
+1797966711	hook-digest	-	0	-	2000	-	claude-code
+1797966715	status	DSK-121	0	-	4000	-	claude-code
+1797966758	status	DSK-123	0	-	4000	-	claude-code
+1797966823	status	DSK-123	0	-	4000	-	claude-code
+1797966888	status	DSK-123	0	-	4000	-	claude-code
+1797966902	wait	-	0	-	211000	cris-standby-1	claude-code
+1797966907	inbox	-	0	-	3000	cris-standby-1	claude-code
+1797966910	next	-	0	-	5000	cris-standby-1	claude-code
+1797966918	review	DSK-123	0	-	3000	cris-standby-1	claude-code
+1797966921	next	-	0	-	5000	cris-standby-1	claude-code
+1797966953	status	DSK-123	0	-	4000	-	claude-code
+1797966960	review	DSK-123	0	-	7000	cris-terminal-24	claude-code
+1797966968	status	DSK-123	0	-	2000	-	claude-code
+1797966978	status	DSK-123	0	-	2000	cris-terminal-24	claude-code
+1797967044	review	DSK-121	0	-	7000	cris-terminal-24	claude-code
+1797967057	wait	DSK-121	0	-	398000	cris-v6	claude-code
+1797967130	status	-	0	-	5000	cris-v6	claude-code
+1797967140	next	-	0	-	2000	cris-v6b	claude-code
+1797967142	status	-	0	-	1000	cris-v6b	claude-code
+1797967290	review	DSK-123	0	-	7000	cris-terminal-24	claude-code
+1797969150
+1797967309	status	DSK-121	1	-	2000	-	claude-code
+1797967311	status	DSK-122	0	-	4000	-	claude-code
+1797969150
+1797967315	status	DSK-123	1	-	1000	-	claude-code
+1797967331	msg	-	0	-	4000	cris-terminal-24	claude-code
+1797967080	merge	DSK-121	0	-	320000	cris-v6	claude-code
+1797967408	merge	DSK-121	0	-	309000	cris-v6	claude-code
+1797967705	status	-	0	-	4000	-	claude-code
+1797967710	status	DSK-121	0	-	1000	-	claude-code
+1797967711	status	DSK-122	0	-	2000	-	claude-code
+1797967713	status	DSK-123	0	-	2000	-	claude-code
+1797967715	status	AND-055	0	-	1000	-	claude-code
+1797967717	inbox	-	0	-	1000	cris-terminal-24	claude-code
+1797967724	inbox	-	0	-	2000	cris-terminal-24	claude-code
+1797967731	inbox	-	0	-	2000	cris-terminal-24	claude-code
+1797967735	inbox	-	0	-	2000	cris-terminal-24	claude-code
+1797967739	inbox	-	0	-	6000	cris-terminal-24	claude-code
+1797967760	status	DSK-121	0	-	3000	-	claude-code
+1797967773	msg	-	0	-	5000	cris-terminal-24	claude-code
+1797969150
+1797967777	status	DSK-121	1	-	2000	-	claude-code
+1797969150
+1797967779	status	DSK-123	1	-	2000	-	claude-code
+1797969150
+1797967791	status	DSK-121	1	-	1000	-	claude-code
+1797967793	status	DSK-123	0	-	3000	-	claude-code
+1797969150
+1797967806	status	DSK-121	1	-	2000	-	claude-code
+1797969150
+1797967808	status	DSK-123	1	-	2000	-	claude-code
+1797967820	status	DSK-121	0	-	4000	-	claude-code
+1797969150
+1797967824	status	DSK-123	1	-	2000	-	claude-code
+1797969150
+1797967836	status	DSK-121	1	-	2000	-	claude-code
+1797969150
+1797967838	status	DSK-123	1	-	2000	-	claude-code
+1797967850	status	DSK-121	0	-	3000	-	claude-code
+1797969150
+1797967854	status	DSK-123	1	-	1000	-	claude-code
+1797969150
+1797967865	status	DSK-121	1	-	2000	-	claude-code
+1797969150
+1797967867	status	DSK-123	1	-	2000	-	claude-code
+1797967879	status	DSK-121	0	-	4000	-	claude-code
+1797969150
+1797967884	status	DSK-123	1	-	1000	-	claude-code
+1797969150
+1797967896	status	DSK-121	1	-	1000	-	claude-code
+1797969150
+1797967898	status	DSK-123	1	-	1000	-	claude-code
+1797967910	status	DSK-121	0	-	4000	-	claude-code
+1797969150
+1797967914	status	DSK-123	1	-	2000	-	claude-code
+1797969150
+1797967926	status	DSK-121	1	-	1000	-	claude-code
+1797969150
+1797967928	status	DSK-123	1	-	1000	-	claude-code
+1797967940	status	DSK-121	0	-	3000	-	claude-code
+1797969150
+1797967943	status	DSK-123	1	-	2000	-	claude-code
+1797967956	status	DSK-121	0	-	3000	-	claude-code
+1797969150
+1797967960	status	DSK-123	1	-	1000	-	claude-code
+1797969150
+1797967972	status	DSK-121	1	-	1000	-	claude-code
+1797969150
+1797967974	status	DSK-123	1	-	1000	-	claude-code
+1797967985	status	DSK-121	0	-	5000	-	claude-code
+1797967990	status	DSK-123	0	-	4000	-	claude-code
+1797969150
+1797968005	status	DSK-121	1	-	2000	-	claude-code
+1797969150
+1797968007	status	DSK-123	1	-	2000	-	claude-code
+1797968019	status	DSK-121	0	-	5000	-	claude-code
+1797969150
+1797968024	status	DSK-123	1	-	2000	-	claude-code
+1797969150
+1797968036	status	DSK-121	1	-	2000	-	claude-code
+1797968039	status	DSK-123	0	-	4000	-	claude-code
+1797969150
+1797968053	status	DSK-121	1	-	2000	-	claude-code
+1797969150
+1797968056	status	DSK-123	1	-	2000	-	claude-code
+1797968068	status	DSK-121	0	-	4000	-	claude-code
+1797969150
+1797968072	status	DSK-123	1	-	2000	-	claude-code
+1797969150
+1797968084	status	DSK-121	1	-	2000	-	claude-code
+1797969150
+1797968086	status	DSK-123	1	-	2000	-	claude-code
+1797968098	status	DSK-121	0	-	3000	-	claude-code
+1797969150
+1797968102	status	DSK-123	1	-	1000	-	claude-code
+1797969150
+1797968114	status	DSK-121	1	-	2000	-	claude-code
+1797969150
+1797968116	status	DSK-123	1	-	2000	-	claude-code
+1797968128	status	DSK-121	0	-	4000	-	claude-code
+1797969150
+1797968132	status	DSK-123	1	-	2000	-	claude-code
+1797969150
+1797968144	status	DSK-121	1	-	2000	-	claude-code
+1797969150
+1797968146	status	DSK-123	1	-	2000	-	claude-code
+1797968158	status	DSK-121	0	-	3000	-	claude-code
+1797969150
+1797968161	status	DSK-123	1	-	2000	-	claude-code
+1797969150
+1797968173	status	DSK-121	1	-	2000	-	claude-code
+1797969150
+1797968175	status	DSK-123	1	-	2000	-	claude-code
+1797968187	status	DSK-121	0	-	4000	-	claude-code
+1797969150
+1797968191	status	DSK-123	1	-	1000	-	claude-code
+1797969150
+1797968203	status	DSK-121	1	-	1000	-	claude-code
+1797969150
+1797968204	status	DSK-123	1	-	2000	-	claude-code
+1797968216	status	DSK-121	0	-	4000	-	claude-code
+1797969150
+1797968220	status	DSK-123	1	-	2000	-	claude-code
+1797969150
+1797968232	status	DSK-121	1	-	13000	-	claude-code
+1797968245	status	DSK-123	0	-	5000	-	claude-code
+1797969150
+1797968260	status	DSK-121	1	-	2000	-	claude-code
+1797969150
+1797968262	status	DSK-123	1	-	1000	-	claude-code
+1797968274	status	DSK-121	0	-	4000	-	claude-code
+1797969150
+1797968279	status	DSK-123	1	-	1000	-	claude-code
+1797969150
+1797968290	status	DSK-121	1	-	2000	-	claude-code
+1797968284	merge	DSK-121	0	-	346000	cris-v6	claude-code
+1797968292	status	DSK-123	0	-	3000	-	claude-code
+1797968306	status	DSK-121	0	-	4000	-	claude-code
+1797969150
+1797968310	status	DSK-123	1	-	1000	-	claude-code
+1797969150
+1797968321	status	DSK-121	1	-	2000	-	claude-code
+1797969150
+1797968323	status	DSK-123	1	-	1000	-	claude-code
+1797968334	status	DSK-121	0	-	3000	-	claude-code
+1797969150
+1797968338	status	DSK-123	1	-	1000	-	claude-code
+1797969150
+1797968349	status	DSK-121	1	-	2000	-	claude-code
+1797969150
+1797968351	status	DSK-123	1	-	1000	-	claude-code
+1797968362	status	DSK-121	0	-	3000	-	claude-code
+1797969150
+1797968365	status	DSK-123	1	-	1000	-	claude-code
+1797969150
+1797968377	status	DSK-121	1	-	1000	-	claude-code
+1797969150
+1797968379	status	DSK-123	1	-	1000	-	claude-code
+1797968390	status	DSK-121	0	-	7000	-	claude-code
+1797968398	status	DSK-123	0	-	4000	-	claude-code
+1797969150
+1797968412	status	DSK-121	1	-	2000	-	claude-code
+1797969150
+1797968415	status	DSK-123	1	-	1000	-	claude-code
+1797968426	status	DSK-121	0	-	4000	-	claude-code
+1797969150
+1797968431	status	DSK-123	1	-	1000	-	claude-code
+1797969150
+1797968442	status	DSK-121	1	-	2000	-	claude-code
+1797969150
+1797968444	status	DSK-123	1	-	1000	-	claude-code
+1797968455	status	DSK-121	0	-	6000	-	claude-code
+1797969150
+1797968462	status	DSK-123	1	-	2000	-	claude-code
+1797969150
+1797968473	status	DSK-121	1	-	2000	-	claude-code
+1797968475	status	DSK-123	0	-	5000	-	claude-code
+1797969150
+1797968491	status	DSK-121	1	-	1000	-	claude-code
+1797969150
+1797968492	status	DSK-123	1	-	1000	-	claude-code
+1797968504	status	DSK-121	0	-	4000	-	claude-code
+1797969150
+1797968508	status	DSK-123	1	-	1000	-	claude-code
+1797969150
+1797968520	status	DSK-121	1	-	1000	-	claude-code
+1797969150
+1797968522	status	DSK-123	1	-	1000	-	claude-code
+1797968533	status	DSK-121	0	-	4000	-	claude-code
+1797969150
+1797968538	status	DSK-123	1	-	1000	-	claude-code
+1797969150
+1797968549	status	DSK-121	1	-	2000	-	claude-code
+1797969150
+1797968551	status	DSK-123	1	-	1000	-	claude-code
+1797968562	status	DSK-121	0	-	5000	-	claude-code
+1797969150
+1797968567	status	DSK-123	1	-	1000	-	claude-code
+1797969150
+1797968579	status	DSK-121	1	-	1000	-	claude-code
+1797969150
+1797968581	status	DSK-123	1	-	1000	-	claude-code
+1797968592	status	DSK-121	0	-	5000	-	claude-code
+1797969150
+1797968597	status	DSK-123	1	-	1000	-	claude-code
+1797968615	status	DSK-121	0	-	4000	-	claude-code
+1797968621	inbox	-	0	-	2000	cris-terminal-24	claude-code
+1797968681	merge	DSK-121	0	-	334000	cris-v6	claude-code
+1797968691	wait	DSK-121	0	-	67000	cris-terminal-24	claude-code
+1797968696	status	DSK-121	0	-	3000	-	claude-code
+1797968701	status	-	0	-	2000	-	claude-code
+1797968699	next	-	0	-	4000	cris-v6b	claude-code
+1797968876	wait	-	0	-	1951000	cris-standby-1	claude-code
+1797968890	inbox	-	0	-	4000	cris-standby-1	claude-code
+1797968894	next	-	0	-	8000	cris-standby-1	claude-code
+1797968903	status	DSK-122	0	-	3000	cris-standby-1	claude-code
+1797968908	review	DSK-122	0	-	4000	cris-standby-1	claude-code
+1797968912	next	-	0	-	4000	cris-standby-1	claude-code
+1797969122	review	DSK-122	3	review-locked	8000	cris-v6b	claude-code
+1797969137	status	-	0	-	6000	cris-v6b	claude-code
