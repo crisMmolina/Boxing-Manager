@@ -38,6 +38,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.TextField;
+import javafx.scene.control.Tooltip;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -64,10 +65,12 @@ public final class DivisionesScreen {
             + " -fx-padding: 10px 18px 10px 18px;"; // el borde ocupa 2 px: el contenido no se mueve
 
     /** Anchos de las columnas de la tabla: la de la división crece y las demás son fijas. */
-    private static final double COL_INSCRITOS = 120;
-    private static final double COL_ESTADO = 140;
-    private static final double COL_AVANCE = 300;
+    private static final double COL_INSCRITOS = 90;
+    private static final double COL_ESTADO = 115;
+    private static final double COL_AVANCE = 250;
     private static final double COL_MENU = 40;
+    /** Hueco entre columnas de la fila y de su encabezado: 12 px, para que el nombre quepa a 1100 px. */
+    private static final double COL_HUECO = 12;
 
     private enum Filtro { TODAS, VARONIL, FEMENIL, SIN_SORTEAR, EN_CURSO, TERMINADAS }
 
@@ -161,13 +164,13 @@ public final class DivisionesScreen {
                             + "peso.")));
             return;
         }
-        var nueva = principal("Nueva división");
+        var nueva = noSeCorta(principal("Nueva división"));
         nueva.setGraphic(icono("plus", "sobre-principal"));
         nueva.setOnAction(e -> nuevaDivision());
-        var concentrado = Ui.secondary("Ver concentrado");
+        var concentrado = noSeCorta(Ui.secondary("Ver concentrado"));
         concentrado.setOnAction(e -> go.accept(ConcentradoScreen.ID));
         // DSK-084: el avance del evento se descarga desde aquí, en PDF o Excel.
-        var avance = Ui.secondary("Avance del evento");
+        var avance = noSeCorta(Ui.secondary("Avance del evento"));
         avance.setOnAction(e -> descargarEvento());
         var acciones = new HBox(8, avance, concentrado, nueva);
         acciones.setAlignment(Pos.CENTER_RIGHT);
@@ -201,6 +204,12 @@ public final class DivisionesScreen {
     }
 
     /** La acción principal de la pantalla: roja (v7 §5.3, la única de la pantalla). */
+    /** Un botón de encabezado o de filtro que no se encoge: su texto entero, aunque la barra se estreche (v7 §8.2). */
+    private static Button noSeCorta(Button b) {
+        b.setMinWidth(Region.USE_PREF_SIZE);
+        return b;
+    }
+
     private static Button principal(String texto) {
         var b = new Button(texto);
         b.getStyleClass().add("accion-principal");
@@ -276,7 +285,7 @@ public final class DivisionesScreen {
     }
 
     private Button chip(Filtro f, String texto) {
-        var b = new Button(texto);
+        var b = noSeCorta(new Button(texto));
         b.getStyleClass().addAll("filtro-chip", f == filtro ? "activo" : "inactivo");
         b.setOnAction(e -> {
             filtro = f;
@@ -288,7 +297,7 @@ public final class DivisionesScreen {
     /** El encabezado de las columnas, con los mismos anchos que cada fila. */
     private static Node columnas() {
         var division = columna("División", -1);
-        var fila = new HBox(16, division, columna("Inscritos", COL_INSCRITOS), columna("Estado", COL_ESTADO),
+        var fila = new HBox(COL_HUECO, division, columna("Inscritos", COL_INSCRITOS), columna("Estado", COL_ESTADO),
                 columna("Avance", COL_AVANCE), fijo(new Region(), COL_MENU));
         fila.getStyleClass().add("divisiones-columnas");
         return fila;
@@ -381,6 +390,8 @@ public final class DivisionesScreen {
         int n = v.inscritos().size();
         var nombre = new Label(v.titulo());
         nombre.getStyleClass().add("division-nombre");
+        // Un nombre que se corta en la fila se lee completo al pasar el puntero.
+        nombre.setTooltip(new Tooltip(v.titulo()));
         var llave = new Label(a.tamano() > 0 ? "Llave de " + a.tamano() : n == 0 ? "Sin inscritos" : "Sin combates");
         llave.getStyleClass().add("division-llave");
         var division = new VBox(2, nombre, llave);
@@ -413,7 +424,7 @@ public final class DivisionesScreen {
         menu.add(DESBLOQUEAR, () -> desbloquear(v)).setDisable(sinDesbloqueo.isPresent());
         // El motivo va en el menú, bajo la entrada desactivada: así no se repite bajo cada fila de la lista.
         sinDesbloqueo.ifPresent(motivo -> menu.add(motivo, () -> { }).setDisable(true));
-        var linea = new HBox(16, division, fijo(inscritos, COL_INSCRITOS), fijo(estado, COL_ESTADO),
+        var linea = new HBox(COL_HUECO, division, fijo(inscritos, COL_INSCRITOS), fijo(estado, COL_ESTADO),
                 fijo(avance(v, a), COL_AVANCE), fijo(menu, COL_MENU));
         linea.setAlignment(Pos.CENTER_LEFT);
         linea.setMinHeight(48);
