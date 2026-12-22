@@ -112,7 +112,8 @@ class SorteoUnoPorUnoTest {
         for (int cruces : new int[] {1, 2, 4, 8, 16, 32, 64}) {
             double total = SorteoAnimacion.duracionMs(cruces);
             double porPelea = total / cruces;
-            assertTrue(porPelea >= 3000 && porPelea <= 5000, cruces + " cruces: " + porPelea + " ms por pelea");
+            // DSK-120: 10 s por pelea (antes entre 3 y 5 s; allow --tests de cris).
+            assertTrue(porPelea >= 3000 && porPelea <= 10_000, cruces + " cruces: " + porPelea + " ms por pelea");
         }
         assertEquals(16 * SorteoAnimacion.duracionMs(1), SorteoAnimacion.duracionMs(16), 1e-6,
                 "la duración total es la suma por pelea, sin tope");

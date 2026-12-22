@@ -113,7 +113,7 @@ En la sesión 5 del reporte, 8 de las 16 peleas fueron WO o DWO.
 
 ## Non-functional
 - Volumen: hasta 5 000 inscritos y 300 divisiones por evento. Llaves de hasta 128.
-- Velocidad: generar las divisiones de 500 inscritos en ≤ 2 s. Un sorteo, sin la animación, en ≤ 100 ms. La animación acomoda las peleas una por una, con zoom a cada caja, y tarda hasta 5 s por pelea (DSK-114, pedido de cris del 22/12; antes era ≤ 4 s en total). Se puede saltar en cualquier momento. Con movimiento reducido no hay animación ni zoom.
+- Velocidad: generar las divisiones de 500 inscritos en ≤ 2 s. Un sorteo, sin la animación, en ≤ 100 ms. La animación acomoda las peleas una por una, con zoom a cada caja, y tarda 10 s por pelea (DSK-120, pedido de cris del 22/12; DSK-114 la dejó en 4 s por pelea y antes era ≤ 4 s en total). Se puede saltar en cualquier momento. Con movimiento reducido no hay animación ni zoom.
 - Privacidad: los datos del concentrado (nombres de menores) nunca salen de la laptop (principio 4) y no se escriben en logs fuera de la bitácora del evento.
 - Determinismo: misma lista de inscritos + misma semilla = mismo acomodo, en cualquier máquina.
 - Compatibilidad: los eventos de cartelera plana de hoy siguen funcionando igual (la migración solo agrega).

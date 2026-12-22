@@ -42,18 +42,23 @@ import javafx.util.Duration;
  */
 final class SorteoAnimacion {
 
-    /** Lo que tarda cada pelea en acomodarse (entre 3 y 5 s, pedido de cris del 22/12). */
-    static final double PELEA_MS = 4000;
+    /**
+     * Cuánto se estira el ritmo de DSK-114 (una pelea de 4 s): cada fase conserva su proporción y el acomodo se ve
+     * igual, solo más lento (DSK-120).
+     */
+    private static final double RITMO = 2.5;
+    /** Lo que tarda cada pelea en acomodarse: 10 s (pedido de cris del 22/12, DSK-120). */
+    static final double PELEA_MS = 4000 * RITMO;
     /** Lo que tarda la cámara en acercarse o alejarse. */
-    static final double ACERCAR_MS = 800;
+    static final double ACERCAR_MS = 800 * RITMO;
     /** Lo que tarda un nombre en llegar a su lugar. */
-    static final double VIAJE_MS = 600;
+    static final double VIAJE_MS = 600 * RITMO;
     /** Cuándo arranca cada nombre dentro de su pelea. */
     static final double PRIMER_NOMBRE = ACERCAR_MS;
     static final double SEGUNDO_NOMBRE = PRIMER_NOMBRE + VIAJE_MS;
     /** Cuándo se forma el cruce dentro de su pelea, y lo que tarda. */
-    static final double CRUCE_INICIO = SEGUNDO_NOMBRE + VIAJE_MS + 200;
-    static final double CRUCE_MS = 400;
+    static final double CRUCE_INICIO = SEGUNDO_NOMBRE + VIAJE_MS + 200 * RITMO;
+    static final double CRUCE_MS = 400 * RITMO;
     /** Cuánto se acerca la cámara como máximo; si la caja no cabe, menos (la caja se ve completa). */
     static final double ZOOM = 1.8;
     /** Qué parte del cuadro puede ocupar la caja al acercarse. */
