@@ -279,3 +279,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1797958153 | QA-015 | las diferencias quedan marcadas «PENDIENTE» o «decidido (spec 012)»; no se aceptó ninguna ni se crearon tareas | Why: la aceptación o la tarea es decisión de cris o zoe
 - 1797958180 | allow | cris | test change: DSK-114 | Why: pedido de cris 22/12: el sorteo dura hasta 5 s por pelea; quitar duraCuatroSegundosOMenosParaCualquierN y losNombresYLosCrucesArrancanEscalonados
 - 1797959521 | QA-015 | Estructura/flujo = decidido (cris 22/12); apariencia = PENDIENTE P1/P2; cobertura = no montado | Why: Decisión de cris del 22/12: la referencia guía el UI, no el UX
+- 1797959960 | QA-015 | Aprobar oscuro y fondo de la app pasan a P2 (fondo: P2 alta); En vivo 1100x700 queda P1 discutible | Why: Revisión del crítico de la coordinación sobre fidelidad y severidad
