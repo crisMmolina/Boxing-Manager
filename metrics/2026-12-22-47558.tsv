@@ -3,6 +3,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797897106	status	-	0	-	6000	cris-2	claude-code
 1797897145	done	DSK-104	0	-	11000	cris-terminal-17	claude-code
 1797897159	wait	-	0	-	1367000	cris-2	claude-code
@@ -201,3 +202,34 @@
 1797923551	status	DSK-104	0	-	1000	cris-2	claude-code
 1797923563	wait	DSK-104	3	-	148000	cris-terminal-17	claude-code
 1797923569	inbox	-	0	-	1000	cris-terminal-17	claude-code
+1797924199	done	DSK-104	0	-	17000	cris-terminal-17	claude-code
+1797924210	wait	-	0	-	658000	cris-2	claude-code
+1797924215	status	-	0	-	5000	cris-2	claude-code
+1797924221	inbox	-	0	-	2000	cris-2	claude-code
+1797924291	review	DSK-104	0	-	6000	cris-2	claude-code
+1797924297	review	DSK-104	0	-	7000	cris-2	claude-code
+1797924305	status	DSK-104	0	-	3000	cris-2	claude-code
+1797924305	wait	DSK-104	0	-	102000	cris-terminal-17	claude-code
+1797924308	inbox	-	0	-	3000	cris-2	claude-code
+1797924314	inbox	-	0	-	6000	cris-2	claude-code
+1797924321	inbox	-	0	-	3000	cris-2	claude-code
+1797924326	merge	DSK-104	3	-	13000	cris-2	claude-code
+1797924429	merge	DSK-104	3	-	12000	cris-2	claude-code
+1797924531	merge	DSK-104	3	-	12000	cris-2	claude-code
+1797924611	merge	DSK-104	0	-	303000	cris-terminal-17	claude-code
+1797924634	merge	DSK-104	0	-	2000	cris-2	claude-code
+1797924632	claim	DSK-110	0	-	7000	cris-terminal-22	claude-code
+1797924639	inbox	-	0	-	2000	cris-terminal-22	claude-code
+1797928676	red	DSK-110	0	-	7000	cris-terminal-22	claude-code
+1797928676	red	DSK-110	0	-	5000	cris-terminal-22	claude-code
+1797925355	checkpoint	DSK-110	0	-	5000	cris-terminal-22	claude-code
+1797925365	wait	-	4	-	3001000	cris-standby-1	claude-code
+1797926458	inbox	-	0	-	4000	cris-standby-1	claude-code
+1797926462	next	-	0	-	5000	cris-standby-1	claude-code
+1797926502	wait	-	4	-	3600000	cris-2	claude-code
+1797927927	status	-	0	-	4000	cris-2	claude-code
+1797927931	inbox	-	0	-	2000	cris-2	claude-code
+1797928676
+1797927935	status	QA-014	1	-	1000	cris-2	claude-code
+1797928676
+1797927936	status	QA-015	1	-	1000	cris-2	claude-code
