@@ -102,6 +102,8 @@ public class JoinActivity extends AppCompatActivity {
         setContentView(R.layout.activity_join);
         com.sigebox.juez.ui.Screen.setup(this);
         com.sigebox.juez.ui.TopBar.bind(findViewById(R.id.join_root), false, getString(R.string.status_disconnected));
+        // v7 p2: Unirme no muestra el Wi-Fi tachado de la cabecera; el «?» de ayuda sigue (es hermano del chip).
+        findViewById(R.id.top_pill).setVisibility(View.GONE);
         name = findViewById(R.id.join_name);
         host = findViewById(R.id.join_host);
         code = findViewById(R.id.join_code);

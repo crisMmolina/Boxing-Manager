@@ -28,8 +28,10 @@ import com.sigebox.juez.data.SessionEntity;
 import com.sigebox.juez.data.SigeboxDatabase;
 import com.sigebox.juez.net.DeviceSigner;
 import com.sigebox.juez.net.JudgeRuntime;
-import com.sigebox.juez.tiebreak.TiebreakActivity;
+import com.sigebox.juez.join.JoinActivity;
 import com.sigebox.juez.terms.TermsActivity;
+import com.sigebox.juez.terms.TermsStore;
+import com.sigebox.juez.tiebreak.TiebreakActivity;
 
 import java.io.File;
 import java.io.IOException;
@@ -139,10 +141,22 @@ public class PulidoV7JuezTest {
         TiebreakActivity screen = Robolectric.buildActivity(TiebreakActivity.class,
                 new Intent(app, TiebreakActivity.class)).setup().get();
         settle();
+        MaterialCardView red = screen.findViewById(R.id.tiebreak_red);
         MaterialCardView blue = screen.findViewById(R.id.tiebreak_blue);
+        assertFalse("la Roja no está elegida", red.isChecked());
         assertFalse("la Azul no está elegida", blue.isChecked());
-        assertEquals("borde del color de su esquina, no gris", color(screen, R.color.v7_azul_esquina),
+        assertEquals("Roja sin elegir: borde del color de su esquina, no gris", color(screen, R.color.v7_rojo_esquina),
+                red.getStrokeColorStateList().getDefaultColor());
+        assertEquals("Azul sin elegir: borde del color de su esquina, no gris", color(screen, R.color.v7_azul_esquina),
                 blue.getStrokeColorStateList().getDefaultColor());
+    }
+
+    @Test
+    public void unirmeNoMuestraElWifiTachadoEnLaCabecera() {
+        new TermsStore(app).accept();
+        Activity join = Robolectric.buildActivity(JoinActivity.class).setup().get();
+        ConnectionChip pill = join.findViewById(R.id.top_pill);
+        assertEquals("sin el ícono de Wi-Fi tachado en la cabecera de Unirme", View.GONE, pill.getVisibility());
     }
 
     @Test

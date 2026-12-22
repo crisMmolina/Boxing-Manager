@@ -124,7 +124,8 @@ public class TiebreakV7Test {
         assertEquals("borde de 3 dp", Math.round(3 * density), blue.getStrokeWidth());
         assertEquals("la otra vuelve a la superficie", color(screen, R.color.v7_superficie),
                 red.getCardBackgroundColor().getDefaultColor());
-        assertFalse(red.getStrokeColorStateList().getDefaultColor() == color(screen, R.color.v7_rojo_esquina));
+        assertEquals("sin elegir, la Roja lleva borde de su esquina (AND-055, v7 §5.13)",
+                color(screen, R.color.v7_rojo_esquina), red.getStrokeColorStateList().getDefaultColor());
 
         red.performClick();
         settle();

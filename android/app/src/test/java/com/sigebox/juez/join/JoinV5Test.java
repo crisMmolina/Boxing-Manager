@@ -46,7 +46,7 @@ public class JoinV5Test {
         MaterialButton scan = root.findViewById(R.id.join_scan);
         assertNotNull("ícono de QR en Escanear", scan.getIcon());
         TextInputLayout host = root.findViewById(R.id.join_host_layout);
-        assertNotNull("ícono en el campo de IP", host.getStartIconDrawable());
+        assertNull("sin ícono en el campo de IP (AND-055, v7 p2)", host.getStartIconDrawable());
     }
 
     @Test

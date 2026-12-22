@@ -206,9 +206,8 @@ public class TiebreakActivity extends AppCompatActivity {
 
     private void render(TiebreakUi ui) {
         boolean choosing = ui.phase == TiebreakUi.Phase.CHOOSING;
-        // Roja sin elegir sigue con borde de línea: TiebreakV7Test (AND-052) lo fija así. Pendiente de decisión (§5.13).
         bindOption(red, ui.selected == Esquina.ROJA, choosing, R.color.v7_rojo_esquina, R.color.v7_rojo_suave,
-                R.color.v7_linea);
+                R.color.v7_rojo_esquina);
         bindOption(blue, ui.selected == Esquina.AZUL, choosing, R.color.v7_azul_esquina, R.color.v7_azul_suave,
                 R.color.v7_azul_esquina);
         send.setEnabled(ui.sendEnabled);
