@@ -3936,3 +3936,90 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.export.*'`
 - **Next step:** prueba: `ReporteLlave.tabla` con dos renglones y leer `getBackgroundColor()` de cada `PdfPCell` de la tabla
 
+## DSK-120 · Pulido v7 de la central: fondo, Montserrat y restos de estilo anterior
+
+- **Type:** feature
+- **Priority:** P2
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/design/v7.md §2.1, §3, §4.1, §5.15, §5.16 · docs/specs/013-rediseno-v7/recorrido.md (QA-015: diferencias de aspecto de central p1–p5) · aprobado por cris el 22/12 («apruebo esas tareas»)
+- **Depends on:** DSK-115
+- **Paths:** central/src/main/resources/com/sigebox/central/app.css, central/src/main/resources/com/sigebox/central/light.css, central/src/main/resources/com/sigebox/central/dark.css, central/src/main/resources/com/sigebox/central/v7.css, central/src/main/resources/com/sigebox/central/v7-shell.css, central/src/main/resources/com/sigebox/central/v7-inicio.css, central/src/main/resources/com/sigebox/central/v7-evento.css, central/src/main/resources/com/sigebox/central/v7-jueces.css, central/src/main/java/com/sigebox/central/ui/theme/SideNav.java, central/src/test/java/com/sigebox/central/ui/theme/PulidoV7CentralTest.java
+- **Reads:** docs/design/v7.md, docs/specs/013-rediseno-v7/recorrido.md, central/src/main/java/com/sigebox/central/ui/theme/Ui.java, central/src/main/java/com/sigebox/central/ui/theme/Theme.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: shell · Hero: el fondo Niebla (claro) y Marino (oscuro) detrás de todas las pantallas de la central y del torneo (§2.1, token `-sg7-fondo`) (prueba)
+  - Los textos de la central (cuerpo, apoyo, botones, banner «Qué sigue», títulos «JUEZ N») van en Montserrat; no queda Inter ni Barlow Condensed en las pantallas v7 (prueba)
+  - El banner «Qué sigue» tiene un solo estilo v7 en todas las pantallas (el de Resultado y torneo), sin el gris o negro anterior (prueba)
+  - Avatares con iniciales en el estilo v7 (§5.16), sin el negro y dorado anterior; botones secundarios con contorno marino v7 y sin el café u oliva en oscuro (prueba)
+  - «BOX» de la marca en la barra usa `rojo-esquina` en los dos temas (§4.1: 5,62:1 en oscuro) (prueba)
+  - «Aprobar» en oscuro se distingue de su tarjeta (borde o fondo con contraste ≥ 3:1 contra la tarjeta) (prueba)
+  - Inicio: la franja «En curso» en marino (receta 9) y el evento anterior con «N de M peleas» (§7)
+  - Las pruebas existentes que fijen la fuente o el estilo anterior necesitan `allow --tests` de cris; repórtalas antes de cambiarlas
+  - Capturas en claro y oscuro de las cinco pantallas de la central y de Divisiones, y design-critic SHIP
+- **Tests:** elFondoDeLaAppEsNieblaOMarino, losTextosDeLaCentralVanEnMontserrat, elQueSigueTieneUnSoloEstiloV7, laMarcaEnOscuroUsaRojoEsquina, aprobarEnOscuroSeDistingueDeSuTarjeta
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.*'`
+- **Next step:** prueba: `PulidoV7CentralTest` abre Evento en oscuro y lee el fondo de la raíz y la familia de fuente de un `Label` de apoyo
+
+## DSK-121 · En vivo a 1100×700 con cinco jueces: todo a la vista y columnas en una línea
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/design/v7.md §En vivo, §5.15 · docs/specs/013-rediseno-v7/recorrido.md (QA-015: central p4, P1 discutible) · aprobado por cris el 22/12
+- **Depends on:** DSK-116
+- **Paths:** central/src/main/java/com/sigebox/central/ui/rounds/RoundsScreen.java, central/src/main/java/com/sigebox/central/ui/rounds/DescuentosPanel.java, central/src/main/resources/com/sigebox/central/v7-envivo.css, central/src/main/resources/com/sigebox/central/v5-envivo.css, central/src/test/java/com/sigebox/central/ui/rounds/EnVivoAjusteTest.java
+- **Reads:** docs/design/v7.md, central/src/test/java/com/sigebox/central/ui/rounds/EnVivoCabeTest.java, central/src/test/java/com/sigebox/central/ui/rounds/EnVivoClubTest.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: dashboard · Hero: ROUND ABIERTO N/M
+  - A 1100×700 con cinco jueces se ven las cinco filas de la matriz, «Cerrar round» y el conteo «N/5» sin desplazar (prueba)
+  - La columna de estado de cada juez va en una línea (punto y texto juntos), sin partirse en tres (prueba)
+  - La cifra del round mide 44 px si cabe a 1100×700; si no cabe, queda en el mayor tamaño que quepa y la prueba lo fija (prueba)
+  - «Terminar pelea» no va en rojo (§5.15: el rojo es de la acción principal); «Aplicar −1» sin la barra vertical delante del texto; el atajo dice «Shift» y no «↑» (prueba)
+  - El club usa `-sg7-texto-2`, muestra el nombre completo en un tooltip si se corta, y un nombre de dos líneas no desalinea las dos tarjetas (prueba)
+  - `EnVivoCabeTest` y `EnVivoClubTest` siguen verdes sin editarlas
+  - Capturas a 1100×700 y 1280×800, en claro y oscuro, con cinco jueces y club largo, y design-critic SHIP
+- **Tests:** aMil100x700SeVenLosCincoJuecesYCerrarRound, elEstadoDeCadaJuezVaEnUnaLinea, terminarPeleaNoVaEnRojo, elClubLargoTieneTooltipYLasTarjetasQuedanAlineadas
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.rounds.*'`
+- **Next step:** prueba: `EnVivoAjusteTest` monta En vivo con cinco jueces a 1100×700 y comprueba que la quinta fila y «Cerrar round» quedan dentro del viewport
+
+## AND-055 · Pulido v7 del juez: iconos, tarjeta del desempate y tarjeta de la siguiente pelea
+
+- **Type:** feature
+- **Priority:** P2
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/design/v7.md §5.13, §5.18 · docs/specs/013-rediseno-v7/recorrido.md (QA-015: juez p2–p8) · aprobado por cris el 22/12. «BOX JUEZ» sin cursiva y los enlaces sin azul son decisiones de la guía (§10.4 y §10.6) y no entran
+- **Depends on:** QA-015
+- **Paths:** android/app/src/main/res/layout/activity_join.xml, android/app/src/main/res/layout/activity_tiebreak.xml, android/app/src/main/res/layout/activity_next_fight.xml, android/app/src/main/res/layout/view_top_bar.xml, android/app/src/main/java/com/sigebox/juez/ui/TopBar.java, android/app/src/main/java/com/sigebox/juez/ui/FightCard.java, android/app/src/main/java/com/sigebox/juez/tiebreak/TiebreakActivity.java, android/app/src/test/java/com/sigebox/juez/ui/PulidoV7JuezTest.java
+- **Reads:** docs/design/v7.md, docs/specs/013-rediseno-v7/recorrido.md, android/app/src/test/java/com/sigebox/juez/shots/V7Recorrido.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: cabecera con ring · Hero: la tarjeta de pelea de «Espera la siguiente pelea»
+  - Unirme: sin el icono de Wi-Fi tachado en la cabecera ni el icono dentro del campo IP; la IP va en Montserrat (prueba)
+  - Desempate: la tarjeta de la esquina sin elegir lleva borde del color de su esquina (azul claro o rojo claro, §5.13), no gris (prueba)
+  - Siguiente pelea: las franjas de esquina de la tarjeta quedan dentro del borde redondeado (prueba); el aviso «Sin conexión» y su botón van en Montserrat
+  - Capturas con el recorrido de QA-015 (`SIGEBOX_SCREENSHOTS`) en claro y oscuro, y design-critic SHIP
+- **Tests:** unirmeNoMuestraIconosDeWifiExtra, laEsquinaSinElegirLlevaBordeDeSuColor, lasFranjasDeLaTarjetaQuedanDentroDelBorde
+- **Verify:** `android/gradlew -p android :app:testDebugUnitTest --tests 'com.sigebox.juez.ui.*'`
+- **Next step:** prueba: `PulidoV7JuezTest` infla `activity_tiebreak` con Robolectric y lee el color del trazo de la tarjeta Azul sin elegir
+
+## DSK-122 · Pulido v7 de torneo: estado «En curso», Sesiones y conectores de la llave en oscuro
+
+- **Type:** feature
+- **Priority:** P2
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/design/v7.md (Divisiones, Llave, Sesiones) · docs/specs/013-rediseno-v7/recorrido.md (QA-015: torneo p1–p3) · aprobado por cris el 22/12
+- **Depends on:** DSK-115
+- **Paths:** central/src/main/resources/com/sigebox/central/v7-divisiones.css, central/src/main/resources/com/sigebox/central/v7-llave.css, central/src/main/resources/com/sigebox/central/v7-sesiones.css, central/src/main/java/com/sigebox/central/ui/torneo/LlaveView.java, central/src/main/java/com/sigebox/central/ui/torneo/SesionesScreen.java, central/src/test/java/com/sigebox/central/ui/torneo/TorneoPulidoV7Test.java
+- **Reads:** docs/design/v7.md, docs/specs/013-rediseno-v7/recorrido.md
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: tabla · Hero: la llave
+  - Divisiones: el punto de «En curso» va en rojo (§10.1, el único estado rojo) y «Terminada» lleva punto, no cuadrado (prueba)
+  - Divisiones: dos divisiones con nombre largo no quedan idénticas al cortarse (el corte conserva categoría y peso, o hay tooltip con el nombre completo) (prueba)
+  - Sesiones: el texto de ayuda va alineado a la izquierda, y PDF y Excel van como grupo (prueba)
+  - Llave en oscuro: los conectores entre combates se ven (contraste ≥ 3:1 contra la superficie) (prueba)
+  - Capturas en claro y oscuro de Divisiones, Llave y Sesiones, y design-critic SHIP
+- **Tests:** enCursoVaEnRojoYTerminadaConPunto, dosDivisionesLargasNoQuedanIguales, losConectoresDeLaLlaveSeVenEnOscuro, pdfYExcelDeSesionesVanEnGrupo
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.torneo.*'`
+- **Next step:** prueba: `TorneoPulidoV7Test` abre la Llave en oscuro y mide el color del trazo de un conector contra la superficie
