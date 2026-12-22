@@ -4034,7 +4034,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 0.5 d
 - **Rubric / Spec:** docs/design/v7.md (Divisiones, Llave, Sesiones) · docs/specs/013-rediseno-v7/recorrido.md (QA-015: torneo p1–p3) · aprobado por cris el 22/12
 - **Depends on:** DSK-115
-- **Paths:** central/src/main/resources/com/sigebox/central/v7-divisiones.css, central/src/main/resources/com/sigebox/central/v7-llave.css, central/src/main/resources/com/sigebox/central/v7-sesiones.css, central/src/main/java/com/sigebox/central/ui/torneo/LlaveView.java, central/src/main/java/com/sigebox/central/ui/torneo/SesionesScreen.java, central/src/test/java/com/sigebox/central/ui/torneo/TorneoPulidoV7Test.java, central/src/main/java/com/sigebox/central/ui/torneo/LlaveScreen.java
+- **Paths:** central/src/main/resources/com/sigebox/central/v7-divisiones.css, central/src/main/resources/com/sigebox/central/v7-llave.css, central/src/main/resources/com/sigebox/central/v7-sesiones.css, central/src/main/java/com/sigebox/central/ui/torneo/LlaveView.java, central/src/main/java/com/sigebox/central/ui/torneo/SesionesScreen.java, central/src/test/java/com/sigebox/central/ui/torneo/TorneoPulidoV7Test.java, central/src/main/java/com/sigebox/central/ui/torneo/LlaveScreen.java, central/src/main/java/com/sigebox/central/ui/torneo/DivisionesScreen.java
 - **Reads:** docs/design/v7.md, docs/specs/013-rediseno-v7/recorrido.md
 - **Freeze-Allowed:** no
 - **Acceptance:**
