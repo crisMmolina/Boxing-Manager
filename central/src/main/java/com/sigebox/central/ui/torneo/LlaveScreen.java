@@ -67,7 +67,7 @@ import javafx.scene.text.Text;
  * hora y el motivo, y ⋯ ofrece «Mover de lugar».
  *
  * <p>El acomodo lo hace y lo guarda {@link TorneoService#sortear} <b>antes</b> de animar: la pantalla solo lo muestra
- * ({@link SorteoAnimacion}). Sin {@link TorneoService} (vista previa) la llave se ve sin acciones.
+ * ({@link SorteoAnimacion}: pelea por pelea, con zoom). Sin {@link TorneoService} (vista previa) la llave se ve sin acciones.
  */
 public final class LlaveScreen {
 
@@ -320,6 +320,11 @@ public final class LlaveScreen {
 
     // ------------------------------------------------------------------ pintar
 
+    /** La animación del último sorteo (para pruebas y capturas); {@code null} si no hubo. */
+    SorteoAnimacion animacion() {
+        return animacion;
+    }
+
     /** Vuelve a armar la pantalla con el estado guardado; con {@code animar}, el sorteo recién hecho se anima. */
     private void pintar(boolean animar) {
         var e = estado();
@@ -475,7 +480,7 @@ public final class LlaveScreen {
                 // Al terminar: vuelven las acciones y el foco pasa a «Bloquear sorteo» (DESIGN §7.10).
                 pintar(false);
                 boton("Bloquear sorteo").ifPresent(Button::requestFocus);
-            }).desde(porLugar, capa, desplazable[0]);
+            }).desde(porLugar, capa, desplazable[0]).camara(desplazable[0]);
             saltar.setOnAction(x -> animacion.saltar());
             Ui.next(next, "Así queda el sorteo " + e.orElseThrow().numeroSorteo()
                     + ". «Saltar» o Esc lo deja listo.");
@@ -939,7 +944,13 @@ public final class LlaveScreen {
         }
         desplazableOut[0] = desplazable;
 
-        var tarjeta = new VBox(desplazable);
+        // El marco recorta la cámara del sorteo (DSK-114): al acercarse, la llave no se sale de la tarjeta.
+        var marco = new StackPane(desplazable);
+        var recorte = new javafx.scene.shape.Rectangle();
+        recorte.widthProperty().bind(marco.widthProperty());
+        recorte.heightProperty().bind(marco.heightProperty());
+        marco.setClip(recorte);
+        var tarjeta = new VBox(marco);
         tarjeta.getStyleClass().add("llave-lienzo");
         HBox.setHgrow(tarjeta, Priority.ALWAYS);
         return tarjeta;

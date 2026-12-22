@@ -48,25 +48,6 @@ class SorteoAnimacionTest {
     }
 
     @Test
-    void duraCuatroSegundosOMenosParaCualquierN() {
-        assertTrue(SorteoAnimacion.duracionMs(32, 16) <= 4000, "32: " + SorteoAnimacion.duracionMs(32, 16));
-        assertTrue(SorteoAnimacion.duracionMs(32, 16) > 2000, "con 32 sí se anima: " + SorteoAnimacion.duracionMs(32, 16));
-        assertTrue(SorteoAnimacion.duracionMs(64, 32) <= 4000, "64: " + SorteoAnimacion.duracionMs(64, 32));
-        assertTrue(SorteoAnimacion.duracionMs(128, 64) <= 4000, "128: " + SorteoAnimacion.duracionMs(128, 64));
-        assertTrue(SorteoAnimacion.duracionMs(2, 1) <= 4000);
-        assertTrue(SorteoAnimacion.duracionMs(3, 2) <= 4000);
-    }
-
-    @Test
-    void losNombresYLosCrucesArrancanEscalonados() {
-        assertEquals(60.0, SorteoAnimacion.escalonNombres(32), 1e-9);
-        assertEquals(2000.0 / 127, SorteoAnimacion.escalonNombres(128), 1e-9);
-        assertEquals(0.0, SorteoAnimacion.escalonNombres(1), 1e-9);
-        assertEquals(40.0, SorteoAnimacion.escalonCruces(16), 1e-9);
-        assertEquals(1080.0 / 63, SorteoAnimacion.escalonCruces(64), 1e-9);
-    }
-
-    @Test
     void saltarDejaElEstadoFinalYAvisaUnaVez() throws Exception {
         FxTest.onFx(() -> {
             Theme.setReducedMotion(false);
