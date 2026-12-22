@@ -1,18 +1,15 @@
 package com.sigebox.central.ui.torneo;
 
-import com.sigebox.central.ui.theme.Theme;
+import com.sigebox.central.ui.theme.Modal;
 import com.sigebox.central.ui.theme.Ui;
 import java.util.List;
 import java.util.Optional;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.scene.Node;
-import javafx.scene.control.ButtonBar;
-import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
-import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
 /**
@@ -33,6 +30,8 @@ public final class MoverLugarDialog {
     private final TextField motivo = new TextField();
     private final Label falta = Ui.support("");
     private final List<String> lugares;
+    /** Si se puede intercambiar; el modal lo usa para habilitar «Intercambiar» y Enter. */
+    private final BooleanProperty aceptable = new SimpleBooleanProperty(false);
 
     /** @param lugares el texto de cada lugar, por lugar: {@code lugares.get(0)} es «Lugar 1 · Ana López» */
     public MoverLugarDialog(List<String> lugares) {
@@ -65,12 +64,11 @@ public final class MoverLugarDialog {
 
     /** El formulario: los dos lugares, el motivo y lo que falta. */
     Node contenido() {
+        // Uno debajo del otro: en 560 px, en fila, los nombres de los lugares se cortaban.
         var lugarA = Ui.field("Primer lugar", a);
         var lugarB = Ui.field("Segundo lugar", b);
-        HBox.setHgrow(lugarA, Priority.ALWAYS);
-        HBox.setHgrow(lugarB, Priority.ALWAYS);
         var box = new VBox(16, Ui.body("Los dos inscritos cambian de lugar. Queda en la bitácora con el motivo."),
-                new HBox(16, lugarA, lugarB), Ui.field("Motivo", motivo), falta);
+                new VBox(12, lugarA, lugarB), Ui.field("Motivo", motivo), falta);
         box.setPrefWidth(512);
         return box;
     }
@@ -112,19 +110,12 @@ public final class MoverLugarDialog {
         falta.setText(falta());
         falta.setVisible(!listo());
         falta.setManaged(!listo());
+        aceptable.set(listo());
     }
 
-    /** Muestra el diálogo (DESIGN §5.10); vacío si se cancela. */
+    /** Muestra el modal en la misma ventana (DESIGN §5.10); vacío si se cancela. */
     static Optional<Movimiento> mostrar(MoverLugarDialog d) {
-        var ok = new ButtonType(INTERCAMBIAR, ButtonBar.ButtonData.OK_DONE);
-        var dialogo = Theme.dialog(new Dialog<ButtonType>());
-        dialogo.setTitle("Mover de lugar");
-        dialogo.setHeaderText("Mover de lugar");
-        dialogo.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ok);
-        dialogo.getDialogPane().setContent(d.contenido());
-        var boton = dialogo.getDialogPane().lookupButton(ok);
-        boton.setDisable(!d.listo());
-        d.falta.textProperty().addListener((o, x, y) -> boton.setDisable(!d.listo()));
-        return dialogo.showAndWait().filter(ok::equals).flatMap(x -> d.movimiento());
+        var aceptado = new Modal("Mover de lugar", d.contenido(), INTERCAMBIAR).aceptable(d.aceptable).mostrar();
+        return aceptado ? d.movimiento() : Optional.empty();
     }
 }

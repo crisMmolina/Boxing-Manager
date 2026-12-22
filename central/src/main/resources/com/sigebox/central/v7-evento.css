@@ -157,3 +157,57 @@
 .evento-v7 .cuadro-esquina.blue {
     -fx-background-color: -sg7-azul-esquina;
 }
+
+/* DSK-115 · Modal (DESIGN §5.10): un velo oscuro cubre la ventana y un cuadro de superficie, en la misma ventana. El
+   velo usa el token «cabecera» (navy en ambos temas) con opacidad, para no fijar un color literal. */
+.modal-capa {
+    -fx-background-color: transparent;
+}
+
+.modal-velo {
+    -fx-background-color: -sg7-cabecera;
+    -fx-opacity: 0.5;
+}
+
+.modal {
+    -fx-background-color: -sg7-superficie;
+    -fx-background-radius: 28px;
+    -fx-border-color: -sg7-linea;
+    -fx-border-radius: 28px;
+    -fx-border-width: 1px;
+}
+
+.modal-titulo {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 20px;
+    -fx-text-fill: -sg7-texto;
+}
+
+.modal-cuerpo,
+.modal-cuerpo > .viewport {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 0;
+}
+
+/* DSK-115 · Cancelar de los modales: contorno v7 (como .divisiones-v7 .button.secondary, §5.15), sin colores literales. */
+.modal .button.secondary {
+    -fx-background-color: -sg7-superficie;
+    -fx-background-radius: 12px;
+    -fx-background-insets: 0;
+    -fx-border-color: -sg7-texto;
+    -fx-border-width: 1.5px;
+    -fx-border-radius: 12px;
+    -fx-text-fill: -sg7-texto;
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 14px;
+    -fx-font-weight: normal;
+    -fx-min-height: 44px;
+    -fx-padding: 0 18px 0 18px;
+    -fx-cursor: hand;
+}
+
+.modal .button.secondary:hover {
+    -fx-background-color: -sg7-fondo;
+}
