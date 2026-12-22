@@ -126,7 +126,7 @@ class RoundsGateTest {
         lugar(2, "María", EstadoConexion.DESCONECTADO);
         var again = build(() -> F, null);
 
-        assertEquals("Cerrar round 1", FxTest.onFx(() -> button(again, RoundsScreen.PRIMARY_ID).getText()));
+        assertEquals("CERRAR ROUND 1", FxTest.onFx(() -> button(again, RoundsScreen.PRIMARY_ID).getText()));
         assertFalse(FxTest.onFx(() -> button(again, RoundsScreen.PRIMARY_ID).isDisabled()));
     }
 

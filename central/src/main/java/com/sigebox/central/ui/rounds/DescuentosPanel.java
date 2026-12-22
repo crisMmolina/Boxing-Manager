@@ -18,11 +18,11 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.control.ChoiceDialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextInputDialog;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
-import javafx.scene.shape.Rectangle;
 
 /**
  * Tarjeta de descuentos de En vivo (ADR 0005): quitar un punto a una esquina y anular con motivo. Lista cada
@@ -95,8 +95,6 @@ final class DescuentosPanel {
         this.ask = ask;
         roja.setId(ROJA_ID);
         azul.setId(AZUL_ID);
-        roja.setGraphic(franja(true));
-        azul.setGraphic(franja(false));
         roja.setOnAction(e -> poner(Esquina.ROJA));
         azul.setOnAction(e -> poner(Esquina.AZUL));
         // Sin texto ni renglones no ocupan lugar: la tarjeta mide lo que trae (DSK-060).
@@ -111,6 +109,22 @@ final class DescuentosPanel {
                 clubAzul.textProperty().isNotEmpty());
         clubRoja.managedProperty().bind(algunClub);
         clubAzul.managedProperty().bind(algunClub);
+        // DSK-121: un nombre de dos líneas no desalinea las tarjetas: los dos nombres miden lo que mida el más alto.
+        javafx.beans.InvalidationListener igualar = o -> {
+            double alto = Math.max(altoDe(nombreRoja), altoDe(nombreAzul));
+            nombreRoja.setMinHeight(alto);
+            nombreAzul.setMinHeight(alto);
+        };
+        for (var nombre : List.of(nombreRoja, nombreAzul)) {
+            nombre.widthProperty().addListener(igualar);
+            nombre.textProperty().addListener(igualar);
+            nombre.fontProperty().addListener(igualar);
+        }
+    }
+
+    /** Alto que pide el nombre con su ancho de ahora (más de una línea si es largo). */
+    private static double altoDe(Label nombre) {
+        return nombre.getWidth() <= 0 ? Region.USE_COMPUTED_SIZE : nombre.prefHeight(nombre.getWidth());
     }
 
     /**
@@ -165,7 +179,11 @@ final class DescuentosPanel {
     private static Label clubDeEsquina(String id) {
         var club = Ui.support("");
         club.setId(id);
+        club.getStyleClass().add("envivo-club"); // -sg7-texto-2 (DSK-121)
         club.setWrapText(false);
+        // DSK-121: si el club no cabe se corta con «…»; su nombre completo sale al pasar el ratón, como el del juez.
+        club.textProperty().addListener((o, a, texto) -> club.setTooltip(texto == null || texto.isEmpty() ? null
+                : new Tooltip(texto)));
         club.visibleProperty().bind(club.managedProperty());
         return club;
     }
@@ -255,7 +273,10 @@ final class DescuentosPanel {
         var porque = Ui.why("Los descuentos se aplican con la pelea en curso.", boton);
         boton.getStyleClass().add(roja ? "envivo-red" : "envivo-blue");
         boton.setMaxWidth(Double.MAX_VALUE);
-        var card = Ui.card(franja, eyebrow, nombre, club, titulo, lista, porque, boton);
+        // DSK-121: el botón va al pie de la tarjeta; con más o menos renglones, Roja y Azul lo tienen a la misma altura.
+        var relleno = new Region();
+        VBox.setVgrow(relleno, Priority.ALWAYS);
+        var card = Ui.card(franja, eyebrow, nombre, club, titulo, lista, relleno, porque, boton);
         card.getStyleClass().addAll("envivo-card", roja ? "envivo-esquina-red" : "envivo-esquina-blue");
         return card;
     }
@@ -281,15 +302,6 @@ final class DescuentosPanel {
             line.getChildren().add(undo);
         }
         return line;
-    }
-
-    /** DESIGN §7.3: franja de 4 px del color de la esquina a la izquierda del texto; el texto dice cuál es. */
-    private static Node franja(boolean red) {
-        var bar = new Rectangle(4, 20);
-        bar.setArcWidth(4);
-        bar.setArcHeight(4);
-        bar.getStyleClass().add(red ? "corner-dot-red" : "corner-dot-blue");
-        return bar;
     }
 
     private static String texto(Descuento d) {

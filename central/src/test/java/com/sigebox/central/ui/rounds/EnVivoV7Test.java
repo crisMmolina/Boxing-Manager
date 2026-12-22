@@ -193,7 +193,7 @@ class EnVivoV7Test {
             }
         });
         assertTrue(m.get(0).contains("Descuentos") && m.get(0).contains("Aplicar −1 a Roja"), m.toString());
-        assertTrue(m.get(1).contains("Round 2 de 3") && m.get(1).contains("Cerrar round 2"), m.toString());
+        assertTrue(m.get(1).contains("Round 2 de 3") && m.get(1).contains("CERRAR ROUND 2"), m.toString());
         assertTrue(m.get(2).contains("Descuentos") && m.get(2).contains("Aplicar −1 a Azul"), m.toString());
     }
 
@@ -215,7 +215,7 @@ class EnVivoV7Test {
                 escena.desmontar();
             }
         });
-        assertEquals("Cerrar round 2", m);
+        assertEquals("CERRAR ROUND 2", m); // v7 §3.2: la acción principal en mayúsculas (DSK-121)
     }
 
     @Test
@@ -670,7 +670,9 @@ class EnVivoV7Test {
                     escena.desmontar();
                 }
             });
-            assertTrue(clases.contains("terminar-red"), "«Terminar pelea» con contorno rojo: " + clases);
+            // DSK-121 (§5.15): «Terminar pelea» va en contorno `campo`, sin rojo.
+            assertTrue(clases.contains("terminar") && !clases.contains("terminar-red"),
+                    "«Terminar pelea» con contorno neutro, sin rojo: " + clases);
         } finally {
             hub.close();
         }
