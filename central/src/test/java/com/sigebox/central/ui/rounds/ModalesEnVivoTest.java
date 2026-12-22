@@ -33,6 +33,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.junit.jupiter.api.io.TempDir;
 
 /** DSK-116: en En vivo, cerrar un round y los descuentos preguntan en modales de la misma ventana. */
 public class ModalesEnVivoTest {
@@ -225,5 +227,93 @@ public class ModalesEnVivoTest {
         Optional<String> sinMotivo = encadenar(escena, () -> DescuentosPanel.DIALOGS.motivo("¿Por qué se anula?"),
                 s -> tecla(s, KeyCode.ESCAPE));
         assertEquals(Optional.empty(), sinMotivo, "Esc no anula");
+    }
+
+    /** Capturas para el crítico: cada modal sobre la pantalla real de En vivo, en claro y en oscuro. */
+    @Test
+    @EnabledIfEnvironmentVariable(named = "SIGEBOX_SCREENSHOTS", matches = ".+")
+    void capturasDeLosModalesDeEnVivo(@TempDir java.nio.file.Path dir) throws Exception {
+        var out = java.nio.file.Path.of(System.getenv("SIGEBOX_SCREENSHOTS"));
+        java.nio.file.Files.createDirectories(out);
+        try (var rig = new EnVivoRig(dir, 3)) {
+            for (var modo : Theme.Mode.values()) {
+                var suf = modo == Theme.Mode.LIGHT ? "claro" : "oscuro";
+                var st = FxTest.onFx(() -> {
+                    if (Theme.mode() != modo) {
+                        Theme.toggle();
+                    }
+                    var pantalla = rig.pantalla();
+                    pantalla.getStyleClass().add("screen");
+                    var pagina = new javafx.scene.layout.VBox(pantalla);
+                    pagina.getStyleClass().add("content");
+                    var raiz = new BorderPane(new javafx.scene.control.ScrollPane(pagina));
+                    ((javafx.scene.control.ScrollPane) raiz.getCenter()).setFitToWidth(true);
+                    raiz.getStyleClass().add("app-root");
+                    var escena = new Scene(raiz, 1280, 800);
+                    Theme.apply(escena);
+                    var stage = new Stage();
+                    stage.setScene(escena);
+                    stage.show();
+                    return stage;
+                });
+                var s = st.getScene();
+                try {
+                    encadenar(s, () -> RoundsScreen.confirmarCierre(2, List.of(3)),
+                            e -> {
+                                png(out, "1-cierre-aviso-" + suf, e);
+                                aceptar(e);
+                            },
+                            e -> {
+                                png(out, "2-cierre-palabra-" + suf, e);
+                                tecla(e, KeyCode.ESCAPE);
+                            });
+                    encadenar(s, () -> DescuentosPanel.DIALOGS.round(Esquina.ROJA, "¿En qué round va el −1 a Roja?",
+                            List.of(1, 2), 2), e -> {
+                                png(out, "3-descuento-round-" + suf, e);
+                                tecla(e, KeyCode.ESCAPE);
+                            });
+                    encadenar(s, () -> DescuentosPanel.DIALOGS.motivo("¿Por qué se anula el −1 a Azul del round 1?"),
+                            e -> {
+                                png(out, "4-descuento-motivo-" + suf, e);
+                                tecla(e, KeyCode.ESCAPE);
+                            });
+                    encadenar(s, () -> com.sigebox.central.ui.termination.TerminarEnVivo.DIALOGS.ask(st,
+                            new com.sigebox.central.service.TerminationService.Punto(2, "1:30")), e -> {
+                                png(out, "5-terminar-" + suf, e);
+                                tecla(e, KeyCode.ESCAPE);
+                            });
+                } finally {
+                    FxTest.onFx(() -> {
+                        st.close();
+                        return null;
+                    });
+                }
+            }
+        } finally {
+            FxTest.onFx(() -> {
+                if (Theme.mode() != Theme.Mode.LIGHT) {
+                    Theme.toggle();
+                }
+                return null;
+            });
+        }
+    }
+
+    private static void png(java.nio.file.Path out, String nombre, Scene escena) {
+        var img = escena.snapshot(null);
+        int w = (int) img.getWidth();
+        int h = (int) img.getHeight();
+        var buf = new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        var px = img.getPixelReader();
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                buf.setRGB(x, y, px.getArgb(x, y));
+            }
+        }
+        try {
+            javax.imageio.ImageIO.write(buf, "png", out.resolve(nombre + ".png").toFile());
+        } catch (java.io.IOException ex) {
+            throw new java.io.UncheckedIOException(ex);
+        }
     }
 }

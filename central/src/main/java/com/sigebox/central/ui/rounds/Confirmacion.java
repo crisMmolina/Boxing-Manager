@@ -68,10 +68,34 @@ public final class Confirmacion {
         if (hacer == null) {
             throw new IllegalArgumentException("El diálogo no tiene acción");
         }
-        var encabezado = dialog.getHeaderText();
-        var titulo = encabezado == null || encabezado.isBlank() ? hacer.getText() : encabezado;
+        // Un aviso nunca pone encabezado propio (el de JavaFX dice «Confirmación»): se pregunta por la acción.
+        var encabezado = dialog instanceof Alert ? null : dialog.getHeaderText();
+        var titulo = encabezado == null || encabezado.isBlank() ? "¿" + hacer.getText() + "?" : encabezado;
         javafx.scene.Node cuerpo = pane.getContent();
-        if (cuerpo != null) {
+        if (dialog instanceof TextInputDialog t) {
+            // Solo el campo, a todo el ancho: la rejilla del diálogo deja una columna vacía y relleno de más.
+            var campo = t.getEditor();
+            ((javafx.scene.layout.Pane) campo.getParent()).getChildren().remove(campo);
+            pane.setContent(null);
+            campo.setMaxWidth(Double.MAX_VALUE);
+            var texto = pane.getContentText();
+            var caja = texto == null || texto.isBlank() ? new javafx.scene.layout.VBox(campo)
+                    : new javafx.scene.layout.VBox(Ui.field(texto, campo));
+            caja.setPadding(new javafx.geometry.Insets(4, 4, 4, 4)); // el anillo de foco no se recorta
+            cuerpo = caja;
+        } else if (dialog instanceof javafx.scene.control.ChoiceDialog
+                && cuerpo instanceof javafx.scene.layout.Pane p && p.getChildren().stream().anyMatch(n -> n instanceof javafx.scene.control.ComboBox)) {
+            // El selector con su etiqueta arriba, como los campos de la app, sin la rejilla del diálogo.
+            var combo = (javafx.scene.control.ComboBox<?>) p.getChildren().stream()
+                    .filter(n -> n instanceof javafx.scene.control.ComboBox).findFirst().orElseThrow();
+            p.getChildren().remove(combo);
+            pane.setContent(null);
+            combo.setMaxWidth(Double.MAX_VALUE);
+            var etiqueta = pane.getContentText();
+            var caja = new javafx.scene.layout.VBox(Ui.field(etiqueta == null ? "" : etiqueta, combo));
+            caja.setPadding(new javafx.geometry.Insets(4, 4, 4, 4));
+            cuerpo = caja;
+        } else if (cuerpo != null) {
             pane.setContent(null); // el nodo pasa al modal: un nodo solo puede estar en un lugar
         } else {
             var texto = Ui.body(pane.getContentText() == null ? "" : pane.getContentText());
