@@ -3989,7 +3989,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 0.5 d
 - **Rubric / Spec:** docs/design/v7.md §En vivo, §5.15 · docs/specs/013-rediseno-v7/recorrido.md (QA-015: central p4, P1 discutible) · aprobado por cris el 22/12
 - **Depends on:** DSK-116
-- **Paths:** central/src/main/java/com/sigebox/central/ui/rounds/RoundsScreen.java, central/src/main/java/com/sigebox/central/ui/rounds/DescuentosPanel.java, central/src/main/resources/com/sigebox/central/v7-envivo.css, central/src/main/resources/com/sigebox/central/v5-envivo.css, central/src/test/java/com/sigebox/central/ui/rounds/EnVivoAjusteTest.java
+- **Paths:** central/src/main/java/com/sigebox/central/ui/rounds/RoundsScreen.java, central/src/main/java/com/sigebox/central/ui/rounds/DescuentosPanel.java, central/src/main/resources/com/sigebox/central/v7-envivo.css, central/src/main/resources/com/sigebox/central/v5-envivo.css, central/src/test/java/com/sigebox/central/ui/rounds/EnVivoAjusteTest.java, central/src/test/java/com/sigebox/central/ui/rounds/RoundsScreenTest.java, central/src/test/java/com/sigebox/central/ui/rounds/RoundsGateTest.java, central/src/test/java/com/sigebox/central/ui/rounds/EnVivoV7Test.java, central/src/test/java/com/sigebox/central/ui/rounds/EnVivoCabeTest.java
 - **Reads:** docs/design/v7.md, central/src/test/java/com/sigebox/central/ui/rounds/EnVivoCabeTest.java, central/src/test/java/com/sigebox/central/ui/rounds/EnVivoClubTest.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
@@ -4000,7 +4000,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
   - «Terminar pelea» no va en rojo (§5.15: el rojo es de la acción principal); «Aplicar −1» sin la barra vertical delante del texto; el atajo dice «Shift» y no «↑» (prueba)
   - El club usa `-sg7-texto-2`, muestra el nombre completo en un tooltip si se corta, y un nombre de dos líneas no desalinea las dos tarjetas (prueba)
   - «CERRAR ROUND N» en mayúsculas (§3.2); las pruebas existentes que fijan «Cerrar round N» necesitan `allow --tests` de cris: repórtalas y, sin el permiso, deja la nota
-  - `EnVivoCabeTest` y `EnVivoClubTest` siguen verdes sin editarlas
+  - `EnVivoClubTest` sigue verde sin editarla; de `EnVivoCabeTest` solo cambia la prueba de la franja de −1 (cris eligió quitar la barra el 22/12), con `allow --tests` de cris
   - Capturas a 1100×700 y 1280×800, en claro y oscuro, con cinco jueces y club largo, y design-critic SHIP
 - **Tests:** aMil100x700SeVenLosCincoJuecesYCerrarRound, elEstadoDeCadaJuezVaEnUnaLinea, terminarPeleaNoVaEnRojo, elClubLargoTieneTooltipYLasTarjetasQuedanAlineadas
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.rounds.*'`
