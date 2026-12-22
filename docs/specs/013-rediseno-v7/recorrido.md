@@ -26,10 +26,10 @@ Cómo leer las etiquetas:
 
 - **DSK-120 · Pulido v7 de la central.** Fondo Niebla/Marino, Montserrat en lugar de Inter y Barlow en central p1–p5, estilo del banner «Qué sigue», avatares, botones secundarios en oscuro y contorno marino, «BOX» de la marca en oscuro, «Aprobar» en oscuro, franja «En curso» de Inicio y «N de M peleas», y el resto de aspecto de central p1, p2, p3 y p5.
 - **DSK-121 · En vivo a 1100×700.** Cinco jueces a la vista, la columna de estado en una línea, la cifra de 44 px, «Terminar pelea» sin rojo, la barra de «Aplicar −1», «Shift» en lugar de «↑», y el club: token, tooltip y desalineación de 19 px. Todo lo de aspecto de central p4, salvo la tipografía (DSK-120).
-- **AND-055 · Pulido v7 del juez.** Iconos de Wi-Fi de más e IP en Montserrat, y el icono de QR de p2; aviso «Sin conexión» en Montserrat (p4); indicador de conexión extra de la cabecera de p6; borde de la tarjeta sin elegir del desempate (p7); color de la cabecera de «Espera la siguiente pelea» y franjas de la tarjeta de p8.
+- **AND-055 · Pulido v7 del juez.** Iconos de Wi-Fi de más e IP en Montserrat, y el icono de QR de p2; aviso «Sin conexión» en Montserrat (p4); borde de la tarjeta sin elegir del desempate (p7); color de la cabecera de «Espera la siguiente pelea» y franjas de la tarjeta de p8.
 - **DSK-122 · Pulido v7 de torneo.** El punto de «En curso» y el de «Terminada», los nombres de división cortados, Sesiones (ayuda centrada, PDF y Excel), los conectores de la llave en oscuro y el resto de torneo p1–p3.
 
-Recuento por tarea (ver «Recuento de pendientes» al final): **AND-055 con 9**, **DSK-120 con 14**, **DSK-121 con 8** (7 P2 y 1 P1 discutible), **DSK-122 con 5**. Total 36 entradas con dueño, 0 sin dueño.
+Recuento por tarea (ver «Recuento de pendientes» al final): **AND-055 con 8**, **DSK-120 con 14**, **DSK-121 con 8** (7 P2 y 1 P1 discutible), **DSK-122 con 5**. Total 35 entradas con dueño, 0 sin dueño.
 
 ## Arnés: qué cambió en esta corrida
 
@@ -47,7 +47,7 @@ Recuento por tarea (ver «Recuento de pendientes» al final): **AND-055 con 9**,
 | p3 Esperando | box-juez-telefono p3 | `juez-p3-esperando-claro.png` / `-oscuro.png` | Estructura: «?» de ayuda en la cabecera, que la referencia no tiene. **decidido (cris 22/12: la referencia guía el UI, no el UX; el texto y las funciones siguen a la app)**. El reloj de la cabecera sí está en la referencia. |
 | p4 Puntuar | box-juez-telefono p4 | `juez-p4-puntuar-claro.png` / `-oscuro.png` | Estructura: (a) cabecera con «BOX JUEZ» y «?» de ayuda; la referencia solo tiene marca y «JUEZ 2». **decidido (cris 22/12: la referencia guía el UI, no el UX; el texto y las funciones siguen a la app)**. Apariencia: (b) el aviso «Sin conexión» no sale en esta captura; su tipografía (Montserrat) PENDIENTE → AND-055. El «+» rojo sale atenuado porque 10 es el máximo; es un estado de la app, no una diferencia de estilo. Cobertura: el historial del round 1 (10–9) no aparece; no montado. Opcional en §5.16. |
 | p5 Tu tarjeta | box-juez-telefono p5 | `juez-p5-tu-tarjeta-claro.png` / `-oscuro.png` | Sin diferencias pendientes. La hoja «TU TARJETA» y la barra «Mantén para enviar» a medio llenar coinciden con la referencia. El fondo es Puntuar real con 10–9. |
-| p6 Round tardío | box-juez-telefono p6 | `juez-p6-round-tardio-claro.png` / `-oscuro.png` | Estructura: cabecera «BOX JUEZ» y «?» de ayuda; la referencia no las tiene. **decidido (cris 22/12: la referencia guía el UI, no el UX; el texto y las funciones siguen a la app)**. Apariencia: indicador de conexión en la cabecera, icono extra. PENDIENTE → AND-055. Dato: la captura es round 3 y la referencia round 2 (dato del arnés, no de la pantalla). Banner ámbar y «CALIFICA EL ROUND 3» coinciden. |
+| p6 Round tardío | box-juez-telefono p6 | `juez-p6-round-tardio-claro.png` / `-oscuro.png` | Estructura: cabecera «BOX JUEZ» y «?» de ayuda; la referencia no las tiene. **decidido (cris 22/12: la referencia guía el UI, no el UX; el texto y las funciones siguen a la app)**. Indicador de conexión en la cabecera: **decidido (cris 22/12: la referencia guía el UI, no el UX; el texto y las funciones siguen a la app)**, es una función de la app. Dato: la captura es round 3 y la referencia round 2 (dato del arnés, no de la pantalla). Banner ámbar y «CALIFICA EL ROUND 3» coinciden. |
 | p7 Desempate | box-juez-telefono p7 | `juez-p7-desempate-claro.png` / `-oscuro.png` | Estructura: cabecera con «BOX JUEZ» y la línea «Toca una esquina y mantén el botón para enviar.», que la referencia no tiene. **decidido (cris 22/12: la referencia guía el UI, no el UX)**. Apariencia: la tarjeta Azul sin elegir tiene borde gris; la referencia y §5.13 piden el color de la esquina (azul claro). PENDIENTE → AND-055. GANA ROJA / GANA AZUL con nombres reales y la barra «MANTÉN: GANA ROJA» a medio llenar coinciden. |
 | p8 Espera siguiente pelea | box-juez-telefono p8 | `juez-p8-espera-siguiente-pelea-claro.png` / `-oscuro.png` | Montado: la tarjeta «PELEA 5 · 3 rounds» con Andrea Soto VS Karla Ruiz (antes no montada). Apariencia: (a) cabecera oscura con «BOX JUEZ»; la referencia es blanca con «JUEZ 2». PENDIENTE → AND-055. (b) faltan en la cabecera de la captura el indicador de conexión y el «?»: **decidido (cris 22/12: la referencia guía el UI, no el UX; el texto y las funciones siguen a la app)**. (c) las franjas de esquina de la tarjeta «PELEA 5» sobresalen del borde redondeado en la parte inferior. PENDIENTE → AND-055. Cobertura: la tarjeta no lleva clubes (el arnés manda el `NextFight` sin club); juez p8 con clubes, no montado. |
 | Marca juez | marca img6 | `marca-cabecera-claro.png` / `-oscuro.png` | «BOX JUEZ» sin cursiva, la misma entrada que en p1 (a). **decidido por la guía (v7.md §10.4, por confirmar con cris y zoe)**. El icono y el lockup coinciden. |
@@ -93,17 +93,17 @@ Esto es cobertura perdida, no una diferencia comprobada. No se ha probado que la
 
 ## Recuento de pendientes
 
-- **0 PENDIENTES sin dueño.** Total de entradas pendientes: 36.
+- **0 PENDIENTES sin dueño.** Total de entradas pendientes: 35.
 - Por tarea:
-  - **AND-055 · 9 P2**: p2 (Wi-Fi tachado, Wi-Fi en IP, icono QR, IP en Montserrat), p4 (aviso «Sin conexión» en Montserrat), p6 (indicador de conexión extra), p7 (borde de la tarjeta sin elegir), p8 (color de la cabecera, franjas de la tarjeta).
+  - **AND-055 · 8 P2**: p2 (Wi-Fi tachado, Wi-Fi en IP, icono QR, IP en Montserrat), p4 (aviso «Sin conexión» en Montserrat), p7 (borde de la tarjeta sin elegir), p8 (color de la cabecera, franjas de la tarjeta).
   - **DSK-120 · 14 P2**: central p1 (fondo de la app, «P2 alta», ítem 1; banda «En curso» de Inicio; marca «BOX» oscura), p2 (hueco sobre la tabla y botones secundarios; Inter; banner «Qué sigue»; café u oliva en oscuro), p3 (títulos «JUEZ N»; «Rechazar» en Inter; avatares; banner; «Aprobar» en oscuro, ítem 4), p4 (nombres de juez y textos de apoyo en Inter), p5 (cifras de round en rojo y azul).
   - **DSK-121 · 8 entradas**: central p4, 7 P2 (cifra de 36 px; «Terminar pelea» en rojo; «CERRAR ROUND N» en mayúsculas; barra vertical de «Aplicar −1»; «↑» en lugar de Shift; club, token y tooltip; columna de estado en tres líneas) y 1 P1 discutible (En vivo a 1100×700 con cinco jueces, ítem 3).
   - **DSK-122 · 5 P2**: torneo p1 (punto de «En curso»), p2 (nombre cortado sin tooltip; conectores en oscuro), p3 (ayuda centrada; PDF y Excel sueltos).
-- Severidad: P2 35 (de ellas una «P2 alta», fondo de la app) y P1 discutible 1.
+- Severidad: P2 34 (de ellas una «P2 alta», fondo de la app) y P1 discutible 1.
 - Decididos, sin tarea:
-  - Por cris (22/12, «la referencia guía el UI, no el UX; el texto y las funciones siguen a la app»): 8 entradas (central p1 «con resultado»; central p2 «EVENTO»; juez p3 «?»; juez p4 «?» y «BOX JUEZ» en cabecera; juez p6 «?» y «BOX JUEZ» en cabecera; juez p8 indicadores que faltan en cabecera). Más las líneas de estructura por pantalla, que no se cuentan una a una.
+  - Por cris (22/12, «la referencia guía el UI, no el UX; el texto y las funciones siguen a la app»): 9 entradas (central p1 «con resultado»; central p2 «EVENTO»; juez p3 «?»; juez p4 «?» y «BOX JUEZ» en cabecera; juez p6 «?», «BOX JUEZ» en cabecera e indicador de conexión; juez p8 indicadores que faltan en cabecera). Más las líneas de estructura por pantalla, que no se cuentan una a una.
   - Por la guía, por confirmar con cris y zoe: 4 entradas. §10.4: «BOX JUEZ» sin cursiva en juez p1 y en la marca juez. §10.6: enlace de juez p1 y «Ver cartelera» de central p1.
-  - Total decididas puntuales: 12 entradas.
+  - Total decididas puntuales: 13 entradas.
 - Notas que se quedan como están: «2 divisiones» (central p1) contra 3 (central p2 y torneo p1), para confirmar con cris.
 
 ## Archivos fuera de Paths
