@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Marco de escaneo de 24 dp con trazo de 2 y línea central: «Escanear QR» (AND-055, v7 p2).
+     No reemplaza scan_frame.xml (marco de 240 dp de la cámara en activity_scan). El botón lo tiñe con v7_sobre. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M3,8V5a2,2 0,0 1,2 -2h3 M16,3h3a2,2 0,0 1,2 2v3 M21,16v3a2,2 0,0 1,-2 2h-3 M8,21H5a2,2 0,0 1,-2 -2v-3 M7,12h10"
+        android:strokeWidth="2"
+        android:strokeColor="@android:color/white"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

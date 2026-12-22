@@ -127,8 +127,8 @@ public class PulidoV7JuezTest {
 
         String xml = read("layout/activity_join.xml");
         assertFalse("«Escanear QR» no usa el ícono de QR", xml.contains("@drawable/ic_qr_code"));
-        assertTrue("«Escanear QR» usa el marco de escaneo de la referencia",
-                elementoConId(xml, "@+id/join_scan").contains("app:icon=\"@drawable/scan_frame\""));
+        assertTrue("«Escanear QR» usa el marco de escaneo de 24 dp con trazo de 2 (AND-055, critic)",
+                elementoConId(xml, "@+id/join_scan").contains("app:icon=\"@drawable/ic_scan_frame\""));
         assertTrue("la IP va en Montserrat",
                 elementoConId(xml, "@id/join_host").contains("android:fontFamily=\"@font/montserrat_medium\""));
         assertTrue("el ejemplo de la IP (placeholder) también va en Montserrat",
