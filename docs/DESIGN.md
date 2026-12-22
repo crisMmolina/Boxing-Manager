@@ -2,6 +2,7 @@
 
 Guía visual y de experiencia de las dos apps: la del juez (Android, `android/`) y la central (JavaFX, `central/`). Es la fuente de verdad visual para DSK-041 a DSK-045 y AND-022 a AND-024 (spec 006), y **reemplaza a la v4** (DSN-004). Lo que la v5 no cambia sigue como en la v4: los principios, la paleta base, las esquinas, la tipografía, el logo, los textos y la accesibilidad.
 
+- **v7 (vigente, las dos apps):** la guía vigente es `docs/design/v7.md`; ver §15. v5 y v6 quedan como historia.
 - **v6 «Esquina» (solo el juez):** cris (2026-11-17), spec `docs/specs/007-rediseno-v6/`, referencias Heavy Bag Pro. Ver §13. La central sigue en v5.
 - **Pedido v5:** cris (2026-11-09), spec `docs/specs/006-rediseno-v5/spec.md`: «no está mal, pero se siente antiguo»; tendencias actuales, animaciones sencillas y mejor UX/UI. La dirección se aprobó con la maqueta «SIGEBOX v5 · Dirección visual».
 
@@ -833,4 +834,10 @@ Fuente: [`docs/specs/009-ux-movil/investigacion.md`](specs/009-ux-movil/investig
 | Color dinámico del fondo de pantalla | Rojo y azul deben significar siempre lo mismo |
 | Deslizar para enviar sin alternativa | Falla WCAG 2.5.7 (arrastre) |
 | Ganador + margen (10-9, 10-8) | Requiere decidir la regla de 10 puntos obligatoria (spec 009, decisión abierta 1) |
+
+## 15. v7 (las dos apps)
+
+La guía vigente es **`docs/design/v7.md`**. Spec `docs/specs/013-rediseno-v7/`. Las capturas del recorrido frente a las páginas de referencia, con sus diferencias, están en `docs/specs/013-rediseno-v7/recorrido.md`.
+
+Historia: la v5 (§0 a §12, salvo lo que la v7 nombra) y la v6 (§13) quedan como historia y no se borran. La v4 y §14 siguen como antes. Si algo de la v7 contradice estas secciones, manda `docs/design/v7.md`.
 
