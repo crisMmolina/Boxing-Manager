@@ -165,8 +165,10 @@
     -fx-text-fill: -sg7-texto-2;
 }
 
+/* Conectores entre combates: texto 2 y no gris suave, que en oscuro queda a 1,0:1 de la superficie (no se ve).
+   texto 2 pasa 3:1 en los dos temas (en oscuro, 8:1 contra superficie). */
 .llave-view .llave-linea {
-    -fx-stroke: -sg7-gris-suave;
+    -fx-stroke: -sg7-texto-2;
     -fx-stroke-width: 2px;
 }
 

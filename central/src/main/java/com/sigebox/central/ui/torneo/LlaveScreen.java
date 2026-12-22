@@ -44,6 +44,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
+import javafx.scene.control.Tooltip;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.HBox;
@@ -613,6 +614,9 @@ public final class LlaveScreen {
         var nombres = new Label((Optional.ofNullable(roja).orElse("Por definir") + " vs "
                 + Optional.ofNullable(azul).orElse("Por definir")).toUpperCase(Locale.ROOT));
         nombres.getStyleClass().add("llave-barra-nombres");
+        // Los nombres se cortan a lo ancho de la barra: el tooltip dice los dos completos.
+        nombres.setTooltip(new Tooltip((Optional.ofNullable(roja).orElse("Por definir") + " vs "
+                + Optional.ofNullable(azul).orElse("Por definir"))));
         var izquierda = new VBox(2, eyebrow, nombres);
         izquierda.setAlignment(Pos.CENTER_LEFT);
         HBox.setHgrow(izquierda, Priority.ALWAYS);
