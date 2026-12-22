@@ -1,0 +1,8 @@
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+1797830532	merge	CORE-016	0	-	5925	zoe-4	other
+1797830561	integrate	CORE-016	0	-	8328	zoe-4	claude-code
+1797830580	status	-	0	-	12637	zoe-4	claude-code
+1797830716	integrate	DSK-084	0	-	10263	zoe-4	claude-code
+1797830769	next	-	0	-	12095	zoe-4	claude-code
+1797830782	status	QA-013	1	-	7060	zoe-4	claude-code
+1797830796	next	-	0	-	13048	zoe-5	claude-code
