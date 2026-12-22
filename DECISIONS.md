@@ -274,3 +274,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1797925355 | DSK-110 | club por nombre de esquina dentro de la división del combate; sin DISTINCT; sin migración | Why: combate no guarda los peleadores de cada esquina (se calculan del cuadro)
 - 1797941079 | deadline lease/DSK-110/1797939755 | REQUIRES_RECOVERY | Claim kept; read the summary and use release --expired --read-summary. No work is deleted.
 - 1797956056 | DSK-110 | clubDe público estático en JudgeHub; RoundService.Esquinas con clubes (constructor de dos nombres conservado); sin CSS, clase support | Why: una sola búsqueda para teléfono y pantalla; sin club la etiqueta no ocupa sitio
+- 1797956358 | DSK-110 | managed de las dos etiquetas = or(texto roja, texto azul); sin CSS | Why: botones y Descuentos a la misma altura con club en una sola esquina
