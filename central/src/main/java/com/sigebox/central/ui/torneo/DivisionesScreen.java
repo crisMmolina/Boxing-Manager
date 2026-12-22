@@ -669,8 +669,10 @@ public final class DivisionesScreen {
     // ---- DSK-084: descargas de la llave y del avance (PDF o Excel, según la extensión que elija la mesa) ----
 
     /** La llave de una división para exportar: un renglón por combate, con nombres y resultado explícito. */
-    static ReporteLlave llaveDe(String evento, String fecha, VistaDivision v, CombateService.LlaveVista lv) {
-        return new ReporteLlave(evento, v.titulo(), fecha, v.inscritos().size(), renglones(v, lv), campeonDe(v, lv));
+    public static ReporteLlave llaveDe(String evento, String fecha, VistaDivision v, CombateService.LlaveVista lv) {
+        var solo = unicoInscrito(v, lv);
+        return new ReporteLlave(evento, v.titulo(), fecha, v.inscritos().size(), renglones(v, lv), campeonDe(v, lv),
+                solo == null ? null : solo.club());
     }
 
     /** El avance de una división: los mismos renglones que la llave, con su campeón o «En curso». */
@@ -740,8 +742,25 @@ public final class DivisionesScreen {
                 .orElse("Por definir");
     }
 
+    /**
+     * El campeón: el de la llave o, en una división de un solo inscrito (que no se sortea y no tiene combates), ese
+     * inscrito. Antes salía nulo y la llave de 1 se descargaba en blanco, con «En curso» (DSK-118).
+     */
     private static String campeonDe(VistaDivision v, CombateService.LlaveVista lv) {
+        var solo = unicoInscrito(v, lv);
+        if (solo != null) {
+            return solo.nombre();
+        }
         return lv.campeon().map(id -> nombre(id, v)).orElse(null);
+    }
+
+    /** El único inscrito activo de una división sin combates, o {@code null} si hay más (o ninguno). */
+    private static Inscrito unicoInscrito(VistaDivision v, CombateService.LlaveVista lv) {
+        if (!lv.combates().isEmpty()) {
+            return null;
+        }
+        var activos = v.inscritos().stream().filter(i -> !i.baja()).toList();
+        return activos.size() == 1 ? activos.get(0) : null;
     }
 
     /**

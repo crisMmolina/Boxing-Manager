@@ -29,9 +29,24 @@ import org.openpdf.text.pdf.PdfWriter;
  * @param inscritos cuántos peleadores tiene la llave
  * @param combates  los combates de la llave, de la ronda 1 a la final
  * @param campeon   el nombre del campeón, o {@code null} si todavía no lo hay
+ * @param campeonClub el club del campeón, o {@code null}; con un solo inscrito y sin combates se imprime (DSK-118)
  */
 public record ReporteLlave(String evento, String division, String fecha, int inscritos, List<Renglon> combates,
-        String campeon) {
+        String campeon, String campeonClub) {
+
+    /** Sin el club del campeón (llaves con combates). */
+    public ReporteLlave(String evento, String division, String fecha, int inscritos, List<Renglon> combates,
+            String campeon) {
+        this(evento, division, fecha, inscritos, combates, campeon, null);
+    }
+
+    /** Lo que dice el reporte de una división de un solo inscrito: campeón sin combatir. */
+    static final String SIN_COMBATES = "Fue el único inscrito de la división: campeón sin combates.";
+
+    /** Una división de un solo inscrito: ya tiene campeón y no hay combates que listar (DSK-118). */
+    boolean soloCampeon() {
+        return combates.isEmpty() && campeon != null;
+    }
 
     /** Con más combates que esto, la llave va a una segunda hoja (spec 011 §F.2: 64 inscritos = dos hojas). */
     static final int COMBATES_POR_HOJA = 32;
@@ -79,6 +94,20 @@ public record ReporteLlave(String evento, String division, String fecha, int ins
                 FontFactory.getFont(FontFactory.HELVETICA, 9, HojaMembretada.MUTED));
         meta.setSpacingAfter(6);
         doc.add(meta);
+
+        if (soloCampeon()) {
+            // Sin tabla de combates vacía: el renglón del campeón, su club y por qué no hubo combates.
+            doc.add(new Paragraph(ExportService.pdfText("Campeón: " + campeon),
+                    FontFactory.getFont(FontFactory.HELVETICA_BOLD, 14, HojaMembretada.MARINO)));
+            if (campeonClub != null && !campeonClub.isBlank()) {
+                doc.add(new Paragraph(ExportService.pdfText(campeonClub),
+                        FontFactory.getFont(FontFactory.HELVETICA, 11, HojaMembretada.MUTED)));
+            }
+            var nota = new Paragraph(ExportService.pdfText(SIN_COMBATES), FontFactory.getFont(FontFactory.HELVETICA, 10));
+            nota.setSpacingBefore(6);
+            doc.add(nota);
+            return;
+        }
 
         int desde = 0;
         do {
@@ -140,6 +169,16 @@ public record ReporteLlave(String evento, String division, String fecha, int ins
     }
 
     private void hoja(Worksheet ws) {
+        if (soloCampeon()) {
+            String[][] filas = {{"Evento", evento}, {"División", division}, {"Fecha", fecha},
+                {"Inscritos", String.valueOf(inscritos)}, {"Campeón", campeon},
+                {"Club", campeonClub == null ? "" : campeonClub}, {"Nota", SIN_COMBATES}};
+            for (int i = 0; i < filas.length; i++) {
+                ws.value(i, 0, filas[i][0]);
+                ws.value(i, 1, filas[i][1]);
+            }
+            return;
+        }
         String[][] arriba = {{"Evento", evento}, {"División", division}, {"Fecha", fecha},
             {"Inscritos", String.valueOf(inscritos)}, {"Campeón", campeon == null ? "En curso" : campeon}};
         for (int i = 0; i < arriba.length; i++) {
