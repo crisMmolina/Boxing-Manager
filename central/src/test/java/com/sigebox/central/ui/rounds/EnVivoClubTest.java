@@ -424,6 +424,64 @@ class EnVivoClubTest {
         }
     }
 
+    /** El texto «Descuentos» dentro de una tarjeta de esquina. */
+    private static Label descuentos(Node tarjeta) {
+        for (Node n : tarjeta.lookupAll(".label")) {
+            if (n instanceof Label l && "Descuentos".equals(l.getText())) {
+                return l;
+            }
+        }
+        return null;
+    }
+
+    /** Con clubes solo en una esquina: botones y «Descuentos» a la misma altura, y la otra esquina reserva su línea. */
+    private void alMismoAltoConUnaSolaEsquina(String clubRoja, String clubAzul, String quien) throws Exception {
+        try (var p = new Pantalla(dir.resolve(quien))) {
+            p.pelea(F, ROJA_LARGA, AZUL_LARGA, JUECES_5);
+            p.clubes(F, ROJA_LARGA, AZUL_LARGA, clubRoja, clubAzul);
+            p.actual.set(F);
+            FxTest.onFx(() -> {
+                var pantalla = p.pantalla();
+                var escena = EnVivoEscena.montar(pantalla, 1100, 700);
+                try {
+                    var botonRoja = pantalla.lookup("#" + DescuentosPanel.ROJA_ID);
+                    var botonAzul = pantalla.lookup("#" + DescuentosPanel.AZUL_ID);
+                    assertNotNull(botonRoja, "falta el botón de la roja");
+                    assertNotNull(botonAzul, "falta el botón de la azul");
+                    assertEquals(arriba(botonRoja), arriba(botonAzul), 1,
+                            "con club en una sola esquina, «Aplicar −1» queda a distinta altura");
+                    var dRoja = descuentos(tarjeta(pantalla, true));
+                    var dAzul = descuentos(tarjeta(pantalla, false));
+                    assertNotNull(dRoja, "falta «Descuentos» en la tarjeta roja");
+                    assertNotNull(dAzul, "falta «Descuentos» en la tarjeta azul");
+                    assertEquals(arriba(dRoja), arriba(dAzul), 1,
+                            "con club en una sola esquina, «Descuentos» queda a distinta altura");
+                    for (var id : List.of(CLUB_ROJA, CLUB_AZUL)) {
+                        var club = etiqueta(pantalla, id);
+                        assertNotNull(club, "falta la etiqueta " + id);
+                        assertTrue(club.isManaged(), id + " debe reservar su línea cuando alguna esquina tiene club");
+                    }
+                    var vacia = (clubRoja == null ? etiqueta(pantalla, CLUB_ROJA) : etiqueta(pantalla, CLUB_AZUL));
+                    assertTrue(vacia.getText() == null || vacia.getText().isEmpty(),
+                            "la esquina sin club no debe tener texto: " + vacia.getText());
+                } finally {
+                    escena.desmontar();
+                }
+                return null;
+            });
+        }
+    }
+
+    @Test
+    void conUnaSolaEsquinaConClubLosBotonesYDescuentosQuedanALaMismaAltura() throws Exception {
+        alMismoAltoConUnaSolaEsquina(CLUB_60, null, "roja");
+    }
+
+    @Test
+    void conSoloLaAzulConClubLosBotonesYDescuentosQuedanALaMismaAltura() throws Exception {
+        alMismoAltoConUnaSolaEsquina(null, CLUB_60, "azul");
+    }
+
     @Test
     void conClubesNoSeRecortaMasQueSinClubes() throws Exception {
         try (var sin = new Pantalla(dir.resolve("sin"))) {

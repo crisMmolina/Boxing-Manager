@@ -106,6 +106,11 @@ final class DescuentosPanel {
         listaAzul.managedProperty().bind(javafx.beans.binding.Bindings.isNotEmpty(listaAzul.getChildren()));
         tarjetaRoja = tarjetaDeEsquina(Esquina.ROJA, roja, listaRoja, nombreRoja, clubRoja);
         tarjetaAzul = tarjetaDeEsquina(Esquina.AZUL, azul, listaAzul, nombreAzul, clubAzul);
+        // DSK-110: si alguna esquina tiene club, las dos reservan la línea (la vacía, sin texto); si ninguna, no ocupa sitio.
+        var algunClub = javafx.beans.binding.Bindings.or(clubRoja.textProperty().isNotEmpty(),
+                clubAzul.textProperty().isNotEmpty());
+        clubRoja.managedProperty().bind(algunClub);
+        clubAzul.managedProperty().bind(algunClub);
     }
 
     /**
@@ -155,13 +160,12 @@ final class DescuentosPanel {
 
     /**
      * El club bajo el nombre de una esquina (DSK-110, ADR 0009): texto secundario de una sola línea, con elipsis si es
-     * largo. Sin texto no se ve ni ocupa sitio.
+     * largo. Se ve con su texto; si ninguna esquina tiene club, no ocupa sitio (ver el constructor).
      */
     private static Label clubDeEsquina(String id) {
         var club = Ui.support("");
         club.setId(id);
         club.setWrapText(false);
-        club.managedProperty().bind(club.textProperty().isNotEmpty());
         club.visibleProperty().bind(club.managedProperty());
         return club;
     }
