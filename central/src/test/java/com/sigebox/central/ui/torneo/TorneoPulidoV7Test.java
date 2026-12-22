@@ -283,6 +283,53 @@ class TorneoPulidoV7Test {
         });
     }
 
+    /** Entre PDF y Excel hay un divisor visible: el borde derecho del PDF se ve. */
+    @Test
+    void entreElPdfYElExcelHayUnDivisorVisible() throws Exception {
+        cincoDivisiones();
+        var root = abrirSesiones();
+        FxTest.onFx(() -> {
+            var pdf = boton(root, "PDF").orElseThrow(() -> new AssertionError("falta «PDF»"));
+            assertTrue(anchoBorde(pdf, Lado.DERECHO) > 0, "el PDF no tiene borde a la derecha: no hay divisor");
+            return null;
+        });
+    }
+
+    /** El foco de teclado se ve en PDF y en Excel: el borde se engrosa y el fondo cambia. */
+    @Test
+    void elFocoDeTecladoSeVeEnPdfYExcel() throws Exception {
+        cincoDivisiones();
+        var root = abrirSesiones();
+        for (var texto : List.of("PDF", "Excel")) {
+            var boton = FxTest.onFx(() -> boton(root, texto).orElseThrow(() -> new AssertionError("falta " + texto)));
+            FxTest.onFx(() -> {
+                var antes = anchoBorde(boton, Lado.SUPERIOR);
+                var fondoAntes = boton.getBackground() == null ? null : boton.getBackground().getFills().get(0).getFill();
+                // Sin ventana activa no hay foco real: se activa el estado :focused que JavaFX pone con el foco.
+                boton.requestFocus();
+                boton.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("focused"), true);
+                root.applyCss();
+                root.layout();
+                assertTrue(boton.getScene().getFocusOwner() == boton, "«" + texto + "» recibe el foco");
+                var fondoDespues = boton.getBackground().getFills().get(0).getFill();
+                assertTrue(anchoBorde(boton, Lado.SUPERIOR) > antes || !fondoAntes.equals(fondoDespues),
+                        "«" + texto + "» con foco no se distingue de sin foco");
+                return null;
+            });
+        }
+    }
+
+    private enum Lado { SUPERIOR, DERECHO }
+
+    /** Ancho del borde del botón en el lado dado (0 si no tiene borde ahí). */
+    private static double anchoBorde(Button b, Lado lado) {
+        if (b.getBorder() == null || b.getBorder().getStrokes().isEmpty()) {
+            return 0;
+        }
+        var anchos = b.getBorder().getStrokes().get(0).getWidths();
+        return lado == Lado.SUPERIOR ? anchos.getTop() : anchos.getRight();
+    }
+
     // ------------------------------------------------------------------ auxiliares
 
     private static void modo(Theme.Mode m) throws Exception {
