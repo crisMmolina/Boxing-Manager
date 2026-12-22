@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1797960638
+Updated: 1797960695
 AVAILABLE: DSK-116 
 CLAIMED: DSK-115 DSK-120 QA-015 
 BLOCKED: -
@@ -12,15 +12,15 @@ CANCELLED: -
 Claims (first 24; status --task ID shows detail):
 DSK-115 | CLAIMED | cris-terminal-24 | until 1797973329
 DSK-120 | CLAIMED | cris-v6 | until 1797975000
-QA-015 | CLAIMED | cris-terminal-23 | until 1797975038
+QA-015 | CLAIMED | cris-terminal-23 | until 1797975095
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
-- 1797959960 | QA-015 | Aprobar oscuro y fondo de la app pasan a P2 (fondo: P2 alta); En vivo 1100x700 queda P1 discutible | Why: Revisión del crítico de la coordinación sobre f
 - 1797960326 | deadline decision/QA-015-1797958998/1797959898 | REVERSIBLE_AND_LOG | Option: Las referencias v7 guían el UI, no el UX: las diferencias de estructura o flujo (barra
 - 1797960430 | QA-015 | Reparto por la PR de plan #321 aprobada por cris; 'Qué sigue' y franjas sin cambio de decisión | Why: Instrucción de cris al cerrar QA-015: cada PENDIENT
 - 1797960485 | allow | cris | test change: DSK-120 | Why: pedido de cris 22/12: 10 s por pelea; cambiar cadaPeleaTardaEntre3y5Segundos
 - 1797960638 | QA-015 | Textos y funciones de la app decididos por cris 22/12; §10.4 y §10.6 de la guía por confirmar con cris y zoe | Why: Corrección de cris sobre la PR de pl
+- 1797960695 | QA-015 | Indicador de conexión de p6 decidido por cris 22/12 | Why: Corrección de cris: es una función de la app, sin criterio en AND-055
 
 Global next step: available P0; else review PRs, tests, demo, rehearsal.
 Why: bounded snapshot to resume without rereading history.

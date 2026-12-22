@@ -284,3 +284,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1797960430 | QA-015 | Reparto por la PR de plan #321 aprobada por cris; 'Qué sigue' y franjas sin cambio de decisión | Why: Instrucción de cris al cerrar QA-015: cada PENDIENTE con su tarea
 - 1797960485 | allow | cris | test change: DSK-120 | Why: pedido de cris 22/12: 10 s por pelea; cambiar cadaPeleaTardaEntre3y5Segundos
 - 1797960638 | QA-015 | Textos y funciones de la app decididos por cris 22/12; §10.4 y §10.6 de la guía por confirmar con cris y zoe | Why: Corrección de cris sobre la PR de plan #321 ampliada
+- 1797960695 | QA-015 | Indicador de conexión de p6 decidido por cris 22/12 | Why: Corrección de cris: es una función de la app, sin criterio en AND-055
