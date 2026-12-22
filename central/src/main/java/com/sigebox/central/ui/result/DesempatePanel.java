@@ -36,7 +36,7 @@ final class DesempatePanel {
     static final Confirma DIALOGO = (owner, texto, hacer, quedarse) -> {
         var alert = Confirmacion.of(texto, hacer, quedarse);
         alert.initOwner(owner);
-        return Confirmacion.acepta(alert.showAndWait());
+        return Confirmacion.acepta(Confirmacion.mostrar(alert));
     };
 
     /** La suma total empata y aún no hay ganador del desempate. */
