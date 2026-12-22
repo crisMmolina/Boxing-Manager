@@ -3936,3 +3936,22 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.export.*'`
 - **Next step:** prueba: `ReporteLlave.tabla` con dos renglones y leer `getBackgroundColor()` de cada `PdfPCell` de la tabla
 
+
+## DSK-120 · El sorteo tarda 10 s por pelea
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/011-torneos (seguimiento de DSK-114) · pedido de cris del 22/12: «la animación con el zoom ya está bien, solo que en lugar de 5 segundos, necesito que sean 10 segundos por cada pelea que se sortea»
+- **Depends on:** DSK-114
+- **Paths:** central/src/main/java/com/sigebox/central/ui/torneo/SorteoAnimacion.java, central/src/test/java/com/sigebox/central/ui/torneo/SorteoUnoPorUnoTest.java, central/src/test/java/com/sigebox/central/ui/torneo/SorteoDiezSegundosTest.java, docs/specs/011-torneos/spec.md
+- **Reads:** central/src/main/java/com/sigebox/central/ui/torneo/LlaveScreen.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Cada pelea tarda 10 s en acomodarse; la duración total es 10 s por cruce, sin tope, y 0 ms sin cruces (prueba)
+  - Las fases de cada pelea (acercar la cámara, llegar el primer nombre, el segundo, formarse el cruce y volver) conservan su proporción de DSK-114: el acomodo se ve igual, solo más lento (prueba)
+  - Saltar, el zoom y el movimiento reducido siguen igual que en DSK-114 (las pruebas de `SorteoUnoPorUnoTest` siguen en verde)
+  - La línea de «Non-functional» de la spec 011 dice 10 s por pelea
+- **Tests:** cadaPeleaTardaDiezSegundos, lasFasesConservanSuProporcion
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.torneo.*'`
+- **Next step:** prueba nueva `SorteoDiezSegundosTest`; `cadaPeleaTardaEntre3y5Segundos` de `SorteoUnoPorUnoTest` contradice el pedido y necesita `allow --tests` de cris
