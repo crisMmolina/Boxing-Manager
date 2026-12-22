@@ -7,13 +7,21 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sigebox.central.db.Database;
 import com.sigebox.central.server.SeatTokens;
+import com.sigebox.central.service.CombateService;
 import com.sigebox.central.service.FightService;
 import com.sigebox.central.service.FuncionService;
+import com.sigebox.central.service.PeleasDelEvento;
+import com.sigebox.central.service.ResultService;
+import com.sigebox.central.service.SesionService;
+import com.sigebox.central.service.TorneoService;
 import com.sigebox.central.ui.funcion.FuncionFlow;
 import com.sigebox.central.ui.funcion.FuncionQuery;
 import com.sigebox.central.ui.funcion.FuncionScreen;
+import com.sigebox.central.ui.torneo.TorneoQuery;
 import com.sigebox.central.ui.Screens;
 import com.sigebox.central.ui.inicio.Nav;
+import com.sigebox.core.model.MotivoTerminacion;
+import com.sigebox.core.torneo.FilaConcentrado;
 import java.awt.image.BufferedImage;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -65,6 +73,7 @@ class PulidoV7CentralTest {
 
     private Database db;
     private FuncionService funciones;
+    private final List<Database> abiertas = new ArrayList<>();
 
     @BeforeAll
     static void fx() throws Exception {
@@ -81,6 +90,8 @@ class PulidoV7CentralTest {
     @AfterEach
     void cerrar() throws Exception {
         db.close();
+        abiertas.forEach(Database::close);
+        abiertas.clear();
         if (Theme.mode() != Theme.Mode.LIGHT) {
             FxTest.onFx(() -> Theme.toggle()); // Theme es global: cada prueba empieza en claro
         }
@@ -265,6 +276,131 @@ class PulidoV7CentralTest {
             assertTrue(resultado >= 3.0,
                     "«Aprobar» (" + modo + ") tiene " + String.format("%.2f", resultado) + ":1 contra su tarjeta; pide 3:1");
         }
+    }
+
+    /**
+     * Evento en curso con su torneo, como la captura p2 de QA-015: sorteado, con la pelea 1 empezada. El hueco entre la
+     * fila de arriba (sesión y divisiones) y «PELEAS DEL EVENTO» debe ser el espacio de la columna (16 px), no más.
+     */
+    @Test
+    void laTablaDePeleasVaA16PxDeLaFilaDeArriba() throws Exception {
+        for (var modo : List.of(Theme.Mode.LIGHT, Theme.Mode.DARK)) {
+            for (var medida : List.of(new double[] {1280, 800}, new double[] {1100, 700})) {
+                var raiz = eventoEnCurso(modo, medida[0], medida[1]);
+                var tabla = FxTest.onFx(() -> tablaDePeleas(raiz));
+                var padre = tabla.getParent();
+                var hijos = padre.getChildrenUnmodifiable();
+                var fila = hijos.get(hijos.indexOf(tabla) - 1);
+                // Lo que se ve: el borde inferior de la tarjeta más baja de la fila (no el alto reservado por la fila).
+                double hueco = FxTest.onFx(() -> {
+                    double tope = tabla.localToScene(tabla.getLayoutBounds()).getMinY();
+                    double fondo = ((javafx.scene.Parent) fila).getChildrenUnmodifiable().stream()
+                            .mapToDouble(c -> c.localToScene(c.getLayoutBounds()).getMaxY()).max().orElseThrow();
+                    return tope - fondo;
+                });
+                String donde = modo + " " + medida[0] + "x" + medida[1];
+                // El hueco no puede mudarse dentro de la tarjeta más alta: bajo su último contenido queda solo el relleno.
+                double[] vacio = FxTest.onFx(() -> {
+                    var mas = ((javafx.scene.Parent) fila).getChildrenUnmodifiable().stream()
+                            .map(c -> (Region) c)
+                            .max(java.util.Comparator.comparingDouble(c -> c.localToScene(c.getLayoutBounds()).getMaxY()
+                                    - c.localToScene(c.getLayoutBounds()).getMinY()))
+                            .orElseThrow();
+                    var fondo = mas.localToScene(mas.getLayoutBounds()).getMaxY();
+                    var contenido = mas.getChildrenUnmodifiable().stream()
+                            .mapToDouble(c -> c.localToScene(c.getLayoutBounds()).getMaxY()).max().orElseThrow();
+                    return new double[] {fondo - contenido, mas.getPadding().getBottom()};
+                });
+                assertEquals(vacio[1], vacio[0], 1.0,
+                        "hueco bajo el último contenido de la tarjeta más alta (" + donde + ")");
+                assertTrue(hueco >= 0, "la tabla se pisa con la fila de arriba (" + donde + "): " + hueco);
+                assertEquals(16.0, hueco, 0.5, "hueco entre la fila de arriba y «PELEAS DEL EVENTO» (" + donde + ")");
+            }
+        }
+    }
+
+    /** La tarjeta «PELEAS DEL EVENTO» dentro de la pantalla. */
+    private static Region tablaDePeleas(Region raiz) {
+        return todos(raiz).stream()
+                .filter(n -> n instanceof Region r && r.getStyleClass().contains("tarjeta-v7")
+                        && todos(r).stream().anyMatch(h -> h instanceof Labeled l
+                                && "PELEAS DEL EVENTO".equals(l.getText())))
+                .map(n -> (Region) n)
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("Evento no muestra «PELEAS DEL EVENTO»"));
+    }
+
+    /** Un evento en curso con torneo y la pelea 1 empezada, con la pantalla de Evento a {@code ancho} × {@code alto}. */
+    private Region eventoEnCurso(Theme.Mode modo, double ancho, double alto) throws Exception {
+        // Una base nueva por medida: cada evento empieza sin peleas abiertas.
+        var base = Database.open(Files.createTempDirectory(dir, "evento").resolve("sigebox.db"));
+        abiertas.add(base);
+        var fights = new FightService(base, new SeatTokens(), () -> LocalDate.of(2026, 11, 3));
+        var fun = new FuncionService(base, fights);
+        var torneo = new TorneoService(base);
+        var resultados = new ResultService(base, new ResultService.Broadcaster() {
+            @Override
+            public void fightEnded(String fightId, MotivoTerminacion reason) {
+            }
+
+            @Override
+            public void fightClosed(String fightId) {
+            }
+        });
+        var combates = new CombateService(base, torneo, fights, resultados);
+        var sesiones = new SesionService(base, torneo, combates);
+        var delEvento = new PeleasDelEvento(base, torneo, combates, sesiones, fun);
+        var flow = new FuncionFlow(fun, new FuncionQuery(base)).conTorneo(delEvento, combates);
+        var consulta = new TorneoQuery(base, flow::funcionId).conCombates(combates);
+        var id = fun.crear("Noche de box Iztapalapa", LocalDate.of(2026, 11, 3), 3, 5, List.of()).id();
+        torneo.revisar(id, filasDelConcentrado());
+        torneo.descartar(id, 18);
+        var divisiones = torneo.confirmar(id);
+        var varonil60 = divisiones.stream().filter(d -> d.peso().contains("60")).findFirst().orElseThrow();
+        var femenil54 = divisiones.stream().filter(d -> d.peso().contains("54")).findFirst().orElseThrow();
+        torneo.sortear(id, varonil60.id());
+        torneo.sortear(id, femenil54.id());
+        combates.llave(id, varonil60.id());
+        combates.llave(id, femenil54.id());
+        torneo.bloquear(id, varonil60.id());
+        flow.start();
+        return FxTest.onFx(() -> {
+            if (Theme.mode() != modo) {
+                Theme.toggle();
+            }
+            var pantallas = new Screens<Node>();
+            FuncionScreen.register(pantallas, flow, () -> { }, null, consulta, pelea -> { });
+            var node = (Region) pantallas.all().get(0).factory().get();
+            node.setMaxWidth(1100); // la columna de la central, como en el recorrido
+            var marco = new BorderPane(node);
+            var lateral = new Region();
+            lateral.setPrefWidth(240); // la barra lateral de la central
+            marco.setLeft(lateral);
+            var escena = new Scene(marco, ancho, alto);
+            Theme.apply(escena);
+            marco.applyCss(); // el marco da el ancho de la columna; sin él, la pantalla mide su preferido
+            marco.layout();
+            return node;
+        });
+    }
+
+    /** Las filas del concentrado del recorrido: ocho varoniles de 60, cuatro femeniles de 54 y tres de otras divisiones. */
+    private static List<FilaConcentrado> filasDelConcentrado() {
+        var clubes = List.of("Club Norte", "Club Sur", "Club Este", "Club Oeste");
+        var filas = new ArrayList<FilaConcentrado>();
+        var nombres = List.of("Luis Ficticio Uno", "Mario Ficticio Dos", "Nico Ficticio Tres", "Oscar Ficticio Cuatro",
+                "Pablo Ficticio Cinco", "Raúl Ficticio Seis", "Sergio Ficticio Siete", "Tomás Ficticio Ocho");
+        for (int i = 0; i < nombres.size(); i++) {
+            filas.add(FilaConcentrado.cruda(3 + i, nombres.get(i), clubes.get(i % clubes.size()), "Varonil", "SUB 17", "60"));
+        }
+        var femeninas = List.of("Berta Ficticia", "Elena Ficticia", "Carla Ficticia", "Dora Ficticia");
+        for (int i = 0; i < femeninas.size(); i++) {
+            filas.add(FilaConcentrado.cruda(11 + i, femeninas.get(i), clubes.get(i), "Femenil", "SUB 15", "54"));
+        }
+        filas.add(FilaConcentrado.cruda(15, "Gael Ficticio Nueve", "Club Centro", "Varonil", "SUB 19", "75"));
+        filas.add(FilaConcentrado.cruda(16, "Hugo Ficticio Diez", "Club Norte", "Varonil", "SUB 19", "75"));
+        filas.add(FilaConcentrado.cruda(18, "Iván Ficticio Doce", "Club Norte", "Varonil", "SUB 19", "ochenta"));
+        return filas;
     }
 
     /** Capturas de Evento y de la barra en claro y oscuro (evidencia de DSK-123). Solo con SIGEBOX_SCREENSHOTS. */
