@@ -4013,7 +4013,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 0.5 d
 - **Rubric / Spec:** docs/design/v7.md §5.13, §5.18 · docs/specs/013-rediseno-v7/recorrido.md (QA-015: juez p2–p8) · aprobado por cris el 22/12. «BOX JUEZ» sin cursiva y los enlaces sin azul son decisiones de la guía (§10.4 y §10.6) y no entran
 - **Depends on:** QA-015
-- **Paths:** android/app/src/main/res/layout/activity_join.xml, android/app/src/main/res/layout/activity_tiebreak.xml, android/app/src/main/res/layout/activity_next_fight.xml, android/app/src/main/res/layout/view_top_bar.xml, android/app/src/main/java/com/sigebox/juez/ui/TopBar.java, android/app/src/main/java/com/sigebox/juez/ui/FightCard.java, android/app/src/main/java/com/sigebox/juez/tiebreak/TiebreakActivity.java, android/app/src/test/java/com/sigebox/juez/ui/PulidoV7JuezTest.java
+- **Paths:** android/app/src/main/res/layout/activity_join.xml, android/app/src/main/res/layout/activity_tiebreak.xml, android/app/src/main/res/layout/activity_next_fight.xml, android/app/src/main/res/layout/view_top_bar.xml, android/app/src/main/java/com/sigebox/juez/ui/TopBar.java, android/app/src/main/java/com/sigebox/juez/ui/FightCard.java, android/app/src/main/java/com/sigebox/juez/tiebreak/TiebreakActivity.java, android/app/src/test/java/com/sigebox/juez/ui/PulidoV7JuezTest.java, android/app/src/main/java/com/sigebox/juez/join/JoinActivity.java, android/app/src/main/res/layout/activity_score.xml, android/app/src/test/java/com/sigebox/juez/join/JoinV5Test.java, android/app/src/test/java/com/sigebox/juez/tiebreak/TiebreakV7Test.java
 - **Reads:** docs/design/v7.md, docs/specs/013-rediseno-v7/recorrido.md, android/app/src/test/java/com/sigebox/juez/shots/V7Recorrido.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
@@ -4034,7 +4034,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 0.5 d
 - **Rubric / Spec:** docs/design/v7.md (Divisiones, Llave, Sesiones) · docs/specs/013-rediseno-v7/recorrido.md (QA-015: torneo p1–p3) · aprobado por cris el 22/12
 - **Depends on:** DSK-115
-- **Paths:** central/src/main/resources/com/sigebox/central/v7-divisiones.css, central/src/main/resources/com/sigebox/central/v7-llave.css, central/src/main/resources/com/sigebox/central/v7-sesiones.css, central/src/main/java/com/sigebox/central/ui/torneo/LlaveView.java, central/src/main/java/com/sigebox/central/ui/torneo/SesionesScreen.java, central/src/test/java/com/sigebox/central/ui/torneo/TorneoPulidoV7Test.java
+- **Paths:** central/src/main/resources/com/sigebox/central/v7-divisiones.css, central/src/main/resources/com/sigebox/central/v7-llave.css, central/src/main/resources/com/sigebox/central/v7-sesiones.css, central/src/main/java/com/sigebox/central/ui/torneo/LlaveView.java, central/src/main/java/com/sigebox/central/ui/torneo/SesionesScreen.java, central/src/test/java/com/sigebox/central/ui/torneo/TorneoPulidoV7Test.java, central/src/main/java/com/sigebox/central/ui/torneo/LlaveScreen.java
 - **Reads:** docs/design/v7.md, docs/specs/013-rediseno-v7/recorrido.md
 - **Freeze-Allowed:** no
 - **Acceptance:**
