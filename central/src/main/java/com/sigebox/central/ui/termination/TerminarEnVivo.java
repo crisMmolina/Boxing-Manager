@@ -98,7 +98,7 @@ public final class TerminarEnVivo {
         esquina.valueProperty().addListener((o, a, b) -> check.run());
         otro.textProperty().addListener((o, a, b) -> check.run());
         check.run();
-        if (dialog.showAndWait().orElse(null) != terminar) {
+        if (com.sigebox.central.ui.rounds.Confirmacion.mostrar(dialog).orElse(null) != terminar) {
             return Optional.empty();
         }
         var m = motivo.getValue();
@@ -106,7 +106,8 @@ public final class TerminarEnVivo {
         var confirm = TerminationScreen.confirmacion("¿Terminar la pelea por " + TerminationService.label(m)
                 + " en el round " + punto.round() + "? Se cierra con su resultado y no se puede deshacer.");
         confirm.initOwner(owner);
-        if (!com.sigebox.central.ui.rounds.Confirmacion.acepta(confirm.showAndWait())) {
+        var aviso = com.sigebox.central.ui.rounds.Confirmacion.mostrar(confirm);
+        if (!com.sigebox.central.ui.rounds.Confirmacion.acepta(aviso)) {
             return Optional.empty();
         }
         return Optional.of(new Eleccion(m, otro.isDisabled() ? null : otro.getText(), g));
