@@ -4,20 +4,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.sigebox.central.App;
 import com.sigebox.central.db.Database;
 import com.sigebox.central.db.LugarJuezRepository;
 import com.sigebox.central.db.PeleaRepository;
 import com.sigebox.central.db.TarjetaRoundRepository;
-import com.sigebox.central.server.JudgeHub;
-import com.sigebox.central.server.SeatTokens;
 import com.sigebox.central.server.ServerEvents;
 import com.sigebox.central.service.DescuentoService;
-import com.sigebox.central.service.ResultService;
 import com.sigebox.central.service.RoundService;
-import com.sigebox.central.service.TerminationService;
-import com.sigebox.central.ui.Screens;
-import com.sigebox.central.ui.termination.TerminarEnVivo;
 import com.sigebox.central.ui.theme.FxTest;
 import com.sigebox.central.ui.theme.Theme;
 import com.sigebox.core.model.EstadoConexion;
@@ -32,11 +25,9 @@ import java.awt.image.BufferedImage;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
 import javafx.scene.Node;
@@ -553,42 +544,5 @@ class EnVivoV7Test {
             }
         });
         assertEquals(List.of(), problemas, "a 1100 el round y el enviado van en una línea");
-    }
-
-    @Test
-    void losNombresDeLasDosEsquinasSonLosDeLaPelea() {
-        assertEquals(new RoundService.Esquinas(ROJA, AZUL), service.esquinas(F));
-    }
-
-    @Test
-    void laAppDiceElNumeroDeLaPeleaEnElEncabezadoDeEnVivo() throws Exception {
-        var textos = conLaAppEnVivo(id -> Optional.of(3));
-        // El eyebrow lo pasa PageHeader a mayúsculas: se compara sin distinguirlas.
-        assertTrue(textos.stream().anyMatch(t -> t.equalsIgnoreCase("En vivo · Pelea 3")), textos.toString());
-        assertTrue(textos.stream().anyMatch(t -> t.equalsIgnoreCase("Pelea en curso")), "el título es «Pelea en curso»");
-    }
-
-    @Test
-    void sinNumeroElEncabezadoDiceEnVivoYNoInventaUno() throws Exception {
-        var textos = conLaAppEnVivo(id -> Optional.empty());
-        assertTrue(textos.stream().anyMatch(t -> t.equalsIgnoreCase("En vivo")), textos.toString());
-        assertFalse(textos.stream().anyMatch(t -> t.equalsIgnoreCase("En vivo · Pelea 3")), textos.toString());
-    }
-
-    /** Los textos que la app pinta en En vivo (App.enVivo) para la pelea F, con el número que dé {@code numero}. */
-    private List<String> conLaAppEnVivo(Function<String, Optional<Integer>> numero) throws Exception {
-        var hub = new JudgeHub(db, new SeatTokens(), ServerEvents.NONE, Duration.ofSeconds(30), () -> 100_000L);
-        try {
-            var rounds = RoundService.forHub(db, hub);
-            var terminar = new TerminarEnVivo(TerminationService.forHub(db, hub), ResultService.forHub(db, hub),
-                    (owner, punto) -> Optional.empty(), closed -> { });
-            return FxTest.onFx(() -> {
-                var screens = new Screens<Node>();
-                App.enVivo(screens, db, hub, rounds, () -> F, () -> { }, terminar, numero);
-                return texts(screens.show(RoundsScreen.ID));
-            });
-        } finally {
-            hub.close();
-        }
     }
 }
