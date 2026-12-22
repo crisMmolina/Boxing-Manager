@@ -177,9 +177,12 @@ public final class Modal {
         });
         velo.setOnMouseClicked(MouseEvent::consume);
 
-        capa = new StackPane(velo, cuadro);
+        // El cuadro va en una columna centrada: directamente en el StackPane lo estiraría hasta su tope de alto.
+        var columna = new VBox(cuadro);
+        columna.setAlignment(Pos.CENTER);
+        columna.maxWidthProperty().bind(Bindings.min(ANCHO, escena.widthProperty().subtract(2 * MARGEN)));
+        capa = new StackPane(velo, columna);
         capa.getStyleClass().add("modal-capa");
-        StackPane.setAlignment(cuadro, Pos.CENTER);
         // Fuera del diseño de la raíz: el velo cubre toda la ventana sin cambiar la raíz de la escena.
         capa.setManaged(false);
         ajustarAEscena();

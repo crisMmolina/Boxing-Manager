@@ -10,8 +10,6 @@ import javafx.scene.Node;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
 /**
@@ -66,12 +64,11 @@ public final class MoverLugarDialog {
 
     /** El formulario: los dos lugares, el motivo y lo que falta. */
     Node contenido() {
+        // Uno debajo del otro: en 560 px, en fila, los nombres de los lugares se cortaban.
         var lugarA = Ui.field("Primer lugar", a);
         var lugarB = Ui.field("Segundo lugar", b);
-        HBox.setHgrow(lugarA, Priority.ALWAYS);
-        HBox.setHgrow(lugarB, Priority.ALWAYS);
         var box = new VBox(16, Ui.body("Los dos inscritos cambian de lugar. Queda en la bitácora con el motivo."),
-                new HBox(16, lugarA, lugarB), Ui.field("Motivo", motivo), falta);
+                new VBox(12, lugarA, lugarB), Ui.field("Motivo", motivo), falta);
         box.setPrefWidth(512);
         return box;
     }
