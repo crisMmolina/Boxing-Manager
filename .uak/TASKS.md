@@ -3726,7 +3726,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 0.5 d
 - **Rubric / Spec:** ADR 0009 · docs/specs/013-rediseno-v7/spec.md §Inventario (club) · spec 012 (toda pelea del evento es un combate del torneo) · ref: central p.4
 - **Depends on:** CORE-018, DSK-103, DSK-104
-- **Paths:** central/src/main/java/com/sigebox/central/server/JudgeHub.java, central/src/main/java/com/sigebox/central/ui/rounds/RoundsScreen.java, central/src/test/java/com/sigebox/central/server/JudgeHubClubTest.java, central/src/test/java/com/sigebox/central/ui/rounds/EnVivoClubTest.java
+- **Paths:** central/src/main/java/com/sigebox/central/server/JudgeHub.java, central/src/main/java/com/sigebox/central/service/RoundService.java, central/src/main/java/com/sigebox/central/ui/rounds/DescuentosPanel.java, central/src/main/java/com/sigebox/central/ui/rounds/RoundsScreen.java, central/src/test/java/com/sigebox/central/server/JudgeHubClubTest.java, central/src/test/java/com/sigebox/central/ui/rounds/EnVivoClubTest.java
 - **Reads:** central/src/main/java/com/sigebox/central/service/PeleasDelEvento.java, central/src/main/java/com/sigebox/central/db/PeleadorRepository.java, central/src/main/java/com/sigebox/central/service/CombateService.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
