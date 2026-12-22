@@ -580,7 +580,8 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
         for (var s : approvedSessions(fightId)) {
             var seat = lugares.find(nextFightId, s.seat).filter(l -> l.aprobadoEnMs() != null)
                     .map(LugarJuez::numero).orElse(null);
-            send(s, new NextFight(fightId, nextFightId, seat, next.esquinaRoja(), next.esquinaAzul(), next.rounds()));
+            send(s, new NextFight(fightId, nextFightId, seat, next.esquinaRoja(), next.esquinaAzul(), next.rounds(),
+                    clubDe(next.id(), next.esquinaRoja()), clubDe(next.id(), next.esquinaAzul())));
             logSeat(s, "NEXT_FIGHT_SENT", seat == null ? "sin lugar" : "lugar " + seat);
         }
     }
@@ -1089,7 +1090,8 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
                 if (candidate.aprobadoEnMs() != null && candidate.conexion() != EstadoConexion.RECHAZADO
                         && key.equals(lugares.publicKey(active.id(), candidate.numero()).orElse(null))) {
                     return new NextFight(closed.id(), active.id(), candidate.numero(), active.esquinaRoja(),
-                            active.esquinaAzul(), active.rounds());
+                            active.esquinaAzul(), active.rounds(), clubDe(active.id(), active.esquinaRoja()),
+                            clubDe(active.id(), active.esquinaAzul()));
                 }
             }
         }
@@ -1309,7 +1311,8 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
                 ? desempates.find(s.fightId, s.seat).isEmpty() : null;
         return new State(s.fightId, s.seat, lugar.nombre(), pelea.esquinaRoja(), pelea.esquinaAzul(), pelea.rounds(),
                 pelea.estado(), current.map(Round::numero).orElse(0), current.map(Round::estado).orElse(null),
-                ownCards(s.fightId, s.seat), finalSent, tiebreakPending);
+                ownCards(s.fightId, s.seat), finalSent, tiebreakPending,
+                clubDe(pelea.id(), pelea.esquinaRoja()), clubDe(pelea.id(), pelea.esquinaAzul()));
     }
 
     /** Solo las tarjetas del juez {@code seat}: un juez nunca ve las de otro ni totales. */
@@ -1332,8 +1335,55 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
 
     // ---- utilidades ----
 
+    /**
+     * El club tal como va en el protocolo (de 1 a 60 caracteres, sin control ni formato, como {@code Fields.text}), o
+     * {@code null} si no es válido: el campo se omite.
+     */
+    static String clubValido(String club) {
+        if (club == null || club.isBlank() || club.length() > 60) {
+            return null;
+        }
+        for (int i = 0; i < club.length(); i++) {
+            char c = club.charAt(i);
+            if (Character.isISOControl(c) || Character.getType(c) == Character.FORMAT) {
+                return null;
+            }
+        }
+        return club;
+    }
+
+    /**
+     * El club de la esquina {@code nombre} de la pelea {@code fightId} (ADR 0009): el {@code peleador.club} del inscrito
+     * con ese nombre en la división del combate de la pelea (su rama, categoría y peso). Sin combate (evento anterior),
+     * sin club o con un nombre repetido en la división que no da un solo club, {@code null}.
+     */
+    private String clubDe(String fightId, String nombre) {
+        return db.inTransaction(c -> {
+            try (var ps = c.prepareStatement("""
+                    SELECT p.club FROM combate cb
+                    JOIN division d ON d.id = cb.division_id
+                    JOIN peleador p ON p.funcion_id = d.funcion_id AND p.nombre = ?
+                        AND p.rama = d.rama AND p.categoria = d.categoria AND p.peso = d.peso
+                    WHERE cb.fight_id = ?
+                    """)) {
+                ps.setString(1, nombre);
+                ps.setString(2, fightId);
+                try (var rs = ps.executeQuery()) {
+                    String club = null;
+                    int clubes = 0;
+                    while (rs.next()) {
+                        club = rs.getString(1);
+                        clubes++;
+                    }
+                    return clubes == 1 ? clubValido(club) : null;
+                }
+            }
+        });
+    }
+
     private JoinApproved approvedMessage(Pelea pelea, int seat, String judgeName) {
-        return new JoinApproved(pelea.id(), seat, judgeName, pelea.esquinaRoja(), pelea.esquinaAzul(), pelea.rounds());
+        return new JoinApproved(pelea.id(), seat, judgeName, pelea.esquinaRoja(), pelea.esquinaAzul(), pelea.rounds(),
+                clubDe(pelea.id(), pelea.esquinaRoja()), clubDe(pelea.id(), pelea.esquinaAzul()));
     }
 
     private List<Session> approvedSessions(String fightId) {
