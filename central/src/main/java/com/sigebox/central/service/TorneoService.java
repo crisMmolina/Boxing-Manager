@@ -367,8 +367,9 @@ public final class TorneoService {
     }
 
     /**
-     * Sortea la división con {@code core} ({@link Sorteo#sortear}) y una semilla nueva: los inscritos activos van en
-     * su orden guardado (por id), así que la semilla guardada reproduce el acomodo. Guarda el acomodo, la semilla y
+     * Sortea la división con {@code core} ({@link Sorteo#sortear(java.util.List, java.util.function.Function, long)})
+     * y una semilla nueva, separando a los de la misma alcaldía o club (ADR 0010): los inscritos activos van en su
+     * orden guardado (por id), así que la semilla guardada, con los mismos clubes, reproduce el acomodo. Guarda el acomodo, la semilla y
      * el número de sorteo en {@code sorteo_log} y deja {@code SORTEO} en la bitácora. Se repite mientras no esté
      * bloqueada.
      *
@@ -390,7 +391,11 @@ public final class TorneoService {
             }
             semilla = semillas.getAsLong();
         }
-        var acomodo = Sorteo.sortear(ids, semilla);
+        var clubes = new java.util.HashMap<Long, String>();
+        for (var p : peleadores.byFuncion(evento)) {
+            clubes.put(p.id(), p.club());
+        }
+        var acomodo = Sorteo.sortear(ids, clubes::get, semilla);
         var lugares = new ArrayList<LugarRow>(acomodo.n());
         for (int i = 0; i < acomodo.n(); i++) {
             lugares.add(new LugarRow(i + 1, acomodo.lugares().get(i)));
