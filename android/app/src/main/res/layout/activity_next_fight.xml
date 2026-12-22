@@ -165,6 +165,7 @@
                         android:layout_height="wrap_content"
                         android:orientation="horizontal">
 
+                        <!-- Franja roja: FightCard le pone su fondo con la esquina de abajo redondeada. -->
                         <View
                             android:id="@+id/fight_red_stripe"
                             android:layout_width="4dp"
