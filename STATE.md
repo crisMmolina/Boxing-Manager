@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1797924199
+Updated: 1797924215
 AVAILABLE: DSK-110 QA-015 
 CLAIMED: -
 BLOCKED: -
@@ -14,11 +14,11 @@ DSK-104 | REVIEW | cris-terminal-17 | until 1798010599
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
-- 1797897106 | deadline decision/DSK-104-1797895154/1797896054 | BLOCKED_OTHER_TASK | Option: Ampliar Paths de DSK-104 con central/src/main/java/com/sigebox/central/App.java, solo 
 - 1797897106 | deadline decision/DSK-104-1797895895/1797896795 | BLOCKED_OTHER_TASK | Option: Ampliar Paths de DSK-104 con central/src/test/java/com/sigebox/central/ui/ConsistencyT
 - 1797899507 | deadline decision/DSK-104-1797897612/1797898512 | BLOCKED_OTHER_TASK | Option: PENDIENTE de cris: ampliar Paths de DSK-104 con service/RoundServiceTest.java y ui/rou
 - 1797922911 | allow | cris | test change: DSK-110 | Why: spec 013: pantallas v7, solo aserciones que contradicen la guía v7
 - 1797922919 | allow | cris | test change: QA-015 | Why: spec 013: pantallas v7, solo aserciones que contradicen la guía v7
+- 1797924215 | deadline decision/DSK-104-1797922975/1797923875 | BLOCKED_OTHER_TASK | Option: Ampliar Paths de DSK-104 con central/src/test/java/com/sigebox/central/service/RoundSe
 
 Global next step: available P0; else review PRs, tests, demo, rehearsal.
 Why: bounded snapshot to resume without rereading history.
