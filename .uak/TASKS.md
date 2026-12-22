@@ -3812,3 +3812,87 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.theme.*' --tests 'com.sigebox.central.ui.torneo.SesionesV7Test'`
 - **Next step:** prueba: empezar en el modo contrario al del sistema, correr la prueba existente y comprobar que el modo no cambió
 
+## DSK-114 · El sorteo acomoda las peleas una por una, con zoom, hasta 5 s cada una
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/011-torneos (cambia el límite de 4 s de la animación) · petición de cris del 22/12: «que se vea 1x1 como se acomoda cada pelea, no todas de golpe, incluso que juegue con el zoom, puede tardar hasta 5 segundos por pelea»
+- **Depends on:** DSK-108
+- **Paths:** central/src/main/java/com/sigebox/central/ui/torneo/SorteoAnimacion.java, central/src/main/java/com/sigebox/central/ui/torneo/LlaveScreen.java, central/src/main/java/com/sigebox/central/ui/torneo/LlaveView.java, central/src/test/java/com/sigebox/central/ui/torneo/SorteoAnimacionTest.java, central/src/test/java/com/sigebox/central/ui/torneo/SorteoUnoPorUnoTest.java, docs/specs/011-torneos/spec.md
+- **Reads:** central/src/main/java/com/sigebox/central/ui/theme/Motion.java, central/src/main/java/com/sigebox/central/ui/theme/Theme.java, docs/design/v7.md
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Las peleas se acomodan de una en una, en el orden de la llave: mientras se acomoda la pelea k, las peleas k+1 en adelante todavía no tienen sus dos nombres en su caja (prueba)
+  - Cada pelea tarda entre 3 y 5 s en acomodarse; la duración total es la suma por pelea, sin el tope de 4 s de antes (prueba)
+  - La cámara se acerca a la caja de la pelea que se acomoda (escala mayor que 1, centrada en esa caja) y al terminar la animación la llave queda en su escala y posición normales (prueba)
+  - El botón para saltar sigue a la vista todo el tiempo: deja el acomodo final al momento, con la escala normal, y avisa una sola vez (prueba)
+  - Con movimiento reducido no hay animación ni zoom: dura 0 ms y todo queda en su lugar (prueba)
+  - La línea de «Non-functional» de la spec 011 dice el nuevo tiempo: hasta 5 s por pelea, se puede saltar, sin animación con movimiento reducido
+- **Tests:** lasPeleasSeAcomodanDeUnaEnUna, cadaPeleaTardaEntre3y5Segundos, laCamaraSeAcercaALaPeleaQueSeAcomodaYVuelveAlFinal, saltarDejaElAcomodoFinalConLaEscalaNormal
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.torneo.*'`
+- **Next step:** prueba: `SorteoUnoPorUnoTest` con una llave de 8 que avanza el `Timeline` a mitad de la segunda pelea; `duraCuatroSegundosOMenosParaCualquierN` de `SorteoAnimacionTest` contradice el pedido y necesita `allow --tests` de cris
+
+## DSK-115 · Modales dentro de la misma ventana: componente y pantallas de torneo
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/design/v7.md · petición de cris del 22/12: las ventanas que se abren aparte (por ejemplo mover de lugar una pelea) estorban; deben ser modales chicos que se abren ahí mismo
+- **Depends on:** DSK-108, DSK-109
+- **Paths:** central/src/main/java/com/sigebox/central/ui/theme/Modal.java, central/src/main/java/com/sigebox/central/ui/theme/Theme.java, central/src/main/resources/com/sigebox/central/v7-evento.css, central/src/main/java/com/sigebox/central/ui/torneo/MoverLugarDialog.java, central/src/main/java/com/sigebox/central/ui/torneo/ResultadoPapelDialog.java, central/src/main/java/com/sigebox/central/ui/torneo/LlaveScreen.java, central/src/main/java/com/sigebox/central/ui/torneo/TorneoQuery.java, central/src/main/java/com/sigebox/central/ui/torneo/SesionesScreen.java, central/src/main/java/com/sigebox/central/ui/funcion/FuncionScreen.java, central/src/test/java/com/sigebox/central/ui/theme/ModalTest.java, central/src/test/java/com/sigebox/central/ui/torneo/ModalesTorneoTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/ui/theme/Motion.java, central/src/main/java/com/sigebox/central/ui/theme/Ui.java, docs/design/v7.md
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - `Modal` abre el contenido encima de la pantalla actual, en la misma ventana: un velo oscuro cubre la pantalla y no se crea ninguna ventana nueva (prueba)
+  - El modal mide como mucho 560 px de ancho y no ocupa más del 80 % del alto de la ventana; si el contenido no cabe, se desplaza por dentro (prueba)
+  - Esc o clic en el velo cancela sin cambios; Enter acepta la acción principal; el foco empieza en el primer campo y no sale del modal mientras está abierto (prueba)
+  - Mover de lugar, resultado en papel, anular, desbloquear sorteo, las preguntas de `TorneoQuery`, el papel de Sesiones y agregar o editar pelea en Función usan `Modal` (prueba)
+  - Quien llama recibe la misma respuesta que antes (lo elegido o vacío al cancelar), así que la lógica de cada pantalla no cambia (prueba)
+  - Con movimiento reducido el modal aparece sin animación
+- **Tests:** elModalSeAbreEnLaMismaVentanaSinCrearOtra, elModalMideComoMucho560DeAncho, escOElVeloCancelanSinCambios, moverLugarAbreUnModalEnLaMismaVentana, resultadoEnPapelAbreUnModalEnLaMismaVentana
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.theme.*' --tests 'com.sigebox.central.ui.torneo.*' --tests 'com.sigebox.central.ui.funcion.*'`
+- **Next step:** prueba: `ModalTest` cuenta las ventanas abiertas (`Window.getWindows()`) antes y después de abrir; para no cambiar a quien llama, `Modal` puede esperar la respuesta con un bucle de eventos anidado (`Platform.enterNestedEventLoop`)
+
+## DSK-116 · Modales dentro de la misma ventana: En vivo, cierre de round, terminar y resultado
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/design/v7.md · petición de cris del 22/12 (segunda parte de DSK-115)
+- **Depends on:** DSK-115, DSK-110
+- **Paths:** central/src/main/java/com/sigebox/central/ui/rounds/Confirmacion.java, central/src/main/java/com/sigebox/central/ui/rounds/DescuentosPanel.java, central/src/main/java/com/sigebox/central/ui/rounds/RoundsScreen.java, central/src/main/java/com/sigebox/central/ui/termination/TerminationScreen.java, central/src/main/java/com/sigebox/central/ui/termination/TerminarEnVivo.java, central/src/main/java/com/sigebox/central/ui/result/DesempatePanel.java, central/src/main/java/com/sigebox/central/ui/result/ResultStepScreen.java, central/src/test/java/com/sigebox/central/ui/rounds/ModalesEnVivoTest.java, central/src/test/java/com/sigebox/central/ui/termination/ModalesTerminarTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/ui/theme/Modal.java, docs/design/v7.md
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Cerrar un round (con o sin jueces), escribir la palabra de cierre, el round y el motivo de un descuento, terminar la pelea, el desempate y el paso de resultado de `ResultStepScreen` se abren con `Modal`, en la misma ventana (prueba)
+  - Ninguna de esas acciones crea una ventana nueva (prueba)
+  - Quien llama recibe la misma respuesta que antes, así que cerrar rounds, descuentos y terminar siguen igual (prueba)
+  - La ventana de resultado para proyectar (`ResultScreen`) sigue siendo una ventana aparte: no cambia
+- **Tests:** cerrarRoundConfirmaEnUnModalDeLaMismaVentana, elDescuentoPideRoundYMotivoEnModales, terminarLaPeleaConfirmaEnUnModalDeLaMismaVentana
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.rounds.*' --tests 'com.sigebox.central.ui.termination.*' --tests 'com.sigebox.central.ui.result.*'`
+- **Next step:** prueba: `ModalesEnVivoTest` cuenta las ventanas abiertas al cerrar un round; espera a que DSK-110 suelte `RoundsScreen.java` y `DescuentosPanel.java`
+
+## DSK-117 · El sorteo separa a los de la misma alcaldía o club y solo los cruza pronto si no hay otra opción
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/011-torneos (deja de estar fuera de alcance «Separar por club en el sorteo») · petición de cris del 22/12: «que los de Venustiano Carranza se eviten, que se busque que estén separados, pero si no hay opción pues sí que se enfrenten»
+- **Depends on:** DSK-108
+- **Paths:** core/src/main/java/com/sigebox/core/torneo/Sorteo.java, core/src/test/java/com/sigebox/core/torneo/SorteoSeparaClubTest.java, central/src/main/java/com/sigebox/central/service/TorneoService.java, central/src/test/java/com/sigebox/central/service/SorteoPorClubTest.java, docs/adr/0010-sorteo-separa-por-club.md
+- **Reads:** core/src/main/java/com/sigebox/core/torneo/Acomodo.java, core/src/main/java/com/sigebox/core/torneo/Llave.java, core/src/test/java/com/sigebox/core/torneo/SorteoTest.java, docs/adr/0007-torneos.md
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Dos inscritos de la misma alcaldía o club quedan en mitades opuestas de la llave: solo se pueden cruzar en la final (prueba)
+  - Con hasta 4 de la misma alcaldía o club en una llave de 8 o más, cada uno queda en un cuarto distinto; en general, el acomodo reparte a los de un mismo club en bloques distintos para que se crucen lo más tarde posible (prueba)
+  - Cuando no se pueden separar (por ejemplo, 5 de la misma alcaldía en una llave de 8), el sorteo se hace igual y el número de cruces entre ellos en la primera ronda es el mínimo posible; se comprueba contra todos los acomodos en llaves chicas (prueba)
+  - Los lugares libres (pases directos) también se reparten: no le tocan todos a la misma alcaldía si se puede evitar (prueba)
+  - La alcaldía o club se compara sin distinguir mayúsculas, acentos ni espacios de más: «Venustiano Carranza» y «VENUSTIANO  CARRANZA» son la misma (prueba)
+  - Misma lista, mismos clubes y misma semilla dan el mismo acomodo en cualquier máquina; inscritos sin club no se separan entre sí (prueba)
+  - `TorneoService` sortea con el club de cada inscrito; mover de lugar a mano (`intercambiar`) sigue igual y no aplica la regla (prueba)
+  - ADR 0010 deja escrita la regla y que reemplaza la línea «Separar por club en el sorteo» de lo que estaba fuera de alcance en la spec 011
+- **Tests:** dosDelMismoClubQuedanEnMitadesOpuestas, hastaCuatroDelMismoClubQuedanEnCuartosDistintos, siNoSePuedenSepararSeCruzanLoMenosPosible, elClubSeComparaSinMayusculasNiAcentos, mismaSemillaYMismosClubesDanElMismoAcomodo, elServicioSorteaConElClubDeCadaInscrito
+- **Verify:** `core/gradlew -p core build && central/gradlew -p central test --tests 'com.sigebox.central.service.*' --tests 'com.sigebox.central.ui.torneo.*'`
+- **Next step:** prueba: `SorteoSeparaClubTest` con 8 lugares y dos de «Venustiano Carranza»; es cambio en `core`, así que antes de empujar va el mensaje de contrato `uak msg impact:DSK-117 --kind contract` (la firma vieja de `sortear` se queda para quien no tenga clubes)
+
