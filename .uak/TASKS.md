@@ -3861,7 +3861,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 1 d
 - **Rubric / Spec:** docs/design/v7.md · petición de cris del 22/12 (segunda parte de DSK-115)
 - **Depends on:** DSK-115, DSK-110
-- **Paths:** central/src/main/java/com/sigebox/central/ui/rounds/Confirmacion.java, central/src/main/java/com/sigebox/central/ui/rounds/DescuentosPanel.java, central/src/main/java/com/sigebox/central/ui/rounds/RoundsScreen.java, central/src/main/java/com/sigebox/central/ui/termination/TerminationScreen.java, central/src/main/java/com/sigebox/central/ui/termination/TerminarEnVivo.java, central/src/main/java/com/sigebox/central/ui/result/DesempatePanel.java, central/src/main/java/com/sigebox/central/ui/result/ResultStepScreen.java, central/src/test/java/com/sigebox/central/ui/rounds/ModalesEnVivoTest.java, central/src/test/java/com/sigebox/central/ui/termination/ModalesTerminarTest.java
+- **Paths:** central/src/main/java/com/sigebox/central/ui/theme/Modal.java, central/src/main/java/com/sigebox/central/ui/rounds/Confirmacion.java, central/src/main/java/com/sigebox/central/ui/rounds/DescuentosPanel.java, central/src/main/java/com/sigebox/central/ui/rounds/RoundsScreen.java, central/src/main/java/com/sigebox/central/ui/termination/TerminationScreen.java, central/src/main/java/com/sigebox/central/ui/termination/TerminarEnVivo.java, central/src/main/java/com/sigebox/central/ui/result/DesempatePanel.java, central/src/main/java/com/sigebox/central/ui/result/ResultStepScreen.java, central/src/test/java/com/sigebox/central/ui/rounds/ModalesEnVivoTest.java, central/src/test/java/com/sigebox/central/ui/termination/ModalesTerminarTest.java
 - **Reads:** central/src/main/java/com/sigebox/central/ui/theme/Modal.java, docs/design/v7.md
 - **Freeze-Allowed:** no
 - **Acceptance:**
@@ -3869,6 +3869,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
   - Ninguna de esas acciones crea una ventana nueva (prueba)
   - Quien llama recibe la misma respuesta que antes, así que cerrar rounds, descuentos y terminar siguen igual (prueba)
   - La ventana de resultado para proyectar (`ResultScreen`) sigue siendo una ventana aparte: no cambia
+  - Las confirmaciones que no piden escribir nada (cerrar round sin jueces, terminar, cerrar pelea, desempate) usan el modo seguro de `Modal`: Enter no acepta, el foco empieza en la opción segura y esta conserva su texto («Esperar», «Volver», «Seguir revisando») (prueba; decisión de cris del 22/12)
 - **Tests:** cerrarRoundConfirmaEnUnModalDeLaMismaVentana, elDescuentoPideRoundYMotivoEnModales, terminarLaPeleaConfirmaEnUnModalDeLaMismaVentana
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.rounds.*' --tests 'com.sigebox.central.ui.termination.*' --tests 'com.sigebox.central.ui.result.*'`
 - **Next step:** prueba: `ModalesEnVivoTest` cuenta las ventanas abiertas al cerrar un round; espera a que DSK-110 suelte `RoundsScreen.java` y `DescuentosPanel.java`
