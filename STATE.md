@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1797965177
+Updated: 1797965379
 AVAILABLE: -
 CLAIMED: AND-055 DSK-121 DSK-122 
 BLOCKED: -
@@ -17,11 +17,11 @@ DSK-123 | REVIEW | zoe-5 | until 1798050452
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
-- 1797963346 | DSK-122 | Nombres de división: corte central por CSS, sin tooltip (DivisionesScreen.java queda fuera de Paths) | Why: center-ellipsis conserva categoría y peso; el
 - 1797963993 | deadline decision/DSK-116-1797963017/1797963917 | BLOCKED_OTHER_TASK | Option: Ampliar Paths de DSK-116 con central/src/main/java/com/sigebox/central/ui/theme/Modal.
 - 1797964749 | deadline decision/DSK-122-1797963832/1797964732 | BLOCKED_OTHER_TASK | Option: Ampliar Paths de DSK-122 con central/src/main/java/com/sigebox/central/ui/torneo/Llave
 - 1797965116 | allow | zoe | test change: AND-055 | Why: Manda el criterio v7: JoinV5Test.escanearLlevaIconoYLaIpTambien sin ícono en el campo IP y TiebreakV7Test.laElegidaLlevaPa
 - 1797965168 | deadline decision/DSK-116-1797963998/1797964898 | BLOCKED_OTHER_TASK | Option: Ampliar Paths de DSK-116 con central/src/test/java/com/sigebox/central/ui/result/Modal
+- 1797965379 | deadline decision/AND-055-1797964451/1797965351 | BLOCKED_OTHER_TASK | Option: Ampliar Paths de AND-055 con android/app/src/main/java/com/sigebox/juez/join/JoinActiv
 
 Global next step: available P0; else review PRs, tests, demo, rehearsal.
 Why: bounded snapshot to resume without rereading history.
