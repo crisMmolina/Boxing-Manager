@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1797965613
+Updated: 1797965960
 AVAILABLE: -
 CLAIMED: AND-055 DSK-121 DSK-122 
 BLOCKED: -
@@ -13,15 +13,15 @@ Claims (first 24; status --task ID shows detail):
 AND-055 | CLAIMED | zoe-7 | until 1797977230
 DSK-121 | CLAIMED | cris-v6 | until 1797979162
 DSK-122 | CLAIMED | zoe-6 | until 1797979980
-DSK-123 | REVIEW | zoe-5 | until 1798050452
+DSK-123 | REVIEW | zoe-5 | until 1798052360
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
-- 1797964749 | deadline decision/DSK-122-1797963832/1797964732 | BLOCKED_OTHER_TASK | Option: Ampliar Paths de DSK-122 con central/src/main/java/com/sigebox/central/ui/torneo/Llave
 - 1797965116 | allow | zoe | test change: AND-055 | Why: Manda el criterio v7: JoinV5Test.escanearLlevaIconoYLaIpTambien sin ícono en el campo IP y TiebreakV7Test.laElegidaLlevaPa
 - 1797965168 | deadline decision/DSK-116-1797963998/1797964898 | BLOCKED_OTHER_TASK | Option: Ampliar Paths de DSK-116 con central/src/test/java/com/sigebox/central/ui/result/Modal
 - 1797965379 | deadline decision/AND-055-1797964451/1797965351 | BLOCKED_OTHER_TASK | Option: Ampliar Paths de AND-055 con android/app/src/main/java/com/sigebox/juez/join/JoinActiv
 - 1797965580 | DSK-122 | LlaveScreen.java tocado fuera de Paths por instrucción del coordinador (relayo de la aprobación de zoe), no verificado en uak | Why: el criterio de la ba
+- 1797965960 | DSK-123 | Arreglar por que la fila sesion/divisiones reserva ~240 px, no estirar las tarjetas | Why: Estirarlas mueve el hueco adentro de las tarjetas
 
 Global next step: available P0; else review PRs, tests, demo, rehearsal.
 Why: bounded snapshot to resume without rereading history.
