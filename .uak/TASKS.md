@@ -3954,7 +3954,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
   - «BOX» de la marca en la barra usa `rojo-esquina` en los dos temas (§4.1: 5,62:1 en oscuro) (prueba)
   - «Aprobar» en oscuro se distingue de su tarjeta (borde o fondo con contraste ≥ 3:1 contra la tarjeta) (prueba)
   - Inicio: la franja «En curso» en marino (receta 9) y el evento anterior con «N de M peleas» (§7)
-  - Evento: sin el hueco sobre la tabla de peleas; Resultado: las cifras de cada round en marino, no en rojo y azul (como la referencia p5)
+  - Evento: sin el hueco sobre la tabla de peleas; Resultado: las cifras de cada round en el token de texto (`-sg7-texto`: marino en claro, claro en oscuro), no en rojo y azul (como la referencia p5)
   - Las pruebas existentes que fijen la fuente o el estilo anterior necesitan `allow --tests` de cris; repórtalas antes de cambiarlas
   - Capturas en claro y oscuro de las cinco pantallas de la central y de Divisiones, y design-critic SHIP
 - **Tests:** elFondoDeLaAppEsNieblaOMarino, losTextosDeLaCentralVanEnMontserrat, elQueSigueTieneUnSoloEstiloV7, laMarcaEnOscuroUsaRojoEsquina, aprobarEnOscuroSeDistingueDeSuTarjeta, lasCifrasDeLosRoundsVanEnMarino
@@ -3998,7 +3998,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Acceptance:**
   - Recipe: cabecera con ring · Hero: la tarjeta de pelea de «Espera la siguiente pelea»
   - Unirme: sin el icono de Wi-Fi tachado en la cabecera ni el icono dentro del campo IP; la IP va en Montserrat; «Escanear QR» usa el icono de marco de escaneo de la referencia (prueba)
-  - Espera la siguiente pelea: la cabecera en el color de la receta 8 de v7.md (prueba)
+  - Espera la siguiente pelea: la cabecera usa el token de cabecera de la guía (`-sg7-cabecera`), igual que las demás pantallas del juez; la cabecera blanca de la maqueta no manda (prueba)
   - Desempate: la tarjeta de la esquina sin elegir lleva borde del color de su esquina (azul claro o rojo claro, §5.13), no gris (prueba)
   - Siguiente pelea: las franjas de esquina de la tarjeta quedan dentro del borde redondeado (prueba); el aviso «Sin conexión» y su botón van en Montserrat
   - Capturas con el recorrido de QA-015 (`SIGEBOX_SCREENSHOTS`) en claro y oscuro, y design-critic SHIP
