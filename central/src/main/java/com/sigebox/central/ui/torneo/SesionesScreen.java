@@ -11,6 +11,7 @@ import com.sigebox.central.ui.Screens;
 import com.sigebox.central.ui.result.Exportar;
 import com.sigebox.central.ui.theme.ActionMenu;
 import com.sigebox.central.ui.theme.Icons;
+import com.sigebox.central.ui.theme.Modal;
 import com.sigebox.central.ui.theme.Motion;
 import com.sigebox.central.ui.theme.PageHeader;
 import com.sigebox.central.ui.theme.Ui;
@@ -36,11 +37,10 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
-import javafx.scene.control.ButtonType;
-import javafx.scene.control.ChoiceDialog;
+import javafx.beans.property.SimpleBooleanProperty;
+import javafx.collections.FXCollections;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.ContentDisplay;
-import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.ToggleGroup;
@@ -167,12 +167,15 @@ public final class SesionesScreen {
                         opciones.add("Sesión " + k);
                     }
                 }
-                var d = new ChoiceDialog<>(opciones.get(0), opciones);
-                d.setTitle("Mover a otra sesión");
-                d.setHeaderText("Pelea " + pelea.numero() + " · " + TorneoQuery.titulo(pelea.division()));
-                d.setContentText("Sesión");
-                return d.showAndWait().map(s -> OptionalInt.of(Integer.parseInt(s.substring(7))))
-                        .orElse(OptionalInt.empty());
+                var lista = new ComboBox<>(FXCollections.observableArrayList(opciones));
+                lista.setValue(opciones.get(0));
+                lista.setMaxWidth(Double.MAX_VALUE);
+                var contenido = new VBox(12, Ui.body("Pelea " + pelea.numero() + " · "
+                        + TorneoQuery.titulo(pelea.division())), Ui.field("Sesión", lista));
+                var aceptado = new Modal("Mover a otra sesión", contenido, "Mover").mostrar();
+                return aceptado && lista.getValue() != null
+                        ? OptionalInt.of(Integer.parseInt(lista.getValue().substring(7)))
+                        : OptionalInt.empty();
             }
         };
     }
@@ -757,11 +760,6 @@ public final class SesionesScreen {
      * está completo; mientras no, «Guardar resultado» queda deshabilitado.
      */
     static Optional<Papel> dialogoPapel(PeleaSesion p) {
-        var d = new Dialog<Papel>();
-        d.setTitle("Resultado de papel");
-        d.setHeaderText("Pelea " + p.numero() + " · " + TorneoQuery.titulo(p.division()));
-        var guardar = new ButtonType("Guardar resultado", javafx.scene.control.ButtonBar.ButtonData.OK_DONE);
-        d.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, guardar);
         var ganador = new ToggleGroup();
         var roja = new RadioButton("Roja · " + (p.roja() == null ? "" : p.roja().nombre()));
         roja.setUserData(Ganador.ROJA);
@@ -791,14 +789,14 @@ public final class SesionesScreen {
         round.getItems().addAll(1, 2, 3, 4, 5);
         var resumen = new Label("Elige el ganador y el método.");
         resumen.setStyle("-fx-font-weight: bold;");
-        var caja = new VBox(12, Ui.field("Ganador", new HBox(12, roja, azul, ninguno)), Ui.field("Método", metodo),
+        var listo = new SimpleBooleanProperty(false);
+        var caja = new VBox(12, Ui.body("Pelea " + p.numero() + " · " + TorneoQuery.titulo(p.division())),
+                Ui.field("Ganador", new HBox(12, roja, azul, ninguno)), Ui.field("Método", metodo),
                 Ui.field("Votación (solo con WP)", votos), Ui.field("Round", round), resumen);
         caja.setPadding(new Insets(8));
-        d.getDialogPane().setContent(caja);
-        var boton = d.getDialogPane().lookupButton(guardar);
         Runnable validar = () -> {
             var r = intento(ganador, metodo, votos, round);
-            boton.setDisable(r.isEmpty());
+            listo.set(r.isPresent());
             resumen.setText(r.map(x -> Labels.resultado(new ResultadoCombate(x.ganador(), x.metodo(), x.round(),
                     x.votos(), ResultadoCombate.Origen.PAPEL)) + ".").orElse("Elige el ganador y el método."));
         };
@@ -807,8 +805,8 @@ public final class SesionesScreen {
         votos.valueProperty().addListener((o, a, b) -> validar.run());
         round.valueProperty().addListener((o, a, b) -> validar.run());
         validar.run();
-        d.setResultConverter(b -> b == guardar ? intento(ganador, metodo, votos, round).orElse(null) : null);
-        return d.showAndWait();
+        var guardado = new Modal("Resultado de papel", caja, "Guardar resultado").aceptable(listo).mostrar();
+        return guardado ? intento(ganador, metodo, votos, round) : Optional.empty();
     }
 
     private static Optional<Papel> intento(ToggleGroup ganador, ComboBox<Metodo> metodo, ComboBox<String> votos,

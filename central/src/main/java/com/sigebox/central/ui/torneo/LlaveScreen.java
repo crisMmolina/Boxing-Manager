@@ -10,6 +10,7 @@ import com.sigebox.central.service.TorneoService.Inscrito;
 import com.sigebox.central.ui.Screens;
 import com.sigebox.central.ui.inicio.Nav;
 import com.sigebox.central.ui.theme.ActionMenu;
+import com.sigebox.central.ui.theme.Modal;
 import com.sigebox.central.ui.theme.Icons;
 import com.sigebox.central.ui.theme.PageHeader;
 import com.sigebox.central.ui.theme.Theme;
@@ -38,10 +39,8 @@ import java.util.function.Supplier;
 import javafx.geometry.Pos;
 import javafx.scene.Group;
 import javafx.scene.Node;
+import javafx.beans.binding.Bindings;
 import javafx.scene.control.Button;
-import javafx.scene.control.ButtonBar;
-import javafx.scene.control.ButtonType;
-import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
@@ -827,20 +826,13 @@ public final class LlaveScreen {
     static Optional<String> motivoDeDesbloquear() {
         var motivo = new TextField();
         motivo.setPromptText("Ej. se bloqueó por error");
-        var desbloquear = new ButtonType("Desbloquear sorteo", ButtonBar.ButtonData.OK_DONE);
-        var dialogo = Theme.dialog(new Dialog<ButtonType>());
-        dialogo.setTitle("Desbloquear sorteo");
-        dialogo.setHeaderText("Desbloquear sorteo");
-        dialogo.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, desbloquear);
-        dialogo.getDialogPane().setContent(new VBox(16,
+        var conMotivo = Bindings.createBooleanBinding(
+                () -> motivo.getText() != null && !motivo.getText().isBlank(), motivo.textProperty());
+        var aceptado = new Modal("Desbloquear sorteo", new VBox(16,
                 Ui.body("La llave queda sorteada y sin bloquear: se podrá volver a sortear o mover de lugar. "
                         + "El desbloqueo queda en la bitácora con su motivo."),
-                Ui.field("Motivo", motivo)));
-        var boton = (Button) dialogo.getDialogPane().lookupButton(desbloquear);
-        boton.setDisable(true);
-        motivo.textProperty().addListener((o, x, y) -> boton.setDisable(y == null || y.isBlank()));
-        return dialogo.showAndWait().filter(desbloquear::equals).map(x -> motivo.getText().strip())
-                .filter(s -> !s.isEmpty());
+                Ui.field("Motivo", motivo)), "Desbloquear sorteo").aceptable(conMotivo).mostrar();
+        return aceptado ? Optional.of(motivo.getText().strip()).filter(s -> !s.isEmpty()) : Optional.empty();
     }
 
     private void mover() {

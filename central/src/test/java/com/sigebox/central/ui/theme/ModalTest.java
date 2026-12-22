@@ -200,6 +200,7 @@ public class ModalTest {
                     .mostrar(), () -> {
                         assertTrue(modalAbierto(st.getScene()), "el modal debe abrirse");
                         tecla(st.getScene().getFocusOwner(), KeyCode.ESCAPE);
+                        assertFalse(modalAbierto(st.getScene()), "Esc debe cerrar el modal");
                     });
             assertFalse(cancelado, "Esc debe cancelar");
             assertFalse(modalAbierto(st.getScene()), "al cancelar no debe quedar nada abierto");
@@ -208,6 +209,7 @@ public class ModalTest {
                     .mostrar(), () -> {
                         assertTrue(modalAbierto(st.getScene()), "el modal debe abrirse");
                         clicEnVelo(velo(st.getScene()));
+                        assertFalse(modalAbierto(st.getScene()), "un clic en el velo debe cerrar el modal");
                     });
             assertFalse(porVelo, "un clic en el velo debe cancelar");
             assertFalse(modalAbierto(st.getScene()));

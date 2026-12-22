@@ -7,7 +7,11 @@ import com.sigebox.core.torneo.ResultadoCombate;
 import com.sigebox.core.torneo.ResultadoCombate.Ganador;
 import com.sigebox.core.torneo.ResultadoCombate.Origen;
 import com.sigebox.core.torneo.ResultadoCombate.Votos;
+import com.sigebox.central.ui.theme.Modal;
 import java.util.Optional;
+import javafx.beans.binding.Bindings;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
@@ -38,6 +42,8 @@ public final class ResultadoPapelDialog {
     private Integer round;
     private String votos = "";
     private Button guardar;
+    /** Si «Guardar» está habilitado; el modal lo lee para Enter y para el botón. */
+    private final BooleanProperty aceptable = new SimpleBooleanProperty(false);
 
     /** @param maxRound el round máximo que se puede capturar (el de los rounds del evento) */
     public ResultadoPapelDialog(String roja, String azul, int maxRound) {
@@ -177,6 +183,7 @@ public final class ResultadoPapelDialog {
             falta.setText(falta());
             falta.setVisible(!listo());
             falta.setManaged(!listo());
+            aceptable.set(listo());
             roundCampo.setVisible(metodo == Metodo.RSC || metodo == Metodo.KO || metodo == Metodo.WO
                     || metodo == Metodo.DSQ || metodo == Metodo.ABD);
             roundCampo.setManaged(roundCampo.isVisible());
@@ -203,31 +210,31 @@ public final class ResultadoPapelDialog {
     static Optional<String> motivoDeAnular() {
         var motivo = new TextField();
         motivo.setPromptText("Ej. se capturó el combate equivocado");
-        var anular = new ButtonType("Anular resultado", ButtonBar.ButtonData.OK_DONE);
-        var dialogo = Theme.dialog(new Dialog<ButtonType>());
-        dialogo.setTitle("Anular resultado");
-        dialogo.setHeaderText("Anular resultado");
-        dialogo.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, anular);
-        dialogo.getDialogPane().setContent(new VBox(16,
+        var conMotivo = Bindings.createBooleanBinding(
+                () -> motivo.getText() != null && !motivo.getText().isBlank(), motivo.textProperty());
+        var aceptado = new Modal("Anular resultado", new VBox(16,
                 Ui.body("El resultado queda anulado, con su motivo, y el avance se rehace. No se borra."),
-                Ui.field("Motivo", motivo)));
-        var boton = (Button) dialogo.getDialogPane().lookupButton(anular);
-        boton.setDisable(true);
-        motivo.textProperty().addListener((o, x, y) -> boton.setDisable(y == null || y.isBlank()));
-        return dialogo.showAndWait().filter(anular::equals).map(x -> motivo.getText().strip())
-                .filter(s -> !s.isEmpty());
+                Ui.field("Motivo", motivo)), "Anular resultado").aceptable(conMotivo).mostrar();
+        return aceptado ? Optional.of(motivo.getText().strip()).filter(s -> !s.isEmpty()) : Optional.empty();
     }
 
-    /** Muestra el diálogo y devuelve el resultado guardado; vacío si se cancela. */
+    /** Muestra el modal en la misma ventana y devuelve el resultado guardado; vacío si se cancela. */
     static Optional<ResultadoCombate> mostrar(String roja, String azul, int maxRound) {
-        var d = new ResultadoPapelDialog(roja, azul, maxRound);
-        return d.dialogo().showAndWait().filter(GUARDAR::equals).flatMap(x -> d.resultado());
+        return capturar(new ResultadoPapelDialog(roja, azul, maxRound));
+    }
+
+    /** El modal con {@code d} (quizá ya capturado en parte); vacío si se cancela. */
+    static Optional<ResultadoCombate> capturar(ResultadoPapelDialog d) {
+        var guardado = new Modal("Capturar resultado de papel", d.contenido(), "Guardar resultado")
+                .aceptable(d.aceptable).mostrar();
+        return guardado ? d.resultado() : Optional.empty();
     }
 
     private void actualizar() {
         if (guardar != null) {
             guardar.setDisable(!listo());
         }
+        aceptable.set(listo());
     }
 
     private static <T> StringConverter<T> conversor(java.util.function.Function<T, String> texto) {

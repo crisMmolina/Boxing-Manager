@@ -8,7 +8,7 @@ import com.sigebox.central.service.TorneoService.Division;
 import com.sigebox.central.service.TorneoService.EstadoFila;
 import com.sigebox.central.service.TorneoService.Fila;
 import com.sigebox.central.service.TorneoService.Inscrito;
-import com.sigebox.central.ui.theme.Theme;
+import com.sigebox.central.ui.theme.Modal;
 import com.sigebox.central.ui.theme.Ui;
 import com.sigebox.core.torneo.Avance;
 import com.sigebox.core.torneo.Concentrado;
@@ -411,19 +411,16 @@ public final class TorneoQuery {
 
         @Override
         public boolean confirmar(String titulo, String texto, String accion) {
-            var ok = new ButtonType(accion, ButtonBar.ButtonData.OK_DONE);
-            var d = dialogo(titulo, ok, Ui.body(texto));
-            return d.showAndWait().filter(ok::equals).isPresent();
+            return new Modal(titulo, Ui.body(texto), accion).mostrar();
         }
 
         @Override
         public Optional<String[]> inscrito(String titulo, String nombre, String club) {
             var n = new TextField(nombre == null ? "" : nombre);
             var c = new TextField(club == null ? "" : club);
-            var ok = new ButtonType("Guardar", ButtonBar.ButtonData.OK_DONE);
-            var d = dialogo(titulo, ok, new VBox(12, Ui.field("Nombre", "Ej. Ana Pérez", n),
-                    Ui.field("Alcaldía o club", "Ej. Club Norte", c)));
-            return d.showAndWait().filter(ok::equals).map(b -> new String[] {n.getText(), c.getText()});
+            var aceptado = new Modal(titulo, new VBox(12, Ui.field("Nombre", "Ej. Ana Pérez", n),
+                    Ui.field("Alcaldía o club", "Ej. Club Norte", c)), "Guardar").mostrar();
+            return aceptado ? Optional.of(new String[] {n.getText(), c.getText()}) : Optional.empty();
         }
 
         @Override
@@ -433,19 +430,19 @@ public final class TorneoQuery {
             rama.getSelectionModel().selectFirst();
             var categoria = new TextField();
             var peso = new TextField();
-            var ok = new ButtonType("Crear división", ButtonBar.ButtonData.OK_DONE);
-            var d = dialogo("Nueva división", ok, new VBox(12, Ui.field("Rama", rama),
-                    Ui.field("Categoría", "Ej. Sub 15", categoria), Ui.field("Peso", "Ej. +80", peso)));
-            return d.showAndWait().filter(ok::equals)
-                    .map(b -> new String[] {rama.getValue(), categoria.getText(), peso.getText()});
+            var aceptado = new Modal("Nueva división", new VBox(12, Ui.field("Rama", rama),
+                    Ui.field("Categoría", "Ej. Sub 15", categoria), Ui.field("Peso", "Ej. +80", peso)),
+                    "Crear división").mostrar();
+            return aceptado ? Optional.of(new String[] {rama.getValue(), categoria.getText(), peso.getText()})
+                    : Optional.empty();
         }
 
         @Override
         public Optional<String> nombre(String actual) {
             var n = new TextField(actual);
-            var ok = new ButtonType("Renombrar", ButtonBar.ButtonData.OK_DONE);
-            var d = dialogo("Renombrar división", ok, Ui.field("Nombre de la división", "Ej. Femenil Sub 15 ligeras", n));
-            return d.showAndWait().filter(ok::equals).map(b -> n.getText());
+            var aceptado = new Modal("Renombrar división",
+                    Ui.field("Nombre de la división", "Ej. Femenil Sub 15 ligeras", n), "Renombrar").mostrar();
+            return aceptado ? Optional.of(n.getText()) : Optional.empty();
         }
 
         @Override
@@ -453,19 +450,10 @@ public final class TorneoQuery {
             var lista = new ComboBox<String>();
             opciones.forEach(o -> lista.getItems().add(titulo(o)));
             lista.getSelectionModel().selectFirst();
-            var ok = new ButtonType("Elegir", ButtonBar.ButtonData.OK_DONE);
-            var d = dialogo(titulo, ok, Ui.field("División", lista));
-            return d.showAndWait().filter(ok::equals).filter(b -> lista.getSelectionModel().getSelectedIndex() >= 0)
-                    .map(b -> opciones.get(lista.getSelectionModel().getSelectedIndex()).id());
-        }
-
-        private Dialog<ButtonType> dialogo(String titulo, ButtonType ok, javafx.scene.Node contenido) {
-            var d = Theme.dialog(new Dialog<ButtonType>());
-            d.setTitle(titulo);
-            d.setHeaderText(titulo);
-            d.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ok);
-            d.getDialogPane().setContent(contenido);
-            return d;
+            var aceptado = new Modal(titulo, Ui.field("División", lista), "Elegir").mostrar();
+            return aceptado && lista.getSelectionModel().getSelectedIndex() >= 0
+                    ? Optional.of(opciones.get(lista.getSelectionModel().getSelectedIndex()).id())
+                    : Optional.empty();
         }
     };
 }

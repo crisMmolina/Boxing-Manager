@@ -8,10 +8,10 @@ import com.sigebox.central.ui.result.ReporteDelEvento;
 import com.sigebox.central.ui.theme.ActionMenu;
 import com.sigebox.central.ui.theme.Cifra;
 import com.sigebox.central.ui.theme.Icons;
+import com.sigebox.central.ui.theme.Modal;
 import com.sigebox.central.ui.theme.Motion;
 import com.sigebox.central.ui.theme.PageHeader;
 import com.sigebox.central.ui.theme.Stepper;
-import com.sigebox.central.ui.theme.Theme;
 import com.sigebox.central.ui.theme.Ui;
 import com.sigebox.central.service.PeleasDelEvento;
 import com.sigebox.central.service.SesionService;
@@ -651,34 +651,14 @@ public final class FuncionScreen {
 
 
     private Node add(String id, Label status, Runnable refresh) {
-        var red = new TextField();
-        var blue = new TextField();
         var add = Ui.secondary("Agregar pelea");
-        Runnable go = () -> act(status, refresh, () -> {
-            flow.service().agregar(id, new Esquinas(red.getText(), blue.getText()));
+        add.setOnAction(e -> ask.nuevaPelea().ifPresent(esquinas -> act(status, refresh, () -> {
+            flow.service().agregar(id, new Esquinas(esquinas[0], esquinas[1]));
             return "Pelea agregada al final de la cartelera.";
-        });
-        add.setOnAction(e -> go.run());
-        blue.setOnAction(e -> go.run());
-        var redField = cornerField(true, "Esquina roja", "Ej. Ana Pérez", red);
-        var blueField = cornerField(false, "Esquina azul", "Ej. Bea Ruiz", blue);
-        HBox.setHgrow(redField, Priority.ALWAYS);
-        HBox.setHgrow(blueField, Priority.ALWAYS);
-        // Spec 005: el botón va primero, para que se lea "Agregar pelea: roja, azul".
+        })));
         add.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
-        var box = new HBox(12, add, redField, blueField);
+        var box = new HBox(12, add);
         box.setAlignment(Pos.BOTTOM_LEFT);
-        return box;
-    }
-
-    /** Campo de una esquina con el punto de su color a la izquierda; la etiqueta queda en el campo mismo. */
-    private static HBox cornerField(boolean isRed, String label, String example, TextField input) {
-        var field = Ui.field(label, example, input);
-        HBox.setHgrow(field, Priority.ALWAYS);
-        var dot = Ui.cornerDot(isRed);
-        var box = new HBox(8, dot, field);
-        box.setAlignment(Pos.BOTTOM_LEFT);
-        HBox.setMargin(dot, new javafx.geometry.Insets(0, 0, 17, 0)); // a media altura del campo
         return box;
     }
 
@@ -738,6 +718,11 @@ public final class FuncionScreen {
 
         /** Esquinas nuevas de {@code fila} (roja, azul); vacío si se cancela. */
         java.util.Optional<String[]> esquinas(Fila fila);
+
+        /** Esquinas (roja, azul) de una pelea nueva al final de la cartelera; vacío si se cancela. */
+        default java.util.Optional<String[]> nuevaPelea() {
+            return java.util.Optional.empty();
+        }
     }
 
     /** Los diálogos de la app: esquinas con campos con etiqueta, y rounds y jueces con steppers. */
@@ -746,33 +731,38 @@ public final class FuncionScreen {
         public java.util.Optional<int[]> roundsJueces(Fila fila) {
             var rounds = stepper(1, 12, fila.rounds(), "Rounds de la pelea " + fila.orden());
             var judges = stepper(1, 5, fila.jueces(), "Jueces de la pelea " + fila.orden());
-            var save = new javafx.scene.control.ButtonType("Guardar",
-                    javafx.scene.control.ButtonBar.ButtonData.OK_DONE);
-            var dialog = dialog("Cambiar rounds y jueces", fila, save,
-                    new HBox(24, Ui.field("Rounds", rounds), Ui.field("Jueces", judges)));
-            return dialog.showAndWait().filter(save::equals)
-                    .map(b -> new int[] {rounds.getValue(), judges.getValue()});
+            var aceptado = new Modal("Cambiar rounds y jueces", contenido(fila,
+                    new HBox(24, Ui.field("Rounds", rounds), Ui.field("Jueces", judges))), "Guardar").mostrar();
+            return aceptado ? java.util.Optional.of(new int[] {rounds.getValue(), judges.getValue()})
+                    : java.util.Optional.empty();
         }
 
         @Override
         public java.util.Optional<String[]> esquinas(Fila fila) {
             var red = new TextField(fila.roja());
             var blue = new TextField(fila.azul());
-            var save = new javafx.scene.control.ButtonType("Guardar",
-                    javafx.scene.control.ButtonBar.ButtonData.OK_DONE);
-            var dialog = dialog("Editar esquinas", fila, save, new VBox(12,
-                    Ui.field("Esquina roja", "Ej. Ana Pérez", red), Ui.field("Esquina azul", "Ej. Bea Ruiz", blue)));
-            return dialog.showAndWait().filter(save::equals).map(b -> new String[] {red.getText(), blue.getText()});
+            var aceptado = new Modal("Editar esquinas", contenido(fila, new VBox(12,
+                    Ui.field("Esquina roja", "Ej. Ana Pérez", red), Ui.field("Esquina azul", "Ej. Bea Ruiz", blue))),
+                    "Guardar").mostrar();
+            return aceptado ? java.util.Optional.of(new String[] {red.getText(), blue.getText()})
+                    : java.util.Optional.empty();
         }
 
-        private javafx.scene.control.Dialog<javafx.scene.control.ButtonType> dialog(String title, Fila fila,
-                javafx.scene.control.ButtonType save, Node content) {
-            var dialog = Theme.dialog(new javafx.scene.control.Dialog<javafx.scene.control.ButtonType>());
-            dialog.setTitle(title);
-            dialog.setHeaderText("Pelea " + fila.orden() + ": " + fila.roja() + " vs " + fila.azul());
-            dialog.getDialogPane().getButtonTypes().addAll(javafx.scene.control.ButtonType.CANCEL, save);
-            dialog.getDialogPane().setContent(content);
-            return dialog;
+        @Override
+        public java.util.Optional<String[]> nuevaPelea() {
+            var red = new TextField();
+            var blue = new TextField();
+            var aceptado = new Modal("Agregar pelea", new VBox(12,
+                    Ui.field("Esquina roja", "Ej. Ana Pérez", red), Ui.field("Esquina azul", "Ej. Bea Ruiz", blue)),
+                    "Agregar").mostrar();
+            return aceptado ? java.util.Optional.of(new String[] {red.getText(), blue.getText()})
+                    : java.util.Optional.empty();
+        }
+
+        /** El encabezado de la pelea y el formulario, en un modal (DESIGN §5.10). */
+        private Node contenido(Fila fila, Node formulario) {
+            return new VBox(16, Ui.body("Pelea " + fila.orden() + ": " + fila.roja() + " vs " + fila.azul()),
+                    formulario);
         }
     };
 
