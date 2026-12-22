@@ -2,6 +2,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797830532	merge	CORE-016	0	-	5925	zoe-4	other
 1797830561	integrate	CORE-016	0	-	8328	zoe-4	claude-code
 1797830580	status	-	0	-	12637	zoe-4	claude-code
@@ -18,3 +19,17 @@
 1797914775	hook-digest	-	0	-	33789	-	claude-code
 1797914828	review	DSK-104	0	-	23409	zoe-1	claude-code
 1797916553	decision	DSK-104	3	not-owner	10043	zoe-1	claude-code
+1797962501	status	-	0	-	14567	zoe-1	claude-code
+1797962550	next	-	0	-	34396	zoe-5	claude-code
+1797962567	status	-	0	-	15342	zoe-1	claude-code
+1797962589	status	-	0	-	15142	zoe-1	claude-code
+1797962650	pace	-	0	-	1401	-	claude-code
+1797962811	claim	DSK-122	0	-	57280	zoe-6	claude-code
+1797962823	inbox	-	0	-	9635	zoe-6	claude-code
+1797962850	claim	DSK-123	0	-	117586	zoe-5	claude-code
+1797962861	inbox	-	0	-	7611	zoe-5	claude-code
+1797962884	claim	AND-055	0	-	139234	zoe-7	claude-code
+1797962896	inbox	-	0	-	7991	zoe-7	claude-code
+1797963039	status	DSK-123	0	-	16129	zoe-5	claude-code
+1797963069	red	DSK-122	0	-	30096	zoe-6	claude-code
+1797963104	red	DSK-122	0	-	25784	zoe-6	claude-code
