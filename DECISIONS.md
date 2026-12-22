@@ -271,3 +271,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1797922911 | allow | cris | test change: DSK-110 | Why: spec 013: pantallas v7, solo aserciones que contradicen la guía v7
 - 1797922919 | allow | cris | test change: QA-015 | Why: spec 013: pantallas v7, solo aserciones que contradicen la guía v7
 - 1797924215 | deadline decision/DSK-104-1797922975/1797923875 | BLOCKED_OTHER_TASK | Option: Ampliar Paths de DSK-104 con central/src/test/java/com/sigebox/central/service/RoundServiceTest.java y central/src/test/java/com/sigebox/central/ui/rounds/EnVivoNumeroTest.java (opción B de cris-2); Why: cris respondió «autorizo» en el chat a sumar esos dos archivos de prueba a Paths mediante un PR de plan; no money, accounts, publishing or scope expansion.
+- 1797925355 | DSK-110 | club por nombre de esquina dentro de la división del combate; sin DISTINCT; sin migración | Why: combate no guarda los peleadores de cada esquina (se calculan del cuadro)
