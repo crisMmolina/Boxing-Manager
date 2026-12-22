@@ -227,6 +227,11 @@ class RoundServiceTest {
         assertEquals(0, service.currentRound(F));
     }
 
+    @Test
+    void esquinasDevuelveLosNombresDeLasDosEsquinasDeLaPelea() {
+        assertEquals(new RoundService.Esquinas("Rojo", "Azul"), service.esquinas(F));
+    }
+
     private RoundService endingService(List<String> ended) {
         return new RoundService(db, new RoundService.Broadcaster() {
             @Override

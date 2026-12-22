@@ -19,6 +19,7 @@ import javafx.scene.control.ChoiceDialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextInputDialog;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Rectangle;
@@ -68,11 +69,15 @@ final class DescuentosPanel {
     private final DescuentoService service;
     private final Supplier<String> fightId;
     private final Ask ask;
-    private final Button roja = Ui.secondary("−1 roja");
-    private final Button azul = Ui.secondary("−1 azul");
+    private final Button roja = Ui.secondary("Aplicar −1 a Roja");
+    private final Button azul = Ui.secondary("Aplicar −1 a Azul");
     private final Label status = Ui.support("");
-    private final VBox list = new VBox(4);
-    private final VBox card;
+    private final VBox listaRoja = new VBox(4);
+    private final VBox listaAzul = new VBox(4);
+    private final Label nombreRoja = nombreDeEsquina();
+    private final Label nombreAzul = nombreDeEsquina();
+    private final Node tarjetaRoja;
+    private final Node tarjetaAzul;
 
     private String fight;
     private int rounds;
@@ -90,32 +95,64 @@ final class DescuentosPanel {
         azul.setGraphic(franja(false));
         roja.setOnAction(e -> poner(Esquina.ROJA));
         azul.setOnAction(e -> poner(Esquina.AZUL));
-        var buttons = new HBox(8, roja, azul);
-        buttons.setAlignment(Pos.CENTER_LEFT);
-        var why = Ui.why("Los descuentos se aplican con la pelea en curso.", roja, azul);
         // Sin texto ni renglones no ocupan lugar: la tarjeta mide lo que trae (DSK-060).
         status.managedProperty().bind(status.textProperty().isNotEmpty());
         status.visibleProperty().bind(status.textProperty().isNotEmpty());
-        list.managedProperty().bind(javafx.beans.binding.Bindings.isNotEmpty(list.getChildren()));
-        card = Ui.card(Ui.cardTitle("Descuentos"), buttons, why, status, list);
+        listaRoja.managedProperty().bind(javafx.beans.binding.Bindings.isNotEmpty(listaRoja.getChildren()));
+        listaAzul.managedProperty().bind(javafx.beans.binding.Bindings.isNotEmpty(listaAzul.getChildren()));
+        tarjetaRoja = tarjetaDeEsquina(Esquina.ROJA, roja, listaRoja, nombreRoja);
+        tarjetaAzul = tarjetaDeEsquina(Esquina.AZUL, azul, listaAzul, nombreAzul);
     }
 
+    /**
+     * Las dos tarjetas de esquina juntas, con el aviso de error debajo. En En vivo v7 cada tarjeta va en su columna
+     * ({@link #esquina}) y el aviso en la de acciones ({@link #estado}); esto las junta para verlas enteras.
+     */
     Node node() {
-        return card;
+        var esquinas = new HBox(12, tarjetaRoja, tarjetaAzul);
+        HBox.setHgrow(tarjetaRoja, Priority.ALWAYS);
+        HBox.setHgrow(tarjetaAzul, Priority.ALWAYS);
+        return new VBox(12, esquinas, status);
     }
 
-    /** Renglones de la lista: cada uno le suma alto a la tarjeta (DSK-060). */
+    /** La tarjeta de descuentos de una esquina: franja, «Descuentos», sus renglones y su botón. */
+    Node esquina(Esquina esquina) {
+        return esquina == Esquina.ROJA ? tarjetaRoja : tarjetaAzul;
+    }
+
+    /** El aviso de error de los descuentos: va en la tarjeta de acciones, bajo los botones. */
+    Label estado() {
+        return status;
+    }
+
+    /** Renglones de las listas: cada uno le suma alto a la pantalla (DSK-060). */
     int filas() {
-        return list.getChildren().size();
+        return listaRoja.getChildren().size() + listaAzul.getChildren().size();
     }
 
-    /** Sin pelea activa: botones apagados y lista vacía. */
+    /** Sin pelea activa: botones apagados y listas vacías. */
+    /** Nombres de las dos esquinas de la pelea en curso (DSK-104); vacíos si no hay pelea. */
+    void esquinas(String roja, String azul) {
+        nombreRoja.setText(roja == null ? "" : roja);
+        nombreAzul.setText(azul == null ? "" : azul);
+    }
+
+    private static Label nombreDeEsquina() {
+        var nombre = Ui.body("");
+        nombre.setWrapText(true); // un nombre largo baja de línea y no empuja la pantalla
+        nombre.getStyleClass().add("envivo-nombre");
+        return nombre;
+    }
+
     void clear() {
         open = false;
         shown = null;
         fight = null;
         status.setText("");
-        list.getChildren().clear();
+        nombreRoja.setText("");
+        nombreAzul.setText("");
+        listaRoja.getChildren().clear();
+        listaAzul.getChildren().clear();
         setButtons();
     }
 
@@ -176,10 +213,30 @@ final class DescuentosPanel {
         }
     }
 
+    /** Tarjeta de una esquina (v7 §8.2 «En vivo»): franja de su color, «Descuentos», sus renglones y su botón. */
+    private static Node tarjetaDeEsquina(Esquina esquina, Button boton, VBox lista, Label nombre) {
+        boolean roja = esquina == Esquina.ROJA;
+        var franja = new Region();
+        franja.getStyleClass().add("envivo-franja");
+        var eyebrow = Ui.support(roja ? "ESQUINA ROJA" : "ESQUINA AZUL");
+        eyebrow.getStyleClass().add("envivo-eyebrow");
+        var titulo = Ui.cardTitle("Descuentos");
+        titulo.getStyleClass().add("envivo-seccion");
+        // El nombre de la esquina (DSK-104) baja de línea si es largo; el club no va aquí (DSK-110).
+        // «Los descuentos se aplican…» aparece solo mientras el botón está apagado (Ui.why).
+        var porque = Ui.why("Los descuentos se aplican con la pelea en curso.", boton);
+        boton.getStyleClass().add(roja ? "envivo-red" : "envivo-blue");
+        boton.setMaxWidth(Double.MAX_VALUE);
+        var card = Ui.card(franja, eyebrow, nombre, titulo, lista, porque, boton);
+        card.getStyleClass().addAll("envivo-card", roja ? "envivo-esquina-red" : "envivo-esquina-blue");
+        return card;
+    }
+
     private void fillList(List<Descuento> descuentos) {
-        list.getChildren().clear();
+        listaRoja.getChildren().clear();
+        listaAzul.getChildren().clear();
         for (var d : descuentos) {
-            list.getChildren().add(row(d));
+            (d.esquina() == Esquina.ROJA ? listaRoja : listaAzul).getChildren().add(row(d));
         }
     }
 
