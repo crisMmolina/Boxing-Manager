@@ -6,7 +6,7 @@
 - Why: botones y Descuentos a la misma altura con club en una sola esquina
 - Failing: ninguno
 - Commands: EnVivoClubTest 10/10 (+1 omitida), EnVivoCabeTest 14/14, DescuentosPanelTest 10/10; mutación: 21/21 matadas
-- Next: Another agent reviews branch feat/dsk-110 (no PR); run .uak/bin/smoke
+- Next: Integrated in main: cb2dc6217f33258a42c05af76fe281723cdcdd8e
 
 ## History
 - 1797924632 | CLAIMED | cris-terminal-22 | claim; next: prueba: una pelea de un combate con Roja de «Club Tlalpan» manda `redClub` en NEXT_FIGHT; lessons shown #23,#21,#20,#19,#17,#13 | Harness: unknown | Model: unknown
@@ -16,3 +16,4 @@
 - 1797956358 | CLAIMED | cris-terminal-22 | checkpoint; next: crítico (cris) | Harness: unknown | Model: unknown
 - 1797956581 | REVIEW | cris-terminal-22 | done; PR none; evidence: central cleanTest test sin cache en f91cbed4: 1007 pruebas (978+29 judge-sim), 0 fallos, 50 omitidas, BUILD SUCCESSFUL; design-critic SHIP f91cbed · red at 4d68a2f:     org.opentest4j.AssertionFailedError at EnVivoClubTest.java:278; reviewer: - | Harness: unknown | Model: unknown
 - 1797956706 | REVIEW | cris-2 | review; approve; SHA f91cbed4165bb73e19694b973c16e52c8d41c4c2; reviewer cris-2 (checks unknown) | Harness: claude-code | Model: claude-opus-5-5
+- 1797957162 | INTEGRATED | cris-terminal-22 | merge; smoke and Verify PASS (smoke: full); commit cb2dc6217f33258a42c05af76fe281723cdcdd8e; reviewer cris-2 | Harness: unknown | Model: unknown
