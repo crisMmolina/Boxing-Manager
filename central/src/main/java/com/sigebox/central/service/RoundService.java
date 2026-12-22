@@ -255,13 +255,23 @@ public final class RoundService {
         return lastClosed < pelea.rounds() ? lastClosed + 1 : 0;
     }
 
-    /** Nombres de las dos esquinas de una pelea, de solo lectura (DSK-104): el tablero en vivo los muestra. */
-    public record Esquinas(String roja, String azul) {}
+    /**
+     * Nombres de las dos esquinas de una pelea, de solo lectura (DSK-104): el tablero en vivo los muestra. El club de
+     * cada una (DSK-110, ADR 0009) es {@code null} si la pelea no tiene combate de torneo o no se sabe.
+     */
+    public record Esquinas(String roja, String azul, String clubRoja, String clubAzul) {
 
-    /** Esquinas de la pelea {@code fightId}. No toca ni el tablero ni los puntos. */
+        /** Solo los nombres, sin club. */
+        public Esquinas(String roja, String azul) {
+            this(roja, azul, null, null);
+        }
+    }
+
+    /** Esquinas de la pelea {@code fightId}, con su club. No toca ni el tablero ni los puntos. */
     public synchronized Esquinas esquinas(String fightId) {
         var pelea = pelea(fightId);
-        return new Esquinas(pelea.esquinaRoja(), pelea.esquinaAzul());
+        return new Esquinas(pelea.esquinaRoja(), pelea.esquinaAzul(),
+                JudgeHub.clubDe(db, fightId, pelea.esquinaRoja()), JudgeHub.clubDe(db, fightId, pelea.esquinaAzul()));
     }
 
     /** Tablero en vivo de la pelea: solo estados, así que no se registra en la bitácora. */

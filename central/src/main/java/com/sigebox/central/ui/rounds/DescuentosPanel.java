@@ -32,6 +32,8 @@ final class DescuentosPanel {
 
     static final String ROJA_ID = "descuento-roja";
     static final String AZUL_ID = "descuento-azul";
+    static final String CLUB_ROJA_ID = "envivo-club-roja";
+    static final String CLUB_AZUL_ID = "envivo-club-azul";
 
     /** Lo que se le pregunta al operador; las pruebas lo sustituyen para no abrir diálogos. */
     interface Ask {
@@ -76,6 +78,8 @@ final class DescuentosPanel {
     private final VBox listaAzul = new VBox(4);
     private final Label nombreRoja = nombreDeEsquina();
     private final Label nombreAzul = nombreDeEsquina();
+    private final Label clubRoja = clubDeEsquina(CLUB_ROJA_ID);
+    private final Label clubAzul = clubDeEsquina(CLUB_AZUL_ID);
     private final Node tarjetaRoja;
     private final Node tarjetaAzul;
 
@@ -100,8 +104,13 @@ final class DescuentosPanel {
         status.visibleProperty().bind(status.textProperty().isNotEmpty());
         listaRoja.managedProperty().bind(javafx.beans.binding.Bindings.isNotEmpty(listaRoja.getChildren()));
         listaAzul.managedProperty().bind(javafx.beans.binding.Bindings.isNotEmpty(listaAzul.getChildren()));
-        tarjetaRoja = tarjetaDeEsquina(Esquina.ROJA, roja, listaRoja, nombreRoja);
-        tarjetaAzul = tarjetaDeEsquina(Esquina.AZUL, azul, listaAzul, nombreAzul);
+        tarjetaRoja = tarjetaDeEsquina(Esquina.ROJA, roja, listaRoja, nombreRoja, clubRoja);
+        tarjetaAzul = tarjetaDeEsquina(Esquina.AZUL, azul, listaAzul, nombreAzul, clubAzul);
+        // DSK-110: si alguna esquina tiene club, las dos reservan la línea (la vacía, sin texto); si ninguna, no ocupa sitio.
+        var algunClub = javafx.beans.binding.Bindings.or(clubRoja.textProperty().isNotEmpty(),
+                clubAzul.textProperty().isNotEmpty());
+        clubRoja.managedProperty().bind(algunClub);
+        clubAzul.managedProperty().bind(algunClub);
     }
 
     /**
@@ -131,10 +140,15 @@ final class DescuentosPanel {
     }
 
     /** Sin pelea activa: botones apagados y listas vacías. */
-    /** Nombres de las dos esquinas de la pelea en curso (DSK-104); vacíos si no hay pelea. */
-    void esquinas(String roja, String azul) {
+    /**
+     * Nombres de las dos esquinas de la pelea en curso (DSK-104) y su club bajo cada nombre (DSK-110). Un club
+     * {@code null} o vacío no se ve ni ocupa sitio, y no queda el de una pelea anterior.
+     */
+    void esquinas(String roja, String azul, String clubRoja, String clubAzul) {
         nombreRoja.setText(roja == null ? "" : roja);
         nombreAzul.setText(azul == null ? "" : azul);
+        this.clubRoja.setText(clubRoja == null ? "" : clubRoja);
+        this.clubAzul.setText(clubAzul == null ? "" : clubAzul);
     }
 
     private static Label nombreDeEsquina() {
@@ -144,6 +158,18 @@ final class DescuentosPanel {
         return nombre;
     }
 
+    /**
+     * El club bajo el nombre de una esquina (DSK-110, ADR 0009): texto secundario de una sola línea, con elipsis si es
+     * largo. Se ve con su texto; si ninguna esquina tiene club, no ocupa sitio (ver el constructor).
+     */
+    private static Label clubDeEsquina(String id) {
+        var club = Ui.support("");
+        club.setId(id);
+        club.setWrapText(false);
+        club.visibleProperty().bind(club.managedProperty());
+        return club;
+    }
+
     void clear() {
         open = false;
         shown = null;
@@ -151,6 +177,8 @@ final class DescuentosPanel {
         status.setText("");
         nombreRoja.setText("");
         nombreAzul.setText("");
+        clubRoja.setText("");
+        clubAzul.setText("");
         listaRoja.getChildren().clear();
         listaAzul.getChildren().clear();
         setButtons();
@@ -214,7 +242,7 @@ final class DescuentosPanel {
     }
 
     /** Tarjeta de una esquina (v7 §8.2 «En vivo»): franja de su color, «Descuentos», sus renglones y su botón. */
-    private static Node tarjetaDeEsquina(Esquina esquina, Button boton, VBox lista, Label nombre) {
+    private static Node tarjetaDeEsquina(Esquina esquina, Button boton, VBox lista, Label nombre, Label club) {
         boolean roja = esquina == Esquina.ROJA;
         var franja = new Region();
         franja.getStyleClass().add("envivo-franja");
@@ -227,7 +255,7 @@ final class DescuentosPanel {
         var porque = Ui.why("Los descuentos se aplican con la pelea en curso.", boton);
         boton.getStyleClass().add(roja ? "envivo-red" : "envivo-blue");
         boton.setMaxWidth(Double.MAX_VALUE);
-        var card = Ui.card(franja, eyebrow, nombre, titulo, lista, porque, boton);
+        var card = Ui.card(franja, eyebrow, nombre, club, titulo, lista, porque, boton);
         card.getStyleClass().addAll("envivo-card", roja ? "envivo-esquina-red" : "envivo-esquina-blue");
         return card;
     }
