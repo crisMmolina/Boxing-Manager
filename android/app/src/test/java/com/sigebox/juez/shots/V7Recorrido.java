@@ -4,25 +4,70 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeTrue;
+import static org.robolectric.Shadows.shadowOf;
+
+import android.app.Activity;
+import android.app.Dialog;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.os.Looper;
+import android.view.View;
+
+import androidx.room.Room;
+import androidx.test.core.app.ApplicationProvider;
+
+import com.sigebox.core.model.EstadoPelea;
+import com.sigebox.core.model.EstadoRound;
+import com.sigebox.core.protocol.State;
+import com.sigebox.juez.R;
+import com.sigebox.juez.data.SessionEntity;
+import com.sigebox.juez.data.SigeboxDatabase;
+import com.sigebox.juez.join.JoinActivity;
+import com.sigebox.juez.join.WaitingActivity;
+import com.sigebox.juez.late.LateScoreActivity;
+import com.sigebox.juez.net.ConnectionState;
+import com.sigebox.juez.net.ConnectionTestAccess;
+import com.sigebox.juez.net.DeviceSigner;
+import com.sigebox.juez.net.JudgeConnection;
+import com.sigebox.juez.net.JudgeRuntime;
+import com.sigebox.juez.score.ScoreActivity;
+import com.sigebox.juez.terms.TermsActivity;
+import com.sigebox.juez.terms.TermsStore;
+import com.sigebox.juez.tiebreak.TiebreakActivity;
+import com.sigebox.juez.ui.CornerNames;
+import com.sigebox.juez.ui.ConfirmSheet;
+import com.sigebox.juez.wait.NextFightActivity;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowLooper;
+import org.robolectric.util.ReflectionHelpers;
+import org.robolectric.util.ReflectionHelpers.ClassParameter;
 
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
  * QA-015: recorrido v7 del juez. Con {@code SIGEBOX_SCREENSHOTS=<carpeta>} guarda una captura por pantalla de
- * {@code referencias/box-juez-telefono.pdf} (8 páginas), más la marca de la cabecera, en claro y oscuro, a 390 × 844
- * dp. Sin la variable, el recorrido se salta sin fallar.
+ * {@code referencias/box-juez-telefono.pdf} (8 páginas) en claro y oscuro, a 390 × 844 dp, más la marca de la
+ * cabecera. Sin la variable, el recorrido se salta sin fallar. Datos inventados.
  */
 @RunWith(RobolectricTestRunner.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -41,6 +86,9 @@ public class V7Recorrido {
                     "juez-p8-espera-siguiente-pelea", "marca-cabecera")
             .flatMap(base -> Stream.of(base + "-claro.png", base + "-oscuro.png"))
             .collect(Collectors.toList());
+
+    /** La huella de la referencia (juez p.3): 7F3A C21E 09B4 D85A, ficticia. */
+    private static final String HUELLA = "7f3ac21e09b4d85a6c1e0f9a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e";
 
     @Test
     public void elRecorridoDelJuezGuardaOchoPantallas() throws Exception {
@@ -66,12 +114,234 @@ public class V7Recorrido {
 
     /** La carpeta de la variable, o {@code null} si no está puesta o está vacía. */
     static File carpetaDesde(String valor) {
-        return new File("sin-implementar");
+        return valor == null || valor.isEmpty() ? null : new File(valor);
     }
 
-    /** Escribe el recorrido en {@code out} y devuelve los nombres escritos; vacío si {@code out} es {@code null}. */
-    static List<String> recorrer(File out) throws IOException {
-        return Arrays.asList("sin-implementar");
+    /**
+     * Corre el recorrido completo y escribe cada captura en {@code out}. Devuelve los nombres escritos; vacío si
+     * {@code out} es {@code null} (sin la variable).
+     */
+    static List<String> recorrer(File out) throws Exception {
+        if (out == null) {
+            return Collections.emptyList();
+        }
+        out.mkdirs();
+        Context app = ApplicationProvider.getApplicationContext();
+        android.provider.Settings.Global.putFloat(app.getContentResolver(),
+                android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 0f);
+        new TermsStore(app).accept();
+        SigeboxDatabase db = Room.inMemoryDatabaseBuilder(app, SigeboxDatabase.class).allowMainThreadQueries().build();
+        DeviceSigner signer = ReflectionHelpers.callConstructor(
+                Class.forName("com.sigebox.juez.net.JudgeSessionTest$TestSigner").asSubclass(DeviceSigner.class));
+        JudgeRuntime runtime = ReflectionHelpers.callConstructor(JudgeRuntime.class,
+                ClassParameter.from(Context.class, app),
+                ClassParameter.from(SigeboxDatabase.class, db),
+                ClassParameter.from(DeviceSigner.class, signer));
+        ReflectionHelpers.setStaticField(JudgeRuntime.class, "instance", runtime);
+        JudgeConnection connection = runtime.connection();
+        Object originalConnections = ReflectionHelpers.getStaticField(WaitingActivity.class, "connections");
+        Object originalDeviceIds = ReflectionHelpers.getStaticField(WaitingActivity.class, "deviceIds");
+        List<String> escritas = new ArrayList<>();
+        try {
+            for (String tema : new String[] {"claro", "oscuro"}) {
+                RuntimeEnvironment.setQualifiers(tema.equals("oscuro") ? "+night" : "+notnight");
+                Recorrido r = new Recorrido(app, db, connection, out, tema, escritas);
+                r.capturar();
+            }
+        } finally {
+            ReflectionHelpers.setStaticField(WaitingActivity.class, "connections", originalConnections);
+            ReflectionHelpers.setStaticField(WaitingActivity.class, "deviceIds", originalDeviceIds);
+            ReflectionHelpers.setStaticField(JudgeRuntime.class, "instance", null);
+            db.close();
+        }
+        return escritas;
+    }
+
+    /** Las ocho pantallas en un tema, con su estado falso. */
+    private static final class Recorrido {
+
+        private final Context app;
+        private final SigeboxDatabase db;
+        private final JudgeConnection connection;
+        private final File out;
+        private final String tema;
+        private final List<String> escritas;
+
+        Recorrido(Context app, SigeboxDatabase db, JudgeConnection connection, File out, String tema,
+                List<String> escritas) {
+            this.app = app;
+            this.db = db;
+            this.connection = connection;
+            this.out = out;
+            this.tema = tema;
+            this.escritas = escritas;
+        }
+
+        void capturar() throws Exception {
+            sesion("4");
+            paso("juez-p1-antes-de-empezar", () -> abrir(TermsActivity.class, new Intent()));
+            paso("juez-p2-unirme", () -> abrir(JoinActivity.class, new Intent()));
+            paso("juez-p3-esperando", this::esperando);
+            sesion("4");
+            paso("juez-p4-puntuar", this::puntuar);
+            paso("juez-p5-tu-tarjeta", this::tuTarjeta);
+            sesion("4");
+            paso("juez-p6-round-tardio", () -> abrir(LateScoreActivity.class, new Intent()
+                    .putExtra(ScoreActivity.EXTRA_ROUND, 3)));
+            sesion("4");
+            paso("juez-p7-desempate", this::desempate);
+            sesion("4");
+            paso("juez-p8-espera-siguiente-pelea", () -> abrir(NextFightActivity.class, new Intent()
+                    .putExtra(NextFightActivity.EXTRA_JUDGE_NAME, "María López")));
+            marca();
+        }
+
+        /** Guarda la captura de la pantalla {@code nombre} en este tema. */
+        private void paso(String nombre, Pantalla pantalla) throws Exception {
+            Activity activity = pantalla.abrir();
+            settle();
+            escribir(nombre + "-" + tema + ".png", raiz(activity));
+            activity.finish();
+        }
+
+        /** La cabecera del juez (ring y «BOX JUEZ»), recortada de la primera pantalla. */
+        private void marca() throws IOException {
+            Activity activity = abrir(TermsActivity.class, new Intent());
+            settle();
+            Bitmap completa = raiz(activity);
+            int alto = Math.min(240, completa.getHeight());
+            escribir("marca-cabecera-" + tema + ".png", Bitmap.createBitmap(completa, 0, 0, completa.getWidth(), alto));
+            activity.finish();
+        }
+
+        private void sesion(String idPelea) {
+            db.clearAllTables();
+            SessionEntity session = new SessionEntity();
+            session.host = "192.168.43.1";
+            session.port = 8765;
+            session.fightId = idPelea;
+            session.seat = 2;
+            session.token = "482913";
+            session.judgeName = "María López";
+            session.approved = true;
+            db.sessionDao().save(session);
+        }
+
+        /** Esperando aprobación: el estado de espera con la huella de la referencia. */
+        private Activity esperando() {
+            ReflectionHelpers.setStaticField(WaitingActivity.class, "connections",
+                    (Function<Context, JudgeConnection>) c -> connection);
+            ReflectionHelpers.setStaticField(WaitingActivity.class, "deviceIds",
+                    (Function<Context, String>) c -> HUELLA);
+            Activity activity = Robolectric.buildActivity(WaitingActivity.class,
+                    new Intent(app, WaitingActivity.class)
+                            .putExtra(WaitingActivity.EXTRA_SEAT, 2)
+                            .putExtra(WaitingActivity.EXTRA_NAME, "Laura Méndez")
+                            .putExtra(WaitingActivity.EXTRA_FIGHT, "4"))
+                    .setup().get();
+            ReflectionHelpers.callInstanceMethod(activity, "render",
+                    ClassParameter.from(ConnectionState.class,
+                            new ConnectionState(ConnectionState.Status.WAITING_APPROVAL, null, null, 0, null)));
+            return activity;
+        }
+
+        /** Puntuar con el round 3 calificado 10–9, aún sin enviar. */
+        private Activity puntuar() {
+            Activity activity = abrir(ScoreActivity.class, new Intent());
+            despachar(new State("4", 2, "María López", "Roja", "Azul", 3, EstadoPelea.EN_CURSO, 2,
+                    EstadoRound.ABIERTO, Collections.emptyList(), false));
+            activity.findViewById(R.id.score_red_card).findViewById(R.id.corner_plus).performClick();
+            activity.findViewById(R.id.score_blue_card).findViewById(R.id.corner_minus).performClick();
+            settle();
+            return activity;
+        }
+
+        /** La hoja «Tu tarjeta» sobre la pantalla, con el 10–9 del round 3. */
+        private Activity tuTarjeta() {
+            // La hoja sobre Puntuar, con la barra de mantener a medio llenar (la referencia muestra esa pausa).
+            Activity activity = puntuar();
+            Dialog dialog = ConfirmSheet.show(activity,
+                    new ConfirmSheet.Card("4", 2, 3, 10, 9, "Diego Ramírez", "Óscar Villa"), () -> { });
+            ShadowLooper.idleMainLooper();
+            View boton = dialog.findViewById(R.id.confirm_send);
+            long ahora = android.os.SystemClock.uptimeMillis();
+            android.view.MotionEvent abajo = android.view.MotionEvent.obtain(ahora, ahora,
+                    android.view.MotionEvent.ACTION_DOWN, 10f, 10f, 0);
+            boton.dispatchTouchEvent(abajo);
+            abajo.recycle();
+            ShadowLooper.idleMainLooper(400, TimeUnit.MILLISECONDS);
+            tarjeta = dialog;
+            return activity;
+        }
+
+        private Dialog tarjeta;
+
+        /** Desempate con la esquina roja elegida. */
+        private Activity desempate() {
+            new CornerNames(app).remember(new State("4", 2, "María López", "Diego Ramírez", "Óscar Villa", 3,
+                    EstadoPelea.TERMINADA, 3, EstadoRound.CERRADO, Collections.emptyList(), true, Boolean.TRUE));
+            Activity activity = Robolectric.buildActivity(TiebreakActivity.class,
+                    new Intent(app, TiebreakActivity.class)).setup().get();
+            settle();
+            activity.findViewById(R.id.tiebreak_red).performClick();
+            settle();
+            return activity;
+        }
+
+        private Activity abrir(Class<? extends Activity> tipo, Intent extras) {
+            Intent intent = new Intent(app, tipo).putExtras(extras);
+            Activity activity = Robolectric.buildActivity(tipo, intent).setup().get();
+            settle();
+            return activity;
+        }
+
+        private void despachar(com.sigebox.core.protocol.Message mensaje) {
+            ConnectionTestAccess.dispatch(connection, mensaje);
+            settle();
+        }
+
+        /** Hoja y velo: el diálogo se dibuja sobre la pantalla, como en el teléfono. */
+        private Bitmap raiz(Activity activity) {
+            View root = activity.getWindow().getDecorView().getRootView();
+            Bitmap bitmap = Bitmap.createBitmap(root.getWidth(), root.getHeight(), Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(bitmap);
+            root.draw(canvas);
+            if (tarjeta != null) {
+                canvas.drawColor(Color.argb(82, 0, 0, 0));
+                View sheet = tarjeta.findViewById(com.google.android.material.R.id.design_bottom_sheet);
+                canvas.save();
+                canvas.translate((root.getWidth() - sheet.getWidth()) / 2f, root.getHeight() - sheet.getHeight());
+                sheet.draw(canvas);
+                canvas.restore();
+                tarjeta.dismiss();
+                tarjeta = null;
+            }
+            return bitmap;
+        }
+
+        private void escribir(String nombre, Bitmap bitmap) throws IOException {
+            out.mkdirs();
+            try (FileOutputStream stream = new FileOutputStream(new File(out, nombre))) {
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream);
+            }
+            escritas.add(nombre);
+        }
+    }
+
+    @FunctionalInterface
+    private interface Pantalla {
+        Activity abrir() throws Exception;
+    }
+
+    private static void settle() {
+        for (int i = 0; i < 10; i++) {
+            try {
+                Thread.sleep(30);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            shadowOf(Looper.getMainLooper()).idleFor(400, TimeUnit.MILLISECONDS);
+        }
     }
 
     private static List<String> listado(File dir) {
