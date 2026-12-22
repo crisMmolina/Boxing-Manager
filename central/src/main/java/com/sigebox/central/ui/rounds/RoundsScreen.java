@@ -28,15 +28,14 @@ import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.geometry.VPos;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextInputDialog;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.ColumnConstraints;
-import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -73,7 +72,6 @@ public final class RoundsScreen {
 
     /** Propiedad del botón principal: {@code true} mientras su acción es cerrar el round. */
     private static final String CLOSES_ROUND = "sigebox.closes-round";
-
 
     private RoundsScreen() {
     }
@@ -186,7 +184,7 @@ public final class RoundsScreen {
         // Tarjeta del round (centro): estado, cifra N/M, barra de rounds y la acción principal con su atajo.
         var estadoRonda = new Label();
         estadoRonda.getStyleClass().add("envivo-eyebrow");
-        var cifra = new Cifra("–", 36);
+        var cifra = new Cifra("–", CIFRA); // v7 §3: cifra grande de 44 px
         var caption = Ui.statBig("");
         caption.getStyleClass().add("envivo-caption");
         caption.setWrapText(false); // «Round 10 de 12» en una línea: la cifra va encima, no al lado (DSK-104, P2)
@@ -210,7 +208,7 @@ public final class RoundsScreen {
         keys.setAlignment(Pos.CENTER_LEFT);
         var end = Ui.secondary("Terminar pelea");
         end.setId(END_ID);
-        end.getStyleClass().add("terminar-red");
+        end.getStyleClass().add("terminar"); // §5.15: contorno `campo`, sin rojo
         end.setDisable(true);
         if (terminar != null) {
             header.action(end);
@@ -298,6 +296,7 @@ public final class RoundsScreen {
             if (compacto[0] || pintado[0] != d || anchoPintado[0] != anchoMatriz) {
                 fillJudges(d.live(), d.enlaces(), estados, ultimos, judges, columnas, false, anchoMatriz);
                 compacto[0] = false;
+                mostrar(accionesTitulo, true);
                 pintado[0] = d;
                 anchoPintado[0] = anchoMatriz;
             }
@@ -307,6 +306,8 @@ public final class RoundsScreen {
                 if (Math.ceil(root.prefHeight(Viewport.ancho(root))) > alto) {
                     fillJudges(d.live(), d.enlaces(), estados, ultimos, judges, columnas, true, anchoMatriz);
                     compacto[0] = true;
+                    // DSK-121: compacta, la tarjeta del round no rotula «Acciones»: el botón rojo ya lo dice.
+                    mostrar(accionesTitulo, false);
                 }
             }
         };
@@ -436,6 +437,12 @@ public final class RoundsScreen {
         return root;
     }
 
+    /** Muestra u oculta {@code n} sin que ocupe lugar al ocultarse. */
+    private static void mostrar(Node n, boolean visible) {
+        n.setVisible(visible);
+        n.setManaged(visible);
+    }
+
     /** Lo que decide si se redibuja: el tablero y el enlace de cada juez (no su antigüedad, que corre sola). */
     private record Dibujo(RoundService.Live live, Map<Integer, Enlace> enlaces) {}
 
@@ -444,6 +451,9 @@ public final class RoundsScreen {
         return pres.stream().filter(p -> p.seat() == j.seat()).map(JudgeHub.Presencia::enlace).findFirst()
                 .orElse(j.connected() ? Enlace.CONECTADO : Enlace.SIN_CONEXION);
     }
+
+    /** Tamaño de la cifra del round (v7 §3, «Cifra grande»: 44 px, tabular). */
+    static final double CIFRA = 44;
 
     /** Ancho de una columna de round en la matriz (v7 §5.5): cabe «ROUND 3» y la marca de 28 px. */
     static final double CELDA = 96;
@@ -455,8 +465,6 @@ public final class RoundsScreen {
     static final double JUECES_MAX = 520;
     /** Ancho del nombre del juez dentro de su columna; lo que queda a su derecha es para el enlace y el estado. */
     static final double NOMBRE_ANCHO = 150;
-    /** Lo que ocupan el avatar y sus huecos dentro de la columna: el enlace va a lo que queda. */
-    static final double AVATAR_Y_HUECOS = 60;
     /** Ancho máximo de la pantalla En vivo: la matriz no se mide con más que esto (v7). */
     static final double PANTALLA_MAXIMA = 1100;
     /** Márgenes de la pantalla y de la tarjeta de la matriz, a cada lado: lo que la matriz no ocupa. */
@@ -465,6 +473,12 @@ public final class RoundsScreen {
     static final double HUECO = 12;
     /** Desde este ancho de columna cabe «ROUND n» entero; por debajo, el encabezado es solo el número. */
     static final double ANCHO_ROTULO_COMPLETO = 80;
+    /**
+     * DSK-121: desde este ancho de la columna de juez caben, en una línea, el nombre, el enlace y el chip del round.
+     * Por debajo (la ventana mínima) la fila no repite el estado del round, que ya marca la columna del round abierto;
+     * el juez sin conexión conserva su chip y su ayuda va como ícono.
+     */
+    static final double ESTADO_COMPLETO = 460;
 
     /**
      * Ancho que tendrá la matriz, medido desde la vista del desplazamiento y no desde su contenido: el contenido
@@ -497,6 +511,12 @@ public final class RoundsScreen {
         double libre = anchoMatriz - HUECO;
         double marcas = rounds * CELDA;
         if (libre - marcas >= JUECES_MIN) {
+            if (libre - marcas < ESTADO_COMPLETO) {
+                // DSK-121: antes de apretar la fila del juez, las columnas de round ceden hasta donde cabe «ROUND n».
+                double celda = Math.min(CELDA, Math.max(ANCHO_ROTULO_COMPLETO,
+                        Math.floor((libre - ESTADO_COMPLETO) / Math.max(1, rounds))));
+                return new Medidas(libre - rounds * celda, celda);
+            }
             return new Medidas(Math.min(JUECES_MAX, libre - marcas), CELDA);
         }
         return new Medidas(JUECES_MIN, Math.max(24, Math.floor((libre - JUECES_MIN) / Math.max(1, rounds))));
@@ -616,7 +636,12 @@ public final class RoundsScreen {
             for (var row : live.rows()) {
                 celdas.add(celda(i < row.cells().size() ? row.cells().get(i).casilla() : null, row.estado(), ancheCelda));
             }
-            judges.getChildren().add(fila(name, who, enlace, estado, chip, celdas, ancho, medidas.juez(), compact));
+            boolean estrecho = anchoMatriz > 0 && medidas.juez() < ESTADO_COMPLETO; // sin medir, la fila completa
+            if (estrecho && enlace != Enlace.SIN_CONEXION) {
+                chip = null; // el estado del round ya lo marca su columna en la matriz
+            }
+            judges.getChildren().add(fila(name, who, enlace, estado, chip, celdas, ancho, medidas.juez(), compact,
+                    estrecho));
         }
     }
 
@@ -643,28 +668,54 @@ public final class RoundsScreen {
         columnas.getChildren().setAll(juez, cabeceras);
     }
 
-    /** Una fila del juez: nombre, enlace y estado del round a la izquierda; sus marcas por round a la derecha. */
+    /**
+     * Una fila del juez: nombre, enlace y estado del round a la izquierda; sus marcas por round a la derecha. El enlace
+     * y el estado van en una sola línea, el punto junto a su texto (DSK-121); si falta ancho, se acorta el nombre (con
+     * «…» y su nombre completo en el tooltip), nunca el estado. Compacta, sin avatar y con el nombre y el lugar en un
+     * renglón, para que quepan cinco jueces en la ventana mínima.
+     */
     private static Region fila(Label name, String who, Enlace enlace, Label estado, Node chip, List<Node> celdas,
-            double ancho, double ancheJuez, boolean compact) {
+            double ancho, double ancheJuez, boolean compact, boolean estrecho) {
         // El nombre y el lugar no se parten: el espacio que sobra es para el enlace y el estado (DSK-060).
         var quien = Ui.support(who);
         quien.setWrapText(false);
+        quien.setMinWidth(Region.USE_PREF_SIZE);
         // El nombre largo se corta con «…» y su nombre completo sale al pasar el ratón (DSK-104, P1).
         name.setMaxWidth(NOMBRE_ANCHO);
+        name.setMinWidth(0);
         name.setTooltip(new Tooltip(name.getText()));
-        var head = new HBox(10, Ui.avatar(name.getText()), new VBox(2, name, quien));
+        Region quienes = compact ? new HBox(6, name, quien) : new VBox(2, name, quien);
+        if (quienes instanceof HBox h) {
+            h.setAlignment(Pos.CENTER_LEFT);
+        }
+        quienes.setMinWidth(0);
+        var head = compact ? new HBox(quienes) : new HBox(10, Ui.avatar(name.getText()), quienes);
         head.setAlignment(Pos.CENTER_LEFT);
+        head.setMinWidth(0);
+        HBox.setHgrow(head, Priority.ALWAYS);
         // Sin texto (sin conexión y nunca visto) el enlace no ocupa lugar.
         estado.visibleProperty().bind(estado.textProperty().isNotEmpty());
         estado.managedProperty().bind(estado.visibleProperty());
-        var linea = new FlowPane(8, 4, EnlaceVista.indicador(enlace, who), estado);
-        linea.setPrefWrapLength(ancheJuez - NOMBRE_ANCHO - AVATAR_Y_HUECOS); // baja solo si no cabe en la columna
+        estado.setWrapText(false);
+        estado.setMinWidth(Region.USE_PREF_SIZE);
+        var linea = new HBox(8, EnlaceVista.indicador(enlace, who), estado);
         linea.setAlignment(Pos.CENTER_LEFT);
-        linea.setRowValignment(VPos.CENTER);
         if (enlace == Enlace.SIN_CONEXION) {
-            linea.getChildren().add(HelpButton.reconnect(who)); // el chip ya dice «Sin conexión»
+            var ayuda = HelpButton.reconnect(who); // el chip ya dice «Sin conexión»
+            if (estrecho) {
+                // Solo el ícono: el texto sigue para los lectores de pantalla y sale en el tooltip.
+                if (ayuda.getGraphic() instanceof Parent g) {
+                    g.getChildrenUnmodifiable().stream().filter(t -> t.getStyleClass().contains("reconnect-text"))
+                            .forEach(t -> mostrar(t, false));
+                }
+                ayuda.setTooltip(new Tooltip(ayuda.getAccessibleText()));
+            }
+            linea.getChildren().add(ayuda);
         }
-        linea.getChildren().add(chip);
+        if (chip != null) {
+            linea.getChildren().add(chip);
+        }
+        linea.setMinWidth(Region.USE_PREF_SIZE); // el estado no se parte ni se corta: cede el nombre
         // La columna de juez mide lo mismo que su encabezado: la fila no se estira ni se encoge según su nombre.
         var info = new HBox(12, head, linea);
         info.setAlignment(Pos.CENTER_LEFT);
@@ -795,7 +846,7 @@ public final class RoundsScreen {
             caption.setText("Todos cerrados");
             sent.setText("");
             action.setText("Cerrar pelea");
-            shortcut(action, false, keys);
+            shortcut(action, action.getText(), false, keys);
             Ui.next(next, "Cierra la pelea para ver el resultado.");
             action.setDisable(false);
             return;
@@ -806,14 +857,15 @@ public final class RoundsScreen {
         if (row.estado() == EstadoRound.ABIERTO) {
             estadoRonda.setText("ROUND ABIERTO");
             sent.setText("Enviaron " + live.sent(n) + " de " + live.judges().size() + " jueces");
-            action.setText("Cerrar round " + n);
-            shortcut(action, true, keys);
+            // v7 §3.2: la acción principal en mayúsculas; el tooltip la dice en minúsculas con su atajo.
+            action.setText(("Cerrar round " + n).toUpperCase(Locale.ROOT));
+            shortcut(action, "Cerrar round " + n, true, keys);
             Ui.next(next, "Espera las tarjetas y cierra el round " + n + ".");
         } else {
             estadoRonda.setText("ROUND POR ABRIR");
             sent.setText("");
             action.setText("Abrir round " + n);
-            shortcut(action, false, keys);
+            shortcut(action, action.getText(), false, keys);
             var missing = missingJudge(live);
             if (missing != null) {
                 why.setText(missing);
@@ -828,18 +880,18 @@ public final class RoundsScreen {
 
     /**
      * Deja en el botón qué atajo lo pulsa y lo muestra en su tooltip («Abrir round 4 · Ctrl+Enter») y dibuja las
-     * teclas debajo del botón, como en v7: Ctrl ⇧ Enter para cerrar, Ctrl Enter para abrir.
+     * teclas debajo del botón, como en v7: Ctrl Shift Enter para cerrar, Ctrl Enter para abrir.
      */
-    private static void shortcut(Button action, boolean closesRound, HBox keys) {
+    private static void shortcut(Button action, String nombre, boolean closesRound, HBox keys) {
         action.getProperties().put(CLOSES_ROUND, closesRound);
-        var text = action.getText() + " · " + (closesRound ? "Ctrl+Mayús+Enter" : "Ctrl+Enter");
+        var text = nombre + " · " + (closesRound ? "Ctrl+Mayús+Enter" : "Ctrl+Enter");
         if (action.getTooltip() == null || !text.equals(action.getTooltip().getText())) {
             action.setTooltip(new Tooltip(text)); // el mismo tooltip mientras diga lo mismo: no parpadea bajo el cursor
         }
         var teclas = new ArrayList<Node>();
         teclas.add(tecla("Ctrl"));
         if (closesRound) {
-            teclas.add(teclaIcono("arrow-up"));
+            teclas.add(tecla("Shift")); // la tecla se nombra (v7: Ctrl Shift Enter), no se dibuja una flecha
         }
         teclas.add(tecla("Enter"));
         keys.getChildren().setAll(teclas);
@@ -847,12 +899,6 @@ public final class RoundsScreen {
 
     private static Label tecla(String texto) {
         var tecla = new Label(texto);
-        tecla.getStyleClass().add("envivo-tecla");
-        return tecla;
-    }
-
-    private static Node teclaIcono(String icono) {
-        var tecla = new StackPane(Icons.icon(icono, 14));
         tecla.getStyleClass().add("envivo-tecla");
         return tecla;
     }
