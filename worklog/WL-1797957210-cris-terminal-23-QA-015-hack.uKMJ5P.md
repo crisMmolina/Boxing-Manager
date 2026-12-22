@@ -1,12 +1,12 @@
 # worklog/WL-1797957210-cris-terminal-23-QA-015-hack.uKMJ5P.md · QA-015
 
 ## Live summary
-- Done: juez p6 indicador de conexión decidido (función de la app); recuento AND-055 8, DSK-120 14, DSK-121 8, DSK-122 5; 35 entradas con dueño y criterio en TASKS.md
+- Done: Suite central sin cache en 8cfdef62: 1009 pruebas, 0 fallos (después solo cambian el arnés del juez y recorrido.md). Verify del juez en 12f0a0a7: V7Recorrido 2 pruebas, 0 fallos, 1 saltada sin la variable. Con SIGEBOX_SCREENSHOTS los dos recorridos guardan 38-40 PNG (lo comprobé en una carpeta aparte). design-critic SHIP 0296d7f · red at cb2dc62:     org.opentest4j.AssertionFailedError at V7Recorrido.java:49 · red at cb2dc62:     org.opentest4j.AssertionFailedError at V7Recorrido.java:49
 - Decision: Indicador de conexión de p6 decidido por cris 22/12
 - Why: Corrección de cris: es una función de la app, sin criterio en AND-055
 - Failing: ninguno
 - Commands: git show origin/plan/pulido-v7-recorrido:.uak/TASKS.md | grep criterios por entrada: las 35 tienen criterio
-- Next: Coordinación: confirmar §10.4 y §10.6 con cris y zoe
+- Next: Another agent reviews branch feat/qa-015 (no PR); run .uak/bin/smoke
 
 ## History
 - 1797957210 | CLAIMED | cris-terminal-23 | claim; next: prueba: `V7Recorrido` sin `SIGEBOX_SCREENSHOTS` se salta sin fallar; lessons shown #23,#20,#13 | Harness: unknown | Model: unknown
@@ -18,3 +18,4 @@
 - 1797960430 | CLAIMED | cris-terminal-23 | checkpoint; next: Coordinación: aprobación de DSK-120, DSK-121, DSK-122 y AND-055; decidir la nota de 2 divisiones contra 3 con cris | Harness: unknown | Model: unknown
 - 1797960638 | CLAIMED | cris-terminal-23 | checkpoint; next: Coordinación: confirmar con cris y zoe los §10.4 y §10.6; decidir la nota de 2 divisiones contra 3 | Harness: unknown | Model: unknown
 - 1797960695 | CLAIMED | cris-terminal-23 | checkpoint; next: Coordinación: confirmar §10.4 y §10.6 con cris y zoe | Harness: unknown | Model: unknown
+- 1797960781 | REVIEW | cris-terminal-23 | done; PR none; evidence: Suite central sin cache en 8cfdef62: 1009 pruebas, 0 fallos (después solo cambian el arnés del juez y recorrido.md). Verify del juez en 12f0a0a7: V7Recorrido 2 pruebas, 0 fallos, 1 saltada sin la variable. Con SIGEBOX_SCREENSHOTS los dos recorridos guardan 38-40 PNG (lo comprobé en una carpeta aparte). design-critic SHIP 0296d7f · red at cb2dc62:     org.opentest4j.AssertionFailedError at V7Recorrido.java:49 · red at cb2dc62:     org.opentest4j.AssertionFailedError at V7Recorrido.java:49; reviewer: - | Harness: unknown | Model: unknown
