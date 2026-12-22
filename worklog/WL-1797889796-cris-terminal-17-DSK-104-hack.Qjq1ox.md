@@ -6,7 +6,7 @@
 - Why: Parallel work without touching the main checkout
 - Failing: No validation run yet
 - Commands: `central/gradlew -p central test --tests 'com.sigebox.central.ui.rounds.*'`
-- Next: Another agent reviews branch feat/dsk-104 (no PR); run .uak/bin/smoke
+- Next: Integrated in main: bac6f340b991866e932adc65d9a457b56ee47f68
 
 ## History
 - 1797889796 | CLAIMED | cris-terminal-17 | claim; next: prueba: con el juez 2 calificando el round 2, su celda muestra el ícono «Calificando»; lessons shown #23,#20,#19,#17,#13 | Harness: unknown | Model: unknown
@@ -23,3 +23,4 @@
 - 1797923542 | REVIEW | cris-2 | review; reject; SHA 98b0a22950ad857f31eb39f079b2c6abcd0a438e; reviewer cris-2; cause test-does-not-test (checks unknown) | Harness: claude-code | Model: claude-haiku-5-5
 - 1797924199 | REVIEW | cris-terminal-17 | done; PR none; evidence: Con AppleInterfaceStyle=Dark: central/gradlew -p central --no-daemon --no-build-cache cleanTest test sobre f9e8cd26 (main fusionado): 993 pruebas (964 central + 29 judge-sim), 0 fallos, 49 omitidas, corrida del lead. design-critic SHIP 3da05f17; las pantallas de En vivo no cambiaron después (solo entró v7-evento.css de DSK-102). · existing tests changed with a human's approval (cris) · red at 84e7728:     org.opentest4j.AssertionFailedError at EnVivoV7Test.java:156 · existing tests changed with a human's approval (cris) · red at 84e7728:     org.opentest4j.AssertionFailedError at EnVivoV7Test.java:156; reviewer: - | Harness: unknown | Model: unknown
 - 1797924297 | REVIEW | cris-2 | review; approve; SHA f9e8cd26c64f508365408ff838f57efd74cc0a3c; reviewer cris-2 (checks unknown) | Harness: claude-code | Model: claude-haiku-5-5
+- 1797924611 | INTEGRATED | cris-terminal-17 | merge; smoke and Verify PASS (smoke: full); commit bac6f340b991866e932adc65d9a457b56ee47f68; reviewer cris-2 | Harness: unknown | Model: unknown
