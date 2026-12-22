@@ -11,8 +11,8 @@ import com.sigebox.central.ui.funcion.FuncionFlow;
 import com.sigebox.central.ui.funcion.FuncionView;
 import com.sigebox.central.ui.theme.Cifra;
 import com.sigebox.central.ui.theme.Icons;
+import com.sigebox.central.ui.theme.Modal;
 import com.sigebox.central.ui.theme.PageHeader;
-import com.sigebox.central.ui.theme.Theme;
 import com.sigebox.central.ui.theme.Ui;
 import com.sigebox.core.model.Descuento;
 import com.sigebox.core.model.Ganador;
@@ -36,15 +36,12 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
-import javafx.scene.Scene;
 import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
-import javafx.stage.Modality;
-import javafx.stage.Stage;
 import javafx.stage.Window;
 import javafx.util.Duration;
 
@@ -127,23 +124,14 @@ public final class ResultStepScreen {
         boolean confirma(Window owner, Sellado sellado);
     }
 
-    /** El diálogo de la app: una ventana modal con {@link #confirmacion}; cerrarla es "Seguir revisando". */
+    /**
+     * El diálogo de la app: un {@link Modal} de la misma ventana (DSK-116) en modo seguro, con el resumen de
+     * {@link #confirmacion}: Enter no sella, el foco empieza en «Seguir revisando» y cancelar es seguir revisando.
+     */
     static final Ask DIALOGS = (owner, sellado) -> {
-        var stage = new Stage();
-        stage.initOwner(owner);
-        stage.initModality(Modality.WINDOW_MODAL);
-        stage.setTitle("Cerrar pelea");
-        boolean[] cerrar = new boolean[1];
-        var content = confirmacion(sellado, () -> {
-            cerrar[0] = true;
-            stage.close();
-        }, stage::close);
-        content.setPadding(new Insets(24));
-        var scene = new Scene(content);
-        Theme.apply(scene);
-        stage.setScene(scene);
-        stage.showAndWait();
-        return cerrar[0];
+        var numero = sellado.numero() == null ? "" : " " + sellado.numero();
+        return new Modal("¿Cerrar la pelea" + numero + "?", resumen(sellado), "Cerrar pelea" + numero)
+                .seguro("Seguir revisando").mostrar();
     };
 
     /**
@@ -152,13 +140,6 @@ public final class ResultStepScreen {
      */
     static VBox confirmacion(Sellado sellado, Runnable cerrar, Runnable seguir) {
         var numero = sellado.numero() == null ? "" : " " + sellado.numero();
-        var red = new HBox(8, Ui.cornerDot(true), Ui.body(sellado.pelea().esquinaRoja()));
-        red.setAlignment(Pos.CENTER_LEFT);
-        var blue = new HBox(8, Ui.cornerDot(false), Ui.body(sellado.pelea().esquinaAzul()));
-        blue.setAlignment(Pos.CENTER_LEFT);
-        var descuentos = sellado.descuentos().stream()
-                .map(d -> "R" + d.round() + " " + Labels.of(d.esquina()) + " −" + d.puntos())
-                .collect(Collectors.joining(", "));
         var stay = Ui.secondary("Seguir revisando");
         stay.setId("seguir-revisando");
         stay.setCancelButton(true);
@@ -174,13 +155,27 @@ public final class ResultStepScreen {
         var actions = new HBox(12, stay, close);
         actions.setAlignment(Pos.CENTER_RIGHT);
         VBox.setMargin(actions, new Insets(12, 0, 0, 0));
-        var content = new VBox(12, Ui.cardTitle("¿Cerrar la pelea" + numero + "?"), red, blue,
+        var content = new VBox(12, Ui.cardTitle("¿Cerrar la pelea" + numero + "?"));
+        content.getChildren().addAll(java.util.List.copyOf(resumen(sellado).getChildren()));
+        content.getChildren().add(actions);
+        content.setStyle("-fx-background-color: -sg-surface-2;"); // confirmaciones sobre surface_2 (DESIGN §5.10)
+        return content;
+    }
+
+    /** Lo que se sella: esquinas, tarjetas finales firmadas, descuentos vigentes y el aviso de que no se cambia. */
+    static VBox resumen(Sellado sellado) {
+        var red = new HBox(8, Ui.cornerDot(true), Ui.body(sellado.pelea().esquinaRoja()));
+        red.setAlignment(Pos.CENTER_LEFT);
+        var blue = new HBox(8, Ui.cornerDot(false), Ui.body(sellado.pelea().esquinaAzul()));
+        blue.setAlignment(Pos.CENTER_LEFT);
+        var descuentos = sellado.descuentos().stream()
+                .map(d -> "R" + d.round() + " " + Labels.of(d.esquina()) + " −" + d.puntos())
+                .collect(Collectors.joining(", "));
+        return new VBox(12, red, blue,
                 Ui.support("Tarjetas finales firmadas: "
                         + (sellado.firmadas().isEmpty() ? "ninguna" : seats(sellado.firmadas())) + "."),
                 Ui.support("Descuentos vigentes: " + (descuentos.isEmpty() ? "ninguno" : descuentos) + "."),
-                Ui.body("Se sella tal como está. Después no se puede cambiar."), actions);
-        content.setStyle("-fx-background-color: -sg-surface-2;"); // confirmaciones sobre surface_2 (DESIGN §5.10)
-        return content;
+                Ui.body("Se sella tal como está. Después no se puede cambiar."));
     }
 
     /** {@code show} recibe la hoja de la pelea recién cerrada. */

@@ -1,6 +1,8 @@
 package com.sigebox.central.ui.rounds;
 
+import com.sigebox.central.ui.theme.Modal;
 import com.sigebox.central.ui.theme.Theme;
+import com.sigebox.central.ui.theme.Ui;
 import java.util.Optional;
 import javafx.application.Platform;
 import javafx.scene.control.Alert;
@@ -43,6 +45,81 @@ public final class Confirmacion {
             Platform.runLater(campo::requestFocus);
         });
         return dialog;
+    }
+
+    /**
+     * Muestra {@code dialog} como un {@link Modal} de la misma ventana (DSK-116), sin abrir otra, y devuelve lo mismo
+     * que {@code showAndWait()}: el resultado de la acción si se aceptó, y el de la opción segura (o nada) si no. El
+     * encabezado es el del diálogo (o el texto de la acción) y el cuerpo, su contenido o su texto. Un aviso sin campo
+     * que escribir ({@link Alert}) usa el modo seguro: Enter no acepta y el foco empieza en la opción segura, con su
+     * texto.
+     */
+    public static <R> Optional<R> mostrar(Dialog<R> dialog) {
+        var pane = dialog.getDialogPane();
+        ButtonType hacer = null;
+        ButtonType quedarse = null;
+        for (var t : pane.getButtonTypes()) {
+            if (t.getButtonData() == ButtonBar.ButtonData.CANCEL_CLOSE) {
+                quedarse = t;
+            } else if (hacer == null) {
+                hacer = t;
+            }
+        }
+        if (hacer == null) {
+            throw new IllegalArgumentException("El diálogo no tiene acción");
+        }
+        // Un aviso nunca pone encabezado propio (el de JavaFX dice «Confirmación»): se pregunta por la acción.
+        var encabezado = dialog instanceof Alert ? null : dialog.getHeaderText();
+        var titulo = encabezado == null || encabezado.isBlank() ? "¿" + hacer.getText() + "?" : encabezado;
+        javafx.scene.Node cuerpo = pane.getContent();
+        if (dialog instanceof TextInputDialog t) {
+            // Solo el campo, a todo el ancho: la rejilla del diálogo deja una columna vacía y relleno de más.
+            var campo = t.getEditor();
+            ((javafx.scene.layout.Pane) campo.getParent()).getChildren().remove(campo);
+            pane.setContent(null);
+            campo.setMaxWidth(Double.MAX_VALUE);
+            var texto = pane.getContentText();
+            var caja = texto == null || texto.isBlank() ? new javafx.scene.layout.VBox(campo)
+                    : new javafx.scene.layout.VBox(Ui.field(texto, campo));
+            caja.setPadding(new javafx.geometry.Insets(4, 4, 4, 4)); // el anillo de foco no se recorta
+            cuerpo = caja;
+        } else if (dialog instanceof javafx.scene.control.ChoiceDialog
+                && cuerpo instanceof javafx.scene.layout.Pane p && p.getChildren().stream().anyMatch(n -> n instanceof javafx.scene.control.ComboBox)) {
+            // El selector con su etiqueta arriba, como los campos de la app, sin la rejilla del diálogo.
+            var combo = (javafx.scene.control.ComboBox<?>) p.getChildren().stream()
+                    .filter(n -> n instanceof javafx.scene.control.ComboBox).findFirst().orElseThrow();
+            p.getChildren().remove(combo);
+            pane.setContent(null);
+            combo.setMaxWidth(Double.MAX_VALUE);
+            var etiqueta = pane.getContentText();
+            var caja = new javafx.scene.layout.VBox(Ui.field(etiqueta == null ? "" : etiqueta, combo));
+            caja.setPadding(new javafx.geometry.Insets(4, 4, 4, 4));
+            cuerpo = caja;
+        } else if (cuerpo != null) {
+            pane.setContent(null); // el nodo pasa al modal: un nodo solo puede estar en un lugar
+        } else {
+            var texto = Ui.body(pane.getContentText() == null ? "" : pane.getContentText());
+            texto.setWrapText(true);
+            cuerpo = texto;
+        }
+        var modal = new Modal(titulo, cuerpo, hacer.getText());
+        if (pane.lookupButton(hacer) instanceof Button accion) {
+            modal.aceptable(accion.disableProperty().not());
+        }
+        if (dialog instanceof Alert) {
+            modal.seguro(quedarse == null ? "Cancelar" : quedarse.getText());
+        }
+        boolean aceptado = modal.mostrar();
+        return resultado(dialog, aceptado ? hacer : quedarse);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <R> Optional<R> resultado(Dialog<R> dialog, ButtonType tipo) {
+        if (tipo == null) {
+            return Optional.empty();
+        }
+        var conversor = dialog.getResultConverter();
+        return Optional.ofNullable(conversor == null ? (R) tipo : conversor.call(tipo));
     }
 
     /** Verdadero solo si se eligió la acción, no la opción segura ni cerrar la ventana. */

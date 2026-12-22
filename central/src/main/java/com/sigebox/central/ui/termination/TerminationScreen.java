@@ -85,12 +85,8 @@ public final class TerminationScreen {
             }
             var input = new TerminationService.Input(motivo.getValue(), otro.getText(), esquina.getValue(),
                     round.getValue(), tiempo.getText(), obs.getText());
-            var warn = confirmacion("¿Terminar la pelea por " + TerminationService.label(input.motivo())
-                    + " en el round " + input.round() + "?");
-            if (!com.sigebox.central.ui.rounds.Confirmacion.acepta(warn.showAndWait())) {
-                return;
-            }
-            palabraTerminar().showAndWait().ifPresent(text -> {
+            confirmarTerminar("¿Terminar la pelea por " + TerminationService.label(input.motivo())
+                    + " en el round " + input.round() + "?").ifPresent(text -> {
                 try {
                     service.terminate(f, input, text);
                     status.setText("Pelea terminada");
@@ -141,6 +137,15 @@ public final class TerminationScreen {
     }
 
     /** DSK-058: confirmar terminar la pelea. */
+    /** El aviso y luego la palabra, en modales de la misma ventana (DSK-116); la palabra, o nada si vuelve. */
+    static java.util.Optional<String> confirmarTerminar(String pregunta) {
+        if (!com.sigebox.central.ui.rounds.Confirmacion.acepta(
+                com.sigebox.central.ui.rounds.Confirmacion.mostrar(confirmacion(pregunta)))) {
+            return java.util.Optional.empty();
+        }
+        return com.sigebox.central.ui.rounds.Confirmacion.mostrar(palabraTerminar());
+    }
+
     static Alert confirmacion(String texto) {
         return com.sigebox.central.ui.rounds.Confirmacion.of(texto, "Terminar pelea", "Volver");
     }
