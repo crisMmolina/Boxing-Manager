@@ -15,3 +15,4 @@
 - 1797956056 | CLAIMED | cris-terminal-22 | checkpoint; next: esperar revisión de design-critic (cris); #318 pendiente para que la línea Paths incluya RoundService y DescuentosPanel | Harness: unknown | Model: unknown
 - 1797956358 | CLAIMED | cris-terminal-22 | checkpoint; next: crítico (cris) | Harness: unknown | Model: unknown
 - 1797956581 | REVIEW | cris-terminal-22 | done; PR none; evidence: central cleanTest test sin cache en f91cbed4: 1007 pruebas (978+29 judge-sim), 0 fallos, 50 omitidas, BUILD SUCCESSFUL; design-critic SHIP f91cbed · red at 4d68a2f:     org.opentest4j.AssertionFailedError at EnVivoClubTest.java:278; reviewer: - | Harness: unknown | Model: unknown
+- 1797956706 | REVIEW | cris-2 | review; approve; SHA f91cbed4165bb73e19694b973c16e52c8d41c4c2; reviewer cris-2 (checks unknown) | Harness: claude-code | Model: claude-opus-5-5
