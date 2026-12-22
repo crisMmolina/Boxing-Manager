@@ -2,6 +2,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797897106	status	-	0	-	6000	cris-2	claude-code
 1797897145	done	DSK-104	0	-	11000	cris-terminal-17	claude-code
 1797897159	wait	-	0	-	1367000	cris-2	claude-code
@@ -80,3 +81,123 @@
 1797901810	msg	-	0	-	7000	cris-2	claude-code
 1797901902	status	-	0	-	3000	cris-2	claude-code
 1797901906	status	DSK-104	0	-	2000	cris-2	claude-code
+1797903110	status	-	0	-	5000	cris-2	claude-code
+1797903115	status	DSK-104	0	-	2000	cris-2	claude-code
+1797903116	wait	-	4	-	3000000	cris-standby-1	claude-code
+1797904146	inbox	-	0	-	3000	cris-standby-1	claude-code
+1797904149	next	-	0	-	4000	cris-standby-1	claude-code
+1797904301	status	-	0	-	5000	cris-2	claude-code
+1797904306	status	DSK-104	0	-	2000	cris-2	claude-code
+1797904193	wait	-	4	-	18607000	cris-standby-1	claude-code
+1797904199	wait	-	4	-	20987000	cris-2	claude-code
+1797922776	inbox	-	0	-	7000	cris-standby-1	claude-code
+1797922778	status	-	0	-	13000	cris-2	claude-code
+1797922782	status	-	0	-	10000	cris-2	claude-code
+1797922783	next	-	0	-	11000	cris-standby-1	claude-code
+1797922793	inbox	-	0	-	4000	cris-2	claude-code
+1797922793	status	DSK-104	0	-	11000	cris-2	claude-code
+1797922911	allow	-	0	-	7000	cris	other
+1797922919	wait	-	0	-	124000	cris-2	claude-code
+1797922919	allow	-	0	-	9000	cris	other
+1797922925	status	-	0	-	5000	cris-2	claude-code
+1797922925	inbox	-	0	-	6000	cris-terminal-17	claude-code
+1797922930	inbox	-	0	-	3000	cris-2	claude-code
+1797922933	wait	-	0	-	140000	cris-standby-1	claude-code
+1797922945	inbox	-	0	-	4000	cris-terminal-17	claude-code
+1797922940	inbox	-	0	-	9000	cris-standby-1	claude-code
+1797922950	next	-	0	-	5000	cris-standby-1	claude-code
+1797922957	inbox	-	0	-	9000	cris-standby-1	claude-code
+1797922970	inbox	-	0	-	15000	cris-terminal-17	claude-code
+1797922979	inbox	-	0	-	5000	cris-2	claude-code
+1797922975	decision	DSK-104	0	-	10000	cris-terminal-17	claude-code
+1797924188
+1797922987	status	AND-022	1	-	2000	cris-2	claude-code
+1797924188
+1797922990	status	AND-023	1	-	3000	cris-2	claude-code
+1797924188
+1797922993	status	AND-024	1	-	2000	cris-2	claude-code
+1797922996	status	DSK-041	0	-	5000	cris-2	claude-code
+1797924188
+1797923001	status	DSK-043	1	-	2000	cris-2	claude-code
+1797924188
+1797923004	status	DSK-045	1	-	2000	cris-2	claude-code
+1797924188
+1797923004	status	CORE-018	1	-	2000	-	claude-code
+1797924188
+1797923007	status	DSK-047	1	-	2000	cris-2	claude-code
+1797924188
+1797923007	status	DSK-110	1	-	3000	-	claude-code
+1797924188
+1797923010	status	DSK-048	1	-	3000	cris-2	claude-code
+1797924188
+1797923010	status	QA-015	1	-	3000	-	claude-code
+1797924188
+1797923013	status	DSK-049	1	-	2000	cris-2	claude-code
+1797924188
+1797923015	status	DSN-005	1	-	2000	cris-2	claude-code
+1797923019	inbox	-	0	-	7000	cris-2	claude-code
+1797923027	inbox	-	0	-	2000	cris-2	claude-code
+1797923032	inbox	-	0	-	2000	cris-2	claude-code
+1797924188
+1797923034	status	AND-025	1	-	1000	cris-2	claude-code
+1797924188
+1797923035	status	AND-026	1	-	2000	cris-2	claude-code
+1797924188
+1797923038	status	AND-027	1	-	2000	cris-2	claude-code
+1797923040	status	AND-032	0	-	3000	cris-2	claude-code
+1797924188
+1797923043	status	AND-034	1	-	3000	cris-2	claude-code
+1797924188
+1797923046	status	DSK-050	1	-	2000	cris-2	claude-code
+1797924188
+1797923048	status	DSK-051	1	-	2000	cris-2	claude-code
+1797924188
+1797923051	status	DSK-052	1	-	1000	cris-2	claude-code
+1797924188
+1797923052	status	DSK-053	1	-	2000	cris-2	claude-code
+1797924188
+1797923054	status	DSK-054	1	-	2000	cris-2	claude-code
+1797924188
+1797923057	status	DSK-055	1	-	1000	cris-2	claude-code
+1797924188
+1797923059	status	DSN-006	1	-	1000	cris-2	claude-code
+1797923062	inbox	-	0	-	8000	cris-2	claude-code
+1797923070	inbox	-	0	-	2000	cris-2	claude-code
+1797923073	inbox	-	0	-	8000	cris-2	claude-code
+1797923081	inbox	-	0	-	3000	cris-2	claude-code
+1797923084	inbox	-	0	-	7000	cris-2	claude-code
+1797923091	inbox	-	0	-	3000	cris-2	claude-code
+1797923095	inbox	-	0	-	10000	cris-2	claude-code
+1797923106	inbox	-	0	-	2000	cris-2	claude-code
+1797923109	inbox	-	0	-	9000	cris-2	claude-code
+1797923118	inbox	-	0	-	4000	cris-2	claude-code
+1797923122	inbox	-	0	-	7000	cris-2	claude-code
+1797923129	inbox	-	0	-	3000	cris-2	claude-code
+1797923132	inbox	-	0	-	10000	cris-2	claude-code
+1797923142	inbox	-	0	-	2000	cris-2	claude-code
+1797923145	inbox	-	0	-	7000	cris-2	claude-code
+1797923152	inbox	-	0	-	4000	cris-2	claude-code
+1797923165	allow	-	0	-	2000	cris	other
+1797923168	allow	-	0	-	2000	cris	other
+1797923185	status	-	0	-	5000	cris-2	claude-code
+1797923190	status	DSK-104	0	-	3000	cris-2	claude-code
+1797923210	status	-	0	-	5000	cris-2	claude-code
+1797923216	status	DSK-104	0	-	3000	cris-2	claude-code
+1797923405	done	DSK-104	0	-	10000	cris-terminal-17	claude-code
+1797923417	wait	-	0	-	452000	cris-standby-1	claude-code
+1797923421	wait	-	0	-	487000	cris-2	claude-code
+1797923424	inbox	-	0	-	4000	cris-standby-1	claude-code
+1797923425	wait	-	0	-	270000	cris-2	claude-code
+1797923428	status	-	0	-	3000	cris-2	claude-code
+1797923428	next	-	0	-	6000	cris-standby-1	claude-code
+1797923432	inbox	-	0	-	2000	cris-2	claude-code
+1797923436	status	DSK-104	0	-	2000	cris-standby-1	claude-code
+1797923437	status	DSK-104	0	-	2000	cris-2	claude-code
+1797923440	review	DSK-104	0	-	4000	cris-standby-1	claude-code
+1797923444	next	-	0	-	6000	cris-standby-1	claude-code
+1797923532	status	DSK-104	0	-	3000	-	claude-code
+1797923535	review	DSK-104	0	-	6000	cris-2	claude-code
+1797923542	review	DSK-104	0	-	6000	cris-2	claude-code
+1797923551	status	DSK-104	0	-	1000	cris-2	claude-code
+1797923563	wait	DSK-104	3	-	148000	cris-terminal-17	claude-code
+1797923569	inbox	-	0	-	1000	cris-terminal-17	claude-code
