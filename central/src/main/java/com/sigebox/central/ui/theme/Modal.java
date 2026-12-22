@@ -42,6 +42,10 @@ import javafx.stage.Window;
  * primer campo, Tab y Mayús+Tab dan la vuelta dentro del modal y los atajos de la pantalla de atrás no llegan mientras
  * está abierto. Mide como mucho 560 px de ancho y el 80 % del alto de la ventana; si el contenido no cabe, se desplaza
  * por dentro. Con «reducir movimiento» aparece sin animación.
+ *
+ * <p>{@link #seguro(String)} es el modo de las confirmaciones que no piden escribir nada (cerrar round, terminar,
+ * cerrar pelea; DSK-116, decisión de cris): Enter no acepta, el foco empieza en la opción segura y esta conserva su
+ * texto («Esperar», «Volver», «Seguir revisando»).
  */
 public final class Modal {
 
@@ -62,6 +66,11 @@ public final class Modal {
     private final String aceptar;
     private final BooleanProperty listo = new SimpleBooleanProperty(true);
     private final Object clave = new Object();
+    /** Modo seguro: Enter no acepta y el foco empieza en la opción segura. */
+    private boolean seguro;
+    /** El texto de la opción que cancela. */
+    private String cancelar = "Cancelar";
+    private Button botonCancelar;
 
     private Scene escena;
     private Pane raiz;
@@ -90,6 +99,16 @@ public final class Modal {
     /** Solo se puede aceptar mientras {@code v} sea {@code true}; Enter y el botón quedan deshabilitados. */
     public Modal aceptable(ObservableValue<Boolean> v) {
         listo.bind(v);
+        return this;
+    }
+
+    /**
+     * Modo seguro para confirmaciones sin campo que escribir: Enter no acepta, el foco empieza en la opción segura y
+     * esta dice {@code opcionSegura} en lugar de «Cancelar».
+     */
+    public Modal seguro(String opcionSegura) {
+        this.seguro = true;
+        this.cancelar = opcionSegura;
         return this;
     }
 
@@ -167,7 +186,7 @@ public final class Modal {
         botonAceptar.setMinWidth(Region.USE_PREF_SIZE);
         botonAceptar.disableProperty().bind(listo.not());
         botonAceptar.setOnAction(e -> aceptar());
-        var botonCancelar = Ui.secondary("Cancelar");
+        botonCancelar = Ui.secondary(cancelar);
         botonCancelar.setOnAction(e -> cancelar());
         var relleno = new Region();
         HBox.setHgrow(relleno, Priority.ALWAYS);
@@ -255,8 +274,8 @@ public final class Modal {
             cancelar();
             e.consume();
         } else if (code == KeyCode.ENTER) {
-            // Un botón con el foco se pulsa solo; en los demás campos, Enter acepta.
-            if (!(escena.getFocusOwner() instanceof Button)) {
+            // Un botón con el foco se pulsa solo; en los demás campos, Enter acepta (salvo en modo seguro).
+            if (!seguro && !(escena.getFocusOwner() instanceof Button)) {
                 aceptar();
                 e.consume();
             }
@@ -299,6 +318,9 @@ public final class Modal {
 
     /** El primer campo del formulario; si no hay, el botón que acepta. */
     private Node primerCampo() {
+        if (seguro) {
+            return botonCancelar;
+        }
         for (var n : enfocables()) {
             if (!(n instanceof Button)) {
                 return n;

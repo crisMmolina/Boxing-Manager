@@ -403,10 +403,7 @@ public final class RoundsScreen {
                 return;
             }
             // Doble confirmación: aviso + escribir la palabra.
-            if (!Confirmacion.acepta(cierreSinJueces(n, missing).showAndWait())) {
-                return;
-            }
-            palabraCierre(n).showAndWait().ifPresent(text -> run(status, () -> service.closeRound(f, n, text), refresh));
+            confirmarCierre(n, missing).ifPresent(text -> run(status, () -> service.closeRound(f, n, text), refresh));
         });
 
         end.setOnAction(e -> {
@@ -880,6 +877,17 @@ public final class RoundsScreen {
     }
 
     /** DSK-058: aviso de cerrar el round {@code n} sin los jueces {@code missing}. */
+    /**
+     * Cerrar un round al que le faltan tarjetas: el aviso y luego la palabra, en modales de la misma ventana
+     * (DSK-116). Devuelve la palabra escrita, o nada si se eligió esperar.
+     */
+    static java.util.Optional<String> confirmarCierre(int n, java.util.List<Integer> missing) {
+        if (!Confirmacion.acepta(Confirmacion.mostrar(cierreSinJueces(n, missing)))) {
+            return java.util.Optional.empty();
+        }
+        return Confirmacion.mostrar(palabraCierre(n));
+    }
+
     static Alert cierreSinJueces(int n, java.util.List<Integer> missing) {
         var names = missing.stream().map(String::valueOf).toList();
         var who = names.size() == 1 ? "el juez " + names.get(0)
