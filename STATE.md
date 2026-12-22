@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1797964208
+Updated: 1797964258
 AVAILABLE: DSK-121 
 CLAIMED: AND-055 DSK-122 
 BLOCKED: -
@@ -11,7 +11,7 @@ CANCELLED: -
 
 Claims (first 24; status --task ID shows detail):
 AND-055 | CLAIMED | zoe-7 | until 1797977230
-DSK-116 | REVIEW | cris-v6 | until 1798050062
+DSK-116 | REVIEW | cris-v6 | until 1798050658
 DSK-122 | CLAIMED | zoe-6 | until 1797977746
 DSK-123 | REVIEW | zoe-5 | until 1798050452
 
