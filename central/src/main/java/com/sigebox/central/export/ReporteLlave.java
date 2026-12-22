@@ -130,27 +130,41 @@ public record ReporteLlave(String evento, String division, String fecha, int ins
         table.setWidthPercentage(100);
         table.setHeaderRows(1);
         var bold = FontFactory.getFont(FontFactory.HELVETICA_BOLD, CUERPO);
-        for (var cabeza : COLUMNAS) {
-            celda(table, new Phrase(cabeza, bold), true);
+        var boldBlanca = FontFactory.getFont(FontFactory.HELVETICA_BOLD, CUERPO, Color.WHITE);
+        for (int i = 0; i < COLUMNAS.length; i++) {
+            // DSK-119: las cabeceras de las esquinas van en el rojo y el azul de la marca, con texto blanco.
+            Color fondo = i == COL_ROJA ? HojaMembretada.ROJO : i == COL_AZUL ? HojaMembretada.AZUL : HEAD;
+            celda(table, new Phrase(COLUMNAS[i], i == COL_ROJA || i == COL_AZUL ? boldBlanca : bold), fondo);
         }
         var normal = FontFactory.getFont(FontFactory.HELVETICA, CUERPO);
+        // Texto marino sobre el fondo claro de cada esquina: se lee también impreso en blanco y negro.
+        var esquina = FontFactory.getFont(FontFactory.HELVETICA, CUERPO, HojaMembretada.MARINO);
         for (var f : filas) {
-            celda(table, new Phrase(String.valueOf(f.ronda()), normal), false);
-            celda(table, new Phrase(String.valueOf(f.posicion()), normal), false);
-            celda(table, new Phrase(ExportService.pdfText(f.roja()), normal), false);
-            celda(table, new Phrase(ExportService.pdfText(f.azul()), normal), false);
-            celda(table, new Phrase(ExportService.pdfText(f.resultado()), normal), false);
+            celda(table, new Phrase(String.valueOf(f.ronda()), normal), null);
+            celda(table, new Phrase(String.valueOf(f.posicion()), normal), null);
+            celda(table, new Phrase(ExportService.pdfText(f.roja()), esquina), HojaMembretada.ROJO_SUAVE);
+            celda(table, new Phrase(ExportService.pdfText(f.azul()), esquina), HojaMembretada.AZUL_SUAVE);
+            celda(table, new Phrase(ExportService.pdfText(f.resultado()), normal), null);
         }
         return table;
     }
 
+    /** Columnas de las esquinas en {@link #COLUMNAS}. */
+    static final int COL_ROJA = 2;
+    static final int COL_AZUL = 3;
+
     static void celda(PdfPTable table, Phrase frase, boolean cabeza) {
+        celda(table, frase, cabeza ? HEAD : null);
+    }
+
+    /** Una celda de la tabla con {@code fondo} (o sin fondo si es {@code null}). */
+    static void celda(PdfPTable table, Phrase frase, Color fondo) {
         var c = new PdfPCell(frase);
         c.setPadding(1.5f);
         c.setBorderColor(HojaMembretada.MUTED);
         c.setHorizontalAlignment(Element.ALIGN_LEFT);
-        if (cabeza) {
-            c.setBackgroundColor(HEAD);
+        if (fondo != null) {
+            c.setBackgroundColor(fondo);
         }
         table.addCell(c);
     }
