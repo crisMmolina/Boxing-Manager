@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1797898478
+Updated: 1797899507
 AVAILABLE: DSK-110 QA-015 
 CLAIMED: -
 BLOCKED: -
@@ -14,11 +14,11 @@ DSK-104 | REVIEW | cris-terminal-17 | until 1797983545
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
-- 1797894698 | deadline decision/DSK-104-1797893433/1797894333 | BLOCKED_OTHER_TASK | Option: Ampliar Paths de DSK-104 con central/src/test/java/com/sigebox/central/ui/LiveRefreshT
 - 1797894698 | deadline decision/DSK-109-1797893311/1797894211 | BLOCKED_OTHER_TASK | Option: Ampliar Paths de DSK-109 con central/src/test/java/com/sigebox/central/ui/torneo/Sesio
 - 1797895729 | deadline decision/DSK-102-1797894387/1797895287 | BLOCKED_OTHER_TASK | Option: Ampliar Paths de DSK-102 con central/src/test/java/com/sigebox/central/ui/ScreensTourT
 - 1797897106 | deadline decision/DSK-104-1797895154/1797896054 | BLOCKED_OTHER_TASK | Option: Ampliar Paths de DSK-104 con central/src/main/java/com/sigebox/central/App.java, solo 
 - 1797897106 | deadline decision/DSK-104-1797895895/1797896795 | BLOCKED_OTHER_TASK | Option: Ampliar Paths de DSK-104 con central/src/test/java/com/sigebox/central/ui/ConsistencyT
+- 1797899507 | deadline decision/DSK-104-1797897612/1797898512 | BLOCKED_OTHER_TASK | Option: PENDIENTE de cris: ampliar Paths de DSK-104 con service/RoundServiceTest.java y ui/rou
 
 Global next step: available P0; else review PRs, tests, demo, rehearsal.
 Why: bounded snapshot to resume without rereading history.
