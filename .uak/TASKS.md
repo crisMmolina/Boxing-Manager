@@ -3896,3 +3896,43 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Verify:** `core/gradlew -p core build && central/gradlew -p central test --tests 'com.sigebox.central.service.*' --tests 'com.sigebox.central.ui.torneo.*'`
 - **Next step:** prueba: `SorteoSeparaClubTest` con 8 lugares y dos de «Venustiano Carranza»; es cambio en `core`, así que antes de empujar va el mensaje de contrato `uak msg impact:DSK-117 --kind contract` (la firma vieja de `sortear` se queda para quien no tenga clubes)
 
+## DSK-118 · El PDF de la llave con un solo inscrito dice quién es el campeón
+
+- **Type:** bug
+- **Priority:** P1
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/011-torneos §F.2 · reporte de cris del 22/12: con un solo inscrito, el PDF de la llave sale en blanco y no dice que es el campeón
+- **Depends on:** DSK-111
+- **Paths:** central/src/main/java/com/sigebox/central/export/ReporteLlave.java, central/src/main/java/com/sigebox/central/ui/torneo/DivisionesScreen.java, central/src/test/java/com/sigebox/central/export/ReporteLlaveUnInscritoTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/service/CombateService.java, central/src/main/java/com/sigebox/central/export/HojaMembretada.java, core/src/main/java/com/sigebox/core/torneo/Llave.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Con una división de un solo inscrito, el PDF de la llave que se descarga desde Divisiones dice «Campeón: NOMBRE» y explica que fue el único inscrito y no hubo combates (prueba)
+  - Ese PDF no trae una tabla de combates vacía: en su lugar va el renglón del campeón con su club (prueba)
+  - El Excel de la misma llave dice lo mismo (prueba)
+  - Con dos o más inscritos, el PDF y el Excel no cambian (prueba)
+  - Se encuentra y se escribe en el PR por qué salía en blanco (por ejemplo, si el campeón llegaba nulo o si la vista de la llave no existía sin sorteo)
+- **Tests:** conUnSoloInscritoElPdfDiceQuienEsElCampeon, conUnSoloInscritoNoHayTablaVacia, conUnSoloInscritoElExcelDiceElCampeon
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.export.*' --tests 'com.sigebox.central.ui.torneo.*'`
+- **Next step:** prueba: armar una división de 1 inscrito con `TorneoService`, generar el reporte con `DivisionesScreen.llaveDe` y leer el texto del PDF
+
+## DSK-119 · En el PDF de la llave, las celdas de la esquina roja y la azul van en sus colores
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/design/v7.md (rojo y azul de la marca) · pedido de cris del 22/12: «que el fondo de las celdas de quién es esquina roja y esquina azul estén en esos colores, porque la tabla está muy plana»
+- **Depends on:** DSK-118
+- **Paths:** central/src/main/java/com/sigebox/central/export/ReporteLlave.java, central/src/test/java/com/sigebox/central/export/ReporteLlaveColoresTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/export/HojaMembretada.java, central/src/main/java/com/sigebox/central/export/ReporteSesion.java, docs/design/v7.md
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - En la tabla de combates del PDF de la llave, la cabecera «Roja» va en el rojo de la marca (`HojaMembretada.ROJO`) y la cabecera «Azul» en el azul (`HojaMembretada.AZUL`), con texto blanco (prueba)
+  - Cada celda de la columna Roja tiene fondo rojo claro (`ROJO_SUAVE`) y cada celda de la columna Azul, fondo azul claro (`AZUL_SUAVE`), con texto oscuro que se lee también impreso en blanco y negro (prueba)
+  - Las columnas Ronda, Combate y Resultado no cambian de color (prueba)
+  - Los combates que aún no tienen peleador («Por definir») conservan el color de su esquina (prueba)
+  - Captura del PDF en `.uak-shots/DSK-119/` para el crítico
+- **Tests:** laCabeceraRojaYAzulVanEnSusColores, lasCeldasDeCadaEsquinaTienenSuFondoClaro, lasDemasColumnasNoCambian
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.export.*'`
+- **Next step:** prueba: `ReporteLlave.tabla` con dos renglones y leer `getBackgroundColor()` de cada `PdfPCell` de la tabla
+
