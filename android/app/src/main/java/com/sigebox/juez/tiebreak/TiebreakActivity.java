@@ -206,8 +206,11 @@ public class TiebreakActivity extends AppCompatActivity {
 
     private void render(TiebreakUi ui) {
         boolean choosing = ui.phase == TiebreakUi.Phase.CHOOSING;
-        bindOption(red, ui.selected == Esquina.ROJA, choosing, R.color.v7_rojo_esquina, R.color.v7_rojo_suave);
-        bindOption(blue, ui.selected == Esquina.AZUL, choosing, R.color.v7_azul_esquina, R.color.v7_azul_suave);
+        // Roja sin elegir sigue con borde de línea: TiebreakV7Test (AND-052) lo fija así. Pendiente de decisión (§5.13).
+        bindOption(red, ui.selected == Esquina.ROJA, choosing, R.color.v7_rojo_esquina, R.color.v7_rojo_suave,
+                R.color.v7_linea);
+        bindOption(blue, ui.selected == Esquina.AZUL, choosing, R.color.v7_azul_esquina, R.color.v7_azul_suave,
+                R.color.v7_azul_esquina);
         send.setEnabled(ui.sendEnabled);
         if (ui.selected == Esquina.ROJA) {
             send.setText(R.string.tiebreak_send_red);
@@ -230,14 +233,18 @@ public class TiebreakActivity extends AppCompatActivity {
         }
     }
 
-    /** v7 §5.13: la elegida con borde de 3 dp y superficie suave de su color, y la palomita; la otra en superficie. */
-    private void bindOption(MaterialCardView card, boolean checked, boolean enabled, int color, int soft) {
+    /**
+     * v7 §5.13: la elegida con borde de 3 dp y superficie suave de su color, y la palomita; la otra en superficie.
+     * {@code sinElegir} es el color del borde cuando no está elegida (el de su esquina, §5.13).
+     */
+    private void bindOption(MaterialCardView card, boolean checked, boolean enabled, int color, int soft,
+            int sinElegir) {
         card.setChecked(checked);
         card.setEnabled(enabled);
         float density = getResources().getDisplayMetrics().density;
         card.setStrokeWidth(Math.round((checked ? 3 : 2) * density));
         card.setStrokeColor(ColorStateList.valueOf(
-                ContextCompat.getColor(this, checked ? color : R.color.v7_linea)));
+                ContextCompat.getColor(this, checked ? color : sinElegir)));
         card.setCardBackgroundColor(ContextCompat.getColor(this, checked ? soft : R.color.v7_superficie));
         card.findViewById(R.id.tiebreak_option_check).setVisibility(checked ? View.VISIBLE : View.INVISIBLE);
         card.setAlpha(enabled || checked ? 1f : 0.6f);

@@ -165,10 +165,12 @@
                         android:layout_height="wrap_content"
                         android:orientation="horizontal">
 
+                        <!-- Las franjas paran a un radio de la esquina de abajo: no entran en el borde redondeado. -->
                         <View
                             android:id="@+id/fight_red_stripe"
                             android:layout_width="4dp"
                             android:layout_height="match_parent"
+                            android:layout_marginBottom="16dp"
                             android:background="@color/v7_rojo_esquina" />
 
                         <!-- Roja, VS y Azul en fila; con el texto del sistema grande se apilan (NextFightActivity). -->
@@ -272,6 +274,7 @@
                             android:id="@+id/fight_blue_stripe"
                             android:layout_width="4dp"
                             android:layout_height="match_parent"
+                            android:layout_marginBottom="16dp"
                             android:background="@color/v7_azul_esquina" />
                     </LinearLayout>
                 </LinearLayout>

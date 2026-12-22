@@ -133,8 +133,9 @@
                 android:textSize="16sp"
                 app:backgroundTint="@color/v7_rojo_accion"
                 app:cornerRadius="16dp"
-                app:icon="@drawable/ic_qr_code"
+                app:icon="@drawable/scan_frame"
                 app:iconGravity="textStart"
+                app:iconSize="24dp"
                 app:iconPadding="12dp"
                 app:iconTint="@color/v7_sobre" />
 
@@ -255,8 +256,7 @@
                     android:layout_height="wrap_content"
                     app:hintEnabled="false"
                     app:placeholderText="@string/join_host_example"
-                    app:startIconDrawable="@drawable/ic_wifi"
-                    app:startIconTint="@color/v7_texto_2">
+                    app:placeholderTextAppearance="@style/TextAppearance.Sigebox.V7.Leyenda">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@id/join_host"
