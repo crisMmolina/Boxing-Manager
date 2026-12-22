@@ -11,7 +11,7 @@ Por eso cada diferencia se clasifica así:
 - **Cobertura**: estados que el arnés no monta. Se anotan como «no montado». Son pérdida de cobertura, no una diferencia comprobada.
 - Las diferencias que vienen de una decisión de la spec 012 se marcan «decidido (spec 012)». El orden de la barra lateral se decide en la spec 012 §E.
 
-Capturas: `.uak-shots/QA-015/` (fuera de git), generadas con el arnés `12f0a0a7` (juez p8 incluido). Datos ficticios. Torneo con 8 inscritos en la división Varonil 60 kg, cinco jueces en la pelea 1 y un juez pendiente de aprobación (sembrado como fila `LugarJuez` sin `aprobadoEnMs`).
+Capturas: `.uak-shots/QA-015/` (fuera de git), generadas con el arnés en `3ae868c9` (juez p8 incluido). Datos ficticios. Torneo con 8 inscritos en la división Varonil 60 kg, cinco jueces en la pelea 1 y un juez pendiente de aprobación (sembrado como fila `LugarJuez` sin `aprobadoEnMs`).
 
 Fuente de referencia: `box-juez-telefono.pdf` (p1–p8), `box-central-laptop.pdf` (p1–p5), `torneo.pdf` (p1–p3) y `marca.pdf` (img6).
 
@@ -68,7 +68,7 @@ Recuento por tarea (ver «Recuento de pendientes» al final): **AND-055 con 8**,
 | Pantalla | Referencia | Captura claro / oscuro | Diferencias |
 |---|---|---|---|
 | p1 Divisiones | torneo p1 | `torneo-p1-divisiones-claro.png` / `-oscuro.png` | Estructura: botones «Avance del evento», «Ver concentrado» y «Nueva división»; banner «Qué sigue»; filas de grupo «Femenil · Sub 15» y «Varonil · Sub 17»; enlace «Más filtros»; nota de llave bloqueada con «Ábrela y usa ··· › Desbloquear sorteo». **decidido (cris 22/12: la referencia guía el UI, no el UX)**. Apariencia: el punto de «En curso» es verde; la referencia lo tiene en rojo. PENDIENTE → DSK-122. Los nombres de división cortados no aparecen en esta captura; DSK-122 los revisa. Cobertura: el menú ⋯ no se abrió, así que «Desbloquear sorteo» no se ve; no montado. El estado «Terminada» no se produce en este evento; no montado (su punto queda para DSK-122 cuando se produzca). |
-| p2 Llave | torneo p2 | `torneo-p2-llave-claro.png` / `-oscuro.png` | Resuelto: el cuadro muestra 8 inscritos con nombres y clubes en Cuartos 1–4, Semifinal, Final y Campeón. Estructura: barra «Combate seleccionado» con «Pelear en vivo» y «Capturar resultado de papel»; **decidido (cris 22/12: la referencia guía el UI, no el UX)**. Apariencia: (a) el nombre cortado «MARIO FICTICIO DOS VS PABLO FICTICIO CIN…» no tiene tooltip. PENDIENTE → DSK-122. (b) en oscuro, los conectores de la llave casi no se ven. PENDIENTE → DSK-122. Resuelto: ya no aparecen la tarjeta vacía ni el texto «boton». Cobertura: el menú ⋯ con «Desbloquear sorteo» no se abrió; no montado. |
+| p2 Llave | torneo p2 | `torneo-p2-llave-claro.png` / `-oscuro.png` | Resuelto: el cuadro muestra 8 inscritos con nombres y clubes en Cuartos 1–4, Semifinal, Final y Campeón. Estructura: barra «Combate seleccionado» con «Pelear en vivo» y «Capturar resultado de papel»; **decidido (cris 22/12: la referencia guía el UI, no el UX)**. Apariencia: (a) un nombre largo cortado en «Combate seleccionado» no tiene tooltip (verificado en el código; con este sorteo no se corta a 1280×800). PENDIENTE → DSK-122. (b) en oscuro, los conectores de la llave casi no se ven. PENDIENTE → DSK-122. Resuelto: ya no aparecen la tarjeta vacía ni el texto «boton». Cobertura: el menú ⋯ con «Desbloquear sorteo» no se abrió; no montado. |
 | p3 Sesiones | torneo p3 | `torneo-p3-sesiones-claro.png` / `-oscuro.png` | Resuelto: Sesión 1 muestra sus seis filas con nombres, clubes, «En vivo» en la primera y «Por pelear» en el resto. Estructura: banner «Qué sigue: Termina la pelea 1 en En vivo.» y el texto «Reordena con Alt + flecha». **decidido (cris 22/12: la referencia guía el UI, no el UX)**. Apariencia: (a) el texto de ayuda va centrado; la referencia lo tiene a la izquierda. PENDIENTE → DSK-122. (b) PDF y Excel van como dos botones sueltos, no como grupo. PENDIENTE → DSK-122. Cobertura: Sesión 2 queda bajo el pliegue; no comprobada. |
 
 ## Ítems conocidos
@@ -90,6 +90,7 @@ Esto es cobertura perdida, no una diferencia comprobada. No se ha probado que la
 - Central p5 tras cerrar la pelea (ofrecer la siguiente pelea).
 - Torneo p1 con el menú ⋯ abierto («Desbloquear sorteo») y división «Terminada».
 - Torneo p3 con la Sesión 2.
+- Torneo p2 con un nombre de combate cortado.
 
 ## Recuento de pendientes
 
