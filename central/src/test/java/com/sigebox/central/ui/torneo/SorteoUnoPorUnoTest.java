@@ -94,6 +94,14 @@ class SorteoUnoPorUnoTest {
             // Al empezar la segunda pelea, su segundo nombre todavía no llega.
             a.mostrar(pelea * 1.05);
             assertEquals(0.0, p.nombres.get(3).getOpacity(), 1e-9, "uno por uno: el nombre 4 llega después");
+            // Ya formada, una pelea no se apaga mientras se acomodan las siguientes.
+            a.mostrar(pelea * 3.5);
+            for (int i = 0; i < 6; i++) {
+                assertEquals(1.0, p.nombres.get(i).getOpacity(), 1e-9, "el nombre " + (i + 1) + " sigue a la vista");
+            }
+            for (int j = 0; j < 3; j++) {
+                assertEquals(1.0, p.cruces.get(j).getOpacity(), 1e-9, "el cruce " + (j + 1) + " sigue formado");
+            }
             a.saltar();
             return null;
         });
@@ -205,7 +213,7 @@ class SorteoUnoPorUnoTest {
             double[] momentos = {SorteoAnimacion.ACERCAR_MS * 0.5, SorteoAnimacion.SEGUNDO_NOMBRE + 300,
                 SorteoAnimacion.PELEA_MS + SorteoAnimacion.CRUCE_INICIO + SorteoAnimacion.CRUCE_MS + 200};
             String[] nombres = {"1-acercandose.png", "2-llegan-los-nombres.png", "3-segunda-pelea-formada.png"};
-            FxTest.onFx(() -> {
+            Object[] montado = FxTest.onFx(() -> {
                 Theme.loadFonts();
                 Theme.setReducedMotion(false);
                 var vista = query.divisiones(evento).stream().filter(v -> v.division().id() == division)
@@ -221,15 +229,39 @@ class SorteoUnoPorUnoTest {
                 ConcentradoScreenTest.boton(root, "Sortear").map(Button.class::cast).orElseThrow().fire();
                 root.applyCss();
                 root.layout();
-                var a = pantalla.animacion();
-                for (int k = 0; k < momentos.length; k++) {
-                    a.mostrar(momentos[k]);
+                pantalla.animacion().pausar();
+                return new Object[] {pantalla.animacion(), root, scene};
+            });
+            var a = (SorteoAnimacion) montado[0];
+            var root = (StackPane) montado[1];
+            var scene = (Scene) montado[2];
+            for (int k = 0; k < momentos.length; k++) {
+                double t = momentos[k];
+                // Dos pasos con pulsos de por medio, como en la app: el desplazamiento de la llave se asienta antes de
+                // encuadrar la caja.
+                FxTest.onFx(() -> {
+                    a.mostrar(t);
                     root.layout();
-                    png(out.resolve(nombres[k]), scene.snapshot(null));
-                }
+                    return null;
+                });
+                FxTest.onFx(() -> {
+                    a.mostrar(t);
+                    root.layout();
+                    return null;
+                });
+                int kk = k;
+                FxTest.onFx(() -> {
+                    png(out.resolve(nombres[kk]), scene.snapshot(null));
+                    return null;
+                });
+            }
+            FxTest.onFx(() -> {
                 a.saltar();
                 root.applyCss();
                 root.layout();
+                return null;
+            });
+            FxTest.onFx(() -> {
                 png(out.resolve("1280.png"), scene.snapshot(null));
                 return null;
             });

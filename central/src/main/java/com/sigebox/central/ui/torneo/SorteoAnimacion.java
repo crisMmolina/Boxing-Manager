@@ -54,10 +54,12 @@ final class SorteoAnimacion {
     /** Cuándo se forma el cruce dentro de su pelea, y lo que tarda. */
     static final double CRUCE_INICIO = SEGUNDO_NOMBRE + VIAJE_MS + 200;
     static final double CRUCE_MS = 400;
-    /** Cuánto se acerca la cámara. */
+    /** Cuánto se acerca la cámara como máximo; si la caja no cabe, menos (la caja se ve completa). */
     static final double ZOOM = 1.8;
+    /** Qué parte del cuadro puede ocupar la caja al acercarse. */
+    static final double ENCUADRE = 0.85;
     /** Opacidad de una caja de la primera ronda antes de formarse su cruce. */
-    static final double CRUCE_ANTES = 0.3;
+    static final double CRUCE_ANTES = 0.45;
     /** Distancia que recorre el inscrito con descanso al pasar a la ronda siguiente. */
     private static final double PASA_DX = -24;
 
@@ -167,6 +169,13 @@ final class SorteoAnimacion {
         terminar();
     }
 
+    /** Detiene el reloj sin terminar (capturas: cada instante se pone a mano con {@link #mostrar(double)}). */
+    void pausar() {
+        if (guion != null) {
+            guion.pause();
+        }
+    }
+
     boolean corriendo() {
         return corriendo;
     }
@@ -213,21 +222,37 @@ final class SorteoAnimacion {
 
     /** El nombre {@code i} con su llegada al {@code p} (0 a 1). */
     private void nombre(int i, double p) {
-        var destino = nombres.get(i);
         if (p <= 0 || p >= 1) {
             quitarFantasma(i);
-            destino.setOpacity(p >= 1 ? 1 : 0);
+            opacidad(i, p >= 1 ? 1 : 0);
             return;
         }
         var fantasma = fantasma(i);
         if (fantasma == null) {
-            destino.setOpacity(suave(p));
+            opacidad(i, suave(p));
             return;
         }
-        destino.setOpacity(0);
+        opacidad(i, 0);
         double[] d = (double[]) fantasma.getUserData();
-        fantasma.setTranslateX(d[0] * suave(p));
-        fantasma.setTranslateY(d[1] * suave(p));
+        double e = suave(p);
+        fantasma.setTranslateX(d[0] * e);
+        fantasma.setTranslateY(d[1] * e);
+        fantasma.setScaleX(1 + (d[2] - 1) * e);
+        fantasma.setScaleY(1 + (d[2] - 1) * e);
+    }
+
+    /**
+     * La opacidad del nombre {@code i} y de lo que va con él en su renglón (el club, en {@code .llave-textos}): el club
+     * no aparece antes que su nombre.
+     */
+    private void opacidad(int i, double o) {
+        var nombre = nombres.get(i);
+        nombre.setOpacity(o);
+        if (nombre.getParent() != null && nombre.getParent().getStyleClass().contains("llave-textos")) {
+            for (var hermano : nombre.getParent().getChildrenUnmodifiable()) {
+                hermano.setOpacity(o);
+            }
+        }
     }
 
     /** El nombre que vuela del panel a su lugar en la capa de encima; {@code null} si no se puede dibujar. */
@@ -252,14 +277,20 @@ final class SorteoAnimacion {
         }
         var fantasma = new Label(destino instanceof Labeled l ? l.getText() : "");
         if (destino instanceof Labeled l) {
+            // El mismo estilo que el nombre al llegar (fuente, peso y color de la llave), no el de la capa.
             fantasma.setStyle(l.getStyle());
+            fantasma.setFont(l.getFont());
+            fantasma.setTextFill(l.getTextFill());
         }
         fantasma.getStyleClass().add("llave-fantasma");
         fantasma.setManaged(false);
         fantasma.setMouseTransparent(true);
-        fantasma.relocate(de.getMinX(), de.getMinY());
-        fantasma.resize(Math.max(de.getWidth(), fantasma.prefWidth(-1)), de.getHeight());
-        fantasma.setUserData(new double[] {a.getMinX() - de.getMinX(), a.getMinY() - de.getMinY()});
+        double ancho = Math.max(de.getWidth(), fantasma.prefWidth(-1));
+        fantasma.resize(ancho, de.getHeight());
+        fantasma.relocate(de.getCenterX() - ancho / 2, de.getMinY());
+        // Vuela de centro a centro y crece hasta el tamaño del nombre en la llave (que puede estar acercada).
+        double escala = de.getHeight() > 0 ? a.getHeight() / de.getHeight() : 1;
+        fantasma.setUserData(new double[] {a.getCenterX() - de.getCenterX(), a.getCenterY() - de.getCenterY(), escala});
         capa.getChildren().add(fantasma);
         fantasmas.put(i, fantasma);
         return fantasma;
@@ -302,11 +333,22 @@ final class SorteoAnimacion {
         if (p == null) {
             return;
         }
-        double s = 1 + (ZOOM - 1) * e;
+        double s = 1 + (zoomPara(caja) - 1) * e;
         camara.setScaleX(s);
         camara.setScaleY(s);
         camara.setTranslateX(-(p.getX() - (marco.getMinX() + marco.getWidth() / 2)) * s * e);
         camara.setTranslateY(-(p.getY() - (marco.getMinY() + marco.getHeight() / 2)) * s * e);
+    }
+
+    /** Cuánto acercarse a la {@code caja}: hasta {@link #ZOOM}, sin que la caja se salga del cuadro; nunca menos de 1. */
+    private double zoomPara(Node caja) {
+        Bounds b = camara.sceneToLocal(caja.localToScene(caja.getLayoutBounds()));
+        var marco = camara.getLayoutBounds();
+        if (b == null || b.getWidth() <= 0 || b.getHeight() <= 0) {
+            return ZOOM;
+        }
+        double cabe = Math.min(ENCUADRE * marco.getWidth() / b.getWidth(), ENCUADRE * marco.getHeight() / b.getHeight());
+        return Math.max(1, Math.min(ZOOM, cabe));
     }
 
     /** Si la cámara es un desplazamiento, lo mueve para que la {@code caja} quede a la vista. */
@@ -347,6 +389,9 @@ final class SorteoAnimacion {
         }
         for (int i : new ArrayList<>(fantasmas.keySet())) {
             quitarFantasma(i);
+        }
+        for (int i = 0; i < nombres.size(); i++) {
+            opacidad(i, 1);
         }
         for (var lista : List.of(nombres, cruces, pasan)) {
             for (var n : lista) {
