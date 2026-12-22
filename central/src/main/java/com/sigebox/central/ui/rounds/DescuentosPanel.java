@@ -59,12 +59,12 @@ final class DescuentosPanel {
 
         @Override
         public Optional<Integer> round(Esquina esquina, String pregunta, List<Integer> rounds, int actual) {
-            return rondaDialog(esquina, pregunta, rounds, actual).showAndWait();
+            return Confirmacion.mostrar(rondaDialog(esquina, pregunta, rounds, actual));
         }
 
         @Override
         public Optional<String> motivo(String pregunta) {
-            return motivoDialog(pregunta).showAndWait();
+            return Confirmacion.mostrar(motivoDialog(pregunta));
         }
     };
 
