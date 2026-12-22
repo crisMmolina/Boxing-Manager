@@ -195,7 +195,7 @@
     -fx-border-radius: 4px;
 }
 .divisiones-v7 .estado-punto.etapa-bloqueada { -fx-background-color: -sg7-texto; }
-.divisiones-v7 .estado-punto.etapa-en-curso { -fx-background-color: -sg7-rojo-esquina; }
+.divisiones-v7 .estado-punto.punto-en-curso-red { -fx-background-color: -sg7-rojo-esquina; }
 .divisiones-v7 .estado-punto.etapa-terminada { -fx-background-color: -sg7-gris; }
 
 /* Avance: barra de 6 px en el color del texto (marino en claro) sobre línea, con «N de M · ronda» al lado. */

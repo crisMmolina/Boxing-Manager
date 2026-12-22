@@ -16,6 +16,9 @@ import com.sigebox.central.service.FightService;
 import com.sigebox.central.service.ResultService;
 import com.sigebox.central.service.SesionService;
 import com.sigebox.central.service.TorneoService;
+import com.sigebox.central.ui.inicio.Nav;
+import com.sigebox.central.ui.rounds.RoundsScreen;
+import com.sigebox.central.ui.theme.SideNav;
 import com.sigebox.central.ui.theme.FxTest;
 import com.sigebox.central.ui.theme.PageHeader;
 import com.sigebox.central.ui.theme.Theme;
@@ -25,6 +28,8 @@ import com.sigebox.core.torneo.FilaConcentrado;
 import com.sigebox.core.torneo.Metodo;
 import com.sigebox.core.torneo.ResultadoCombate.Ganador;
 import com.sigebox.core.torneo.ResultadoCombate.Votos;
+import java.awt.image.BufferedImage;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -40,6 +45,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Labeled;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Background;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -47,11 +53,14 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Line;
 import javafx.scene.text.Text;
+import javafx.scene.image.WritableImage;
 import javafx.scene.text.TextAlignment;
+import javax.imageio.ImageIO;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
@@ -192,6 +201,69 @@ class TorneoPulidoV7Test {
         });
     }
 
+    /**
+     * La ventana mínima, 1100×700 con la barra lateral (lección #25): cada división se lee completa, sin cortar, y los
+     * botones y chips del encabezado también.
+     */
+    @Test
+    void enLaVentanaMinimaLosNombresDeDivisionSeLeenCompletos() throws Exception {
+        tresDivisiones();
+        var root = abrirDivisionesEnVentana(1100, 700);
+        FxTest.onFx(() -> {
+            var nombres = nodos(root, "division-nombre").stream().map(Label.class::cast).toList();
+            assertEquals(3, nombres.size(), "tres divisiones en la lista");
+            for (var l : nombres) {
+                assertEquals(l.getText(), visible(l), "el nombre se corta a 1100×700: " + l.getText());
+            }
+            for (var texto : List.of("Avance del evento", "Ver concentrado", "Nueva división")) {
+                var b = boton(root, texto).orElseThrow(() -> new AssertionError("falta «" + texto + "»"));
+                assertEquals(b.getText(), visible(b), "el botón se corta a 1100×700: " + texto);
+            }
+            return null;
+        });
+    }
+
+    /** Tres divisiones con inscritos: dos Femenil Sub 15 (54 y 57 kg) y una Varonil Juvenil de 63 kg. */
+    private void tresDivisiones() {
+        for (var peso : List.of("54", "57")) {
+            long id = torneo.crearDivision(EVENTO, "femenil", "SUB 15", peso);
+            torneo.agregarInscrito(EVENTO, id, "Inscrita Ficticia " + peso + " A", "Club Ficticio");
+            torneo.agregarInscrito(EVENTO, id, "Inscrita Ficticia " + peso + " B", "Club Ficticio");
+        }
+        long juvenil = torneo.crearDivision(EVENTO, "varonil", "JUVENIL", "63");
+        torneo.agregarInscrito(EVENTO, juvenil, "Inscrito Ficticio A", "Club Ficticio");
+        torneo.agregarInscrito(EVENTO, juvenil, "Inscrito Ficticio B", "Club Ficticio");
+    }
+
+    /** Capturas de Divisiones a 1100×700 con la barra lateral, en claro y oscuro (solo con SIGEBOX_SCREENSHOTS). */
+    @Test
+    @EnabledIfEnvironmentVariable(named = "SIGEBOX_SCREENSHOTS", matches = ".+")
+    void capturaDivisionesA1100x700EnLosDosTemas() throws Exception {
+        var out = Path.of(System.getenv("SIGEBOX_SCREENSHOTS"));
+        Files.createDirectories(out);
+        tresDivisiones();
+        for (var mode : Theme.Mode.values()) {
+            modo(mode);
+            var root = abrirDivisionesEnVentana(1100, 700);
+            var img = FxTest.onFx(() -> root.getScene().snapshot(null));
+            var sufijo = mode == Theme.Mode.LIGHT ? "claro" : "oscuro";
+            escribirPng(out.resolve("divisiones-1100x700-" + sufijo + ".png"), img);
+        }
+    }
+
+    private static void escribirPng(Path archivo, WritableImage img) throws Exception {
+        int w = (int) img.getWidth();
+        int h = (int) img.getHeight();
+        var buf = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+        var px = img.getPixelReader();
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                buf.setRGB(x, y, px.getArgb(x, y));
+            }
+        }
+        ImageIO.write(buf, "png", archivo.toFile());
+    }
+
     // ------------------------------------------------------------------ llave
 
     /** Los conectores entre combates tienen al menos 3:1 contra la superficie en el tema oscuro (WCAG no-texto). */
@@ -283,6 +355,53 @@ class TorneoPulidoV7Test {
         });
     }
 
+    /** Entre PDF y Excel hay un divisor visible: el borde derecho del PDF se ve. */
+    @Test
+    void entreElPdfYElExcelHayUnDivisorVisible() throws Exception {
+        cincoDivisiones();
+        var root = abrirSesiones();
+        FxTest.onFx(() -> {
+            var pdf = boton(root, "PDF").orElseThrow(() -> new AssertionError("falta «PDF»"));
+            assertTrue(anchoBorde(pdf, Lado.DERECHO) > 0, "el PDF no tiene borde a la derecha: no hay divisor");
+            return null;
+        });
+    }
+
+    /** El foco de teclado se ve en PDF y en Excel: el borde se engrosa y el fondo cambia. */
+    @Test
+    void elFocoDeTecladoSeVeEnPdfYExcel() throws Exception {
+        cincoDivisiones();
+        var root = abrirSesiones();
+        for (var texto : List.of("PDF", "Excel")) {
+            var boton = FxTest.onFx(() -> boton(root, texto).orElseThrow(() -> new AssertionError("falta " + texto)));
+            FxTest.onFx(() -> {
+                var antes = anchoBorde(boton, Lado.SUPERIOR);
+                var fondoAntes = boton.getBackground() == null ? null : boton.getBackground().getFills().get(0).getFill();
+                // Sin ventana activa no hay foco real: se activa el estado :focused que JavaFX pone con el foco.
+                boton.requestFocus();
+                boton.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("focused"), true);
+                root.applyCss();
+                root.layout();
+                assertTrue(boton.getScene().getFocusOwner() == boton, "«" + texto + "» recibe el foco");
+                var fondoDespues = boton.getBackground().getFills().get(0).getFill();
+                assertTrue(anchoBorde(boton, Lado.SUPERIOR) > antes || !fondoAntes.equals(fondoDespues),
+                        "«" + texto + "» con foco no se distingue de sin foco");
+                return null;
+            });
+        }
+    }
+
+    private enum Lado { SUPERIOR, DERECHO }
+
+    /** Ancho del borde del botón en el lado dado (0 si no tiene borde ahí). */
+    private static double anchoBorde(Button b, Lado lado) {
+        if (b.getBorder() == null || b.getBorder().getStrokes().isEmpty()) {
+            return 0;
+        }
+        var anchos = b.getBorder().getStrokes().get(0).getWidths();
+        return lado == Lado.SUPERIOR ? anchos.getTop() : anchos.getRight();
+    }
+
     // ------------------------------------------------------------------ auxiliares
 
     private static void modo(Theme.Mode m) throws Exception {
@@ -310,7 +429,7 @@ class TorneoPulidoV7Test {
     }
 
     /** El texto que se ve: el de la celda de JavaFX, ya cortado con «...». */
-    private static String visible(Label l) {
+    private static String visible(Labeled l) {
         var texto = (Text) l.lookup(".text");
         return texto == null ? l.getText() : texto.getText();
     }
@@ -366,6 +485,38 @@ class TorneoPulidoV7Test {
         torneo.revisar(EVENTO, filas);
         torneo.confirmar(EVENTO);
         torneo.divisiones(EVENTO).forEach(d -> torneo.sortear(EVENTO, d.id()));
+    }
+
+    /** La pantalla de Divisiones dentro de la ventana de la app: barra lateral y columna de contenido (como en la app). */
+    private Parent abrirDivisionesEnVentana(double ancho, double alto) throws Exception {
+        FxTest.onFx(() -> {
+            Theme.loadFonts();
+            return null;
+        });
+        return FxTest.onFx(() -> {
+            var node = new DivisionesScreen(query, destinos::add, dialogos, () -> Optional.empty()).build();
+            node.getStyleClass().add("screen");
+            var bar = new SideNav(Nav.STEPS_CON_TORNEO, Nav.LINKS, RoundsScreen.ID, x -> { });
+            Nav.apply(bar, ConcentradoScreen.TORNEO);
+            bar.showProgress("Copa Inventada", 0, 0);
+            var page = new VBox(node);
+            page.getStyleClass().add("content");
+            page.setAlignment(Pos.TOP_CENTER);
+            var scroll = new ScrollPane(page);
+            scroll.setFitToWidth(true);
+            var root = new BorderPane();
+            root.getStyleClass().add("app-root");
+            root.setLeft(bar);
+            root.setCenter(new StackPane(scroll));
+            var scene = new Scene(root, ancho, alto);
+            Theme.apply(scene);
+            scenes.add(scene);
+            root.applyCss();
+            root.layout();
+            root.applyCss();
+            root.layout();
+            return root;
+        });
     }
 
     private Parent abrirDivisiones(double ancho) throws Exception {

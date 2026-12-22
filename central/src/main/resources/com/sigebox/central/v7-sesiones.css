@@ -47,15 +47,23 @@
     -fx-border-radius: 0;
     -fx-border-width: 1.5px 0 1.5px 0;
 }
+/* El borde derecho del PDF es el divisor entre los dos botones: por eso lleva los cuatro lados. */
 .sesiones-v7 .sesion-descarga > .button.secondary:first-child {
     -fx-background-radius: 12px 0 0 12px;
     -fx-border-radius: 12px 0 0 12px;
-    -fx-border-width: 1.5px 0 1.5px 1.5px;
+    -fx-border-width: 1.5px;
 }
 .sesiones-v7 .sesion-descarga > .button.secondary:last-child {
     -fx-background-radius: 0 12px 12px 0;
     -fx-border-radius: 0 12px 12px 0;
     -fx-border-width: 1.5px 1.5px 1.5px 0;
+}
+/* Foco de teclado en PDF y Excel: fondo Niebla y borde de 3 px en el color del texto. Va después de :first-child y
+   :last-child, con la misma especificidad, para que no lo pisen; el radio sigue el de cada botón. */
+.sesiones-v7 .sesion-descarga > .button.secondary:focused {
+    -fx-background-color: -sg7-fondo;
+    -fx-border-color: -sg7-texto;
+    -fx-border-width: 3px;
 }
 .sesiones-v7 .button.secondary:focused {
     -fx-border-color: -sg7-texto;
