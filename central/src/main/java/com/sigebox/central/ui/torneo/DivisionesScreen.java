@@ -500,6 +500,10 @@ public final class DivisionesScreen {
         punto.setMaxHeight(8);
         punto.getStyleClass().addAll("estado-punto", "etapa-" + e.name().toLowerCase(java.util.Locale.ROOT)
                 .replace('_', '-'));
+        // «En curso» es el único punto rojo fuera de la esquina (§10.1): su clase lleva «red», como la regla de color.
+        if (e == Etapa.EN_CURSO) {
+            punto.getStyleClass().add("punto-en-curso-red");
+        }
         var texto = new Label(textoDe(e));
         texto.getStyleClass().add("estado-texto");
         var box = new HBox(8, punto, texto);
