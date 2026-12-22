@@ -1,0 +1,423 @@
+package com.sigebox.central.ui.torneo;
+
+import static com.sigebox.central.ui.torneo.ConcentradoScreenTest.all;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.sigebox.central.db.Database;
+import com.sigebox.central.db.FuncionRepository;
+import com.sigebox.central.server.SeatTokens;
+import com.sigebox.central.service.CombateService;
+import com.sigebox.central.service.FightService;
+import com.sigebox.central.service.ResultService;
+import com.sigebox.central.service.SesionService;
+import com.sigebox.central.service.TorneoService;
+import com.sigebox.central.ui.theme.FxTest;
+import com.sigebox.central.ui.theme.PageHeader;
+import com.sigebox.central.ui.theme.Theme;
+import com.sigebox.core.model.MotivoTerminacion;
+import com.sigebox.core.torneo.Avance;
+import com.sigebox.core.torneo.FilaConcentrado;
+import com.sigebox.core.torneo.Metodo;
+import com.sigebox.core.torneo.ResultadoCombate.Ganador;
+import com.sigebox.core.torneo.ResultadoCombate.Votos;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.OptionalInt;
+import javafx.geometry.HPos;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.Labeled;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.Background;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.Line;
+import javafx.scene.text.Text;
+import javafx.scene.text.TextAlignment;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/**
+ * DSK-122 · Pulido v7 de torneo (docs/design/v7.md §5.6 y §10.1; docs/specs/013-rediseno-v7/recorrido.md, torneo p1–p3):
+ * el punto de «En curso» en rojo y «Terminada» con punto, los nombres de división que se cortan sin quedar iguales, el
+ * nombre completo de un combate en tooltip, los conectores de la llave visibles en oscuro, y la ayuda y los botones de
+ * Sesiones. Datos inventados.
+ */
+class TorneoPulidoV7Test {
+
+    private static final String EVENTO = "ev-pulido-v7";
+    private static final Color ROJO_ESQUINA = Color.web("#B22234");
+    /** Superficie del tema oscuro (docs/design/v7.md §2.1, `superficie` en oscuro). */
+    private static final Color SUPERFICIE_OSCURA = Color.web("#132B52");
+
+    @TempDir
+    Path dir;
+
+    private Database db;
+    private TorneoQuery query;
+    private TorneoService torneo;
+    private CombateService combates;
+    private SesionService sesiones;
+    private final List<Scene> scenes = new ArrayList<>();
+    private final List<String> destinos = new ArrayList<>();
+    private final DivisionesScreenTest.Dialogos dialogos = new DivisionesScreenTest.Dialogos();
+    private long division;
+
+    private final SesionesScreen.Acciones acciones = new SesionesScreen.Acciones() {
+        @Override
+        public void enVivo(com.sigebox.core.model.Pelea pelea) {
+        }
+
+        @Override
+        public Optional<SesionesScreen.Papel> papel(SesionService.PeleaSesion pelea) {
+            return Optional.empty();
+        }
+
+        @Override
+        public OptionalInt sesion(SesionService.PeleaSesion pelea, int cuantas) {
+            return OptionalInt.empty();
+        }
+
+        @Override
+        public String guardar(javafx.stage.Window owner, String nombre, byte[] datos) {
+            return null;
+        }
+    };
+
+    @BeforeAll
+    static void fx() throws Exception {
+        FxTest.start();
+    }
+
+    @BeforeEach
+    void setUp() throws Exception {
+        db = Database.open(dir.resolve("sigebox.db"));
+        new FuncionRepository(db).save(new FuncionRepository.FuncionRow(EVENTO, "Copa Inventada", "2026-12-20", 3, 3));
+        query = new TorneoQuery(db, () -> Optional.of(EVENTO));
+        torneo = query.torneo();
+        var fights = new FightService(db, new SeatTokens(), () -> LocalDate.of(2026, 12, 20));
+        var resultados = new ResultService(db, new ResultService.Broadcaster() {
+            @Override
+            public void fightEnded(String fightId, MotivoTerminacion reason) {
+            }
+
+            @Override
+            public void fightClosed(String fightId) {
+            }
+        });
+        combates = new CombateService(db, torneo, fights, resultados);
+        query.conCombates(combates);
+        sesiones = new SesionService(db, torneo, combates);
+        FxTest.onFx(() -> {
+            Theme.setReducedMotion(true);
+            return null;
+        });
+        modo(Theme.Mode.LIGHT);
+    }
+
+    @AfterEach
+    void tearDown() throws Exception {
+        FxTest.onFx(() -> {
+            scenes.forEach(s -> s.setRoot(new StackPane()));
+            Theme.setReducedMotion(null);
+            return null;
+        });
+        modo(Theme.Mode.LIGHT);
+        db.close();
+    }
+
+    // ------------------------------------------------------------------ divisiones
+
+    /** En curso va en rojo (§10.1) y Terminada lleva punto redondo, no cuadrado (§5.6). */
+    @Test
+    void enCursoVaEnRojoYTerminadaConPunto() throws Exception {
+        long enCurso = division("varonil", "Juvenil", "60", 4);
+        torneo.sortear(EVENTO, enCurso);
+        torneo.bloquear(EVENTO, enCurso);
+        papel(enCurso);
+        long terminada = division("femenil", "Sub 15", "54", 2);
+        torneo.sortear(EVENTO, terminada);
+        torneo.bloquear(EVENTO, terminada);
+        papel(terminada);
+        var root = abrirDivisiones(1280);
+        FxTest.onFx(() -> {
+            var enCursoPunto = nodos(root, "etapa-en-curso");
+            assertEquals(1, enCursoPunto.size(), "una división en curso");
+            var fondo = fondoDe(enCursoPunto.get(0));
+            assertEquals(ROJO_ESQUINA, fondo.getFills().get(0).getFill(), "«En curso» va en rojo (§10.1)");
+            var terminadaPunto = nodos(root, "etapa-terminada");
+            assertEquals(1, terminadaPunto.size(), "una división terminada");
+            var radio = fondoDe(terminadaPunto.get(0)).getFills().get(0).getRadii().getTopLeftHorizontalRadius();
+            assertEquals(4, radio, 0.01, "«Terminada» lleva punto de 8 px (radio 4), no cuadrado");
+            return null;
+        });
+    }
+
+    /** El corte conserva la categoría y el peso, así dos divisiones largas no quedan con el mismo texto. */
+    @Test
+    void dosDivisionesLargasNoQuedanIguales() throws Exception {
+        long a = division("varonil", "Juvenil", "60", 2);
+        torneo.renombrarDivision(EVENTO, a, "Varonil Juvenil Sub Diecisiete Peso Pluma Especial Primavera 60 kg");
+        long b = division("varonil", "Juvenil", "63", 2);
+        torneo.renombrarDivision(EVENTO, b, "Varonil Juvenil Sub Diecisiete Peso Pluma Especial Primavera 63 kg");
+        var root = abrirDivisiones(900);
+        FxTest.onFx(() -> {
+            var nombres = nodos(root, "division-nombre").stream().map(Label.class::cast).toList();
+            assertEquals(2, nombres.size(), "dos divisiones en la lista");
+            var cortados = nombres.stream().map(TorneoPulidoV7Test::visible).toList();
+            for (var texto : cortados) {
+                assertTrue(texto.contains("..."), "el nombre se corta a este ancho: " + texto);
+            }
+            assertNotEquals(cortados.get(0), cortados.get(1), "dos nombres cortados no deben quedar idénticos");
+            assertTrue(cortados.stream().anyMatch(t -> t.endsWith("60 kg")), "el corte conserva el peso: " + cortados);
+            assertTrue(cortados.stream().anyMatch(t -> t.endsWith("63 kg")), "el corte conserva el peso: " + cortados);
+            return null;
+        });
+    }
+
+    // ------------------------------------------------------------------ llave
+
+    /** Los conectores entre combates tienen al menos 3:1 contra la superficie en el tema oscuro (WCAG no-texto). */
+    @Test
+    void losConectoresDeLaLlaveSeVenEnOscuro() throws Exception {
+        dividir(8);
+        modo(Theme.Mode.DARK);
+        var root = abrirLlave();
+        FxTest.onFx(() -> {
+            var lineas = nodos(root, "llave-linea");
+            assertFalse(lineas.isEmpty(), "una llave de 8 tiene conectores");
+            for (var n : lineas) {
+                var trazo = (Color) ((Line) n).getStroke();
+                double contraste = contraste(trazo, SUPERFICIE_OSCURA);
+                assertTrue(contraste >= 3.0, "conector con contraste " + contraste + ": " + trazo);
+            }
+            return null;
+        });
+    }
+
+    /** Un nombre cortado en la llave muestra su nombre completo en un tooltip. */
+    @Test
+    void unNombreDeLaLlaveTieneSuTooltip() throws Exception {
+        dividir(8);
+        var root = abrirLlave();
+        FxTest.onFx(() -> {
+            var nombres = nodos(root, "llave-nombre");
+            assertFalse(nombres.isEmpty(), "la llave muestra nombres");
+            for (var n : nombres) {
+                var l = (Labeled) n;
+                assertNotNull(l.getTooltip(), "falta el tooltip de «" + l.getText() + "»");
+                assertEquals(l.getText(), l.getTooltip().getText(), "el tooltip dice el nombre completo");
+            }
+            return null;
+        });
+    }
+
+    /** La barra del combate seleccionado muestra los dos nombres completos en un tooltip (se cortan a lo ancho). */
+    @Test
+    void laBarraDelCombateSeleccionadoTieneSuTooltip() throws Exception {
+        dividir(4);
+        var root = abrirLlave();
+        FxTest.onFx(() -> {
+            var nombres = nodos(root, "llave-barra-nombres");
+            assertEquals(1, nombres.size(), "una barra del combate seleccionado");
+            var barra = (Labeled) nombres.get(0);
+            assertNotNull(barra.getTooltip(), "falta el tooltip con los nombres completos de la barra");
+            assertTrue(barra.getTooltip().getText().equalsIgnoreCase(barra.getText()),
+                    "el tooltip dice los nombres completos: " + barra.getTooltip().getText());
+            return null;
+        });
+    }
+
+    // ------------------------------------------------------------------ sesiones
+
+    /** La ayuda va alineada a la izquierda, con el encabezado. */
+    @Test
+    void laAyudaDeSesionesVaAlaIzquierda() throws Exception {
+        cincoDivisiones();
+        var root = abrirSesiones();
+        FxTest.onFx(() -> {
+            var ayuda = all(root).stream()
+                    .filter(n -> n instanceof Label l && SesionesScreen.AYUDA.equals(l.getText()))
+                    .map(Label.class::cast).findFirst().orElseThrow(() -> new AssertionError("falta la ayuda"));
+            assertEquals(TextAlignment.LEFT, ayuda.getTextAlignment(), "el texto de ayuda va a la izquierda");
+            assertEquals(HPos.LEFT, ayuda.getAlignment().getHpos(), "la caja de la ayuda va a la izquierda");
+            var encabezado = all(root).stream().filter(n -> n instanceof PageHeader).findFirst()
+                    .orElseThrow(() -> new AssertionError("falta el encabezado"));
+            assertEquals(encabezado.localToScene(0, 0).getX(), ayuda.localToScene(0, 0).getX(), 0.5,
+                    "la ayuda empieza en el mismo borde que el encabezado");
+            return null;
+        });
+    }
+
+    /** PDF y Excel van en un solo grupo, pegados uno al otro. */
+    @Test
+    void pdfYExcelDeSesionesVanEnGrupo() throws Exception {
+        cincoDivisiones();
+        var root = abrirSesiones();
+        FxTest.onFx(() -> {
+            var pdf = boton(root, "PDF").orElseThrow(() -> new AssertionError("falta «PDF»"));
+            var excel = boton(root, "Excel").orElseThrow(() -> new AssertionError("falta «Excel»"));
+            var grupo = pdf.getParent();
+            assertTrue(grupo.getStyleClass().contains("sesion-descarga"), "el grupo de descarga");
+            assertSame(grupo, excel.getParent(), "PDF y Excel van en el mismo grupo");
+            double hueco = excel.getBoundsInParent().getMinX() - pdf.getBoundsInParent().getMaxX();
+            assertEquals(0, hueco, 0.5, "PDF y Excel van pegados, no como dos botones sueltos");
+            return null;
+        });
+    }
+
+    // ------------------------------------------------------------------ auxiliares
+
+    private static void modo(Theme.Mode m) throws Exception {
+        FxTest.onFx(() -> {
+            if (Theme.mode() != m) {
+                Theme.toggle();
+            }
+            return null;
+        });
+    }
+
+    private static List<Node> nodos(Node root, String clase) {
+        return all(root).stream().filter(n -> n.getStyleClass().contains(clase)).toList();
+    }
+
+    private static Optional<Button> boton(Node root, String texto) {
+        return all(root).stream().filter(n -> n instanceof Button b && texto.equals(b.getText()))
+                .map(Button.class::cast).findFirst();
+    }
+
+    private static Background fondoDe(Node n) {
+        var fondo = ((Region) n).getBackground();
+        assertNotNull(fondo, "el CSS no pintó el punto de estado");
+        return fondo;
+    }
+
+    /** El texto que se ve: el de la celda de JavaFX, ya cortado con «...». */
+    private static String visible(Label l) {
+        var texto = (Text) l.lookup(".text");
+        return texto == null ? l.getText() : texto.getText();
+    }
+
+    /** Razón de contraste WCAG entre dos colores. */
+    private static double contraste(Color a, Color b) {
+        double la = luminancia(a);
+        double lb = luminancia(b);
+        return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+    }
+
+    private static double luminancia(Color c) {
+        return 0.2126 * lineal(c.getRed()) + 0.7152 * lineal(c.getGreen()) + 0.0722 * lineal(c.getBlue());
+    }
+
+    private static double lineal(double v) {
+        return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    }
+
+    /** Una división de {@code n} inscritos, sin sortear. */
+    private long division(String rama, String categoria, String peso, int n) {
+        long id = torneo.crearDivision(EVENTO, rama, categoria, peso);
+        for (int i = 1; i <= n; i++) {
+            torneo.agregarInscrito(EVENTO, id, "Inscrito Ficticio " + peso + " " + i, "Club Ficticio " + i);
+        }
+        return id;
+    }
+
+    /** Una división de 8 inscritos, sorteada y bloqueada; la llave es la de la división. */
+    private void dividir(int n) {
+        division = division("femenil", "SUB 15", "54", n);
+        torneo.sortear(EVENTO, division);
+        torneo.bloquear(EVENTO, division);
+    }
+
+    /** Un resultado de papel en el primer combate listo de la división. */
+    private void papel(long divisionId) {
+        var listo = combates.llave(EVENTO, divisionId).combates().stream()
+                .filter(v -> v.combate().estado() == Avance.Estado.LISTO).findFirst().orElseThrow();
+        combates.capturarPapel(EVENTO, listo.id(), Ganador.ROJA, Metodo.WP, null, new Votos(3, 2), null, null);
+    }
+
+    /** Cinco divisiones de dos inscritos, sorteadas: los cinco combates de la sesión 1. */
+    private void cincoDivisiones() {
+        var filas = new ArrayList<FilaConcentrado>();
+        var pesos = List.of("54", "57", "60", "63", "66");
+        for (int k = 0; k < pesos.size(); k++) {
+            filas.add(FilaConcentrado.cruda(2 + 2 * k, "Ana Ficticia " + k, "Club Norte", "Femenil", "SUB 15",
+                    pesos.get(k)));
+            filas.add(FilaConcentrado.cruda(3 + 2 * k, "Berta Ficticia " + k, "Club Sur", "Femenil", "SUB 15",
+                    pesos.get(k)));
+        }
+        torneo.revisar(EVENTO, filas);
+        torneo.confirmar(EVENTO);
+        torneo.divisiones(EVENTO).forEach(d -> torneo.sortear(EVENTO, d.id()));
+    }
+
+    private Parent abrirDivisiones(double ancho) throws Exception {
+        return FxTest.onFx(() -> {
+            var root = new StackPane(new DivisionesScreen(query, destinos::add, dialogos, () -> Optional.empty())
+                    .build());
+            root.getStyleClass().add("app-root");
+            var scene = new Scene(root, ancho, 800);
+            Theme.apply(scene);
+            scenes.add(scene);
+            root.applyCss();
+            root.layout();
+            return root;
+        });
+    }
+
+    private Parent abrirLlave() throws Exception {
+        return FxTest.onFx(() -> {
+            var vista = query.divisiones(EVENTO).stream().filter(v -> v.division().id() == division)
+                    .findFirst().orElseThrow();
+            var acciones = new LlaveScreen.Acciones(combates, (r, s, m) -> Optional.empty(), Optional::empty);
+            var root = new StackPane(new LlaveScreen(query, db, vista, destinos::add, dialogos, d -> Optional.empty(),
+                    acciones).build());
+            root.getStyleClass().add("app-root");
+            var scene = new Scene(root, 1280, 800);
+            Theme.apply(scene);
+            scenes.add(scene);
+            root.applyCss();
+            root.layout();
+            return root;
+        });
+    }
+
+    /** Sesiones como en la app y en las capturas: columna de 1100 px centrada (clase «screen», .screen = top-center). */
+    private Parent abrirSesiones() throws Exception {
+        return FxTest.onFx(() -> {
+            var node = new SesionesScreen(query, sesiones, s -> { }, acciones).build();
+            node.getStyleClass().add("screen");
+            if (node instanceof Region r) {
+                r.setMaxWidth(1100);
+            }
+            var page = new VBox(node);
+            page.getStyleClass().add("content");
+            page.setAlignment(Pos.TOP_CENTER);
+            var root = new StackPane(new ScrollPane(page));
+            root.getStyleClass().add("app-root");
+            var scene = new Scene(root, 1280, 800);
+            Theme.apply(scene);
+            scenes.add(scene);
+            root.applyCss();
+            root.layout();
+            return root;
+        });
+    }
+}

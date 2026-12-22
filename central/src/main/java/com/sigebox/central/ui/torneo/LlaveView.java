@@ -14,6 +14,7 @@ import java.util.function.Consumer;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
+import javafx.scene.control.Tooltip;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
@@ -514,6 +515,8 @@ public final class LlaveView extends Pane {
         var texto = new Label(r.texto());
         if (r.tipo() == Tipo.NOMBRE) {
             texto.getStyleClass().add("llave-nombre");
+            // Un nombre cortado en la casilla se lee completo al pasar el puntero (v7 §5.5, torneo p2).
+            texto.setTooltip(new Tooltip(r.texto()));
             if (ganadora != null && ganadora == esquina) {
                 texto.getStyleClass().add("llave-ganador");
             } else if (ganadora != null) {
