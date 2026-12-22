@@ -8,9 +8,14 @@ import com.sigebox.central.db.Database;
 import com.sigebox.central.db.LugarJuezRepository;
 import com.sigebox.central.db.PeleaRepository;
 import com.sigebox.central.db.TarjetaRoundRepository;
+import com.sigebox.central.server.JudgeHub;
+import com.sigebox.central.server.SeatTokens;
 import com.sigebox.central.server.ServerEvents;
 import com.sigebox.central.service.DescuentoService;
+import com.sigebox.central.service.ResultService;
 import com.sigebox.central.service.RoundService;
+import com.sigebox.central.service.TerminationService;
+import com.sigebox.central.ui.termination.TerminarEnVivo;
 import com.sigebox.central.ui.theme.FxTest;
 import com.sigebox.central.ui.theme.Theme;
 import com.sigebox.core.model.EstadoConexion;
@@ -25,6 +30,7 @@ import java.awt.image.BufferedImage;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -36,6 +42,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Labeled;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.StackPane;
 import javafx.scene.image.WritableImage;
 import javafx.scene.text.Text;
 import javax.imageio.ImageIO;
@@ -544,5 +551,145 @@ class EnVivoV7Test {
             }
         });
         assertEquals(List.of(), problemas, "a 1100 el round y el enviado van en una línea");
+    }
+
+    // ------------------------------------------- celdas de la matriz, por estado (DSK-104, criterio de la matriz)
+
+    /** La celda del juez {@code juez} (1-based) en el round {@code round} (1-based) de la matriz. */
+    private static Node celdaDe(Node screen, int juez, int round) {
+        var fila = withClass(screen, "envivo-fila").get(juez - 1);
+        var hijos = ((HBox) fila).getChildren();
+        var marcas = ((HBox) hijos.get(hijos.size() - 1)).getChildren();
+        return marcas.get(round - 1);
+    }
+
+    /** Lo que dice la celda: el texto accesible de su marca, o del guion si no hay marca. */
+    private static String estadoDe(Node celda) {
+        return ((StackPane) celda).getChildren().get(0).getAccessibleText();
+    }
+
+    /** Estado, color (ok/aviso) y si lleva el círculo punteado de «Calificando»: lo que se ve en la celda. */
+    private static String descripcionDe(Node celda) {
+        var marca = ((StackPane) celda).getChildren().get(0);
+        var color = marca.getStyleClass().contains("ok") ? "ok" : marca.getStyleClass().contains("aviso") ? "aviso" : "-";
+        boolean punteado = !withClass(celda, "envivo-punteado").isEmpty();
+        return estadoDe(celda) + " " + color + " " + (punteado ? "punteado" : "-");
+    }
+
+    /** Una tarjeta de juez en {@code id}: el juez, el round y su estado. */
+    private void tarjeta(String id, int seat, int round, EstadoTarjeta estado) {
+        new TarjetaRoundRepository(db).save(new TarjetaRound(id, seat, round, 10, 9, estado, OrigenTarjeta.JUEZ, 1L));
+    }
+
+    /** Lo que la matriz pinta en la celda del juez {@code juez} y el round {@code round} de la pelea {@code id}. */
+    private String estadoDeCeldaEn(String id, int juez, int round) {
+        var screen = RoundsScreen.build(service, () -> id);
+        var escena = EnVivoEscena.montar(screen, 1280, 800);
+        try {
+            return estadoDe(celdaDe(screen, juez, round));
+        } finally {
+            escena.desmontar();
+        }
+    }
+
+    @Test
+    void cadaCeldaMuestraSuEstadoConSuColorYSuIcono() throws Exception {
+        // setUp: round 1 cerrado (Ana Enviada, María Corregida, Tomás Tardía); round 2 abierto (solo Ana).
+        var celdas = FxTest.onFx(() -> {
+            var screen = RoundsScreen.build(service, () -> F);
+            var escena = EnVivoEscena.montar(screen, 1280, 800);
+            try {
+                return List.of(descripcionDe(celdaDe(screen, 1, 1)), descripcionDe(celdaDe(screen, 2, 1)),
+                        descripcionDe(celdaDe(screen, 3, 1)), descripcionDe(celdaDe(screen, 1, 2)),
+                        descripcionDe(celdaDe(screen, 2, 2)), descripcionDe(celdaDe(screen, 3, 2)));
+            } finally {
+                escena.desmontar();
+            }
+        });
+        assertEquals(List.of("Enviado ok -", "Corregido ok -", "Tardío aviso -", "Enviado ok -",
+                "Calificando aviso punteado", "Calificando aviso punteado"), celdas);
+    }
+
+    @Test
+    void laCeldaTardioEsLaTarjetaQueLlegoDespuesDelCierre() throws Exception {
+        var id = "pelea-tarde";
+        peleaCon(id, 2, List.of("Ana", "María López", "Tomás Vela"));
+        tarjeta(id, 1, 1, EstadoTarjeta.ENVIADA);
+        tarjeta(id, 2, 1, EstadoTarjeta.CORREGIDA);
+        service.closeRound(id, 1, "AVANZAR"); // cerrado sin la tarjeta del juez 3
+        assertEquals("Sin tarjeta", FxTest.onFx(() -> estadoDeCeldaEn(id, 3, 1)), "antes de que llegue");
+        tarjeta(id, 3, 1, EstadoTarjeta.TARDIA); // llega después del cierre
+        assertEquals("Tardío", FxTest.onFx(() -> estadoDeCeldaEn(id, 3, 1)), "la tarjeta tardía va en Tardío");
+    }
+
+    @Test
+    void laLeyendaNombraLosCuatroEstadosDeLaMatriz() throws Exception {
+        var textos = FxTest.onFx(() -> {
+            var screen = RoundsScreen.build(service, () -> F);
+            var escena = EnVivoEscena.montar(screen, 1280, 800);
+            try {
+                return texts(withClass(screen, "envivo-pie").get(0));
+            } finally {
+                escena.desmontar();
+            }
+        });
+        for (var estado : List.of("Enviado", "Corregido", "Tardío", "Calificando")) {
+            assertTrue(textos.contains(estado), "la leyenda nombra «" + estado + "»: " + textos);
+        }
+    }
+
+    @Test
+    void elRoundAbiertoSeDiceConSuEtiquetaYSusSegmentos() throws Exception {
+        var m = FxTest.onFx(() -> {
+            var screen = RoundsScreen.build(service, () -> F);
+            var escena = EnVivoEscena.montar(screen, 1280, 800);
+            try {
+                return List.of(texts(withClass(screen, "envivo-round").get(0)),
+                        withClass(screen, "round-segment").size());
+            } finally {
+                escena.desmontar();
+            }
+        });
+        assertTrue(((List<?>) m.get(0)).contains("ROUND ABIERTO"), m.toString());
+        assertEquals(3, m.get(1), "un segmento por round (3 rounds)");
+    }
+
+    @Test
+    void elTerminarPelaTieneContornoRojo() throws Exception {
+        var hub = new JudgeHub(db, new SeatTokens(), ServerEvents.NONE, Duration.ofSeconds(30), () -> 100_000L);
+        try {
+            var terminar = new TerminarEnVivo(TerminationService.forHub(db, hub), ResultService.forHub(db, hub),
+                    TerminarEnVivo.DIALOGS, cerrada -> { });
+            var clases = FxTest.onFx(() -> {
+                var screen = RoundsScreen.build(service, descuentos, DescuentosPanel.DIALOGS, () -> F, () -> { },
+                        terminar, null);
+                var escena = EnVivoEscena.montar(screen, 1280, 800);
+                try {
+                    return List.copyOf(((Button) screen.lookup("#" + RoundsScreen.END_ID)).getStyleClass());
+                } finally {
+                    escena.desmontar();
+                }
+            });
+            assertTrue(clases.contains("terminar-red"), "«Terminar pelea» con contorno rojo: " + clases);
+        } finally {
+            hub.close();
+        }
+    }
+
+    @Test
+    void elPieDiceLaFraseDeAvanzarYVaDebajoDeLaUltimaFila() throws Exception {
+        var m = FxTest.onFx(() -> {
+            var screen = RoundsScreen.build(service, () -> F);
+            var escena = EnVivoEscena.montar(screen, 1280, 800);
+            try {
+                var pie = withClass(screen, "envivo-pie").get(0);
+                var filas = withClass(screen, "envivo-fila");
+                return List.of(texts(pie), y(pie), yFin(filas.get(filas.size() - 1)));
+            } finally {
+                escena.desmontar();
+            }
+        });
+        assertTrue(((List<?>) m.get(0)).contains("Si cierras sin una tarjeta, se pide escribir AVANZAR."), m.toString());
+        assertTrue((Double) m.get(1) >= (Double) m.get(2), "la leyenda va debajo de la última fila: " + m);
     }
 }
