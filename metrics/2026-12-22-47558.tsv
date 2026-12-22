@@ -10,6 +10,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797897106	status	-	0	-	6000	cris-2	claude-code
 1797897145	done	DSK-104	0	-	11000	cris-terminal-17	claude-code
 1797897159	wait	-	0	-	1367000	cris-2	claude-code
@@ -446,3 +447,34 @@
 1797958954	red	DSK-118	0	-	12000	cris-v6	claude-code
 1797958929	claim	DSK-115	0	-	8000	cris-terminal-24	claude-code
 1797958937	inbox	-	0	-	2000	cris-terminal-24	claude-code
+1797958953	inbox	-	0	-	2000	cris-terminal-24	claude-code
+1797958998	decision	QA-015	0	-	5000	cris-terminal-23	claude-code
+1797959038	done	DSK-118	0	-	13000	cris-v6	claude-code
+1797959059	wait	-	0	-	762000	cris-standby-1	claude-code
+1797959066	wait	-	0	-	855000	cris-2	claude-code
+1797959066	inbox	-	0	-	3000	cris-standby-1	claude-code
+1797959073	inbox	-	0	-	2000	cris-2	claude-code
+1797959070	next	-	0	-	6000	cris-standby-1	claude-code
+1797959075	status	-	0	-	3000	cris-2	claude-code
+1797959078	status	DSK-118	0	-	2000	cris-standby-1	claude-code
+1797959080	status	DSK-118	0	-	2000	cris-2	claude-code
+1797959084	review	DSK-118	0	-	9000	cris-standby-1	claude-code
+1797959121	review	DSK-118	0	-	8000	cris-standby-1	claude-code
+1797959531
+1797959130	next	-	1	-	1000	cris-standby-1	claude-code
+1797959132	wait	DSK-118	0	-	76000	cris-v6	claude-code
+1797959133	inbox	-	0	-	6000	cris-standby-1	claude-code
+1797959531	red	DSK-115	0	-	8000	cris-terminal-24	claude-code
+1797959327	hook-digest	-	0	-	2000	-	claude-code
+1797959369	status	-	0	-	4000	-	claude-code
+1797959373	status	-	0	-	3000	-	claude-code
+1797959378	status	DSK-118	0	-	2000	-	claude-code
+1797959404	status	DSK-118	0	-	5000	cris-2	claude-code
+1797959419	status	DSK-119	0	-	3000	cris-v6b	claude-code
+1797959425	claim	DSK-119	3	overlap	9000	cris-v6b	claude-code
+1797959447	merge	DSK-118	0	-	320000	cris-v6	claude-code
+1797959455	status	DSK-119	0	-	3000	cris-v6b	claude-code
+1797959459	claim	DSK-119	0	-	9000	cris-v6b	claude-code
+1797959468	inbox	-	0	-	3000	cris-v6b	claude-code
+1797959531	red	DSK-119	0	-	10000	cris-v6b	claude-code
+1797959521	checkpoint	QA-015	0	-	4000	cris-terminal-23	claude-code
