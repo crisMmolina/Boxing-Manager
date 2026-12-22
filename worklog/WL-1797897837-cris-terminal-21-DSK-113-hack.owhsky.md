@@ -1,12 +1,13 @@
 # worklog/WL-1797897837-cris-terminal-21-DSK-113-hack.owhsky.md · DSK-113
 
 ## Live summary
-- Done: Claim created; implementation pending
+- Done: Con AppleInterfaceStyle=Dark: central/gradlew -p central --no-daemon --no-build-cache cleanTest test sobre 07d7a416: 972 pruebas (943 central + 29 judge-sim), 0 fallos, 47 omitidas, corrida del lead. uak red en elTemaQuedaComoEstabaAlTerminar. Antes, ThemeToggleTest seguido de SesionesV7Test fallaba; ahora pasa. Solo líneas añadidas, ninguna aserción cambiada. · red at b9d5287:     org.opentest4j.AssertionFailedError at ThemeToggleTest.java:73
 - Decision: Own branch and worktree
 - Why: Parallel work without touching the main checkout
 - Failing: No validation run yet
 - Commands: `central/gradlew -p central test --tests 'com.sigebox.central.ui.theme.*' --tests 'com.sigebox.central.ui.torneo.SesionesV7Test'`
-- Next: prueba: empezar en el modo contrario al del sistema, correr la prueba existente y comprobar que el modo no cambió
+- Next: Another agent reviews branch feat/dsk-113 (no PR); run .uak/bin/smoke
 
 ## History
 - 1797897837 | CLAIMED | cris-terminal-21 | claim; next: prueba: empezar en el modo contrario al del sistema, correr la prueba existente y comprobar que el modo no cambió; lessons shown #24,#23,#20 | Harness: unknown | Model: unknown
+- 1797898073 | REVIEW | cris-terminal-21 | done; PR none; evidence: Con AppleInterfaceStyle=Dark: central/gradlew -p central --no-daemon --no-build-cache cleanTest test sobre 07d7a416: 972 pruebas (943 central + 29 judge-sim), 0 fallos, 47 omitidas, corrida del lead. uak red en elTemaQuedaComoEstabaAlTerminar. Antes, ThemeToggleTest seguido de SesionesV7Test fallaba; ahora pasa. Solo líneas añadidas, ninguna aserción cambiada. · red at b9d5287:     org.opentest4j.AssertionFailedError at ThemeToggleTest.java:73; reviewer: - | Harness: unknown | Model: unknown
