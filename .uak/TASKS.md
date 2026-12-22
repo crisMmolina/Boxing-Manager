@@ -4045,6 +4045,6 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
   - Sesiones: el texto de ayuda va alineado a la izquierda, y PDF y Excel van como grupo (prueba)
   - Llave en oscuro: los conectores entre combates se ven (contraste ≥ 3:1 contra la superficie) (prueba)
   - Capturas en claro y oscuro de Divisiones, Llave y Sesiones, y design-critic SHIP
-- **Tests:** enCursoVaEnRojoYTerminadaConPunto, dosDivisionesLargasNoQuedanIguales, losConectoresDeLaLlaveSeVenEnOscuro, pdfYExcelDeSesionesVanEnGrupo
+- **Tests:** laBarraDeFiltrosCabeA1100CerradaYAbierta, laBarraDeFiltrosA1280CerradaEnUnaFilaAbiertaNoSeCorta
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.torneo.*'`
 - **Next step:** prueba: `TorneoPulidoV7Test` abre la Llave en oscuro y mide el color del trazo de un conector contra la superficie
