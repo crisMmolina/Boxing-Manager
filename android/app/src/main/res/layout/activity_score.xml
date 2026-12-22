@@ -573,7 +573,7 @@
                         android:layout_width="@dimen/dot"
                         android:layout_height="@dimen/dot"
                         android:layout_marginTop="4dp"
-                        android:layout_marginEnd="8dp"
+                        android:layout_marginEnd="4dp"
                         android:background="@drawable/dot_disconnected"
                         android:visibility="gone" />
 
@@ -583,6 +583,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
+                        android:fontFamily="@font/montserrat_medium"
                         android:gravity="center"
                         android:textColor="@color/v7_texto_2"
                         android:visibility="gone" />
@@ -594,6 +595,9 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
+                    android:fontFamily="@font/montserrat_medium"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
                     android:text="@string/help_reconnect"
                     android:textColor="@color/v7_texto"
                     android:visibility="gone"

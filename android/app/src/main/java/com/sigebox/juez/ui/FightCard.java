@@ -1,11 +1,17 @@
 package com.sigebox.juez.ui;
 
 import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Path;
+import android.graphics.Rect;
+import android.graphics.RectF;
+import android.graphics.drawable.ColorDrawable;
 import android.view.View;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
+import com.google.android.material.card.MaterialCardView;
 import com.sigebox.juez.R;
 
 /**
@@ -76,6 +82,20 @@ public final class FightCard {
             description = ctx.getString(R.string.fight_card_a11y, red, blue);
         }
         card.setContentDescription(description);
+        bindFranjas(root, card);
+    }
+
+    /** v7 §5.18: las franjas de esquina siguen la esquina redondeada de la tarjeta (ver {@link FranjaDeEsquina}). */
+    private static void bindFranjas(View root, View card) {
+        View red = root.findViewById(R.id.fight_red_stripe);
+        View blue = root.findViewById(R.id.fight_blue_stripe);
+        if (red == null || blue == null || !(card instanceof MaterialCardView)) {
+            return;
+        }
+        float radio = ((MaterialCardView) card).getRadius();
+        Context ctx = root.getContext();
+        red.setBackground(new FranjaDeEsquina(ctx.getColor(R.color.v7_rojo_esquina), true, radio));
+        blue.setBackground(new FranjaDeEsquina(ctx.getColor(R.color.v7_azul_esquina), false, radio));
     }
 
     /**
@@ -102,5 +122,57 @@ public final class FightCard {
         boolean has = text != null && !text.isEmpty();
         view.setText(has ? text : null);
         view.setVisibility(has ? View.VISIBLE : View.GONE);
+    }
+
+    /**
+     * Franja de esquina (v7 §5.18): un color plano recortado a la esquina redondeada de abajo de la tarjeta, así llega
+     * al fondo y sigue la curva. Es un {@link ColorDrawable}, de modo que su color se lee como antes; el recorte va al
+     * dibujar, porque el arnés no aplica el recorte de la vista.
+     */
+    static final class FranjaDeEsquina extends ColorDrawable {
+        private final Path tarjeta = new Path();
+        private final boolean izquierda;
+        private final float radio;
+
+        FranjaDeEsquina(int color, boolean izquierda, float radio) {
+            super(color);
+            this.izquierda = izquierda;
+            this.radio = radio;
+        }
+
+        float radio() {
+            return radio;
+        }
+
+        boolean esIzquierda() {
+            return izquierda;
+        }
+
+        @Override
+        protected void onBoundsChange(Rect bounds) {
+            super.onBoundsChange(bounds);
+            tarjeta.reset();
+            float w = bounds.width();
+            float h = bounds.height();
+            // La tarjeta vista desde la franja: su lado de la franja es el borde, y la esquina de abajo la redondea.
+            RectF card = izquierda ? new RectF(0, -radio, w + radio, h) : new RectF(-radio, -radio, w, h);
+            float[] radios = new float[8];
+            if (izquierda) {
+                radios[6] = radio;
+                radios[7] = radio;
+            } else {
+                radios[4] = radio;
+                radios[5] = radio;
+            }
+            tarjeta.addRoundRect(card, radios, Path.Direction.CW);
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            canvas.save();
+            canvas.clipPath(tarjeta);
+            super.draw(canvas);
+            canvas.restore();
+        }
     }
 }

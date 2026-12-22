@@ -133,7 +133,7 @@ public class PulidoV7JuezTest {
                 elementoConId(xml, "@id/join_host").contains("android:fontFamily=\"@font/montserrat_medium\""));
         assertTrue("el ejemplo de la IP (placeholder) también va en Montserrat",
                 elementoConId(xml, "@+id/join_host_layout")
-                        .contains("app:placeholderTextAppearance=\"@style/TextAppearance.Sigebox.V7.Leyenda\""));
+                        .contains("app:placeholderTextAppearance=\"@style/TextAppearance.Sigebox.V7.Texto\""));
     }
 
     @Test
@@ -165,11 +165,27 @@ public class PulidoV7JuezTest {
         View next = inflate(activity, R.layout.activity_next_fight);
         FightCard.bind(next, "5", "Andrea Soto", "Karla Ruiz", 3);
         MaterialCardView card = next.findViewById(R.id.fight_card);
-        for (int id : new int[]{R.id.fight_red_stripe, R.id.fight_blue_stripe}) {
-            View stripe = next.findViewById(id);
+        boolean[] izquierda = {true, false};
+        int[] ids = {R.id.fight_red_stripe, R.id.fight_blue_stripe};
+        for (int i = 0; i < ids.length; i++) {
+            View stripe = next.findViewById(ids[i]);
             int bottom = ((LinearLayout.LayoutParams) stripe.getLayoutParams()).bottomMargin;
-            assertTrue("la franja para antes de la esquina redondeada de abajo", bottom >= card.getRadius());
+            assertEquals("la franja llega hasta el fondo de la tarjeta", 0, bottom);
+            assertTrue("la franja tiene la esquina redondeada de la tarjeta",
+                    stripe.getBackground() instanceof FightCard.FranjaDeEsquina);
+            FightCard.FranjaDeEsquina franja = (FightCard.FranjaDeEsquina) stripe.getBackground();
+            assertEquals("el radio es el de la tarjeta", card.getRadius(), franja.radio(), 0.01f);
+            assertEquals("el lado de la franja", izquierda[i], franja.esIzquierda());
         }
+    }
+
+    @Test
+    public void elAvisoSinConexionVaEnMontserrat() throws IOException {
+        String xml = read("layout/activity_score.xml");
+        assertTrue("«Sin conexión» va en Montserrat",
+                elementoConId(xml, "@+id/score_message").contains("android:fontFamily=\"@font/montserrat_medium\""));
+        assertTrue("el botón «Cómo reconectar» va en Montserrat",
+                elementoConId(xml, "@id/score_reconnect").contains("android:fontFamily=\"@font/montserrat_medium\""));
     }
 
     @Test

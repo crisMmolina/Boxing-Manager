@@ -256,7 +256,7 @@
                     android:layout_height="wrap_content"
                     app:hintEnabled="false"
                     app:placeholderText="@string/join_host_example"
-                    app:placeholderTextAppearance="@style/TextAppearance.Sigebox.V7.Leyenda">
+                    app:placeholderTextAppearance="@style/TextAppearance.Sigebox.V7.Texto">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@id/join_host"
