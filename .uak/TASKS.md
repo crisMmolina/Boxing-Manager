@@ -3964,7 +3964,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 1 d
 - **Rubric / Spec:** docs/design/v7.md §2.1, §3, §4.1, §5.15, §5.16 · docs/specs/013-rediseno-v7/recorrido.md (QA-015: diferencias de aspecto de central p1–p5) · aprobado por cris el 22/12 («apruebo esas tareas»)
 - **Depends on:** DSK-115
-- **Paths:** central/src/main/resources/com/sigebox/central/app.css, central/src/main/resources/com/sigebox/central/light.css, central/src/main/resources/com/sigebox/central/dark.css, central/src/main/resources/com/sigebox/central/v7.css, central/src/main/resources/com/sigebox/central/v7-shell.css, central/src/main/resources/com/sigebox/central/v7-inicio.css, central/src/main/resources/com/sigebox/central/v7-evento.css, central/src/main/resources/com/sigebox/central/v7-jueces.css, central/src/main/resources/com/sigebox/central/v7-resultado.css, central/src/main/java/com/sigebox/central/ui/theme/SideNav.java, central/src/test/java/com/sigebox/central/ui/theme/PulidoV7CentralTest.java
+- **Paths:** central/src/main/resources/com/sigebox/central/app.css, central/src/main/resources/com/sigebox/central/light.css, central/src/main/resources/com/sigebox/central/dark.css, central/src/main/resources/com/sigebox/central/v7.css, central/src/main/resources/com/sigebox/central/v7-shell.css, central/src/main/resources/com/sigebox/central/v7-inicio.css, central/src/main/resources/com/sigebox/central/v7-evento.css, central/src/main/resources/com/sigebox/central/v7-jueces.css, central/src/main/resources/com/sigebox/central/v7-resultado.css, central/src/main/java/com/sigebox/central/ui/theme/SideNav.java, central/src/test/java/com/sigebox/central/ui/theme/PulidoV7CentralTest.java, central/src/main/java/com/sigebox/central/ui/funcion/FuncionScreen.java
 - **Reads:** docs/design/v7.md, docs/specs/013-rediseno-v7/recorrido.md, central/src/main/java/com/sigebox/central/ui/theme/Ui.java, central/src/main/java/com/sigebox/central/ui/theme/Theme.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
@@ -3989,7 +3989,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 0.5 d
 - **Rubric / Spec:** docs/design/v7.md §En vivo, §5.15 · docs/specs/013-rediseno-v7/recorrido.md (QA-015: central p4, P1 discutible) · aprobado por cris el 22/12
 - **Depends on:** DSK-116
-- **Paths:** central/src/main/java/com/sigebox/central/ui/rounds/RoundsScreen.java, central/src/main/java/com/sigebox/central/ui/rounds/DescuentosPanel.java, central/src/main/resources/com/sigebox/central/v7-envivo.css, central/src/main/resources/com/sigebox/central/v5-envivo.css, central/src/test/java/com/sigebox/central/ui/rounds/EnVivoAjusteTest.java
+- **Paths:** central/src/main/java/com/sigebox/central/ui/rounds/RoundsScreen.java, central/src/main/java/com/sigebox/central/ui/rounds/DescuentosPanel.java, central/src/main/resources/com/sigebox/central/v7-envivo.css, central/src/main/resources/com/sigebox/central/v5-envivo.css, central/src/test/java/com/sigebox/central/ui/rounds/EnVivoAjusteTest.java, central/src/test/java/com/sigebox/central/ui/rounds/RoundsScreenTest.java, central/src/test/java/com/sigebox/central/ui/rounds/RoundsGateTest.java, central/src/test/java/com/sigebox/central/ui/rounds/EnVivoV7Test.java, central/src/test/java/com/sigebox/central/ui/rounds/EnVivoCabeTest.java
 - **Reads:** docs/design/v7.md, central/src/test/java/com/sigebox/central/ui/rounds/EnVivoCabeTest.java, central/src/test/java/com/sigebox/central/ui/rounds/EnVivoClubTest.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
@@ -4000,7 +4000,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
   - «Terminar pelea» no va en rojo (§5.15: el rojo es de la acción principal); «Aplicar −1» sin la barra vertical delante del texto; el atajo dice «Shift» y no «↑» (prueba)
   - El club usa `-sg7-texto-2`, muestra el nombre completo en un tooltip si se corta, y un nombre de dos líneas no desalinea las dos tarjetas (prueba)
   - «CERRAR ROUND N» en mayúsculas (§3.2); las pruebas existentes que fijan «Cerrar round N» necesitan `allow --tests` de cris: repórtalas y, sin el permiso, deja la nota
-  - `EnVivoCabeTest` y `EnVivoClubTest` siguen verdes sin editarlas
+  - `EnVivoClubTest` sigue verde sin editarla; de `EnVivoCabeTest` solo cambia la prueba de la franja de −1 (cris eligió quitar la barra el 22/12), con `allow --tests` de cris
   - Capturas a 1100×700 y 1280×800, en claro y oscuro, con cinco jueces y club largo, y design-critic SHIP
 - **Tests:** aMil100x700SeVenLosCincoJuecesYCerrarRound, elEstadoDeCadaJuezVaEnUnaLinea, terminarPeleaNoVaEnRojo, elClubLargoTieneTooltipYLasTarjetasQuedanAlineadas
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.rounds.*'`
@@ -4013,7 +4013,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 0.5 d
 - **Rubric / Spec:** docs/design/v7.md §5.13, §5.18 · docs/specs/013-rediseno-v7/recorrido.md (QA-015: juez p2–p8) · aprobado por cris el 22/12. «BOX JUEZ» sin cursiva y los enlaces sin azul son decisiones de la guía (§10.4 y §10.6) y no entran
 - **Depends on:** QA-015
-- **Paths:** android/app/src/main/res/layout/activity_join.xml, android/app/src/main/res/layout/activity_tiebreak.xml, android/app/src/main/res/layout/activity_next_fight.xml, android/app/src/main/res/layout/view_top_bar.xml, android/app/src/main/java/com/sigebox/juez/ui/TopBar.java, android/app/src/main/java/com/sigebox/juez/ui/FightCard.java, android/app/src/main/java/com/sigebox/juez/tiebreak/TiebreakActivity.java, android/app/src/test/java/com/sigebox/juez/ui/PulidoV7JuezTest.java
+- **Paths:** android/app/src/main/res/layout/activity_join.xml, android/app/src/main/res/layout/activity_tiebreak.xml, android/app/src/main/res/layout/activity_next_fight.xml, android/app/src/main/res/layout/view_top_bar.xml, android/app/src/main/java/com/sigebox/juez/ui/TopBar.java, android/app/src/main/java/com/sigebox/juez/ui/FightCard.java, android/app/src/main/java/com/sigebox/juez/tiebreak/TiebreakActivity.java, android/app/src/test/java/com/sigebox/juez/ui/PulidoV7JuezTest.java, android/app/src/main/java/com/sigebox/juez/join/JoinActivity.java, android/app/src/main/res/layout/activity_score.xml, android/app/src/test/java/com/sigebox/juez/join/JoinV5Test.java, android/app/src/test/java/com/sigebox/juez/tiebreak/TiebreakV7Test.java
 - **Reads:** docs/design/v7.md, docs/specs/013-rediseno-v7/recorrido.md, android/app/src/test/java/com/sigebox/juez/shots/V7Recorrido.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
@@ -4034,7 +4034,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 0.5 d
 - **Rubric / Spec:** docs/design/v7.md (Divisiones, Llave, Sesiones) · docs/specs/013-rediseno-v7/recorrido.md (QA-015: torneo p1–p3) · aprobado por cris el 22/12
 - **Depends on:** DSK-115
-- **Paths:** central/src/main/resources/com/sigebox/central/v7-divisiones.css, central/src/main/resources/com/sigebox/central/v7-llave.css, central/src/main/resources/com/sigebox/central/v7-sesiones.css, central/src/main/java/com/sigebox/central/ui/torneo/LlaveView.java, central/src/main/java/com/sigebox/central/ui/torneo/SesionesScreen.java, central/src/test/java/com/sigebox/central/ui/torneo/TorneoPulidoV7Test.java
+- **Paths:** central/src/main/resources/com/sigebox/central/v7-divisiones.css, central/src/main/resources/com/sigebox/central/v7-llave.css, central/src/main/resources/com/sigebox/central/v7-sesiones.css, central/src/main/java/com/sigebox/central/ui/torneo/LlaveView.java, central/src/main/java/com/sigebox/central/ui/torneo/SesionesScreen.java, central/src/test/java/com/sigebox/central/ui/torneo/TorneoPulidoV7Test.java, central/src/main/java/com/sigebox/central/ui/torneo/LlaveScreen.java, central/src/main/java/com/sigebox/central/ui/torneo/DivisionesScreen.java
 - **Reads:** docs/design/v7.md, docs/specs/013-rediseno-v7/recorrido.md
 - **Freeze-Allowed:** no
 - **Acceptance:**
