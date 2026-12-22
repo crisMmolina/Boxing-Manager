@@ -191,8 +191,7 @@ public class V7Recorrido {
             sesion("4");
             paso("juez-p7-desempate", this::desempate);
             sesion("4");
-            paso("juez-p8-espera-siguiente-pelea", () -> abrir(NextFightActivity.class, new Intent()
-                    .putExtra(NextFightActivity.EXTRA_JUDGE_NAME, "María López")));
+            paso("juez-p8-espera-siguiente-pelea", this::siguientePelea);
             marca();
         }
 
@@ -331,6 +330,21 @@ public class V7Recorrido {
             settle();
             mantener(activity.findViewById(R.id.tiebreak_send));
             return activity;
+        }
+
+        /** Entre peleas: la tarjeta «PELEA 5» con las esquinas que llegan por NEXT_FIGHT (receta 8 de v7). */
+        private Activity siguientePelea() {
+            Object originalConnections = ReflectionHelpers.getStaticField(NextFightActivity.class, "connections");
+            ReflectionHelpers.setStaticField(NextFightActivity.class, "connections",
+                    (Function<Context, JudgeConnection>) c -> connection);
+            try {
+                Activity activity = abrir(NextFightActivity.class, new Intent()
+                        .putExtra(NextFightActivity.EXTRA_JUDGE_NAME, "María López"));
+                despachar(new com.sigebox.core.protocol.NextFight("4", "5", 2, "Andrea Soto", "Karla Ruiz", 3));
+                return activity;
+            } finally {
+                ReflectionHelpers.setStaticField(NextFightActivity.class, "connections", originalConnections);
+            }
         }
 
         private Activity abrir(Class<? extends Activity> tipo, Intent extras) {
