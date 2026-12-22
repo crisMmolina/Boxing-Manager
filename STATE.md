@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1797964762
+Updated: 1797965116
 AVAILABLE: -
 CLAIMED: AND-055 DSK-121 DSK-122 
 BLOCKED: -
@@ -17,11 +17,11 @@ DSK-123 | REVIEW | zoe-5 | until 1798050452
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
-- 1797960638 | QA-015 | Textos y funciones de la app decididos por cris 22/12; §10.4 y §10.6 de la guía por confirmar con cris y zoe | Why: Corrección de cris sobre la PR de pl
 - 1797960695 | QA-015 | Indicador de conexión de p6 decidido por cris 22/12 | Why: Corrección de cris: es una función de la app, sin criterio en AND-055
 - 1797963346 | DSK-122 | Nombres de división: corte central por CSS, sin tooltip (DivisionesScreen.java queda fuera de Paths) | Why: center-ellipsis conserva categoría y peso; el
 - 1797963993 | deadline decision/DSK-116-1797963017/1797963917 | BLOCKED_OTHER_TASK | Option: Ampliar Paths de DSK-116 con central/src/main/java/com/sigebox/central/ui/theme/Modal.
 - 1797964749 | deadline decision/DSK-122-1797963832/1797964732 | BLOCKED_OTHER_TASK | Option: Ampliar Paths de DSK-122 con central/src/main/java/com/sigebox/central/ui/torneo/Llave
+- 1797965116 | allow | zoe | test change: AND-055 | Why: Manda el criterio v7: JoinV5Test.escanearLlevaIconoYLaIpTambien sin ícono en el campo IP y TiebreakV7Test.laElegidaLlevaPa
 
 Global next step: available P0; else review PRs, tests, demo, rehearsal.
 Why: bounded snapshot to resume without rereading history.
