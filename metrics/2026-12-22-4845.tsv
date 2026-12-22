@@ -7,6 +7,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797830532	merge	CORE-016	0	-	5925	zoe-4	other
 1797830561	integrate	CORE-016	0	-	8328	zoe-4	claude-code
 1797830580	status	-	0	-	12637	zoe-4	claude-code
@@ -62,3 +63,6 @@
 1797965532	status	AND-055	0	-	54071	zoe-7	claude-code
 1797965554	status	AND-055	0	-	19894	zoe-7	claude-code
 1797965601	checkpoint	DSK-122	0	-	21692	zoe-6	claude-code
+1797965943	log	DSK-123	3	conflict	10379	zoe-5	claude-code
+1797965980	checkpoint	DSK-123	0	-	20242	zoe-5	claude-code
+1797966102	red	DSK-122	0	-	69588	zoe-6	claude-code
