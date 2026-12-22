@@ -285,3 +285,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1797960485 | allow | cris | test change: DSK-120 | Why: pedido de cris 22/12: 10 s por pelea; cambiar cadaPeleaTardaEntre3y5Segundos
 - 1797960638 | QA-015 | Textos y funciones de la app decididos por cris 22/12; §10.4 y §10.6 de la guía por confirmar con cris y zoe | Why: Corrección de cris sobre la PR de plan #321 ampliada
 - 1797960695 | QA-015 | Indicador de conexión de p6 decidido por cris 22/12 | Why: Corrección de cris: es una función de la app, sin criterio en AND-055
+- 1797963346 | DSK-122 | Nombres de división: corte central por CSS, sin tooltip (DivisionesScreen.java queda fuera de Paths) | Why: center-ellipsis conserva categoría y peso; el tooltip exigía tocar DivisionesScreen
