@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1797959459
+Updated: 1797959521
 AVAILABLE: DSK-116 
 CLAIMED: DSK-115 DSK-119 QA-015 
 BLOCKED: -
@@ -12,15 +12,15 @@ CANCELLED: -
 Claims (first 24; status --task ID shows detail):
 DSK-115 | CLAIMED | cris-terminal-24 | until 1797973329
 DSK-119 | CLAIMED | cris-v6b | until 1797973859
-QA-015 | CLAIMED | cris-terminal-23 | until 1797972553
+QA-015 | CLAIMED | cris-terminal-23 | until 1797973921
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
-- 1797956056 | DSK-110 | clubDe público estático en JudgeHub; RoundService.Esquinas con clubes (constructor de dos nombres conservado); sin CSS, clase support | Why: una sola bú
 - 1797956358 | DSK-110 | managed de las dos etiquetas = or(texto roja, texto azul); sin CSS | Why: botones y Descuentos a la misma altura con club en una sola esquina
 - 1797956590 | deadline decision/DSK-110-1797955336/1797956236 | BLOCKED_OTHER_TASK | Option: Ampliar Paths de DSK-110 con central/src/main/java/com/sigebox/central/service/RoundSe
 - 1797958153 | QA-015 | las diferencias quedan marcadas «PENDIENTE» o «decidido (spec 012)»; no se aceptó ninguna ni se crearon tareas | Why: la aceptación o la tarea es deci
 - 1797958180 | allow | cris | test change: DSK-114 | Why: pedido de cris 22/12: el sorteo dura hasta 5 s por pelea; quitar duraCuatroSegundosOMenosParaCualquierN y losNombresYLosCr
+- 1797959521 | QA-015 | Estructura/flujo = decidido (cris 22/12); apariencia = PENDIENTE P1/P2; cobertura = no montado | Why: Decisión de cris del 22/12: la referencia guía el UI
 
 Global next step: available P0; else review PRs, tests, demo, rehearsal.
 Why: bounded snapshot to resume without rereading history.
