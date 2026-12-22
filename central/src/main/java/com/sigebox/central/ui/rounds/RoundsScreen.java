@@ -342,7 +342,7 @@ public final class RoundsScreen {
             var live = service.live(f);
             if (panel != null) {
                 var esquinas = service.esquinas(f); // nombres de solo lectura para las tarjetas de esquina
-                panel.esquinas(esquinas.roja(), esquinas.azul());
+                panel.esquinas(esquinas.roja(), esquinas.azul(), esquinas.clubRoja(), esquinas.clubAzul());
             }
             var pres = presencias == null ? List.<JudgeHub.Presencia>of() : presencias.presencia(f);
             long ahora = presencias == null ? 0 : presencias.ahora();
