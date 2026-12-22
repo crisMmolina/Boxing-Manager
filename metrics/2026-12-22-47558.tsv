@@ -17,6 +17,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797897106	status	-	0	-	6000	cris-2	claude-code
 1797897145	done	DSK-104	0	-	11000	cris-terminal-17	claude-code
 1797897159	wait	-	0	-	1367000	cris-2	claude-code
@@ -693,3 +694,43 @@
 1797963746	review	DSK-116	3	review-locked	23000	cris-standby-1	claude-code
 1797963754	status	DSK-116	0	-	7000	-	claude-code
 1797963758	next	-	0	-	5000	cris-standby-1	claude-code
+1797963946	review	DSK-116	0	-	7000	cris-terminal-24	claude-code
+1797963962	wait	DSK-116	3	-	255000	cris-v6	claude-code
+1797963977	inbox	-	0	-	6000	cris-v6	claude-code
+1797963957	wait	DSK-116	4	-	541000	cris-terminal-24	claude-code
+1797963993	status	DSK-116	0	-	5000	-	claude-code
+1797963998	decision	DSK-116	0	-	6000	cris-v6	claude-code
+1797964006	lint	-	0	-	37000	-	claude-code
+1797964132	wait	-	0	-	369000	cris-standby-1	claude-code
+1797964139	inbox	-	0	-	5000	cris-standby-1	claude-code
+1797964144	next	-	0	-	7000	cris-standby-1	claude-code
+1797964153	status	DSK-123	0	-	3000	cris-standby-1	claude-code
+1797964159	review	DSK-123	0	-	5000	cris-standby-1	claude-code
+1797964164	next	-	0	-	9000	cris-standby-1	claude-code
+1797964192	status	-	0	-	3000	-	claude-code
+1797964196	status	DSK-116	0	-	1000	-	claude-code
+1797964198	status	DSK-121	0	-	1000	-	claude-code
+1797964199	status	DSK-122	0	-	1000	-	claude-code
+1797964201	status	DSK-123	0	-	1000	-	claude-code
+1797964203	status	AND-055	0	-	2000	-	claude-code
+1797964208	review	DSK-123	0	-	5000	cris-terminal-24	claude-code
+1797964213	status	DSK-123	0	-	2000	-	claude-code
+1797964228	status	DSK-123	0	-	3000	cris-terminal-24	claude-code
+1797964258	done	DSK-116	0	-	19000	cris-v6	claude-code
+1797964285	wait	-	0	-	114000	cris-standby-1	claude-code
+1797964292	inbox	-	0	-	9000	cris-standby-1	claude-code
+1797964301	next	-	0	-	6000	cris-standby-1	claude-code
+1797964309	status	DSK-116	0	-	3000	cris-standby-1	claude-code
+1797964315	review	DSK-116	0	-	13000	cris-standby-1	claude-code
+1797964329	status	DSK-116	0	-	2000	cris-standby-1	claude-code
+1797964374	review	DSK-116	0	-	12000	cris-standby-1	claude-code
+1797964687
+1797964387	next	-	1	-	1000	cris-standby-1	claude-code
+1797964386	wait	DSK-116	0	-	101000	cris-v6	claude-code
+1797964391	inbox	-	0	-	3000	cris-standby-1	claude-code
+1797964525	wait	DSK-116	4	-	541000	cris-terminal-24	claude-code
+1797964543	status	DSK-116	0	-	3000	-	claude-code
+1797964639	review	DSK-123	0	-	6000	cris-terminal-24	claude-code
+1797964665	status	-	0	-	3000	cris-v6b	claude-code
+1797964673	status	DSK-122	0	-	4000	cris-v6b	claude-code
+1797964679	claim	DSK-122	3	already-claimed	3000	cris-v6b	claude-code
