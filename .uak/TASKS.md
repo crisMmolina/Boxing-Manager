@@ -3943,7 +3943,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 1 d
 - **Rubric / Spec:** docs/design/v7.md §2.1, §3, §4.1, §5.15, §5.16 · docs/specs/013-rediseno-v7/recorrido.md (QA-015: diferencias de aspecto de central p1–p5) · aprobado por cris el 22/12 («apruebo esas tareas»)
 - **Depends on:** DSK-115
-- **Paths:** central/src/main/resources/com/sigebox/central/app.css, central/src/main/resources/com/sigebox/central/light.css, central/src/main/resources/com/sigebox/central/dark.css, central/src/main/resources/com/sigebox/central/v7.css, central/src/main/resources/com/sigebox/central/v7-shell.css, central/src/main/resources/com/sigebox/central/v7-inicio.css, central/src/main/resources/com/sigebox/central/v7-evento.css, central/src/main/resources/com/sigebox/central/v7-jueces.css, central/src/main/java/com/sigebox/central/ui/theme/SideNav.java, central/src/test/java/com/sigebox/central/ui/theme/PulidoV7CentralTest.java
+- **Paths:** central/src/main/resources/com/sigebox/central/app.css, central/src/main/resources/com/sigebox/central/light.css, central/src/main/resources/com/sigebox/central/dark.css, central/src/main/resources/com/sigebox/central/v7.css, central/src/main/resources/com/sigebox/central/v7-shell.css, central/src/main/resources/com/sigebox/central/v7-inicio.css, central/src/main/resources/com/sigebox/central/v7-evento.css, central/src/main/resources/com/sigebox/central/v7-jueces.css, central/src/main/resources/com/sigebox/central/v7-resultado.css, central/src/main/java/com/sigebox/central/ui/theme/SideNav.java, central/src/test/java/com/sigebox/central/ui/theme/PulidoV7CentralTest.java
 - **Reads:** docs/design/v7.md, docs/specs/013-rediseno-v7/recorrido.md, central/src/main/java/com/sigebox/central/ui/theme/Ui.java, central/src/main/java/com/sigebox/central/ui/theme/Theme.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
@@ -3954,9 +3954,10 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
   - «BOX» de la marca en la barra usa `rojo-esquina` en los dos temas (§4.1: 5,62:1 en oscuro) (prueba)
   - «Aprobar» en oscuro se distingue de su tarjeta (borde o fondo con contraste ≥ 3:1 contra la tarjeta) (prueba)
   - Inicio: la franja «En curso» en marino (receta 9) y el evento anterior con «N de M peleas» (§7)
+  - Evento: sin el hueco sobre la tabla de peleas; Resultado: las cifras de cada round en marino, no en rojo y azul (como la referencia p5)
   - Las pruebas existentes que fijen la fuente o el estilo anterior necesitan `allow --tests` de cris; repórtalas antes de cambiarlas
   - Capturas en claro y oscuro de las cinco pantallas de la central y de Divisiones, y design-critic SHIP
-- **Tests:** elFondoDeLaAppEsNieblaOMarino, losTextosDeLaCentralVanEnMontserrat, elQueSigueTieneUnSoloEstiloV7, laMarcaEnOscuroUsaRojoEsquina, aprobarEnOscuroSeDistingueDeSuTarjeta
+- **Tests:** elFondoDeLaAppEsNieblaOMarino, losTextosDeLaCentralVanEnMontserrat, elQueSigueTieneUnSoloEstiloV7, laMarcaEnOscuroUsaRojoEsquina, aprobarEnOscuroSeDistingueDeSuTarjeta, lasCifrasDeLosRoundsVanEnMarino
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.*'`
 - **Next step:** prueba: `PulidoV7CentralTest` abre Evento en oscuro y lee el fondo de la raíz y la familia de fuente de un `Label` de apoyo
 
@@ -3977,6 +3978,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
   - La cifra del round mide 44 px si cabe a 1100×700; si no cabe, queda en el mayor tamaño que quepa y la prueba lo fija (prueba)
   - «Terminar pelea» no va en rojo (§5.15: el rojo es de la acción principal); «Aplicar −1» sin la barra vertical delante del texto; el atajo dice «Shift» y no «↑» (prueba)
   - El club usa `-sg7-texto-2`, muestra el nombre completo en un tooltip si se corta, y un nombre de dos líneas no desalinea las dos tarjetas (prueba)
+  - «CERRAR ROUND N» en mayúsculas (§3.2); las pruebas existentes que fijan «Cerrar round N» necesitan `allow --tests` de cris: repórtalas y, sin el permiso, deja la nota
   - `EnVivoCabeTest` y `EnVivoClubTest` siguen verdes sin editarlas
   - Capturas a 1100×700 y 1280×800, en claro y oscuro, con cinco jueces y club largo, y design-critic SHIP
 - **Tests:** aMil100x700SeVenLosCincoJuecesYCerrarRound, elEstadoDeCadaJuezVaEnUnaLinea, terminarPeleaNoVaEnRojo, elClubLargoTieneTooltipYLasTarjetasQuedanAlineadas
@@ -3995,7 +3997,8 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Freeze-Allowed:** no
 - **Acceptance:**
   - Recipe: cabecera con ring · Hero: la tarjeta de pelea de «Espera la siguiente pelea»
-  - Unirme: sin el icono de Wi-Fi tachado en la cabecera ni el icono dentro del campo IP; la IP va en Montserrat (prueba)
+  - Unirme: sin el icono de Wi-Fi tachado en la cabecera ni el icono dentro del campo IP; la IP va en Montserrat; «Escanear QR» usa el icono de marco de escaneo de la referencia (prueba)
+  - Espera la siguiente pelea: la cabecera en el color de la receta 8 de v7.md (prueba)
   - Desempate: la tarjeta de la esquina sin elegir lleva borde del color de su esquina (azul claro o rojo claro, §5.13), no gris (prueba)
   - Siguiente pelea: las franjas de esquina de la tarjeta quedan dentro del borde redondeado (prueba); el aviso «Sin conexión» y su botón van en Montserrat
   - Capturas con el recorrido de QA-015 (`SIGEBOX_SCREENSHOTS`) en claro y oscuro, y design-critic SHIP
@@ -4017,6 +4020,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
   - Recipe: tabla · Hero: la llave
   - Divisiones: el punto de «En curso» va en rojo (§10.1, el único estado rojo) y «Terminada» lleva punto, no cuadrado (prueba)
   - Divisiones: dos divisiones con nombre largo no quedan idénticas al cortarse (el corte conserva categoría y peso, o hay tooltip con el nombre completo) (prueba)
+  - Llave: un nombre de combate cortado (barra «Combate seleccionado» y casillas) muestra el nombre completo en un tooltip (prueba)
   - Sesiones: el texto de ayuda va alineado a la izquierda, y PDF y Excel van como grupo (prueba)
   - Llave en oscuro: los conectores entre combates se ven (contraste ≥ 3:1 contra la superficie) (prueba)
   - Capturas en claro y oscuro de Divisiones, Llave y Sesiones, y design-critic SHIP
