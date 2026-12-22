@@ -2,6 +2,29 @@
 
 /* DSK-102 · referencia box-central-laptop.pdf p.2. Regla v7: -sg7-rojo-* solo en selectores con «red» o «.accion-principal»; -sg7-azul-* solo con «blue». */
 
+/* DSK-123 (docs/design/v7.md §2.1): la pantalla va en Niebla (claro) o Marino (oscuro), no en el gris de v5. */
+.evento-v7 {
+    -fx-background-color: -sg7-fondo;
+}
+
+/* DSK-123: la tarjeta «Nuevo evento» (un .card sin tarjeta-v7) va en superficie con borde de línea, no en el negro de v5. */
+.evento-v7 .card {
+    -fx-background-color: -sg7-superficie;
+    -fx-background-radius: 16px;
+    -fx-border-color: -sg7-linea;
+    -fx-border-radius: 16px;
+    -fx-border-width: 1px;
+    -fx-effect: none;
+}
+
+/* DSK-123 (§5.15): la acción principal de la pantalla va en marino; el rojo es solo la acción de la pelea (regla de abajo). */
+.evento-v7 .button.primary {
+    -fx-background-color: -sg7-marino;
+    -fx-border-color: -sg7-marino;
+    -fx-text-fill: -sg7-sobre;
+    -fx-font-family: "Montserrat ExtraBold";
+}
+
 /* §5.5 Tarjetas: superficie blanca, borde de línea, radio 16. */
 .evento-v7 .tarjeta-v7 {
     -fx-background-color: -sg7-superficie;

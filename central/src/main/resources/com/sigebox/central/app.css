@@ -19,11 +19,13 @@
  * Blanco y negro con dorado: barra negra en los dos temas, guinda solo en la esquina roja y dorado solo como acento.
  */
 
+/* DSK-123 (docs/design/v7.md §2.1, §3.1): el fondo de la app es Niebla en claro y Marino en oscuro, y el texto va en
+   Montserrat (Medium para el cuerpo). Los tokens v4/v5 (-sg-bg…) no cambian: solo se apuntan a los -sg7-. */
 .root {
-    -fx-font-family: "Inter";
+    -fx-font-family: "Montserrat Medium";
     -fx-font-size: 15px;
     -fx-text-fill: -sg-ink;
-    -fx-background-color: -sg-bg;
+    -fx-background-color: -sg7-fondo;
     -fx-focus-color: -sg-accent;
     -fx-faint-focus-color: transparent;
     -fx-accent: -sg-accent;
@@ -31,13 +33,13 @@
     -fx-control-inner-background: -sg-surface;
     -fx-text-base-color: -sg-ink;
     /* modena deriva el color de los Label sin clase de estos tres; sin ellos el texto queda blanco o gris al cambiar de tema */
-    -fx-background: -sg-bg;
+    -fx-background: -sg7-fondo;
     -fx-text-background-color: -sg-ink;
     -fx-text-inner-color: -sg-ink;
 }
 
 .app-root {
-    -fx-background-color: -sg-bg;
+    -fx-background-color: -sg7-fondo;
 }
 
 /* §5.7 Barra superior negra de 52 px en los dos temas, con filete dorado de 1 px abajo */
@@ -54,7 +56,7 @@
 
 /* §3.6 Marca: guantes + SIGEBOX; en la barra, SIGEBOX en dorado */
 .brand-name {
-    -fx-font-family: "Barlow Condensed";
+    -fx-font-family: "Montserrat ExtraBold";
     -fx-font-weight: bold;
     -fx-font-size: 26px;
     -fx-text-fill: -sg-ink;
@@ -188,21 +190,21 @@
 
 /* §3.2 Tipografía */
 .screen-title {
-    -fx-font-family: "Barlow Condensed";
+    -fx-font-family: "Montserrat ExtraBold";
     -fx-font-weight: 800;
     -fx-font-size: 34px;
     -fx-text-fill: -sg-ink;
 }
 
 .card-title {
-    -fx-font-family: "Barlow Condensed";
+    -fx-font-family: "Montserrat ExtraBold";
     -fx-font-weight: 800;
     -fx-font-size: 24px;
     -fx-text-fill: -sg-ink;
 }
 
 .stat-big {
-    -fx-font-family: "Barlow Condensed";
+    -fx-font-family: "Montserrat ExtraBold";
     -fx-font-weight: 800;
     -fx-font-size: 56px;
     -fx-text-fill: -sg-ink;
@@ -238,7 +240,7 @@
 }
 
 .numeral {
-    -fx-font-family: "Barlow Condensed";
+    -fx-font-family: "Montserrat ExtraBold";
     -fx-font-weight: 800;
     -fx-font-size: 26px;
 }
@@ -265,7 +267,7 @@
 
 /* §5.2 Botones: principal (tinta en claro, dorado en oscuro) y secundario con borde; radio 14, 44 px */
 .button {
-    -fx-font-family: "Inter";
+    -fx-font-family: "Montserrat ExtraBold";
     -fx-font-weight: bold;
     -fx-font-size: 15px;
     -fx-background-radius: 14px;
@@ -319,7 +321,7 @@
 }
 
 .reconnect .reconnect-text {
-    -fx-font-family: "Inter";
+    -fx-font-family: "Montserrat Medium";
     -fx-font-weight: 700;
     -fx-font-size: 13px;
     -fx-text-fill: -sg-ink;
@@ -532,7 +534,7 @@
 
 /* §7.4 Resultado */
 .result-winner {
-    -fx-font-family: "Barlow Condensed";
+    -fx-font-family: "Montserrat ExtraBold";
     -fx-font-weight: 800;
     -fx-font-size: 120px;
 }
@@ -559,7 +561,9 @@
 }
 
 /* §5.8 Panel lateral de ayuda de conexión, 420 px */
+/* DSK-123: el panel de ayuda no es una pantalla v7; conserva Inter (su prueba fija el peso del título). */
 .help-panel {
+    -fx-font-family: "Inter";
     -fx-background-color: -sg-surface-2;
     -fx-border-color: transparent transparent transparent -sg-line;
     -fx-border-width: 0px 0px 0px 1px;
@@ -574,7 +578,7 @@
 }
 
 .help-number {
-    -fx-font-family: "Barlow Condensed";
+    -fx-font-family: "Montserrat ExtraBold";
     -fx-font-weight: 800;
     -fx-font-size: 24px;
     -fx-text-fill: -sg-accent;
@@ -710,15 +714,19 @@
     -fx-stroke: -sg-pending-ink;
 }
 
-/* §5.13 Aviso "Qué sigue" con ícono */
+/* §5.13 Aviso "Qué sigue" con ícono. DSK-123: un solo estilo v7 en todas las pantallas (el de Resultado y torneo,
+   docs/design/v7.md §5.14): superficie, borde línea y texto-2; sin el gris o negro anterior. */
 .next-step.callout {
-    -fx-background-color: -sg-callout-bg;
-    -fx-border-color: -sg-line;
+    -fx-background-color: -sg7-superficie;
+    -fx-border-color: -sg7-linea;
     -fx-background-radius: 12px;
     -fx-border-radius: 12px;
-    -fx-padding: 12px 16px 12px 16px;
-    -fx-text-fill: -sg-callout-ink;
+    -fx-padding: 10px 16px 10px 16px;
+    -fx-text-fill: -sg7-texto-2;
     -fx-font-size: 14px;
+}
+.next-step.callout .icon-shape {
+    -fx-stroke: -sg7-texto-2;
 }
 
 /* §5.14 Stepper − valor + */
@@ -752,7 +760,7 @@
 }
 
 .stepper-value {
-    -fx-font-family: "Barlow Condensed";
+    -fx-font-family: "Montserrat ExtraBold";
     -fx-font-weight: 800;
     -fx-font-size: 24px;
     -fx-text-fill: -sg-ink;
@@ -828,14 +836,14 @@
     -fx-text-fill: -sg-ink-2;
 }
 
-/* §5.16 Avatar con iniciales */
+/* §5.16 Avatar con iniciales, en el estilo v7 (DSK-123): marino con las iniciales en sobre-color, sin negro ni dorado */
 .avatar {
-    -fx-background-color: -sg-nav-active;
+    -fx-background-color: -sg7-marino;
     -fx-background-radius: 999px;
 }
 
 .avatar-initials {
-    -fx-text-fill: -sg-bar-accent;
-    -fx-font-weight: bold;
+    -fx-text-fill: -sg7-sobre;
+    -fx-font-family: "Montserrat ExtraBold";
     -fx-font-size: 14px;
 }

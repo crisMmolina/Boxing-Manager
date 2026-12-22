@@ -92,7 +92,9 @@
     -fx-font-size: 14px;
     -fx-background-radius: 12px;
     -fx-border-radius: 12px;
-    -fx-border-color: transparent;
+    /* DSK-123: el marino de §2.1 es casi el de la tarjeta en oscuro (1,5:1); el borde «campo» da 4,6:1 contra ella. */
+    -fx-border-color: -sg7-campo;
+    -fx-border-width: 1.5px;
     -fx-min-height: 44px;
     -fx-padding: 10px 20px 10px 20px;
 }
