@@ -5,12 +5,10 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sigebox.central.App;
-import com.sigebox.central.db.CombateRepository;
 import com.sigebox.central.db.Database;
 import com.sigebox.central.db.FuncionRepository;
-import com.sigebox.central.db.LlaveRepository;
+import com.sigebox.central.db.LugarJuezRepository;
 import com.sigebox.central.db.PeleaRepository;
-import com.sigebox.central.db.ResultadoPapelRepository;
 import com.sigebox.central.export.ExportService;
 import com.sigebox.central.service.CombateService;
 import com.sigebox.central.service.FuncionService.Esquinas;
@@ -39,8 +37,10 @@ import com.sigebox.central.ui.torneo.DivisionesScreen;
 import com.sigebox.central.ui.torneo.LlaveScreen;
 import com.sigebox.central.ui.torneo.SesionesScreen;
 import com.sigebox.central.ui.torneo.TorneoQuery;
+import com.sigebox.core.model.EstadoConexion;
 import com.sigebox.core.model.EstadoPelea;
 import com.sigebox.core.model.EstadoRound;
+import com.sigebox.core.model.LugarJuez;
 import com.sigebox.core.torneo.FilaConcentrado;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
@@ -80,7 +80,7 @@ class V7Recorrido {
     /** Una captura por página de referencia, en claro y oscuro; la marca y Resultado a 1100 × 700 van aparte. */
     static final List<String> ESPERADAS = Stream.of(
                     "central-p1-eventos", "central-p2-evento", "central-p3-jueces", "central-p4-en-vivo",
-                    "central-p5-resultado", "torneo-p1-divisiones", "torneo-p2-llave", "torneo-p3-sesiones",
+                    "central-p4-en-vivo-1100x700", "central-p5-resultado", "torneo-p1-divisiones", "torneo-p2-llave", "torneo-p3-sesiones",
                     "marca-barra", "central-p5-resultado-1100x700")
             .flatMap(base -> Stream.of(base + "-claro.png", base + "-oscuro.png"))
             .toList();
@@ -142,7 +142,7 @@ class V7Recorrido {
         /** Ancho de la columna centrada de {@code App} (la misma medida, porque {@code App} la guarda privada). */
         private static final double COLUMNA = 1100;
         /** Espera a que las lecturas de cada pantalla terminen (la carga muestra esqueletos antes). */
-        private static final long ESPERA_MS = 1500;
+        private static final long ESPERA_MS = 2500;
 
         private final JudgeSimRig rig;
         private final Path out;
@@ -160,6 +160,8 @@ class V7Recorrido {
         private final SetupScreen setup;
         private final ResultService results;
         private final PeleaRepository peleas;
+        /** La división cuya llave se abre en la captura (la de ocho inscritos, como en la referencia). */
+        private Division divisionLlave;
 
         Recorrido(JudgeSimRig rig, Path out, List<String> escritas) {
             this.rig = rig;
@@ -215,31 +217,46 @@ class V7Recorrido {
             var pelea = rig.funciones.siguiente(anterior.id());
             peleas.updateEstado(pelea.id(), EstadoPelea.CERRADA);
 
-            // Evento en curso: tres peleas, la primera ya iniciada.
-            var actual = rig.funciones.crear("Noche de box Iztapalapa", LocalDate.of(2026, 11, 3), 3, 3, List.of(
-                    new Esquinas("Ana Ficticia", "Bea Ficticia"),
-                    new Esquinas("Carla Ficticia", "Dora Ficticia"),
-                    new Esquinas("Eva Ficticia", "Fanny Ficticia")));
+            // Evento en curso: un torneo sin cartelera a mano (spec 012 §E). Sus peleas salen de las llaves sorteadas.
+            var actual = rig.funciones.crear("Noche de box Iztapalapa", LocalDate.of(2026, 11, 3), 3, 5, List.of());
+            var id = actual.id();
+            torneo.torneo().revisar(id, filas());
+            torneo.torneo().descartar(id, 18);
+            var divisiones = torneo.torneo().confirmar(id);
+            var varonil60 = divisiones.stream().filter(d -> d.peso().contains("60")).findFirst().orElseThrow();
+            var femenil54 = divisiones.stream().filter(d -> d.peso().contains("54")).findFirst().orElseThrow();
+            torneo.torneo().sortear(id, varonil60.id());
+            torneo.torneo().sortear(id, femenil54.id());
+            combates.llave(id, varonil60.id());
+            combates.llave(id, femenil54.id());
+            torneo.torneo().bloquear(id, varonil60.id());
+            divisionLlave = varonil60;
+
+            // La primera pelea del evento, en vivo (bloquea el sorteo de su división, como en la central real).
             var primera = flow.start().id();
 
             paso("central-p1-eventos", ANCHO, ALTO, InicioScreen.ID, true);
             paso("central-p2-evento", ANCHO, ALTO, FuncionScreen.ID, false);
 
-            // Jueces: el juez 1 conectado; los otros dos llegan después, para la pantalla en vivo.
-            rig.join(primera, 1, 3);
-            JudgeSimRig.await(() -> rig.hub.connectedSeats(primera).contains(1), 10_000, "juez 1 conectado");
+            // Jueces: cuatro conectados y el quinto con la solicitud sin aprobar (el arnés aprueba las reales al instante).
+            for (int seat = 1; seat <= 4; seat++) {
+                rig.join(primera, seat, 3);
+            }
+            new LugarJuezRepository(db).save(new LugarJuez(primera, 5, "Juez 5", null, "4E1B77C09A2D3F18",
+                    EstadoConexion.DESCONECTADO, null, null));
+            JudgeSimRig.await(() -> rig.hub.connectedSeats(primera).size() == 4, 10_000, "jueces 1 a 4 conectados");
             paso("central-p3-jueces", ANCHO, ALTO, Nav.JUECES, false);
-            rig.join(primera, 2, 3);
-            rig.join(primera, 3, 3);
-            JudgeSimRig.await(() -> rig.hub.connectedSeats(primera).size() == 3, 10_000, "jueces conectados");
+            rig.join(primera, 5, 3);
+            JudgeSimRig.await(() -> rig.hub.connectedSeats(primera).size() == 5, 10_000, "juez 5 conectado");
 
-            // En vivo: rounds 1 y 2 cerrados; el 2 abierto con las tarjetas de los tres jueces.
+            // En vivo: rounds 1 y 2 cerrados; el 2 abierto con las tarjetas de los cinco jueces.
             rig.rounds.openRound(primera, 1);
             JudgeSimRig.await(() -> rig.rounds.board(primera, 1).missing().isEmpty(), 10_000, "tarjetas round 1");
             rig.rounds.closeRound(primera, 1, null);
             rig.rounds.openRound(primera, 2);
             JudgeSimRig.await(() -> rig.rounds.board(primera, 2).missing().isEmpty(), 10_000, "tarjetas round 2");
             paso("central-p4-en-vivo", ANCHO, ALTO, RoundsScreen.ID, false);
+            paso("central-p4-en-vivo-1100x700", 1100, 700, RoundsScreen.ID, false);
 
             // Resultado: la pelea terminada, lista para cerrar (sin cerrarla).
             rig.rounds.closeRound(primera, 2, null);
@@ -251,27 +268,21 @@ class V7Recorrido {
             paso("central-p5-resultado", ANCHO, ALTO, ResultStepScreen.ID, false);
             paso("central-p5-resultado-1100x700", 1100, 700, ResultStepScreen.ID, false);
 
-            // Torneo del evento en curso: un concentrado revisado, dos divisiones y una llave bloqueada.
-            var id = actual.id();
-            torneo.torneo().revisar(id, filas());
-            torneo.torneo().descartar(id, 14);
-            var divisiones = torneo.torneo().confirmar(id);
-            estados(id, divisiones);
+            // Torneo: Divisiones, la llave de ocho inscritos y las sesiones.
             paso("torneo-p1-divisiones", ANCHO, ALTO, DivisionesScreen.ID, false);
             abrirLlave();
             paso("torneo-p2-llave", ANCHO, ALTO, LlaveScreen.ID, false);
             paso("torneo-p3-sesiones", ANCHO, ALTO, SesionesScreen.ID, false);
         }
 
-        /** Como un clic en «Ver llave» del ⋯ de la primera división: la llave se abre con esa división. */
+        /** Como un clic en «Ver llave» del ⋯ de la división de la pelea en vivo. */
         private void abrirLlave() throws Exception {
             FxTest.onFx(() -> {
                 var node = screens.show(DivisionesScreen.ID);
-                // La división sorteada y bloqueada (la de 75 kg): su llave tiene combates que mostrar.
+                // La llave de ocho inscritos, sorteada y bloqueada, con sus combates y nombres.
+                var titulo = "Más acciones de la división " + TorneoQuery.titulo(divisionLlave);
                 var menu = menus(node).stream()
-                        .filter(m -> m.getAccessibleText() != null
-                                && m.getAccessibleText().startsWith("Más acciones de la división")
-                                && m.getAccessibleText().contains("75 kg"))
+                        .filter(m -> titulo.equals(m.getAccessibleText()))
                         .findFirst().orElseThrow();
                 menu.getItems().stream().filter(i -> "Ver llave".equals(i.getText())).findFirst()
                         .orElseThrow().fire();
@@ -357,40 +368,27 @@ class V7Recorrido {
             return img;
         }
 
-        /** Doce filas inventadas: listas, una repetida, una sin peso, una con rama no reconocida y una descartada. */
+        /**
+         * Dieciocho filas inventadas: ocho inscritos en Varonil SUB 17 60 kg (con club), cuatro en Femenil SUB 15 54 kg,
+         * dos en Varonil SUB 19 75 kg y una fila con peso no reconocido (apartada, luego descartada).
+         */
         private static List<FilaConcentrado> filas() {
-            return List.of(
-                    FilaConcentrado.cruda(3, "Ana Ficticia Uno", "Club Norte", "Femenil", "SUB 15 (2012-2013)", "54"),
-                    FilaConcentrado.cruda(4, "Berta Ficticia Dos", "Club Sur", "Femenil", "SUB 15 (2012 - 2013)", "54 kg"),
-                    FilaConcentrado.cruda(5, "Ana Ficticia Uno", "Club Este", "Femenil", "SUB 17", "60"),
-                    FilaConcentrado.cruda(6, "Carla Ficticia Tres", "Club Oeste", "Femenil", "SUB 15 (2012-2013)", null),
-                    FilaConcentrado.cruda(7, "Dora Ficticia Cuatro", "Club Norte", "Mixto", "SUB 15 (2012-2013)", "54"),
-                    FilaConcentrado.cruda(8, "Elena Ficticia Cinco", "Club Centro", "Femenil", "SUB 15 (2012-2013)", "57"),
-                    FilaConcentrado.cruda(9, "Diego Ficticio Seis", "Club Este", "Varonil", "SUB 17", "mas de 90 kg"),
-                    FilaConcentrado.cruda(10, "Elias Ficticio Siete", "Club Oeste", "VARONIL", "SUB 17", "MAS 90 KG"),
-                    FilaConcentrado.cruda(11, "Fabian Ficticio Ocho", "Club Sur", "Varonil", "SUB 17", "+90"),
-                    FilaConcentrado.cruda(12, "Gael Ficticio Nueve", "Club Centro", "Varonil", "SUB 19", "75"),
-                    FilaConcentrado.cruda(13, "Hugo Ficticio Diez", "Club Norte", "Varonil", "SUB 19", "75"),
-                    FilaConcentrado.cruda(14, "Ivan Ficticio Once", "Club Norte", "Varonil", "SUB 19", "ochenta"));
-        }
-
-        /** Una división sorteada y bloqueada, otra con sorteo en curso y la de +90 con un WO en papel. */
-        private void estados(String evento, List<Division> ds) {
-            var llaves = new LlaveRepository(db);
-            for (var d : ds) {
-                if (d.peso().equals("+90")) {
-                    llaves.guardar(d.id(), 4);
-                    llaves.bloquear(d.id(), 1L, "boton");
-                    long c = new CombateRepository(db).save(
-                            new CombateRepository.CombateRow(0, d.id(), 1, 1, null, null, null, null, false));
-                    new ResultadoPapelRepository(db).save(new ResultadoPapelRepository.ResultadoPapelRow(0, c, "ROJA",
-                            "WO", null, null, null, null, 1L, false, null, null));
-                } else if (d.peso().equals("75")) {
-                    llaves.guardar(d.id(), 2);
-                    llaves.registrarSorteo(d.id(), 7L, List.of(), 1L);
-                    llaves.bloquear(d.id(), 1L, "boton");
-                }
+            var clubes = List.of("Club Norte", "Club Sur", "Club Este", "Club Oeste");
+            var filas = new ArrayList<FilaConcentrado>();
+            var nombres = List.of("Luis Ficticio Uno", "Mario Ficticio Dos", "Nico Ficticio Tres", "Oscar Ficticio Cuatro",
+                    "Pablo Ficticio Cinco", "Raúl Ficticio Seis", "Sergio Ficticio Siete", "Tomás Ficticio Ocho");
+            for (int i = 0; i < nombres.size(); i++) {
+                filas.add(FilaConcentrado.cruda(3 + i, nombres.get(i), clubes.get(i % clubes.size()), "Varonil",
+                        "SUB 17", "60"));
             }
+            var femeninas = List.of("Berta Ficticia", "Elena Ficticia", "Carla Ficticia", "Dora Ficticia");
+            for (int i = 0; i < femeninas.size(); i++) {
+                filas.add(FilaConcentrado.cruda(11 + i, femeninas.get(i), clubes.get(i), "Femenil", "SUB 15", "54"));
+            }
+            filas.add(FilaConcentrado.cruda(15, "Gael Ficticio Nueve", "Club Centro", "Varonil", "SUB 19", "75"));
+            filas.add(FilaConcentrado.cruda(16, "Hugo Ficticio Diez", "Club Norte", "Varonil", "SUB 19", "75"));
+            filas.add(FilaConcentrado.cruda(18, "Iván Ficticio Doce", "Club Norte", "Varonil", "SUB 19", "ochenta"));
+            return filas;
         }
 
         private void escribir(String nombre, WritableImage img) throws IOException {

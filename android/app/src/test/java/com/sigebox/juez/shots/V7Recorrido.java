@@ -199,10 +199,17 @@ public class V7Recorrido {
         /** Guarda la captura de la pantalla {@code nombre} en este tema. */
         private void paso(String nombre, Pantalla pantalla) throws Exception {
             Activity activity = pantalla.abrir();
-            settle();
+            // Con un mantener a medias no se asienta: el asentado completaría el envío antes de la captura.
+            if (sosteniendo == null) {
+                settle();
+            }
             escribir(nombre + "-" + tema + ".png", raiz(activity));
+            soltar();
             activity.finish();
         }
+
+        /** El botón que queda a medio mantener para la captura, o {@code null}. */
+        private View sosteniendo;
 
         /** La cabecera del juez (ring y «BOX JUEZ»), recortada de la primera pantalla. */
         private void marca() throws IOException {
@@ -248,7 +255,8 @@ public class V7Recorrido {
         /** Puntuar con el round 3 calificado 10–9, aún sin enviar. */
         private Activity puntuar() {
             Activity activity = abrir(ScoreActivity.class, new Intent());
-            despachar(new State("4", 2, "María López", "Roja", "Azul", 3, EstadoPelea.EN_CURSO, 2,
+            conectado();
+            despachar(new State("4", 2, "María López", "Diego Ramírez", "Óscar Villa", 3, EstadoPelea.EN_CURSO, 2,
                     EstadoRound.ABIERTO, Collections.emptyList(), false));
             activity.findViewById(R.id.score_red_card).findViewById(R.id.corner_plus).performClick();
             activity.findViewById(R.id.score_blue_card).findViewById(R.id.corner_minus).performClick();
@@ -258,20 +266,56 @@ public class V7Recorrido {
 
         /** La hoja «Tu tarjeta» sobre la pantalla, con el 10–9 del round 3. */
         private Activity tuTarjeta() {
-            // La hoja sobre Puntuar, con la barra de mantener a medio llenar (la referencia muestra esa pausa).
+            // Borrador limpio: puntuar() aplica sus clics sobre un borrador nuevo (si no, el fondo y la hoja no coinciden).
+            sesion("4");
             Activity activity = puntuar();
             Dialog dialog = ConfirmSheet.show(activity,
                     new ConfirmSheet.Card("4", 2, 3, 10, 9, "Diego Ramírez", "Óscar Villa"), () -> { });
             ShadowLooper.idleMainLooper();
-            View boton = dialog.findViewById(R.id.confirm_send);
+            mantener(dialog.findViewById(R.id.confirm_send));
+            tarjeta = dialog;
+            return activity;
+        }
+
+        /**
+         * Mantiene el botón a medio camino, como en la referencia. Con las animaciones apagadas el anillo no avanza
+         * (HoldToSendButton no programa su avance), así que la escala se enciende solo durante este toque.
+         */
+        private void mantener(View boton) {
+            var resolver = app.getContentResolver();
+            android.provider.Settings.Global.putFloat(resolver,
+                    android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f);
             long ahora = android.os.SystemClock.uptimeMillis();
             android.view.MotionEvent abajo = android.view.MotionEvent.obtain(ahora, ahora,
                     android.view.MotionEvent.ACTION_DOWN, 10f, 10f, 0);
             boton.dispatchTouchEvent(abajo);
             abajo.recycle();
-            ShadowLooper.idleMainLooper(400, TimeUnit.MILLISECONDS);
-            tarjeta = dialog;
-            return activity;
+            // Medio tiempo de HOLD_MS (800 ms): el anillo queda a la mitad y no llega a completar el envío.
+            ShadowLooper.idleMainLooper(com.sigebox.juez.ui.HoldToSendButton.HOLD_MS / 2, TimeUnit.MILLISECONDS);
+            android.provider.Settings.Global.putFloat(resolver,
+                    android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 0f);
+            sosteniendo = boton;
+        }
+
+        /** Suelta el toque a medio mantener después de la captura, para que el envío no llegue a completarse. */
+        private void soltar() {
+            if (sosteniendo == null) {
+                return;
+            }
+            long ahora = android.os.SystemClock.uptimeMillis();
+            android.view.MotionEvent arriba = android.view.MotionEvent.obtain(ahora, ahora,
+                    android.view.MotionEvent.ACTION_UP, 10f, 10f, 0);
+            sosteniendo.dispatchTouchEvent(arriba);
+            arriba.recycle();
+            sosteniendo = null;
+        }
+
+        /** Publica la conexión como conectada, como la ve la pantalla de un juez ya aprobado y en línea. */
+        private void conectado() {
+            ReflectionHelpers.callInstanceMethod(ReflectionHelpers.getField(connection, "liveState"), "setValue",
+                    ClassParameter.from(Object.class, new ConnectionState(ConnectionState.Status.CONNECTED, 2,
+                            EstadoRound.ABIERTO, 0, null)));
+            settle();
         }
 
         private Dialog tarjeta;
@@ -285,6 +329,7 @@ public class V7Recorrido {
             settle();
             activity.findViewById(R.id.tiebreak_red).performClick();
             settle();
+            mantener(activity.findViewById(R.id.tiebreak_send));
             return activity;
         }
 
