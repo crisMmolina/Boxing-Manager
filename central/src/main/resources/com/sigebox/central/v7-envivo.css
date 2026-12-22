@@ -105,7 +105,7 @@
     -fx-background-color: -sg7-linea;
 }
 
-/* Teclas del atajo, dibujadas bajo el botón (Ctrl ⇧ Enter). */
+/* Teclas del atajo, dibujadas bajo el botón (Ctrl Shift Enter). */
 .envivo-tecla {
     -fx-background-color: -sg7-superficie;
     -fx-border-color: -sg7-campo;
@@ -178,10 +178,11 @@
     -fx-background-color: -sg7-azul-suave;
 }
 
-.button.secondary.terminar-red {
+/* §5.15: «Terminar pelea» no lleva rojo: contorno de 1,5 px `campo` con texto `texto`. */
+.button.secondary.terminar {
     -fx-background-color: -sg7-superficie;
-    -fx-text-fill: -sg7-rojo-esquina;
-    -fx-border-color: -sg7-rojo-esquina;
+    -fx-text-fill: -sg7-texto;
+    -fx-border-color: -sg7-campo;
     -fx-border-width: 1.5px;
     -fx-border-radius: 12px;
     -fx-background-radius: 12px;
@@ -190,8 +191,8 @@
     -fx-min-height: 44px;
 }
 
-.button.secondary.terminar-red:hover {
-    -fx-background-color: -sg7-rojo-suave;
+.button.secondary.terminar:hover {
+    -fx-background-color: -sg7-gris-suave;
 }
 
 /* §5.5 Matriz «Tarjetas recibidas»: filas con una línea abajo, sin tarjeta propia. */
@@ -206,7 +207,7 @@
 
 /* Fila compacta (la pantalla no cabe sin desplazar): el mismo texto en menos alto. */
 .judge-card.envivo-fila.judge-row {
-    -fx-padding: 2px 0px 2px 0px;
+    -fx-padding: 0px;
 }
 
 .label.judge-name {
@@ -253,4 +254,9 @@
     -fx-font-family: "Montserrat ExtraBold";
     -fx-font-size: 16px;
     -fx-text-fill: -sg7-gris;
+}
+
+/* DSK-121: el club bajo el nombre de la esquina, en texto-2 (guía v7 §En vivo). */
+.label.envivo-club {
+    -fx-text-fill: -sg7-texto-2;
 }

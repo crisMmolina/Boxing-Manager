@@ -148,3 +148,20 @@
     -fx-font-weight: normal;
     -fx-text-fill: -sg7-texto;
 }
+
+/* DSK-123 (docs/design/v7.md §5.15): secundario de contorno de 1,5 px sobre superficie, en las pantallas v7 y sus
+   encabezados (el secundario fuera de v7 conserva su estilo). El texto va en el color de texto, no en marino: el
+   marino no se lee sobre la superficie oscura (§2.3), como en Sesiones. */
+.page-header.v7 .button.secondary,
+.evento-v7 .button.secondary,
+.jueces .button.secondary {
+    -fx-background-color: -sg7-superficie;
+    -fx-border-color: -sg7-texto;
+    -fx-border-width: 1.5px;
+    -fx-text-fill: -sg7-texto;
+}
+.page-header.v7 .button.secondary:hover,
+.evento-v7 .button.secondary:hover,
+.jueces .button.secondary:hover {
+    -fx-border-color: -sg7-texto-2;
+}

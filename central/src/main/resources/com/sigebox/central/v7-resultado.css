@@ -178,8 +178,10 @@
     -fx-font-size: 16px;
     -fx-padding: 0;
 }
-.resultado-v7 .numeral.red { -fx-text-fill: -sg7-rojo-esquina; }
-.resultado-v7 .numeral.blue { -fx-text-fill: -sg7-azul-esquina; }
+/* DSK-123 (referencia p5): las cifras de cada round van en el color de texto, no en rojo y azul. El rojo y el azul
+   quedan en la franja y en el banner de la esquina. */
+.resultado-v7 .numeral.red { -fx-text-fill: -sg7-texto; }
+.resultado-v7 .numeral.blue { -fx-text-fill: -sg7-texto; }
 .resultado-v7 .numeral.neutral { -fx-text-fill: -sg7-texto-2; }
 
 /* Punto de estado del encabezado (§5.6): 8 px delante del texto; verde listo, ámbar en espera, neutro en lo demás. */

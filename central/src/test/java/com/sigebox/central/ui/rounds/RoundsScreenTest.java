@@ -122,7 +122,7 @@ class RoundsScreenTest {
     void thereIsOneActionCardWithTheRoundButtonOnly() throws Exception {
         var buttons = FxTest.onFx(() -> all(RoundsScreen.build(service, () -> F)).stream()
                 .filter(n -> n instanceof javafx.scene.control.Button).map(n -> ((Labeled) n).getText()).toList());
-        assertEquals(List.of("Cerrar round 2"), buttons);
+        assertEquals(List.of("CERRAR ROUND 2"), buttons);
     }
 
     private static List<Node> withClass(List<Node> nodes, String styleClass) {

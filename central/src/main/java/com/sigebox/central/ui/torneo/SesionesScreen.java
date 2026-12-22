@@ -44,6 +44,7 @@ import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.ToggleGroup;
+import javafx.scene.text.TextAlignment;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
@@ -187,6 +188,18 @@ public final class SesionesScreen {
 
     // ------------------------------------------------------------------ pintar
 
+    /**
+     * La ayuda bajo el título, alineada a la izquierda. La columna es «screen» (.screen = top-center): sin llenar el
+     * ancho, la etiqueta se centra en la columna.
+     */
+    private static Label ayuda() {
+        var ayuda = Ui.support(AYUDA);
+        ayuda.setMaxWidth(Double.MAX_VALUE);
+        ayuda.setAlignment(Pos.CENTER_LEFT);
+        ayuda.setTextAlignment(TextAlignment.LEFT);
+        return ayuda;
+    }
+
     private void pintar() {
         var header = new PageHeader("Sesiones").eyebrow("Torneo");
         var next = Ui.next("");
@@ -212,7 +225,7 @@ public final class SesionesScreen {
             var ir = Ui.secondary("Ir a Divisiones");
             ir.setOnAction(e -> go.accept(DivisionesScreen.ID));
             header.action(ir);
-            var vacio = new VBox(8, Ui.cardTitle(VACIO), Ui.support(AYUDA));
+            var vacio = new VBox(8, Ui.cardTitle(VACIO), ayuda());
             vacio.getStyleClass().add("sesion-card");
             raiz.getChildren().setAll(header, next, vacio);
             return;
@@ -223,7 +236,7 @@ public final class SesionesScreen {
 
         var hijos = new ArrayList<Node>();
         hijos.add(header);
-        hijos.add(Ui.support(AYUDA));
+        hijos.add(ayuda());
         hijos.add(next);
         if (aviso != null) {
             hijos.add(aviso());
@@ -397,7 +410,8 @@ public final class SesionesScreen {
         var excel = Ui.secondary("Excel");
         excel.setAccessibleText("Descargar la sesión " + sesion.numero() + " en Excel");
         excel.setOnAction(e -> guardar(evento, sesion, "xlsx", excel, status));
-        var grupo = new HBox(8, pdf, excel);
+        // Un grupo sin hueco: el CSS une los dos botones en un solo contorno (.sesion-descarga).
+        var grupo = new HBox(0, pdf, excel);
         grupo.setAlignment(Pos.CENTER_RIGHT);
         grupo.getStyleClass().add("sesion-descarga");
         return grupo;

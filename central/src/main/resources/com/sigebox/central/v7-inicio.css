@@ -85,7 +85,8 @@
 }
 .inicio-curso:hover .inicio-curso-card { -fx-border-color: -sg7-campo; }
 .inicio-curso:focused .inicio-curso-card { -fx-border-color: -sg7-texto; -fx-border-width: 2px; }
-.inicio-franja-red { -fx-background-color: -sg7-rojo-esquina; -fx-background-radius: 16px 0 0 16px; }
+/* DSK-123 (receta 9): la franja «En curso» es marino, no roja: el rojo es de las esquinas (§10). La clase conserva su nombre. */
+.inicio-franja-red { -fx-background-color: -sg7-marino; -fx-background-radius: 16px 0 0 16px; }
 .inicio-curso-info { -fx-padding: 20px 24px 20px 24px; }
 .inicio-curso-estado {
     -fx-font-family: "Montserrat Medium";

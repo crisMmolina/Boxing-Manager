@@ -261,7 +261,8 @@ class EnVivoCabeTest {
                 var screen = rig.pantalla();
                 return List.of(franja(screen, DescuentosPanel.ROJA_ID), franja(screen, DescuentosPanel.AZUL_ID));
             });
-            assertEquals(List.of("4 corner-dot-red", "4 corner-dot-blue"), franjas);
+            // DSK-121: cris eligió quitar la barra (22/12); el contorno del botón ya dice la esquina.
+            assertEquals(List.of("sin franja", "sin franja"), franjas);
         }
     }
 

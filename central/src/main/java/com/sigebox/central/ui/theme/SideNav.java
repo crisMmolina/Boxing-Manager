@@ -16,7 +16,9 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
+import javafx.scene.shape.SVGPath;
 
 /**
  * Barra lateral de la central v7 (spec 013, docs/design/v7.md §5.1 y §5.2): el logo SIGEBOX, el bloque «EVENTO · nombre»
@@ -148,14 +150,18 @@ public final class SideNav extends VBox implements PageHeader.NavBar {
         fila(theme);
         theme.setOnAction(e -> {
             var mode = Theme.toggle();
-            Logo.recolor(getScene() != null ? getScene().getRoot() : this, mode);
+            var raiz = getScene() != null ? getScene().getRoot() : this;
+            Logo.recolor(raiz, mode);
+            marcasEnRojoEsquina(raiz);
             theme.setText(mode.toggleLabel());
             theme.setGraphic(Icons.icon(temaIcono(mode), 18));
         });
         bottom.getChildren().addAll(help, theme);
         var spacer = new Region();
         VBox.setVgrow(spacer, javafx.scene.layout.Priority.ALWAYS);
-        var brand = new HBox(Logo.sigebox(BRAND_HEIGHT));
+        var logo = Logo.sigebox(BRAND_HEIGHT);
+        marcasEnRojoEsquina(logo);
+        var brand = new HBox(logo);
         brand.getStyleClass().add("side-brand");
         brand.setAlignment(Pos.CENTER_LEFT);
         chip.getStyleClass().add("conexion-chip");
@@ -197,6 +203,39 @@ public final class SideNav extends VBox implements PageHeader.NavBar {
 
     /** Alto en px del logo de la barra. */
     private static final double BRAND_HEIGHT = 28;
+
+    /** Relleno original de la ruta «BOX» en el dibujo de {@link Logo} (la esquina roja usa el mismo). */
+    private static final String ROJO_ESQUINA_DIBUJO = "#B22234";
+    /** «BOX» en rojo-esquina de §2.1: claro y oscuro (§4.1, 5,62:1 sobre la superficie oscura). */
+    private static final Color ROJO_ESQUINA_CLARO = Color.web("#B22234");
+    private static final Color ROJO_ESQUINA_OSCURO = Color.web("#FF7A8A");
+
+    /**
+     * DSK-123 (docs/design/v7.md §4.1): «BOX» va en rojo-esquina en los dos temas. {@link Logo} pinta cada ruta con su
+     * relleno de dibujo, así que en oscuro «BOX» quedaba en #B22234 (2,1:1 sobre la superficie). Aquí se corrige la ruta
+     * roja de la palabra (la de más a la derecha; la esquina roja del ring va a la izquierda), en cada logo bajo {@code raiz}.
+     */
+    static void marcasEnRojoEsquina(Node raiz) {
+        var color = Theme.mode() == Theme.Mode.DARK ? ROJO_ESQUINA_OSCURO : ROJO_ESQUINA_CLARO;
+        for (var logo : raiz.lookupAll(".logo")) {
+            rutas(logo).stream()
+                    .filter(p -> ROJO_ESQUINA_DIBUJO.equalsIgnoreCase(String.valueOf(p.getUserData())))
+                    .max(java.util.Comparator.comparingDouble(p -> p.getBoundsInParent().getMinX()))
+                    .ifPresent(p -> p.setFill(color));
+        }
+    }
+
+    private static List<SVGPath> rutas(Node n) {
+        var out = new java.util.ArrayList<SVGPath>();
+        if (n instanceof SVGPath p) {
+            out.add(p);
+        } else if (n instanceof javafx.scene.Parent parent) {
+            for (var hijo : parent.getChildrenUnmodifiable()) {
+                out.addAll(rutas(hijo));
+            }
+        }
+        return out;
+    }
 
     // ---- Chip de conexión (v7 §5.2) ----
 

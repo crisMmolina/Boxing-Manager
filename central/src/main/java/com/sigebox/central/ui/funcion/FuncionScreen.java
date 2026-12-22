@@ -565,12 +565,14 @@ public final class FuncionScreen {
                 campeon++;
             }
         }
-        var cifras = new javafx.scene.layout.FlowPane(48, 12, cifra(total, total == 1 ? "división" : "divisiones", true),
+        // Las cuatro cifras en un renglón (cuatro cifras miden unos 420 px, y la tarjeta mide más en la columna de 1100).
+        // Un FlowPane aquí partía en dos renglones por su ancho preferido de 400 px: su alto preferido contaba un
+        // renglón que no se pinta, y la fila de arriba de la tabla reservaba ese alto como hueco.
+        var cifras = new HBox(48, cifra(total, total == 1 ? "división" : "divisiones", true),
                 cifra(sorteadas, sorteadas == 1 ? "sorteada" : "sorteadas", false),
                 cifra(bloqueadas, bloqueadas == 1 ? "bloqueada" : "bloqueadas", false),
                 cifra(campeon, "con campeón", false));
         cifras.setAlignment(Pos.BOTTOM_LEFT);
-        cifras.setRowValignment(javafx.geometry.VPos.BOTTOM);
         cifras.setId("resumen-divisiones");
         cifras.setAccessibleRole(javafx.scene.AccessibleRole.TEXT);
         cifras.setAccessibleText(total + " " + (total == 1 ? "división" : "divisiones") + ", " + sorteadas + " "
