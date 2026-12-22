@@ -51,6 +51,8 @@ public final class Modal {
     public static final double ALTO = 0.8;
     /** Margen mínimo a cada lado del cuadro cuando la ventana es estrecha. */
     private static final double MARGEN = 24;
+    /** Relleno interior del cuadro (lado izquierdo y derecho). */
+    private static final double RELLENO = 24;
 
     /** Los modales abiertos; el de arriba es el que tiene el foco. */
     private static final Deque<Modal> ABIERTOS = new ArrayDeque<>();
@@ -142,7 +144,16 @@ public final class Modal {
         encabezado.getStyleClass().add("modal-titulo");
         encabezado.setWrapText(true);
 
-        var cuerpo = new ScrollPane(contenido);
+        // Un texto que se ajusta al ancho mide más alto a ese ancho que sin él: el cuerpo pide su altura a 512 px
+        // (el ancho del cuadro menos el relleno), no a -1, para que el cuadro crezca con todo su contenido.
+        var cuerpo = new ScrollPane(contenido) {
+            @Override
+            protected double computePrefHeight(double ancho) {
+                double w = ancho > 0 ? ancho : ANCHO - 2 * RELLENO;
+                var in = getInsets();
+                return contenido.prefHeight(w - in.getLeft() - in.getRight()) + in.getTop() + in.getBottom();
+            }
+        };
         cuerpo.getStyleClass().add("modal-cuerpo");
         cuerpo.setFitToWidth(true);
         cuerpo.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
@@ -150,7 +161,10 @@ public final class Modal {
         cuerpo.setMinHeight(0);
         VBox.setVgrow(cuerpo, Priority.ALWAYS);
 
-        botonAceptar = Ui.primary(aceptar);
+        // La acción principal es la única roja de la pantalla (v7.css .accion-principal); Cancelar, de contorno v7.
+        botonAceptar = new Button(aceptar);
+        botonAceptar.getStyleClass().add("accion-principal");
+        botonAceptar.setMinWidth(Region.USE_PREF_SIZE);
         botonAceptar.disableProperty().bind(listo.not());
         botonAceptar.setOnAction(e -> aceptar());
         var botonCancelar = Ui.secondary("Cancelar");
@@ -162,7 +176,7 @@ public final class Modal {
 
         cuadro = new VBox(16, encabezado, cuerpo, botones);
         cuadro.getStyleClass().add("modal");
-        cuadro.setPadding(new Insets(24));
+        cuadro.setPadding(new Insets(RELLENO));
         cuadro.setPrefWidth(ANCHO);
         cuadro.maxWidthProperty().bind(Bindings.min(ANCHO, escena.widthProperty().subtract(2 * MARGEN)));
         cuadro.maxHeightProperty().bind(escena.heightProperty().multiply(ALTO));

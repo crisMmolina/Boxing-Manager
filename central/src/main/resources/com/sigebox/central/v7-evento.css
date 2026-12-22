@@ -190,3 +190,24 @@
     -fx-border-color: transparent;
     -fx-padding: 0;
 }
+
+/* DSK-115 · Cancelar de los modales: contorno v7 (como .divisiones-v7 .button.secondary, §5.15), sin colores literales. */
+.modal .button.secondary {
+    -fx-background-color: -sg7-superficie;
+    -fx-background-radius: 12px;
+    -fx-background-insets: 0;
+    -fx-border-color: -sg7-texto;
+    -fx-border-width: 1.5px;
+    -fx-border-radius: 12px;
+    -fx-text-fill: -sg7-texto;
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 14px;
+    -fx-font-weight: normal;
+    -fx-min-height: 44px;
+    -fx-padding: 0 18px 0 18px;
+    -fx-cursor: hand;
+}
+
+.modal .button.secondary:hover {
+    -fx-background-color: -sg7-fondo;
+}

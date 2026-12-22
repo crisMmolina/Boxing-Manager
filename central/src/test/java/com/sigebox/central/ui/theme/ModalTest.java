@@ -193,6 +193,37 @@ public class ModalTest {
     }
 
     @Test
+    void elModalCreceConSuContenidoHastaElOchentaPorCientoSinDesplazarse() throws Exception {
+        var st = FxTest.onFx(() -> {
+            var raiz = new BorderPane();
+            raiz.getStyleClass().add("app-root");
+            var s = new Stage();
+            s.setScene(new Scene(raiz, 1100, 700));
+            s.show();
+            return s;
+        });
+        try {
+            // Contenido de unos 380 px: con el encabezado y los botones, el cuadro debe medir más de 400 px.
+            abrirYActuar(() -> new Modal("Resultado de papel", formulario(200, 380), "Guardar resultado").mostrar(),
+                    () -> {
+                        var escena = st.getScene();
+                        escena.getRoot().layout();
+                        var c = cuadro(escena);
+                        assertTrue(c != null, "debe haber un modal");
+                        double alto = c.getLayoutBounds().getHeight();
+                        assertTrue(alto > 400, "el cuadro debe crecer con su contenido: mide " + alto + " px");
+                        assertTrue(alto <= 0.8 * escena.getHeight() + 0.5, "no debe pasar del 80 % del alto: " + alto);
+                        assertTrue(c.getLayoutBounds().getWidth() <= 560.5, "no debe pasar de 560 px de ancho");
+                    });
+        } finally {
+            FxTest.onFx(() -> {
+                st.close();
+                return null;
+            });
+        }
+    }
+
+    @Test
     void escOElVeloCancelanSinCambios() throws Exception {
         var st = ventana();
         try {
