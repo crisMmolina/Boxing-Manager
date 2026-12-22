@@ -43,3 +43,4 @@ Append-only. Format: - ID | epoch | human | reason. Why: a test is a spec; chang
 - DSK-110 | 1797922911 | cris | spec 013: pantallas v7, solo aserciones que contradicen la guía v7
 - QA-015 | 1797922919 | cris | spec 013: pantallas v7, solo aserciones que contradicen la guía v7
 - DSK-114 | 1797958180 | cris | pedido de cris 22/12: el sorteo dura hasta 5 s por pelea; quitar duraCuatroSegundosOMenosParaCualquierN y losNombresYLosCrucesArrancanEscalonados
+- DSK-120 | 1797960485 | cris | pedido de cris 22/12: 10 s por pelea; cambiar cadaPeleaTardaEntre3y5Segundos
