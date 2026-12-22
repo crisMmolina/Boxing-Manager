@@ -3794,3 +3794,21 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Tests:** elMenuDeDivisionesNombraLaAccionComoLaLlave
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.torneo.*'`
 - **Next step:** cris corre `uak allow DSK-112 --tests`; luego cambiar `DESBLOQUEAR` en `DivisionesV7Test.java:74` a «Desbloquear sorteo» (rojo) y la constante en `DivisionesScreen.java:61` (verde)
+
+## DSK-113 · ThemeToggleTest deja el tema como lo encontró
+
+- **Type:** bug
+- **Priority:** P0
+- **Estimate:** 0.1 d
+- **Rubric / Spec:** docs/specs/013-rediseno-v7 · prueba que falla en una Mac con apariencia oscura
+- **Depends on:** DSK-100
+- **Paths:** central/src/test/java/com/sigebox/central/ui/theme/ThemeToggleTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/ui/theme/Theme.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Con el sistema en oscuro, `ThemeToggleTest` seguido de `SesionesV7Test` pasa: el tema queda como estaba antes de la prueba (prueba)
+  - Las aserciones que ya existen no cambian
+- **Tests:** elTemaQuedaComoEstabaAlTerminar
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.theme.*' --tests 'com.sigebox.central.ui.torneo.SesionesV7Test'`
+- **Next step:** prueba: empezar en el modo contrario al del sistema, correr la prueba existente y comprobar que el modo no cambió
+
