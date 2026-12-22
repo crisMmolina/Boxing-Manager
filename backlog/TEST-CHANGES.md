@@ -41,3 +41,4 @@ Append-only. Format: - ID | epoch | human | reason. Why: a test is a spec; chang
 - DSK-109 | 1797891374 | cris | spec 013: pantallas v7, solo aserciones que contradicen la referencia v7
 - DSK-112 | 1797891378 | cris | spec 013: pantallas v7, solo aserciones que contradicen la referencia v7
 - DSK-110 | 1797922911 | cris | spec 013: pantallas v7, solo aserciones que contradicen la guía v7
+- QA-015 | 1797922919 | cris | spec 013: pantallas v7, solo aserciones que contradicen la guía v7
