@@ -47,8 +47,8 @@ class HojaMembretada extends PdfPageEventHelper {
     static final Color MUTED = new Color(0x2E, 0x3D, 0x5F);
 
     /** Montserrat de la central (DSK-099), incrustada: ExtraBold para títulos, Medium para el texto. */
-    private static final BaseFont MONTSERRAT_EXTRABOLD = fuente("Montserrat-ExtraBold.ttf");
-    private static final BaseFont MONTSERRAT_MEDIUM = fuente("Montserrat-Medium.ttf");
+    static final BaseFont MONTSERRAT_EXTRABOLD = fuente("Montserrat-ExtraBold.ttf");
+    static final BaseFont MONTSERRAT_MEDIUM = fuente("Montserrat-Medium.ttf");
 
     private String subtitulo;
     private String derechaArriba;
