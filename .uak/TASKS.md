@@ -4048,3 +4048,26 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Tests:** laBarraDeFiltrosCabeA1100CerradaYAbierta, laBarraDeFiltrosA1280CerradaEnUnaFilaAbiertaNoSeCorta
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.torneo.*'`
 - **Next step:** prueba: `TorneoPulidoV7Test` abre la Llave en oscuro y mide el color del trazo de un conector contra la superficie
+
+## DSK-124 · El PDF de «Descargar llave» es la llave dibujada, no una tabla
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/011-torneos/spec.md §F.2 · docs/design/v7.md (Llave) · pedido de cris del 22/12: «al descargar la llave el PDF sea de la llave, no una tabla»
+- **Depends on:** DSK-119
+- **Paths:** central/src/main/java/com/sigebox/central/export/ReporteLlave.java, central/src/main/java/com/sigebox/central/export/DibujoLlave.java, central/src/main/java/com/sigebox/central/export/HojaMembretada.java, central/src/main/java/com/sigebox/central/ui/torneo/DivisionesScreen.java, central/src/test/java/com/sigebox/central/export/LlaveDibujadaPdfTest.java
+- **Reads:** docs/design/v7.md, central/src/main/java/com/sigebox/central/ui/torneo/LlaveView.java, central/src/main/java/com/sigebox/central/export/ReporteAvance.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: hoja membretada · Hero: la llave
+  - El PDF dibuja la llave: una columna por ronda con su nombre (Cuartos, Semifinal, Final…), una caja por combate con franja roja y azul, líneas que unen cada combate con el de la ronda siguiente y el campeón al final; ya no lleva la tabla Ronda/Combate/Roja/Azul/Resultado (prueba)
+  - Cada caja dice los nombres (y el club hasta 16 lugares) y su resultado; el ganador se distingue también impreso en blanco y negro (prueba)
+  - Los descansos salen marcados con el nombre de quien pasa (prueba)
+  - Sin sortear, sale la llave vacía del tamaño de la división con «Lugar N» (prueba)
+  - Hasta 32 lugares cabe en una hoja carta horizontal; 64 sale en dos (una mitad por hoja) y 128 en cinco; ningún nombre se sale de su caja, aunque sea largo (prueba)
+  - Con un solo inscrito, el Excel de la llave y el avance no cambian; las pruebas de DSK-084, DSK-118 y DSK-119 siguen verdes sin editarlas
+  - Capturas del PDF de 4, 6, 16, 32 y 64 lugares con nombres ficticios, y design-critic SHIP
+- **Tests:** elPdfDibujaLaLlaveYNoUnaTabla, losDescansosSalenConElNombreDeQuienPasa, sinSortearSaleLaLlaveVacia, losNombresLargosNoSeSalenDeSuCaja, unaLlaveDe128SaleEnCincoHojas
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.export.*' --tests 'com.sigebox.central.ui.torneo.DivisionesScreenTest'`
+- **Next step:** prueba: `LlaveDibujadaPdfTest` lee el texto del PDF de 8 inscritos y pide «Cuartos», «Semifinal» y «Final» sin la cabecera «Combate»
