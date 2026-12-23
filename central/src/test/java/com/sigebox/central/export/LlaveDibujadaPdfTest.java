@@ -1,0 +1,168 @@
+package com.sigebox.central.export;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.sigebox.core.torneo.Llave;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.openpdf.text.pdf.PdfReader;
+import org.openpdf.text.pdf.parser.PdfTextExtractor;
+
+/** DSK-124: el PDF de la llave es la llave dibujada (cajas por ronda, líneas y campeón), no una tabla. */
+class LlaveDibujadaPdfTest {
+
+    private static final Clock RELOJ = Clock.fixed(Instant.parse("2026-12-22T18:00:00Z"), ZoneId.of("UTC"));
+    private static final String[] NOMBRES = {"ANA", "BERTA", "CARLA", "DIANA", "ELENA", "FÁTIMA", "GABY", "HILDA"};
+    private static final String[] APELLIDOS = {"FICTICIA UNO", "INVENTADA DEL VALLE", "EJEMPLO PÉREZ",
+        "PRUEBA DE LOS ÁNGELES SANTILLÁN"};
+
+    private static String inscrita(int lugar) {
+        return NOMBRES[(lugar - 1) % 8] + " " + APELLIDOS[(lugar - 1) / 8 % 4] + String.format(" %03d", lugar);
+    }
+
+    /** Una llave sorteada de {@code n}: decide las rondas menores que {@code hasta}; siempre pasa Roja o, si toca, Azul. */
+    private static ReporteLlave sorteada(int n, int hasta) {
+        var llave = Llave.para(n);
+        var combates = new ArrayList<ReporteLlave.Renglon>();
+        var pasan = new ArrayList<Integer>();
+        int p = 1;
+        for (var cruce : llave.primeraRonda()) {
+            pasan.add(cruce.segundo() == null ? Integer.valueOf(cruce.primero())
+                    : combate(combates, 1, p, cruce.primero(), cruce.segundo(), hasta));
+            p++;
+        }
+        for (int ronda = 2; pasan.size() > 1; ronda++) {
+            var siguientes = new ArrayList<Integer>();
+            for (int i = 0; i < pasan.size(); i += 2) {
+                siguientes.add(combate(combates, ronda, i / 2 + 1, pasan.get(i), pasan.get(i + 1), hasta));
+            }
+            pasan = siguientes;
+        }
+        return new ReporteLlave("Copa Inventada", "Femenil · Sub 17 · 54 kg", "22/12/2026", n, combates,
+                pasan.get(0) == null ? null : inscrita(pasan.get(0)));
+    }
+
+    /** Agrega el combate y dice quién pasa ({@code null} si no se ha peleado). */
+    private static Integer combate(List<ReporteLlave.Renglon> out, int ronda, int pos, Integer roja, Integer azul,
+            int hasta) {
+        boolean sabe = roja != null && azul != null;
+        boolean decidido = sabe && ronda < hasta;
+        boolean ganaRoja = pos % 3 != 0;
+        out.add(new ReporteLlave.Renglon(ronda, pos, roja == null ? "Por definir" : inscrita(roja),
+                azul == null ? "Por definir" : inscrita(azul),
+                decidido ? (ganaRoja ? "Gana Roja · WP 3:2" : "Gana Azul · RSC R2 · Papel")
+                        : sabe ? "Por pelear" : "Por definir",
+                roja == null ? null : "CLUB FICTICIO " + roja, azul == null ? null : "CLUB FICTICIO " + azul));
+        return !decidido ? null : ganaRoja ? roja : azul;
+    }
+
+    private static List<String> paginas(byte[] pdf) throws Exception {
+        var reader = new PdfReader(pdf);
+        var ext = new PdfTextExtractor(reader);
+        var out = new ArrayList<String>();
+        for (int p = 1; p <= reader.getNumberOfPages(); p++) {
+            out.add(ext.getTextFromPage(p));
+        }
+        return out;
+    }
+
+    private static int veces(String texto, String que) {
+        return texto.split(java.util.regex.Pattern.quote(que), -1).length - 1;
+    }
+
+    @Test
+    void elPdfDibujaLaLlaveYNoUnaTabla() throws Exception {
+        var hojas = paginas(sorteada(8, 9).pdf(RELOJ));
+        assertEquals(1, hojas.size(), "8 lugares caben en una hoja");
+        var t = hojas.get(0);
+        for (var ronda : List.of("Cuartos", "Semifinal", "Final", "Campeón")) {
+            assertTrue(t.contains(ronda), "la columna «" + ronda + "»: " + t);
+        }
+        assertFalse(t.contains("Combate"), "sin la cabecera de la tabla: " + t);
+        assertFalse(t.contains("Resultado"), "sin la cabecera de la tabla: " + t);
+        assertTrue(t.contains("CLUB FICTICIO 3"), "el club bajo el nombre: " + t);
+        assertTrue(t.contains("Gana Roja · WP 3:2"), "el resultado bajo la caja: " + t);
+        assertTrue(t.contains("Campeón: " + inscrita(1)), "el campeón: " + t);
+        // Quien gana todo sale en cada ronda y como campeona: sus tres cajas, la del campeón y el encabezado.
+        assertEquals(5, veces(t, inscrita(1)), "avanza de caja en caja: " + t);
+    }
+
+    @Test
+    void losDescansosSalenConElNombreDeQuienPasa() throws Exception {
+        var r = sorteada(6, 1);
+        var t = paginas(r.pdf(RELOJ)).get(0);
+        assertEquals(2, veces(t, "Descanso"), "6 inscritos en 8 lugares: dos descansos: " + t);
+        var descansa = Llave.para(6).primeraRonda().stream().filter(c -> c.segundo() == null).findFirst().orElseThrow();
+        assertEquals(2, veces(t, inscrita(descansa.primero())),
+                "sale en su descanso y en la ronda a la que pasa: " + t);
+    }
+
+    @Test
+    void sinSortearSaleLaLlaveVacia() throws Exception {
+        var r = new ReporteLlave("Copa Inventada", "Femenil · Sub 17 · 54 kg", "22/12/2026", 6, List.of(), null);
+        var t = paginas(r.pdf(RELOJ)).get(0);
+        for (int lugar = 1; lugar <= 6; lugar++) {
+            assertTrue(t.contains("Lugar " + lugar), "el lugar " + lugar + ": " + t);
+        }
+        assertFalse(t.contains("Lugar 7"), "solo los lugares de los inscritos: " + t);
+        assertEquals(2, veces(t, "Descanso"), t);
+        assertTrue(t.contains("falta el sorteo"), "dice por qué está vacía: " + t);
+    }
+
+    @Test
+    void losNombresLargosNoSeSalenDeSuCaja() {
+        var largo = "MARÍA GUADALUPE FERNANDA MONTSERRAT DE LOS ÁNGELES SANTILLÁN VILLAVICENCIO";
+        for (float ancho : new float[] {60, 85, 120, 200}) {
+            for (var fuente : List.of(HojaMembretada.MONTSERRAT_EXTRABOLD, HojaMembretada.MONTSERRAT_MEDIUM)) {
+                var t = DibujoLlave.ajustar(largo, fuente, 10, ancho);
+                assertTrue(fuente.getWidthPoint(t.texto(), t.tamano()) * t.angosto() <= ancho, "cabe en " + ancho + ": " + t);
+                assertTrue(t.tamano() >= DibujoLlave.LETRA_MIN && t.angosto() >= DibujoLlave.ANGOSTO_MIN, "se lee impreso: " + t);
+                assertTrue(t.texto().startsWith("MARÍA"), t.toString());
+            }
+        }
+        assertEquals("ANA FICTICIA", DibujoLlave.ajustar("ANA FICTICIA", HojaMembretada.MONTSERRAT_EXTRABOLD, 10, 200)
+                .texto(), "un nombre que cabe no se toca");
+    }
+
+    @Test
+    void unaLlaveDe64LlevaUnaMitadPorHoja() throws Exception {
+        var hojas = paginas(sorteada(64, 1).pdf(RELOJ));
+        assertEquals(2, hojas.size());
+        for (int lugar = 1; lugar <= 64; lugar++) {
+            var nombre = inscrita(lugar);
+            assertTrue(hojas.get(lugar <= 32 ? 0 : 1).contains(nombre), nombre + " en su mitad");
+            assertFalse(hojas.get(lugar <= 32 ? 1 : 0).contains(nombre), nombre + " solo en su mitad");
+        }
+        assertTrue(hojas.get(0).contains("Parte 1 de 2"), hojas.get(0));
+        assertTrue(hojas.get(1).contains("Parte 2 de 2"), hojas.get(1));
+    }
+
+    @Test
+    void unaLlaveDe128SaleEnCincoHojas() throws Exception {
+        var hojas = paginas(sorteada(128, 1).pdf(RELOJ));
+        assertEquals(5, hojas.size(), "cuatro cuartos y la fase final");
+        assertTrue(hojas.get(4).contains("Fase final"), hojas.get(4));
+        assertTrue(hojas.get(4).contains("Semifinal"), hojas.get(4));
+    }
+
+    /** Capturas para el crítico, en {@code $SIGEBOX_SCREENSHOTS/llave-N.pdf}. */
+    @Test
+    @EnabledIfEnvironmentVariable(named = "SIGEBOX_SCREENSHOTS", matches = ".+")
+    void capturasDeLaLlave() throws Exception {
+        var dir = Files.createDirectories(Path.of(System.getenv("SIGEBOX_SCREENSHOTS")));
+        for (int n : new int[] {2, 4, 6, 16, 32, 64}) {
+            Files.write(dir.resolve("llave-" + n + ".pdf"), sorteada(n, n == 6 ? 2 : n == 4 ? 9 : 3).pdf(RELOJ));
+        }
+        Files.write(dir.resolve("llave-sin-sortear.pdf"), new ReporteLlave("Copa Inventada",
+                "Femenil · Sub 17 · 54 kg", "22/12/2026", 13, List.of(), null).pdf(RELOJ));
+    }
+}
