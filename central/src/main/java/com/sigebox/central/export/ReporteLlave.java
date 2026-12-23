@@ -22,9 +22,9 @@ import org.openpdf.text.pdf.PdfPTable;
 import org.openpdf.text.pdf.PdfWriter;
 
 /**
- * La llave de una división para PDF y Excel (DSK-084, spec 011 §F.2). Sale aunque no esté sorteada: los
- * combates sin resultado dicen «Por pelear». Es una tabla por combate, no el dibujo de la llave: cada fila
- * dice la ronda, el combate, quién peleó, quién ganó y cómo; al final, el campeón o «En curso».
+ * La llave de una división para PDF y Excel (DSK-084, spec 011 §F.2). Sale aunque no esté sorteada. El PDF es
+ * la llave dibujada ({@link DibujoLlave}, DSK-124); el Excel, un renglón por combate: la ronda, el combate, quién
+ * peleó, quién ganó y cómo, con el campeón o «En curso».
  *
  * @param inscritos cuántos peleadores tiene la llave
  * @param combates  los combates de la llave, de la ronda 1 a la final
@@ -48,9 +48,6 @@ public record ReporteLlave(String evento, String division, String fecha, int ins
         return combates.isEmpty() && campeon != null;
     }
 
-    /** Con más combates que esto, la llave va a una segunda hoja (spec 011 §F.2: 64 inscritos = dos hojas). */
-    static final int COMBATES_POR_HOJA = 32;
-
     static final Color HEAD = HojaMembretada.NIEBLA;
     static final float CUERPO = 8f;
     private static final DateTimeFormatter GENERADO = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
@@ -61,8 +58,24 @@ public record ReporteLlave(String evento, String division, String fecha, int ins
      * Un combate de la llave.
      *
      * @param resultado «Gana Roja · WP 3:2», «Por pelear», «En vivo», «Sin ganador · DWO»
+     * @param rojaClub  el club de la esquina roja, o {@code null}
+     * @param azulClub  el club de la esquina azul, o {@code null}
      */
-    public record Renglon(int ronda, int posicion, String roja, String azul, String resultado) {
+    public record Renglon(int ronda, int posicion, String roja, String azul, String resultado, String rojaClub,
+            String azulClub) {
+
+        /** Sin clubes. */
+        public Renglon(int ronda, int posicion, String roja, String azul, String resultado) {
+            this(ronda, posicion, roja, azul, resultado, null, null);
+        }
+
+        boolean ganaRoja() {
+            return resultado.startsWith("Gana Roja");
+        }
+
+        boolean ganaAzul() {
+            return resultado.startsWith("Gana Azul");
+        }
     }
 
     /** El tamaño de la llave de {@code n} inscritos: la siguiente potencia de dos (spec 011 §A). */
@@ -70,7 +83,7 @@ public record ReporteLlave(String evento, String division, String fecha, int ins
         return Llave.para(n).tamano();
     }
 
-    /** Una hoja horizontal hasta 32 combates, dos para más (spec 011 §F.2). */
+    /** La llave dibujada: una hoja horizontal hasta 32 lugares, dos con 64, cinco con 128 (spec 011 §F.2, DSK-124). */
     public byte[] pdf(Clock reloj) {
         var bytes = new ByteArrayOutputStream();
         var hoja = new HojaMembretada("Llave de la división", division, fecha,
@@ -83,12 +96,17 @@ public record ReporteLlave(String evento, String division, String fecha, int ins
         doc.addTitle("Llave · " + division + " · " + evento);
         doc.addCreator("Box Central");
         doc.open();
-        cuerpo(doc);
+        if (soloCampeon() || inscritos < 2 && combates.isEmpty()) {
+            sinLlave(doc);
+        } else {
+            new DibujoLlave(this).dibujar(doc, writer);
+        }
         doc.close();
         return bytes.toByteArray();
     }
 
-    private void cuerpo(Document doc) {
+    /** Sin combates que dibujar: el campeón de una división de un solo inscrito, o que no hay nadie. */
+    private void sinLlave(Document doc) {
         doc.add(new Paragraph(ExportService.pdfText(evento), FontFactory.getFont(FontFactory.HELVETICA_BOLD, 14)));
         var meta = new Paragraph(ExportService.pdfText(division + " · " + inscritos + " inscritos"),
                 FontFactory.getFont(FontFactory.HELVETICA, 9, HojaMembretada.MUTED));
@@ -109,22 +127,10 @@ public record ReporteLlave(String evento, String division, String fecha, int ins
             return;
         }
 
-        int desde = 0;
-        do {
-            int hasta = Math.min(combates.size(), desde + COMBATES_POR_HOJA);
-            doc.add(tabla(combates.subList(desde, hasta)));
-            desde = hasta;
-            if (desde < combates.size()) {
-                doc.newPage();
-            }
-        } while (desde < combates.size());
-
-        var pie = new Paragraph(ExportService.pdfText(campeon == null ? "En curso" : "Campeón: " + campeon),
-                FontFactory.getFont(FontFactory.HELVETICA_BOLD, 11));
-        pie.setSpacingBefore(8);
-        doc.add(pie);
+        doc.add(new Paragraph("Sin inscritos: todavía no hay llave.", FontFactory.getFont(FontFactory.HELVETICA, 10)));
     }
 
+    /** La tabla de combates que lleva el avance ({@link ReporteAvance}). */
     static PdfPTable tabla(List<Renglon> filas) {
         var table = new PdfPTable(ANCHOS);
         table.setWidthPercentage(100);

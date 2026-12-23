@@ -697,7 +697,10 @@ public final class DivisionesScreen {
     /** La llave de una división para exportar: un renglón por combate, con nombres y resultado explícito. */
     public static ReporteLlave llaveDe(String evento, String fecha, VistaDivision v, CombateService.LlaveVista lv) {
         var solo = unicoInscrito(v, lv);
-        return new ReporteLlave(evento, v.titulo(), fecha, v.inscritos().size(), renglones(v, lv), campeonDe(v, lv),
+        // Sin sorteo, la llave vacía se dibuja para quienes siguen inscritos: las bajas no ocupan lugar.
+        int inscritos = lv.combates().isEmpty() ? (int) v.inscritos().stream().filter(i -> !i.baja()).count()
+                : v.inscritos().size();
+        return new ReporteLlave(evento, v.titulo(), fecha, inscritos, renglones(v, lv), campeonDe(v, lv),
                 solo == null ? null : solo.club());
     }
 
@@ -738,7 +741,7 @@ public final class DivisionesScreen {
     private static List<ReporteLlave.Renglon> renglones(VistaDivision v, CombateService.LlaveVista lv) {
         return lv.combates().stream().map(x -> new ReporteLlave.Renglon(x.combate().id().ronda(),
                 x.combate().id().posicion(), nombre(x.combate().roja(), v), nombre(x.combate().azul(), v),
-                resultadoTexto(x))).toList();
+                resultadoTexto(x), club(x.combate().roja(), v), club(x.combate().azul(), v))).toList();
     }
 
     /** «Gana Roja · WP 3:2», «Sin ganador · DWO», «Por pelear», «Por definir» o «Descanso», como en la llave. */
@@ -758,6 +761,11 @@ public final class DivisionesScreen {
             default -> "Sin ganador";
         };
         return quien + " · " + LlaveScreen.detalle(r) + (x.papel() ? " · Papel" : "");
+    }
+
+    private static String club(Long id, VistaDivision v) {
+        return id == null ? null
+                : v.inscritos().stream().filter(i -> i.id() == id).map(Inscrito::club).findFirst().orElse(null);
     }
 
     private static String nombre(Long id, VistaDivision v) {

@@ -4,16 +4,28 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.sigebox.central.db.Database;
+import com.sigebox.central.db.FuncionRepository;
+import com.sigebox.central.server.SeatTokens;
+import com.sigebox.central.service.CombateService;
+import com.sigebox.central.service.FightService;
+import com.sigebox.central.service.ResultService;
+import com.sigebox.central.ui.torneo.DivisionesScreen;
+import com.sigebox.central.ui.torneo.TorneoQuery;
+import com.sigebox.core.model.MotivoTerminacion;
 import com.sigebox.core.torneo.Llave;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.junit.jupiter.api.io.TempDir;
 import org.openpdf.text.pdf.PdfReader;
 import org.openpdf.text.pdf.parser.PdfTextExtractor;
 
@@ -152,6 +164,51 @@ class LlaveDibujadaPdfTest {
         assertEquals(5, hojas.size(), "cuatro cuartos y la fase final");
         assertTrue(hojas.get(4).contains("Fase final"), hojas.get(4));
         assertTrue(hojas.get(4).contains("Semifinal"), hojas.get(4));
+    }
+
+    /** Lo que descarga Divisiones: con los clubes de cada esquina y, sin sorteo, sin lugar para las bajas. */
+    @Test
+    void laDescargaDeDivisionesLlevaLosClubesYNoCuentaLasBajas(@TempDir Path carpeta) throws Exception {
+        try (var db = Database.open(carpeta.resolve("sigebox.db"))) {
+            new FuncionRepository(db).save(new FuncionRepository.FuncionRow("ev", "Copa Inventada", "2026-12-22", 3, 3));
+            var query = new TorneoQuery(db, () -> Optional.of("ev"));
+            var fights = new FightService(db, new SeatTokens(), () -> LocalDate.of(2026, 12, 22));
+            var resultados = new ResultService(db, new ResultService.Broadcaster() {
+                @Override
+                public void fightEnded(String fightId, MotivoTerminacion reason) {
+                }
+
+                @Override
+                public void fightClosed(String fightId) {
+                }
+            });
+            var torneo = query.torneo();
+            query.conCombates(new CombateService(db, torneo, fights, resultados));
+            long division = torneo.crearDivision("ev", "varonil", "SUB 15", "48");
+            long baja = 0;
+            for (int i = 1; i <= 5; i++) {
+                baja = torneo.agregarInscrito("ev", division, "Inscrito Ficticio " + i, "Club Ficticio " + i);
+            }
+            torneo.darDeBaja("ev", baja);
+
+            var antes = paginas(descarga(query, division)).get(0);
+            assertTrue(antes.contains("Lugar 4"), antes);
+            assertFalse(antes.contains("Lugar 5"), "la baja no ocupa lugar: " + antes);
+
+            torneo.sortear("ev", division);
+            var despues = paginas(descarga(query, division)).get(0);
+            for (int i = 1; i <= 4; i++) {
+                assertTrue(despues.contains("INSCRITO FICTICIO " + i), despues);
+                assertTrue(despues.contains("CLUB FICTICIO " + i), despues);
+            }
+            assertTrue(despues.contains("Por pelear"), despues);
+        }
+    }
+
+    private static byte[] descarga(TorneoQuery query, long division) {
+        var v = query.divisiones("ev").stream().filter(x -> x.division().id() == division).findFirst().orElseThrow();
+        var lv = query.combates().orElseThrow().llave("ev", division);
+        return DivisionesScreen.llaveDe("Copa Inventada", "22/12/2026", v, lv).pdf(RELOJ);
     }
 
     /** Capturas para el crítico, en {@code $SIGEBOX_SCREENSHOTS/llave-N.pdf}. */
