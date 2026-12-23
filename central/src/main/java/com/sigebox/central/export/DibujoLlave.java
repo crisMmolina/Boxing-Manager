@@ -15,7 +15,7 @@ import org.openpdf.text.pdf.PdfWriter;
 /**
  * La llave de una división dibujada en el PDF (DSK-124): una columna por ronda, una caja por combate con la franja de
  * cada esquina, las líneas a la ronda siguiente y el campeón. Hasta 32 lugares va en una hoja; con 64, una mitad por
- * hoja, las dos con la final; con más, una hoja por cada 32 lugares y otra con la fase final.
+ * hoja, la final en las dos y el campeón en la segunda; con más, una hoja por cada 32 lugares y otra con la fase final.
  */
 final class DibujoLlave {
 
@@ -23,17 +23,16 @@ final class DibujoLlave {
     private static final int CRUCES_POR_HOJA = 16;
     /** Rondas que se juegan dentro de un bloque de 32 lugares. */
     private static final int RONDAS_POR_BLOQUE = 5;
-    /** La letra más chica: un nombre que ni así cabe se angosta, y solo después se corta con «…». */
-    static final float LETRA_MIN = 5f;
-    /** Lo más angosta que queda la letra, sin dejar de leerse impresa. */
+    /** Lo más angosta que queda la letra, sin dejar de leerse impresa; un nombre más largo se corta con «…». */
     static final float ANGOSTO_MIN = 0.7f;
 
     private static final float SEPARACION = 14;
-    private static final float ANCHO_MAX = 190;
-    private static final float ALTO_CRUCE_MAX = 130;
-    private static final float FRANJA = 3;
+    private static final float ANCHO_MAX = 220;
+    private static final float ALTO_CRUCE_MAX = 180;
+    private static final float FRANJA = 7;
     private static final float PALOMITA = 9;
     private static final String POR_DEFINIR = "Por definir";
+    private static final String GANADOR_DE = "Ganador de la parte ";
     private static final BaseFont FUERTE = HojaMembretada.MONTSERRAT_EXTRABOLD;
     private static final BaseFont NORMAL = HojaMembretada.MONTSERRAT_MEDIUM;
     /** Texto que todavía no es un peleador («Por definir», «Lugar 3», «Descanso»). */
@@ -50,7 +49,10 @@ final class DibujoLlave {
             if (cruces > 8) {
                 return new Medida(8.8f, 6.5f, 0, 5.5f);
             }
-            return cruces > 4 ? new Medida(17, 8, 6, 6.5f) : new Medida(23, 10, 7.5f, 8);
+            if (cruces > 4) {
+                return new Medida(17, 8, 6, 6.5f);
+            }
+            return cruces > 2 ? new Medida(23, 10, 7.5f, 8) : new Medida(30, 12, 9, 9);
         }
 
         float caja() {
@@ -74,12 +76,34 @@ final class DibujoLlave {
     void dibujar(Document doc, PdfWriter writer) {
         int bloques = Math.max(1, (1 << rondas) / 2 / CRUCES_POR_HOJA);
         for (int b = 0; b < bloques; b++) {
-            hoja(doc, writer, b, bloques == 1 ? "" : "Parte " + (b + 1) + " de " + bloques, 1,
-                    bloques == 1 ? rondas : RONDAS_POR_BLOQUE, bloques == 2);
+            hoja(doc, writer, b, parte(b + 1, bloques), 1, bloques == 1 ? rondas : RONDAS_POR_BLOQUE,
+                    bloques == 1 ? Cierre.CAMPEON : bloques > 2 ? Cierre.SIGUE
+                            : b == 0 ? Cierre.FINAL : Cierre.FINAL_Y_CAMPEON);
         }
         if (bloques > 2) {
-            hoja(doc, writer, 0, "Fase final", RONDAS_POR_BLOQUE + 1, rondas, false);
+            hoja(doc, writer, 0, "Fase final · viene de las hojas 1 a " + bloques, RONDAS_POR_BLOQUE + 1, rondas,
+                    Cierre.CAMPEON);
         }
+    }
+
+    /** En qué termina una hoja, después de sus rondas. */
+    private enum Cierre {
+        /** La columna del campeón. */
+        CAMPEON,
+        /** La final, a la altura de la semifinal: la primera mitad de una llave de 64. */
+        FINAL,
+        /** La final y, debajo, el campeón: la segunda mitad. */
+        FINAL_Y_CAMPEON,
+        /** Nada: la llave sigue en la hoja de la fase final. */
+        SIGUE
+    }
+
+    private static String parte(int n, int bloques) {
+        if (bloques == 1) {
+            return "";
+        }
+        return "Parte " + n + " de " + bloques + (bloques > 2 ? " · sigue en la hoja " + (bloques + 1)
+                : n == 1 ? " · sigue en la hoja 2" : " · viene de la hoja 1");
     }
 
     // ---------------------------------------------------------------- datos
@@ -95,8 +119,23 @@ final class DibujoLlave {
                 casillas.add(c != null ? c : conocidos.isEmpty() ? sinSorteo(ronda, p)
                         : ronda == 1 ? descanso(p, conocidos.get("2-" + (p + 1) / 2)) : porDefinir(ronda, p));
             }
+            if (ronda == RONDAS_POR_BLOQUE + 1) {
+                casillas.replaceAll(this::deOtraHoja);
+            }
             porRonda.put(ronda, casillas);
         }
+    }
+
+    /** La primera ronda que junta hojas: mientras no se sepa quién pasa, dice de qué parte viene. */
+    private ReporteLlave.Renglon deOtraHoja(ReporteLlave.Renglon c) {
+        int azul = 2 * c.posicion();
+        return new ReporteLlave.Renglon(c.ronda(), c.posicion(), vieneDe(c.roja(), azul - 1), vieneDe(c.azul(), azul),
+                c.resultado(), c.rojaClub(), c.azulClub());
+    }
+
+    private String vieneDe(String nombre, int parte) {
+        var previo = porRonda.get(RONDAS_POR_BLOQUE).get(parte - 1).resultado();
+        return POR_DEFINIR.equals(nombre) && !previo.startsWith("Sin ganador") ? GANADOR_DE + parte : nombre;
     }
 
     private static ReporteLlave.Renglon porDefinir(int ronda, int p) {
@@ -136,10 +175,9 @@ final class DibujoLlave {
     /**
      * Una hoja con las rondas {@code desde}..{@code hasta} del bloque {@code bloque}.
      *
-     * @param conFinal la llave de 64: la final y el campeón van en una columna más, a la altura de la semifinal
      */
     private void hoja(Document doc, PdfWriter writer, int bloque, String parte, int desde, int hasta,
-            boolean conFinal) {
+            Cierre cierre) {
         if (writer.getPageNumber() > 1 || !writer.isPageEmpty()) {
             doc.newPage();
         }
@@ -152,10 +190,12 @@ final class DibujoLlave {
         escribir(cb, ajustar(encabezado(parte), NORMAL, 9, util), NORMAL, HojaMembretada.MUTED, izq, y - 14);
 
         int cruces = 1 << (hasta - desde);
-        int columnas = hasta - desde + 2;
-        float peso = columnas + 0.3f;
+        int columnas = hasta - desde + (cierre == Cierre.SIGUE ? 1 : 2);
+        // La primera ronda va más ancha: ahí sale completo el nombre que en las siguientes se puede cortar.
+        float masAncha = cruces > 8 ? 1.55f : 1.3f;
+        float peso = columnas - 1 + masAncha;
         float base = Math.min(ANCHO_MAX, (util - SEPARACION * (columnas - 1)) / peso);
-        float primera = base * 1.3f;
+        float primera = base * masAncha;
         float total = primera + base * (columnas - 1) + SEPARACION * (columnas - 1);
         float x0 = izq + (util - total) / 2;
 
@@ -174,21 +214,25 @@ final class DibujoLlave {
                 float centro = tope - paso * (i + 0.5f);
                 // La línea sale hacia la caja siguiente (o hacia la final o el campeón, a la misma altura).
                 float destino = enHoja == 1 ? centro : tope - paso * 2 * (i / 2 + 0.5f);
-                conector(cb, x + ancho, centro, destino);
+                if (ronda < hasta || cierre != Cierre.SIGUE) {
+                    conector(cb, x + ancho, centro, destino);
+                }
                 caja(cb, porRonda.get(ronda).get(bloque * enHoja + i), x, centro, ancho, m);
             }
             x += ancho + SEPARACION;
         }
         float medio = tope - cruce * cruces / 2;
-        if (conFinal) {
-            titulo(cb, new Ronda(2).nombre(), x, tope);
-            caja(cb, porRonda.get(rondas).get(0), x, medio, base, m);
-            float abajo = medio - m.caja() / 2 - 46;
-            titulo(cb, "Campeón", x, abajo + 16);
-            campeon(cb, x, abajo, base, m);
-        } else {
+        if (cierre == Cierre.CAMPEON) {
             titulo(cb, "Campeón", x, tope);
             campeon(cb, x, medio, base, m);
+        } else if (cierre != Cierre.SIGUE) {
+            titulo(cb, new Ronda(2).nombre(), x, tope);
+            caja(cb, porRonda.get(rondas).get(0), x, medio, base, m);
+            if (cierre == Cierre.FINAL_Y_CAMPEON) {
+                float abajo = medio - m.caja() / 2 - 46;
+                titulo(cb, "Campeón", x, abajo + 16);
+                campeon(cb, x, abajo, base, m);
+            }
         }
     }
 
@@ -261,10 +305,17 @@ final class DibujoLlave {
             cb.fill();
         }
         cb.restoreState();
+        if (color != null) {
+            // La letra de la esquina: en blanco y negro las dos franjas salen del mismo gris.
+            var letra = new Texto(color == HojaMembretada.ROJO ? "R" : "A", 6, 1);
+            escribir(cb, letra, FUERTE, Color.WHITE, x + (FRANJA - FUERTE.getWidthPoint(letra.texto(), 6)) / 2,
+                    abajo + m.renglon() / 2 - 2.1f);
+        }
         float tx = x + FRANJA + 4;
         float cabe = ancho - FRANJA - 7 - (gana ? PALOMITA : 0);
         var fuente = gana ? FUERTE : NORMAL;
-        boolean peleador = color != null && !POR_DEFINIR.equals(nombre) && !nombre.startsWith("Lugar ");
+        boolean peleador = color != null && !POR_DEFINIR.equals(nombre) && !nombre.startsWith("Lugar ")
+                && !nombre.startsWith(GANADOR_DE);
         var t = ajustar(nombre, fuente, m.nombre(), cabe);
         boolean conClub = m.club() > 0 && club != null && !club.isBlank();
         float y = conClub ? abajo + m.renglon() - m.nombre() - 0.5f
@@ -308,28 +359,23 @@ final class DibujoLlave {
 
     // ---------------------------------------------------------------- texto
 
-    /** El texto al mayor tamaño que cabe en {@code ancho}, hasta {@code tamano}; si ni el mínimo cabe, se corta. */
+    /**
+     * El texto a {@code tamano}, sin achicarlo nunca: todos los nombres de una hoja van del mismo tamaño. Si no cabe en
+     * {@code ancho} se angosta la letra y, si ni así, se corta con «…».
+     */
     static Texto ajustar(String texto, BaseFont fuente, float tamano, float ancho) {
         var s = ExportService.pdfText(texto);
-        float natural = fuente.getWidthPoint(s, tamano);
-        if (natural <= ancho) {
-            return new Texto(s, tamano, 1);
-        }
-        // Un décimo menos que la proporción exacta: el redondeo no saca el texto de su caja.
-        float cabe = (float) Math.floor(tamano * ancho / natural * 10) / 10;
-        if (cabe >= LETRA_MIN) {
-            return new Texto(s, cabe, 1);
-        }
-        float angosto = (float) Math.floor(ancho / fuente.getWidthPoint(s, LETRA_MIN) * 100) / 100;
+        // Hacia abajo: el redondeo no saca el texto de su caja.
+        float angosto = (float) Math.floor(ancho / fuente.getWidthPoint(s, tamano) * 100) / 100;
         if (angosto >= ANGOSTO_MIN) {
-            return new Texto(s, LETRA_MIN, angosto);
+            return new Texto(s, tamano, Math.min(1, angosto));
         }
         int fin = s.length();
-        while (fin > 1 && fuente.getWidthPoint(s.substring(0, fin).stripTrailing() + "…", LETRA_MIN) * ANGOSTO_MIN
+        while (fin > 1 && fuente.getWidthPoint(s.substring(0, fin).stripTrailing() + "…", tamano) * ANGOSTO_MIN
                 > ancho) {
             fin--;
         }
-        return new Texto(s.substring(0, fin).stripTrailing() + "…", LETRA_MIN, ANGOSTO_MIN);
+        return new Texto(s.substring(0, fin).stripTrailing() + "…", tamano, ANGOSTO_MIN);
     }
 
     private static void escribir(PdfContentByte cb, Texto t, BaseFont fuente, Color color, float x, float y) {

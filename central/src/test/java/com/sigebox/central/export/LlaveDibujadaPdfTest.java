@@ -137,7 +137,7 @@ class LlaveDibujadaPdfTest {
             for (var fuente : List.of(HojaMembretada.MONTSERRAT_EXTRABOLD, HojaMembretada.MONTSERRAT_MEDIUM)) {
                 var t = DibujoLlave.ajustar(largo, fuente, 10, ancho);
                 assertTrue(fuente.getWidthPoint(t.texto(), t.tamano()) * t.angosto() <= ancho, "cabe en " + ancho + ": " + t);
-                assertTrue(t.tamano() >= DibujoLlave.LETRA_MIN && t.angosto() >= DibujoLlave.ANGOSTO_MIN, "se lee impreso: " + t);
+                assertTrue(t.tamano() == 10 && t.angosto() >= DibujoLlave.ANGOSTO_MIN, "no se achica, para que toda la hoja vaya pareja: " + t);
                 assertTrue(t.texto().startsWith("MARÍA"), t.toString());
             }
         }
@@ -156,6 +156,14 @@ class LlaveDibujadaPdfTest {
         }
         assertTrue(hojas.get(0).contains("Parte 1 de 2"), hojas.get(0));
         assertTrue(hojas.get(1).contains("Parte 2 de 2"), hojas.get(1));
+        assertTrue(hojas.get(0).contains("sigue en la hoja 2"), hojas.get(0));
+        assertTrue(hojas.get(1).contains("viene de la hoja 1"), hojas.get(1));
+        for (var hoja : hojas) {
+            assertTrue(hoja.contains("Ganador de la parte 1"), "la final dice de dónde viene cada quien: " + hoja);
+            assertTrue(hoja.contains("Ganador de la parte 2"), "la final dice de dónde viene cada quien: " + hoja);
+        }
+        assertFalse(hojas.get(0).contains("Campeón"), "el campeón va una vez, en la segunda hoja: " + hojas.get(0));
+        assertTrue(hojas.get(1).contains("Campeón"), hojas.get(1));
     }
 
     @Test
@@ -164,6 +172,10 @@ class LlaveDibujadaPdfTest {
         assertEquals(5, hojas.size(), "cuatro cuartos y la fase final");
         assertTrue(hojas.get(4).contains("Fase final"), hojas.get(4));
         assertTrue(hojas.get(4).contains("Semifinal"), hojas.get(4));
+        assertTrue(hojas.get(4).contains("Ganador de la parte 4"), hojas.get(4));
+        for (int i = 0; i < 4; i++) {
+            assertFalse(hojas.get(i).contains("Campeón"), "el campeón solo en la fase final: " + hojas.get(i));
+        }
     }
 
     /** Lo que descarga Divisiones: con los clubes de cada esquina y, sin sorteo, sin lugar para las bajas. */
@@ -216,7 +228,7 @@ class LlaveDibujadaPdfTest {
     @EnabledIfEnvironmentVariable(named = "SIGEBOX_SCREENSHOTS", matches = ".+")
     void capturasDeLaLlave() throws Exception {
         var dir = Files.createDirectories(Path.of(System.getenv("SIGEBOX_SCREENSHOTS")));
-        for (int n : new int[] {2, 4, 6, 16, 32, 64}) {
+        for (int n : new int[] {2, 4, 6, 16, 32, 64, 128}) {
             Files.write(dir.resolve("llave-" + n + ".pdf"), sorteada(n, n == 6 ? 2 : n == 4 ? 9 : 3).pdf(RELOJ));
         }
         Files.write(dir.resolve("llave-sin-sortear.pdf"), new ReporteLlave("Copa Inventada",
