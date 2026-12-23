@@ -1,16 +1,15 @@
 # STATE
 
 Phase: execution
-Updated: 1798006258
+Updated: 1798006359
 AVAILABLE: -
 CLAIMED: -
 BLOCKED: -
-REVIEW: DSK-124 
-INTEGRATED: (224; last 12) ... QA-004 QA-005 QA-006 QA-007 QA-008 QA-009 QA-010 QA-011 QA-012 QA-013 QA-014 QA-015 
+REVIEW: -
+INTEGRATED: (225; last 12) ... QA-004 QA-005 QA-006 QA-007 QA-008 QA-009 QA-010 QA-011 QA-012 QA-013 QA-014 QA-015 
 CANCELLED: -
 
 Claims (first 24; status --task ID shows detail):
-DSK-124 | REVIEW | cris-terminal-25 | until 1798092373
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
