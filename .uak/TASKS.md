@@ -4071,3 +4071,429 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Tests:** elPdfDibujaLaLlaveYNoUnaTabla, losDescansosSalenConElNombreDeQuienPasa, sinSortearSaleLaLlaveVacia, losNombresLargosNoSeSalenDeSuCaja, unaLlaveDe128SaleEnCincoHojas
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.export.*' --tests 'com.sigebox.central.ui.torneo.DivisionesScreenTest'`
 - **Next step:** prueba: `LlaveDibujadaPdfTest` lee el texto del PDF de 8 inscritos y pide «Cuartos», «Semifinal» y «Final» sin la cabecera «Combate»
+
+## DSK-125 · La tabla del resultado suma a la vista: round del juez, descuento y total
+
+- **Type:** bug
+- **Priority:** P0
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §A · punto 6 · ADR 0005
+- **Depends on:** None
+- **Paths:** central/src/main/java/com/sigebox/central/ui/result/ResultTable.java, central/src/main/java/com/sigebox/central/service/ResultService.java, central/src/main/java/com/sigebox/central/export/ResultSheet.java, central/src/main/java/com/sigebox/central/export/ExportService.java, central/src/main/java/com/sigebox/central/export/ReporteEvento.java, central/src/main/java/com/sigebox/central/export/ReporteSesion.java, central/src/main/resources/com/sigebox/central/v7-resultado.css, central/src/test/java/com/sigebox/central/ui/result/DescuentoVisibleTest.java, central/src/test/java/com/sigebox/central/export/DescuentoExportadoTest.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: table · Hero: TOTAL
+  - Caso del reporte: tarjetas 10–10, 10–10, 10–9 con dos descuentos a Roja en R1 se ven R1 10, R2 10, R3 10, DESC. −2 y TOTAL 28 (Azul 29)
+  - En pantalla, PDF, CSV y Excel, suma de rounds − descuentos = total, para cada juez y esquina
+  - `ResultCalculator` no se toca: el total ya sale bien y restar aquí lo haría dos veces
+  - `ResultServiceTest` fija que las celdas de `sheet()` suman el total: se cambia cómo se muestran, no lo que guarda `ResultSheet.Cell`
+  - Un descuento en un round que no cuenta (pelea terminada a medio round) sale listado como «no contó», no se omite
+  - Si una aserción existente fija la celda ya descontada (`XlsxExportTest`), reportarla y pedir `allow --tests` a cris; captura y design-critic SHIP
+- **Tests:** losRoundsMenosElDescuentoDanElTotalEnPantalla, pdfCsvYExcelSumanIgualQueLaPantalla, elDescuentoDeUnRoundQueNoCuentaSeAvisa
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.result.*' --tests 'com.sigebox.central.export.*'`
+- **Next step:** `DescuentoVisibleTest`: armar el caso del reporte con `ResultService` y leer las celdas de `ResultTable.v7`
+
+## DSK-126 · Al cerrar o terminar la pelea se queda en Resultado, sin ventana aparte
+
+- **Type:** bug
+- **Priority:** P0
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §A · punto 5
+- **Depends on:** None
+- **Paths:** central/src/main/java/com/sigebox/central/App.java, central/src/main/java/com/sigebox/central/ui/result/ResultStepScreen.java, central/src/main/java/com/sigebox/central/ui/result/ResultScreen.java, central/src/test/java/com/sigebox/central/ui/result/CierreEnPantallaTest.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: detail · Hero: el banner «GANA ROJA / GANA AZUL»
+  - «CERRAR PELEA N» y «Terminar pelea» dejan la app en Resultado con banner, tabla y exportar; no se crea ningún `Stage` nuevo
+  - El banner dice el nombre del ganador y el método en decisión, desempate, KO, RSC y descalificación; con empate o sin decisión lo dice sin ganador
+  - Desaparece el botón «Ver resultado»; exportar la pelea cerrada sigue disponible en el paso
+  - A 1100×700 el banner se ve sin desplazar; captura y design-critic SHIP
+  - Las pruebas que abren `ResultScreen.content` pueden seguir usándolo; no borrar la clase sin `allow --tests` de cris
+- **Tests:** cerrarLaPeleaNoAbreOtraVentana, terminarLaPeleaNoAbreOtraVentana, alCerrarSeVeElNombreDelGanador
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.result.*'`
+- **Next step:** `CierreEnPantallaTest`: cerrar una pelea en `ResultStepScreen` y contar `Window.getWindows()`
+
+## DSK-127 · El evento abierto se guarda: la central ya no usa siempre el más nuevo
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §D · punto 9 · plan.md §Diseño
+- **Depends on:** None
+- **Paths:** central/src/main/java/com/sigebox/central/db/FuncionRepository.java, central/src/main/java/com/sigebox/central/db/Database.java, central/src/main/resources/db/, central/src/main/java/com/sigebox/central/ui/funcion/FuncionQuery.java, central/src/main/java/com/sigebox/central/ui/inicio/InicioQuery.java, central/src/main/java/com/sigebox/central/service/FuncionService.java, docs/adr/0011-evento-abierto.md, central/src/test/java/com/sigebox/central/service/EventoAbiertoTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/ui/log/LogQuery.java, central/src/main/java/com/sigebox/central/db/PeleaRepository.java, central/src/main/java/com/sigebox/central/service/CombateService.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Crear un evento lo deja abierto; abrir otro lo deja abierto y sigue así tras reiniciar la central
+  - Cartelera, torneo, sesiones, Bitácora y reporte usan el evento abierto, no el más nuevo
+  - Con una pelea sin cerrar, abrir otro evento se rechaza con el motivo y nada cambia
+  - Una base anterior abre como hoy (el más nuevo queda abierto); migración `V6` solo de expansión; la versión anterior de la app abre la base migrada o el ADR dice que no
+  - Los jueces de un evento no se copian a las peleas de otro
+  - ADR 0011 escrito
+- **Tests:** alAbrirUnEventoAnteriorTodoSigueAEse, elEventoAbiertoSeConservaAlReiniciar, conUnaPeleaSinCerrarNoSeCambiaDeEvento, unaBaseSinEventoAbiertoUsaElMasNuevo
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.service.*' --tests 'com.sigebox.central.db.*' --tests 'com.sigebox.central.ui.funcion.*'`
+- **Next step:** `EventoAbiertoTest`: dos eventos en una base temporal; abrir el primero y pedir `FuncionQuery.latest()`
+
+## DSK-128 · Inicio: abrir y continuar cualquier evento
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §D · punto 9
+- **Depends on:** DSK-126, DSK-127
+- **Paths:** central/src/main/java/com/sigebox/central/ui/inicio/InicioScreen.java, central/src/main/java/com/sigebox/central/ui/inicio/CarteleraScreen.java, central/src/main/java/com/sigebox/central/ui/inicio/Nav.java, central/src/main/java/com/sigebox/central/App.java, central/src/main/resources/com/sigebox/central/v7-inicio.css, central/src/test/java/com/sigebox/central/ui/inicio/CambiarDeEventoTest.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: list · Hero: el evento abierto
+  - Cada evento de la lista se distingue (nombre, fecha, avance «N de M») y ofrece «Abrir»; al abrirlo, la barra, Evento, Sesiones, Resultado y Bitácora muestran ese
+  - Vale también para un evento anterior de cartelera a mano: la spec 014 §D reemplaza la regla «solo consulta» de la spec 012
+  - Un evento a medias se continúa: se puede pelear su siguiente combate y capturar en papel
+  - Con una pelea sin cerrar, «Abrir» está desactivado y dice por qué
+  - Capturas en claro y oscuro y design-critic SHIP
+- **Tests:** abrirUnEventoAnteriorPermiteSeguirPeleandolo, conPeleaEnVivoAbrirEstaDesactivadoConMotivo, laListaMuestraElAvanceDeCadaEvento
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.inicio.*' --tests 'com.sigebox.central.ui.FuncionUiFlowTest'`
+- **Next step:** `CambiarDeEventoTest`: en Inicio con dos eventos, activar «Abrir» del primero y leer la barra lateral
+
+## DSK-129 · Editar, agregar y quitar peleadores donde se buscan: concentrado, divisiones y llave
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §B · puntos 1 y 2
+- **Depends on:** None
+- **Paths:** central/src/main/java/com/sigebox/central/ui/torneo/ConcentradoScreen.java, central/src/main/java/com/sigebox/central/ui/torneo/DivisionesScreen.java, central/src/main/java/com/sigebox/central/ui/torneo/LlaveScreen.java, central/src/main/java/com/sigebox/central/service/TorneoService.java, central/src/main/java/com/sigebox/central/db/ConcentradoRepository.java, central/src/main/java/com/sigebox/central/db/PeleaRepository.java, central/src/test/java/com/sigebox/central/service/InscritosTest.java, central/src/test/java/com/sigebox/central/ui/torneo/InscritosUiTest.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: table · Hero: el inscrito
+  - «Editar» muestra también la división (rama, categoría y peso) y permite cambiarla (`moverInscrito`) mientras no haya llave bloqueada
+  - Antes de crear las divisiones, el concentrado permite agregar y quitar filas además de editarlas
+  - En Divisiones, «Ver inscritos» y «Editar» quedan a la vista (sin dos menús ⋯ encadenados) y la búsqueda por nombre lleva al inscrito
+  - En la Llave, clic en un peleador ofrece «Editar» (nombre y club), también con la llave bloqueada
+  - El nombre corregido sale en llave, sesiones, reportes y en una pelea creada sin rounds abiertos; una pelea cerrada no cambia
+  - Todo cambio queda en la bitácora sin nombres (ids); capturas y design-critic SHIP
+- **Tests:** enElConcentradoSeAgregaYSeQuitaUnaFila, editarDesdeLaLlaveCambiaElNombreEnSesiones, elNombreCorregidoLlegaALaPeleaSinEmpezar, unaPeleaCerradaConservaSuNombre
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.service.*' --tests 'com.sigebox.central.ui.torneo.*'`
+- **Next step:** `InscritosTest`: crear la pelea de un combate, `editarInscrito` y leer la esquina de la pelea
+
+## DSK-130 · Agregar y quitar peleadores con la división ya sorteada o bloqueada
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §B (reglas propuestas que cris vio antes de pedir que se subiera el plan, 25/12) · punto 2
+- **Depends on:** DSK-129
+- **Paths:** central/src/main/java/com/sigebox/central/service/TorneoService.java, central/src/main/java/com/sigebox/central/service/CombateService.java, central/src/main/java/com/sigebox/central/db/LlaveRepository.java, central/src/main/java/com/sigebox/central/ui/torneo/DivisionesScreen.java, central/src/main/java/com/sigebox/central/ui/torneo/LlaveScreen.java, core/src/main/java/com/sigebox/core/torneo/, core/src/test/java/com/sigebox/core/torneo/, docs/specs/011-torneos/spec.md, central/src/test/java/com/sigebox/central/service/CambioDeInscritosTest.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: flow · Hero: la llave
+  - Sorteada sin bloquear: agregar o quitar avisa que hay que volver a sortear y la llave vieja no queda con datos falsos
+  - Bloqueada con un descanso libre sin resultado: el inscrito nuevo entra ahí, con motivo, y aparece su combate en Sesiones
+  - Bloqueada sin lugar: «Agregar» dice por qué y ofrece desbloquear solo si no hay resultados
+  - Bloqueada: quitar a quien no tiene resultado deja su lugar libre y el rival avanza; según el código, hoy el dado de baja sigue en la llave (la primera prueba debe reproducirlo)
+  - Con la llave sorteada o bloqueada, mover a otra división sigue las mismas reglas que quitar y agregar
+  - Quien ya tiene un resultado o una pelea sin cerrar no se quita
+  - La spec 011 §C dice las reglas nuevas; si cambia `core`, `core/gradlew -p core build` verde y mensaje de impacto
+- **Tests:** elDadoDeBajaYaNoApareceEnLaLlaveNiEnSesiones, entraEnUnDescansoSinResultado, sinLugarLibreNoSeAgregaYDicePorQue, conResultadoNoSeQuita, sorteadaSinBloquearPideVolverASortear
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.service.*' --tests 'com.sigebox.central.ui.torneo.*'`
+- **Next step:** `CambioDeInscritosTest`: bloquear una llave de 3, `darDeBaja` y leer `llave(...)` y `sesiones(...)`
+
+## DSK-131 · Escoger qué pelea pasa a en vivo desde Evento, En vivo y Resultado
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §C · punto 3 · spec 012 §B y §D
+- **Depends on:** DSK-126, DSK-133
+- **Paths:** central/src/main/java/com/sigebox/central/ui/funcion/ElegirPelea.java, central/src/main/java/com/sigebox/central/ui/funcion/FuncionScreen.java, central/src/main/java/com/sigebox/central/ui/funcion/FuncionFlow.java, central/src/main/java/com/sigebox/central/ui/rounds/RoundsScreen.java, central/src/main/java/com/sigebox/central/ui/result/ResultStepScreen.java, central/src/main/java/com/sigebox/central/service/PeleasDelEvento.java, central/src/main/java/com/sigebox/central/App.java, central/src/main/resources/com/sigebox/central/v7-evento.css, central/src/test/java/com/sigebox/central/ui/funcion/ElegirPeleaTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/service/CombateService.java, central/src/main/java/com/sigebox/central/service/SesionService.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: list · Hero: la pelea escogida
+  - Evento, En vivo sin pelea activa y Resultado ofrecen «Escoger otra pelea» junto a la siguiente en orden
+  - La lista muestra los combates «por pelear» de las divisiones sorteadas, con número, división, esquinas y club, y se filtra por nombre o división
+  - Al escoger se crea la pelea de ese combate (`pelearEnVivo`) y se va a Jueces; si cambia de división, avisa antes que los jueces se vuelven a unir
+  - Con una pelea sin cerrar no se puede escoger otra
+  - Capturas y design-critic SHIP
+- **Tests:** desdeEventoSeIniciaUnCombateQueNoEsElSiguiente, enVivoSinPeleaOfreceEscoger, laListaSoloTraeCombatesPorPelear, cambiarDeDivisionAvisaAntes
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.funcion.*' --tests 'com.sigebox.central.ui.rounds.*' --tests 'com.sigebox.central.ui.result.*'`
+- **Next step:** `ElegirPeleaTest`: en Evento escoger el tercer combate y leer las esquinas de la pelea creada
+
+## DSK-132 · Cambiar la pelea en vivo si todavía no se abre ningún round
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §C · punto 3
+- **Depends on:** DSK-130, DSK-131
+- **Paths:** central/src/main/java/com/sigebox/central/service/FightService.java, central/src/main/java/com/sigebox/central/service/CombateService.java, central/src/main/java/com/sigebox/central/server/JudgeHub.java, central/src/main/java/com/sigebox/central/db/PeleaRepository.java, central/src/main/java/com/sigebox/central/db/CombateRepository.java, central/src/main/java/com/sigebox/central/db/LugarJuezRepository.java, central/src/main/java/com/sigebox/central/ui/rounds/RoundsScreen.java, central/src/main/java/com/sigebox/central/ui/setup/SetupScreen.java, central/src/main/java/com/sigebox/central/ui/funcion/ElegirPelea.java, central/src/main/java/com/sigebox/central/App.java, central/src/test/java/com/sigebox/central/service/CambiarPeleaTest.java, central/src/test/java/com/sigebox/central/it/CambiarPeleaIT.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Con la pelea creada y ningún round abierto, Jueces y En vivo ofrecen «Cambiar pelea» con confirmación
+  - El combate descartado vuelve a «por pelear» y la bitácora conserva lo ocurrido
+  - Con un round abierto o una tarjeta recibida, la opción no existe y el servicio la rechaza
+  - Con `judge-sim`, los jueces aprobados de la misma división quedan en la pelea nueva y califican; de otra división, vuelven a Unirse
+  - Ninguna calificación enviada se pierde; revisión de `security-reviewer` si cambia `JudgeHub`
+- **Tests:** cambiarAntesDelPrimerRoundDejaElCombatePorPelear, conUnRoundAbiertoNoSeCambia, losJuecesSiguenALaPeleaNueva
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.service.*' --tests 'com.sigebox.central.it.*' --tests 'com.sigebox.central.ui.rounds.*'`
+- **Next step:** `CambiarPeleaTest`: `pelearEnVivo`, pedir el cambio y leer `fight_id` del combate
+
+## DSK-133 · Guardar un respaldo de la base desde la central
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §D · punto 10 · plan.md §Modelo de amenazas
+- **Depends on:** DSK-128
+- **Paths:** central/src/main/java/com/sigebox/central/db/Respaldo.java, central/src/main/java/com/sigebox/central/ui/inicio/RespaldoAccion.java, central/src/main/java/com/sigebox/central/ui/inicio/InicioScreen.java, central/src/main/java/com/sigebox/central/App.java, docs/runbook.md, central/src/test/java/com/sigebox/central/db/RespaldoTest.java, central/src/test/java/com/sigebox/central/ui/inicio/RespaldoUiTest.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: list · Hero: «Guardar respaldo»
+  - «Guardar respaldo» en Inicio deja elegir destino y escribe `sigebox-respaldo-AAAA-MM-DD-HHmm.db` con `VACUUM INTO` (fuera de transacción)
+  - El diálogo dice que incluye todos los eventos y datos de los peleadores
+  - El respaldo abre con `Database` y trae lo último escrito aunque siga en el WAL; se puede hacer con una pelea en vivo sin frenar los ACK
+  - Sin permiso o sin espacio, avisa y no deja un archivo a medias
+  - El runbook dice cuándo respaldar; `security-reviewer` y design-critic
+- **Tests:** elRespaldoTraeLoUltimoEscrito, elRespaldoSeAbreComoBase, siElDestinoFallaNoQuedaArchivoAMedias
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.db.*' --tests 'com.sigebox.central.ui.inicio.*'`
+- **Next step:** `RespaldoTest`: escribir una pelea, respaldar sin cerrar la base y leerla desde la copia
+
+## DSK-134 · Restaurar un respaldo
+
+- **Type:** feature
+- **Priority:** P2
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §D · punto 10 · plan.md §Modelo de amenazas
+- **Depends on:** DSK-133, DSK-140
+- **Paths:** central/src/main/java/com/sigebox/central/db/Respaldo.java, central/src/main/java/com/sigebox/central/ui/inicio/RespaldoAccion.java, central/src/main/java/com/sigebox/central/App.java, docs/runbook.md, central/src/test/java/com/sigebox/central/db/RestaurarTest.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - «Restaurar respaldo» pide confirmación, dice cuántos eventos trae el archivo y que reemplaza lo actual
+  - Antes de reemplazar guarda una copia de la base actual y dice dónde quedó
+  - Un archivo dañado, ajeno o de un esquema más nuevo se rechaza sin tocar nada
+  - Con una pelea sin cerrar se rechaza; tras restaurar, la app queda usando la base restaurada
+  - `security-reviewer` y design-critic
+- **Tests:** restaurarDejaLosEventosDelRespaldo, antesDeRestaurarSeGuardaLaBaseActual, unArchivoAjenoSeRechazaSinTocarNada, conPeleaSinCerrarNoSeRestaura
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.db.*'`
+- **Next step:** `RestaurarTest`: restaurar un archivo de texto y comprobar que la base sigue igual
+
+## DSK-135 · Sesiones se explica sola: qué ronda es, qué falta y quién espera rival
+
+- **Type:** feature
+- **Priority:** P2
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md · punto 8 · spec 011 §E (la agrupación no cambia)
+- **Depends on:** None
+- **Paths:** central/src/main/java/com/sigebox/central/ui/torneo/SesionesScreen.java, central/src/main/java/com/sigebox/central/service/SesionService.java, central/src/main/resources/com/sigebox/central/v7-sesiones.css, central/src/test/java/com/sigebox/central/ui/torneo/SesionesClarasTest.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: list · Hero: «Sesión 1 · primeras peleas»
+  - Cada sesión dice qué es: «Sesión 1 · primeras peleas de cada división», «Sesión 2 · segunda ronda»…
+  - Dice cuántas divisiones faltan por sortear (y por eso no salen) y cuántos inscritos pasan directo por descanso
+  - La agrupación y la numeración no cambian; las pruebas de sesiones siguen verdes sin editarlas
+  - Captura y design-critic SHIP
+- **Tests:** laSesionUnoDiceQueSonLasPrimerasPeleas, avisaCuantasDivisionesFaltanPorSortear, avisaQuienPasaPorDescanso
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.torneo.*' --tests 'com.sigebox.central.service.*'`
+- **Next step:** `SesionesClarasTest`: una división sorteada y otra sin sortear; leer el encabezado y el aviso
+
+## QA-016 · Sondeo de todas las pantallas y diálogos, con receta v7 para las que faltan
+
+- **Type:** integration
+- **Priority:** P1
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §E · punto 4 · docs/specs/013-rediseno-v7/recorrido.md
+- **Depends on:** DSK-126
+- **Paths:** docs/specs/014-correcciones-uso/pantallas.md, docs/design/v7.md, central/src/test/java/com/sigebox/central/ui/SondeoPantallas.java, android/app/src/test/java/com/sigebox/juez/shots/Sondeo.java, central/src/main/resources/com/sigebox/central/app.css, central/src/main/resources/com/sigebox/central/v7-bitacora.css, central/src/main/resources/com/sigebox/central/v7-evento-nuevo.css, central/src/main/resources/com/sigebox/central/v7-torneo-dialogos.css, central/src/main/resources/com/sigebox/central/v7-dialogos.css
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: table · Hero: la lista de pantallas
+  - Captura real de cada pantalla, diálogo, hoja y ventana alcanzable en las dos apps, en claro y oscuro (central a 1280×800 y 1100×700)
+  - `pantallas.md` marca cada una como v7 o anterior mirando la captura (no contando clases CSS) y le da tarea dueña
+  - Candidatas a revisar: Bitácora, Términos, Ayuda, Nuevo evento, Cartelera, Concentrado, sorteo, mover lugar, resultado en papel, terminar pelea, confirmaciones; en el juez, escanear QR, ayuda, «¿Sigues ahí?», términos completos y arranque
+  - v7.md §8 gana una receta por cada pantalla anterior y la línea 13 deja de excluirlas
+  - Las hojas CSS de DSK-136 a DSK-139 quedan creadas vacías e importadas en `app.css`, para que no compartan archivo
+  - Una pantalla anterior sin tarea se reporta para sumarla al backlog
+- **Test-First:** no (capturas e inventario)
+- **Verify:** `central/gradlew -p central compileTestJava && android/gradlew -p android :app:compileDebugUnitTestSources && test -s docs/specs/014-correcciones-uso/pantallas.md`
+- **Next step:** partir de `ScreenshotHarness` y `V7Recorrido` y añadir lo que no montan
+
+## DSK-136 · Rediseño v7: Bitácora, Términos y Ayuda
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §E · punto 4 · docs/design/v7.md §8 (recetas de QA-016)
+- **Depends on:** QA-016
+- **Paths:** central/src/main/java/com/sigebox/central/ui/log/LogScreen.java, central/src/main/java/com/sigebox/central/ui/terms/TermsScreen.java, central/src/main/java/com/sigebox/central/ui/help/HelpPanel.java, central/src/main/java/com/sigebox/central/ui/help/ConnectionGuide.java, central/src/main/resources/com/sigebox/central/v7-bitacora.css, central/src/test/java/com/sigebox/central/ui/log/BitacoraV7Test.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: la de v7.md §8 para cada pantalla · Hero: el de la receta
+  - Bitácora, Términos y Ayuda siguen la guía v7: tokens, Montserrat, componentes §5, una sola acción roja
+  - No cambia estructura de datos, flujo ni textos de funciones; las pruebas existentes siguen verdes sin editarlas (si una fija el estilo viejo, reportarla)
+  - Estados vacío, cargando y error; foco visible y teclado; capturas en claro y oscuro y design-critic SHIP
+- **Tests:** laBitacoraUsaLaTablaV7, terminosYAyudaUsanMontserratYTokens
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.log.*' --tests 'com.sigebox.central.ui.terms.*' --tests 'com.sigebox.central.ui.help.*'`
+- **Next step:** `BitacoraV7Test`: la tabla lleva las clases de la receta
+
+## DSK-137 · Rediseño v7: Nuevo evento y Cartelera de un evento
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §E · punto 4 · docs/design/v7.md §8 (recetas de QA-016)
+- **Depends on:** QA-016, DSK-128
+- **Paths:** central/src/main/java/com/sigebox/central/ui/inicio/NuevoEventoScreen.java, central/src/main/java/com/sigebox/central/ui/inicio/CarteleraScreen.java, central/src/main/java/com/sigebox/central/ui/theme/Stepper.java, central/src/main/resources/com/sigebox/central/v7-evento-nuevo.css, central/src/test/java/com/sigebox/central/ui/inicio/NuevoEventoV7Test.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: la de v7.md §8 para cada pantalla · Hero: el de la receta
+  - Nuevo evento y Cartelera siguen la guía v7: tokens, Montserrat, componentes §5, una sola acción roja
+  - No cambia estructura de datos, flujo ni textos de funciones; las pruebas existentes siguen verdes sin editarlas (si una fija el estilo viejo, reportarla)
+  - Estados vacío, cargando y error; foco visible y teclado; capturas en claro y oscuro y design-critic SHIP
+- **Tests:** nuevoEventoTieneUnaSolaAccionRoja, laCarteleraUsaEstadosConPunto
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.inicio.*'`
+- **Next step:** `NuevoEventoV7Test`: contar botones primarios
+
+## DSK-138 · Rediseño v7: Concentrado, diálogos de torneo y animación del sorteo
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §E · punto 4 · docs/design/v7.md §8 (recetas de QA-016)
+- **Depends on:** QA-016, DSK-130
+- **Paths:** central/src/main/java/com/sigebox/central/ui/torneo/ConcentradoScreen.java, central/src/main/java/com/sigebox/central/ui/torneo/MoverLugarDialog.java, central/src/main/java/com/sigebox/central/ui/torneo/ResultadoPapelDialog.java, central/src/main/java/com/sigebox/central/ui/torneo/SorteoAnimacion.java, central/src/main/resources/com/sigebox/central/v7-torneo-dialogos.css, central/src/test/java/com/sigebox/central/ui/torneo/TorneoDialogosV7Test.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: la de v7.md §8 para cada pantalla · Hero: el de la receta
+  - Concentrado, «Mover lugar», «Resultado de papel» y la animación del sorteo siguen la guía v7: tokens, Montserrat, componentes §5, una sola acción roja
+  - No cambia estructura de datos, flujo ni textos de funciones; las pruebas existentes siguen verdes sin editarlas (si una fija el estilo viejo, reportarla)
+  - Estados vacío, cargando y error; foco visible y teclado; capturas en claro y oscuro y design-critic SHIP
+- **Tests:** elConcentradoUsaLaTablaV7, losDialogosDeTorneoUsanElModalV7, laAnimacionUsaLosColoresDeEsquina
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.torneo.*'`
+- **Next step:** `TorneoDialogosV7Test`: abrir «Resultado de papel» y leer sus clases
+
+## DSK-139 · Rediseño v7: terminar pelea, confirmaciones, desempate y menús
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §E · punto 4 · docs/design/v7.md §8 (recetas de QA-016)
+- **Depends on:** QA-016, DSK-132
+- **Paths:** central/src/main/java/com/sigebox/central/ui/termination/TerminarEnVivo.java, central/src/main/java/com/sigebox/central/ui/termination/TerminationScreen.java, central/src/main/java/com/sigebox/central/ui/rounds/Confirmacion.java, central/src/main/java/com/sigebox/central/ui/rounds/DescuentosPanel.java, central/src/main/java/com/sigebox/central/ui/result/DesempatePanel.java, central/src/main/java/com/sigebox/central/ui/theme/Modal.java, central/src/main/java/com/sigebox/central/ui/theme/ActionMenu.java, central/src/main/resources/com/sigebox/central/v7-dialogos.css, central/src/test/java/com/sigebox/central/ui/theme/DialogosV7Test.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: la de v7.md §8 para cada pantalla · Hero: el de la receta
+  - «Terminar pelea», las confirmaciones, el desempate, los descuentos y el menú ⋯ siguen la guía v7: tokens, Montserrat, componentes §5, una sola acción roja
+  - No cambia estructura de datos, flujo ni textos de funciones; las pruebas existentes siguen verdes sin editarlas (si una fija el estilo viejo, reportarla)
+  - Estados vacío, cargando y error; foco visible y teclado; capturas en claro y oscuro y design-critic SHIP
+- **Tests:** terminarPeleaUsaElModalV7, todasLasConfirmacionesTienenUnaAccionPrincipal
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.theme.*' --tests 'com.sigebox.central.ui.rounds.*' --tests 'com.sigebox.central.ui.termination.*' --tests 'com.sigebox.central.ui.result.*'`
+- **Next step:** `DialogosV7Test`: abrir «Terminar pelea» y leer sus clases
+
+## AND-056 · Rediseño v7 del juez: escanear QR, ayuda, «¿Sigues ahí?» y términos completos
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §E · punto 4 · docs/design/v7.md §8 (recetas de QA-016)
+- **Depends on:** QA-016
+- **Paths:** android/app/src/main/java/com/sigebox/juez/join/ScanActivity.java, android/app/src/main/java/com/sigebox/juez/help/ConnectionHelp.java, android/app/src/main/java/com/sigebox/juez/ui/StillThereDialog.java, android/app/src/main/java/com/sigebox/juez/terms/TermsActivity.java, android/app/src/main/res/layout/activity_scan.xml, android/app/src/main/res/layout/dialog_help.xml, android/app/src/main/res/layout/view_terms_full.xml, android/app/src/main/res/values/styles_v7_dialogos.xml, android/app/src/test/java/com/sigebox/juez/ui/PantallasRestantesV7Test.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: la de v7.md §8 para cada pantalla · Hero: el de la receta
+  - Escanear QR, la hoja de ayuda, «¿Sigues ahí?» y los términos completos siguen la guía v7: tokens, Montserrat, componentes §5, una sola acción roja
+  - No cambia estructura de datos, flujo ni textos de funciones; las pruebas existentes siguen verdes sin editarlas (si una fija el estilo viejo, reportarla)
+  - Estados vacío, cargando y error; foco visible y teclado; capturas en claro y oscuro y design-critic SHIP
+- **Tests:** escanearUsaLaCabeceraV7, laAyudaUsaMontserrat, sigueAhiUsaElDialogoV7
+- **Verify:** `android/gradlew -p android :app:testDebugUnitTest --tests 'com.sigebox.juez.ui.*' --tests 'com.sigebox.juez.help.*' --tests 'com.sigebox.juez.terms.*'`
+- **Next step:** `PantallasRestantesV7Test`: inflar `activity_scan` y leer su cabecera
+
+## DSN-012 · Opciones de logo (careta y ring) para elegir
+
+- **Type:** spike
+- **Priority:** P1
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §E · punto 7
+- **Depends on:** None
+- **Paths:** docs/design/logo/opciones/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: list · Hero: el logo
+  - Al menos 3 opciones con careta de box y 2 con el ring, minimalistas, en SVG, con los colores de la marca, sin imitar logos de otras marcas
+  - Cada una se ve a 16, 24, 48 y 192 px, sobre claro y oscuro, en una sola tinta, y puesta en la barra de la central, el ícono del teléfono y el encabezado del PDF
+  - Una página con las opciones lado a lado; cris elige y la elección queda escrita en el README de las opciones
+  - La tarea termina con la elección, no antes; el dibujo elegido queda en `docs/design/logo/opciones/elegido.svg`
+- **Test-First:** no (exploración de diseño que elige una persona)
+- **Verify:** `test -s docs/design/logo/opciones/README.md && ls docs/design/logo/opciones/*.svg`
+- **Next step:** leer `docs/design/logo/README.md` y `v7.md` §4
+
+## DSK-140 · El logo nuevo en la central: barra, arranque, ventana e instalador
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 1 d
+- **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §E · puntos 7 y 11 · elección de DSN-012
+- **Depends on:** DSN-012, QA-016, DSK-132
+- **Paths:** central/src/main/java/com/sigebox/central/ui/theme/Logo.java, central/src/main/java/com/sigebox/central/ui/theme/SideNav.java, central/src/main/java/com/sigebox/central/ui/splash/Splash.java, central/src/main/java/com/sigebox/central/export/SvgLogo.java, central/src/main/java/com/sigebox/central/App.java, central/src/main/resources/com/sigebox/central/ui/theme/, central/build.gradle.kts, central/packaging/, docs/design/logo/, docs/design/v7.md, central/src/test/java/com/sigebox/central/MarcaNuevaTest.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - El dibujo sale de `docs/design/logo/opciones/elegido.svg` (DSN-012)
+  - Barra lateral, Inicio, arranque, ícono de ventana e instalador `.exe/.msi` usan el logo elegido; no queda ningún resto de los guantes ni del ring anterior (salvo que se elija ring)
+  - La barra lateral y la de Inicio no se descuadran a 1100×700 ni en oscuro
+  - `docs/design/logo/` y v7.md §4 describen el dibujo nuevo; `SvgLogo` cambia en la misma tarea porque `MarcaV7Test` lo compara con el SVG maestro
+  - Capturas de cada lugar, en claro y oscuro, y design-critic SHIP
+  - Las pruebas que fijan el dibujo anterior (`BoxCentralBrandTest`, `SplashTest`, `MarcaV7Test`) necesitan `allow --tests` de cris: listarlas
+- **Tests:** laBarraYElArranqueUsanElDibujoElegido, laVentanaTieneIcono, elInstaladorLlevaElIcono
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.MarcaNuevaTest' --tests 'com.sigebox.central.export.*' --tests 'com.sigebox.central.ui.splash.*' --tests 'com.sigebox.central.ui.theme.*'`
+- **Next step:** `MarcaNuevaTest`: comparar `Logo` con `docs/design/logo/sigebox.svg`
+
+## DSK-141 · El logo nuevo en PDF y Excel sin descuadrar
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §E · punto 11
+- **Depends on:** DSK-125, DSK-140
+- **Paths:** central/src/main/java/com/sigebox/central/export/HojaMembretada.java, central/src/main/java/com/sigebox/central/export/ExportService.java, central/src/main/java/com/sigebox/central/export/ReporteLlave.java, central/src/main/java/com/sigebox/central/export/ReporteAvance.java, central/src/test/java/com/sigebox/central/export/MarcaEnArchivosTest.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - PDF de pelea, evento, sesión, llave y avance llevan el logo sin encimar título ni tabla, con nombres largos
+  - Excel lleva el logo arriba de la tabla sin tapar celdas ni mover columnas (fastexcel 0.20.2 trae imágenes); CSV no puede llevarlo y se dice
+  - Se abren las páginas del PDF y las hojas del Excel y se adjuntan capturas; design-critic SHIP
+  - `HojaMembretadaTest` fija el dibujo anterior: pedir `allow --tests` a cris
+- **Tests:** todasLasExportacionesUsanElMismoDibujo, elMembreteNoSeEncimaConElTitulo, elExcelConLogoConservaSusCeldas
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.export.*'`
+- **Next step:** `MarcaEnArchivosTest`: generar cada archivo y comprobar el logo y las celdas
+
+## AND-057 · El logo nuevo en la app del juez
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §E · puntos 7 y 11 · elección de DSN-012
+- **Depends on:** DSN-012
+- **Paths:** android/app/src/main/res/drawable/logo.xml, android/app/src/main/res/drawable/logo_v7.xml, android/app/src/main/res/drawable/splash.xml, android/app/src/main/res/drawable/ic_launcher_foreground.xml, android/app/src/main/res/drawable/ic_launcher_background.xml, android/app/src/main/res/mipmap-anydpi/, android/app/src/main/res/layout/view_top_bar.xml, android/app/src/main/res/layout/view_top_bar_brand.xml, android/app/src/test/java/com/sigebox/juez/ui/MarcaNuevaJuezTest.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - El dibujo sale de `docs/design/logo/opciones/elegido.svg` (DSN-012)
+  - Ícono (incluido el monocromo), arranque y barra superior usan el logo elegido
+  - A 48 px y con máscara redonda no se recorta; el logo no empuja el título ni el chip de conexión con texto grande
+  - Capturas en claro y oscuro y design-critic SHIP
+  - `LogoTest` y `SplashTest` fijan el dibujo actual: pedir `allow --tests` a cris
+- **Tests:** elIconoYElArranqueUsanElDibujoElegido, laBarraSuperiorNoSeDescuadraConElLogo
+- **Verify:** `android/gradlew -p android :app:testDebugUnitTest --tests 'com.sigebox.juez.ui.*' --tests 'com.sigebox.juez.join.SplashTest'`
+- **Next step:** `MarcaNuevaJuezTest`: inflar `view_top_bar` y medir el logo
+
+## QA-017 · Barrido final: logo y diseño v7 en todas las pantallas y archivos
+
+- **Type:** integration
+- **Priority:** P2
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §E · puntos 4 y 11
+- **Depends on:** DSK-136, DSK-137, DSK-138, DSK-139, DSK-141, AND-056, AND-057
+- **Paths:** docs/specs/014-correcciones-uso/barrido.md
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Se repite el sondeo de QA-016: cero pantallas anteriores y el logo nuevo en todas, en PDF, Excel, ícono e instalador
+  - Cada descuadre queda con captura y tarea de seguimiento
+- **Test-First:** no (capturas y reporte)
+- **Verify:** `test -s docs/specs/014-correcciones-uso/barrido.md`
+- **Next step:** correr los arneses de QA-016
