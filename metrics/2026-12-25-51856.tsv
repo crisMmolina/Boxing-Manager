@@ -1,0 +1,4 @@
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+1798041403	inbox	-	0	-	1716000	cris-standby-1	claude-code
+1798045180	wait	-	4	-	3730000	cris-standby-1	claude-code
+1798046228	wait	-	1	remote-unreachable	132000	cris-standby-1	claude-code
