@@ -1,7 +1,26 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1798041403	inbox	-	0	-	1716000	cris-standby-1	claude-code
 1798045180	wait	-	4	-	3730000	cris-standby-1	claude-code
 1798046228	wait	-	1	remote-unreachable	132000	cris-standby-1	claude-code
 1798234568	hook-digest	-	0	-	3000	-	claude-code
 1798234897	hook-digest	-	0	-	3000	-	claude-code
+1798236998	next	-	0	-	40000	-	claude-code
+1798237044	status	-	0	-	3000	-	claude-code
+1798237866	map	-	0	-	2000	-	claude-code
+1798237866	map	-	0	-	0	-	claude-code
+1798237866	map	-	0	-	0	-	claude-code
+1798237866	map	-	0	-	0	-	claude-code
+1798237866	map	-	0	-	0	-	claude-code
+1798237866	map	-	0	-	0	-	claude-code
+1798237477	lint	-	0	-	40000	-	claude-code
+1798237866	plan	-	2	no-identity	0	-	claude-code
+1798237866	graph	-	0	-	3000	-	claude-code
+1798237523	plan	QA-017	2	-	56000	cris-terminal-1	claude-code
+1798237583	plan	QA-017	2	-	6000	cris-terminal-1	claude-code
+1798237614	lint	-	0	-	41000	-	claude-code
+1798237866	graph	-	0	-	3000	-	claude-code
+1798237674	lint	-	0	-	40000	-	claude-code
+1798237809	lint	-	0	-	38000	-	claude-code
+1798237866	graph	-	0	-	3000	-	claude-code
