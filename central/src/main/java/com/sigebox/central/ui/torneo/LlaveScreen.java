@@ -109,7 +109,10 @@ public final class LlaveScreen {
         }
     }
 
-    private final VistaDivision vista;
+    /** La división con sus inscritos; se lee otra vez al corregir a uno. */
+    private VistaDivision vista;
+    /** Vuelve a leer la división; vacía sin mesa (vista previa). */
+    private final Supplier<Optional<VistaDivision>> releer;
     private final Consumer<String> go;
     private final TorneoService torneo;
     private final String evento;
@@ -136,7 +139,7 @@ public final class LlaveScreen {
 
     /** Vista previa sin acciones (antes de tener mesa): la llave sin sortear y los inscritos. */
     public LlaveScreen(VistaDivision vista, Consumer<String> go) {
-        this(vista, go, null, null, null, null, null, null, 0, null);
+        this(vista, go, null, null, null, null, null, null, 0, null, Optional::empty);
     }
 
     /** La llave con sus acciones: sortear, bloquear y mover, por {@link TorneoService}. */
@@ -164,14 +167,17 @@ public final class LlaveScreen {
             Acciones combates, Supplier<Optional<String>> pedirMotivoDesbloqueo) {
         this(vista, go, query.torneo(), query.evento().orElseThrow(), new LlaveRepository(db), dialogos, abrirMover,
                 combates, new FuncionRepository(db).find(query.evento().orElseThrow())
-                        .map(FuncionRepository.FuncionRow::baseRounds).orElse(0), pedirMotivoDesbloqueo);
+                        .map(FuncionRepository.FuncionRow::baseRounds).orElse(0), pedirMotivoDesbloqueo,
+                () -> query.divisiones(query.evento().orElseThrow()).stream()
+                        .filter(v -> v.division().id() == vista.division().id()).findFirst());
     }
 
     private LlaveScreen(VistaDivision vista, Consumer<String> go, TorneoService torneo, String evento,
             LlaveRepository llaves, TorneoQuery.Dialogos dialogos,
             Function<MoverLugarDialog, Optional<Movimiento>> abrirMover, Acciones combates, int rondasEvento,
-            Supplier<Optional<String>> pedirMotivoDesbloqueo) {
+            Supplier<Optional<String>> pedirMotivoDesbloqueo, Supplier<Optional<VistaDivision>> releer) {
         this.pedirMotivoDesbloqueo = pedirMotivoDesbloqueo;
+        this.releer = releer;
         this.vista = vista;
         this.go = go;
         this.torneo = torneo;
@@ -620,6 +626,11 @@ public final class LlaveScreen {
         var izquierda = new VBox(2, eyebrow, nombres);
         izquierda.setAlignment(Pos.CENTER_LEFT);
         HBox.setHgrow(izquierda, Priority.ALWAYS);
+        // DSK-129: nombre y club se corrigen siempre, también con la llave bloqueada o el combate ya peleado.
+        var editar = new HBox(8);
+        editar.setAlignment(Pos.CENTER_LEFT);
+        botonEditar(c.roja(), "Editar roja").ifPresent(editar.getChildren()::add);
+        botonEditar(c.azul(), "Editar azul").ifPresent(editar.getChildren()::add);
         var botones = new HBox(12);
         botones.setAlignment(Pos.CENTER_RIGHT);
         if (c.estado() == Avance.Estado.LISTO && v.peleaId() == null) {
@@ -644,7 +655,44 @@ public final class LlaveScreen {
         } else {
             izquierda.getChildren().add(apoyo("Espera el resultado de los combates anteriores."));
         }
+        if (!editar.getChildren().isEmpty()) {
+            izquierda.getChildren().add(editar);
+        }
         barra.getChildren().setAll(izquierda, botones);
+    }
+
+    /** «Editar» de un inscrito de la división; vacío si no hay mesa o si {@code id} no es de un inscrito. */
+    private Optional<Button> botonEditar(Long id, String texto) {
+        if (torneo == null || dialogos == null || id == null) {
+            return Optional.empty();
+        }
+        return vista.inscritos().stream().filter(i -> i.id() == id).findFirst().map(i -> {
+            var b = new Button(texto);
+            b.getStyleClass().add("llave-volver");
+            b.setGraphic(Icons.icon("pencil", 16));
+            b.setAccessibleText("Editar a " + TorneoQuery.bonito(i.nombre()));
+            b.setTooltip(new Tooltip("Corregir nombre y club de " + TorneoQuery.bonito(i.nombre())));
+            b.setMinWidth(Region.USE_PREF_SIZE);
+            b.setOnAction(x -> editar(i));
+            return b;
+        });
+    }
+
+    /** Corrige nombre y club; la llave se vuelve a dibujar con el mismo combate elegido. */
+    private void editar(Inscrito i) {
+        var r = dialogos.inscrito("Editar inscrito", TorneoQuery.bonito(i.nombre()), TorneoQuery.bonito(i.club()));
+        if (r.isEmpty()) {
+            return;
+        }
+        try {
+            torneo.editarInscrito(evento, i.id(), r.get()[0], r.get()[1]);
+            vista = releer.get().orElse(vista);
+            aviso = null;
+        } catch (RuntimeException ex) {
+            aviso = "No se corrigió: " + ex.getMessage() + ".";
+        }
+        avisoReintentar = false;
+        pintar(false);
     }
 
     private static Label apoyo(String texto) {
@@ -880,7 +928,12 @@ public final class LlaveScreen {
             club.getStyleClass().add("llave-inscrito-club");
             club.setMinHeight(Region.USE_PREF_SIZE);
             club.setVisible(i.club() != null && !i.club().isBlank());
-            lista.getChildren().add(new VBox(0, nombre, club));
+            var textos = new VBox(0, nombre, club);
+            HBox.setHgrow(textos, Priority.ALWAYS);
+            var linea = new HBox(8, textos);
+            linea.setAlignment(Pos.CENTER_LEFT);
+            botonEditar(i.id(), "Editar").ifPresent(linea.getChildren()::add);
+            lista.getChildren().add(linea);
         }
         var titulo = new Label("Inscritos (" + vista.inscritos().size() + ")");
         titulo.getStyleClass().add("llave-inscritos-titulo");

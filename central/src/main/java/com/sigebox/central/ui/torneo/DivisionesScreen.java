@@ -9,6 +9,7 @@ import com.sigebox.central.ui.Screens;
 import com.sigebox.central.ui.theme.ActionMenu;
 import com.sigebox.central.ui.theme.Cifra;
 import com.sigebox.central.ui.theme.Icons;
+import com.sigebox.central.ui.theme.Modal;
 import com.sigebox.central.ui.theme.PageHeader;
 import com.sigebox.central.ui.theme.Theme;
 import com.sigebox.central.ui.theme.Ui;
@@ -35,6 +36,8 @@ import javafx.geometry.Pos;
 import javafx.scene.Cursor;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBase;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.TextField;
@@ -58,6 +61,9 @@ public final class DivisionesScreen {
     /** Dónde se desbloquea (spec 012 §G): la llave, no esta pantalla. */
     static final String DONDE_DESBLOQUEAR = "Ábrela y usa ⋯ › Desbloquear sorteo";
     static final String BLOQUEADA = "La llave ya está bloqueada: desbloquéala para cambiar sus inscritos.";
+    /** Por qué «Editar» no deja elegir otra división (DSK-129). */
+    static final String SIN_CAMBIO_DE_DIVISION =
+            "La llave ya está bloqueada: aquí se corrigen el nombre y el club, no la división.";
     /** La entrada del menú ⋯ que desbloquea la llave de la división (DSK-107). */
     static final String DESBLOQUEAR = "Desbloquear sorteo";
 
@@ -92,6 +98,7 @@ public final class DivisionesScreen {
     private Filtro filtro = Filtro.TODAS;
     /** «Más filtros» muestra En curso y Terminadas, que siguen aquí detrás de los cuatro de la maqueta. */
     private boolean masFiltros;
+    private final Editor editor;
     private String evento;
     private List<VistaDivision> ultimas;
     private Map<Long, AvanceDivision> avances = Map.of();
@@ -103,10 +110,82 @@ public final class DivisionesScreen {
     /** Como el público; las pruebas pasan el diálogo del motivo para desbloquear la llave (DSK-107). */
     DivisionesScreen(TorneoQuery query, Consumer<String> go, TorneoQuery.Dialogos dialogos,
             Supplier<Optional<String>> pedirMotivoDesbloqueo) {
+        this(query, go, dialogos, pedirMotivoDesbloqueo, soloNombreYClub(dialogos));
+    }
+
+    /** Lo que la mesa corrigió de un inscrito: nombre, club y la división en la que queda. */
+    record Edicion(String nombre, String club, long divisionId) {}
+
+    /** El diálogo «Editar inscrito»; {@code motivo} dice por qué no se cambia de división, o {@code null} si se puede. */
+    @FunctionalInterface
+    interface Editor {
+        Optional<Edicion> editar(String nombre, String club, Division actual, List<Division> otras, String motivo);
+    }
+
+    /** El editor de quien solo tiene {@link TorneoQuery.Dialogos}: nombre y club; la división queda como está. */
+    static Editor soloNombreYClub(TorneoQuery.Dialogos dialogos) {
+        return (nombre, club, actual, otras, motivo) -> dialogos.inscrito("Editar inscrito", nombre, club)
+                .map(r -> new Edicion(r[0], r[1], actual.id()));
+    }
+
+    /** El editor de la app: el {@link Formulario} en un modal. */
+    static final Editor EDITOR = (nombre, club, actual, otras, motivo) -> {
+        var formulario = new Formulario(nombre, club, actual, otras, motivo);
+        return new Modal("Editar inscrito", formulario.nodo(), "Guardar").mostrar() ? Optional.of(formulario.edicion())
+                : Optional.empty();
+    };
+
+    /** Nombre, club y división de un inscrito. La división se elige entre las que no están bloqueadas. */
+    static final class Formulario {
+
+        private final TextField nombre;
+        private final TextField club;
+        private final ComboBox<String> division = new ComboBox<>();
+        private final List<Division> opciones = new ArrayList<>();
+        private final VBox nodo;
+
+        Formulario(String nombre, String club, Division actual, List<Division> otras, String motivo) {
+            this.nombre = new TextField(nombre);
+            this.club = new TextField(club);
+            opciones.add(actual);
+            opciones.addAll(otras);
+            opciones.forEach(d -> division.getItems().add(TorneoQuery.titulo(d)));
+            division.getSelectionModel().selectFirst();
+            division.setMaxWidth(Double.MAX_VALUE);
+            division.setDisable(motivo != null);
+            var apoyo = Ui.support(motivo != null ? motivo
+                    : "Rama, categoría y peso. Si la suya no está, créala con «Nueva división».");
+            apoyo.setWrapText(true);
+            nodo = new VBox(12, Ui.field("Nombre", "Ej. Ana Pérez", this.nombre),
+                    Ui.field("Alcaldía o club", "Ej. Club Norte", this.club),
+                    new VBox(4, Ui.field("División", division), apoyo));
+        }
+
+        Node nodo() {
+            return nodo;
+        }
+
+        Edicion edicion() {
+            return new Edicion(nombre.getText(), club.getText(),
+                    opciones.get(Math.max(0, division.getSelectionModel().getSelectedIndex())).id());
+        }
+    }
+
+    /** Como el anterior; las pruebas pasan el diálogo de editar con división (DSK-129). */
+    DivisionesScreen(TorneoQuery query, Consumer<String> go, TorneoQuery.Dialogos dialogos,
+            Supplier<Optional<String>> pedirMotivoDesbloqueo, Editor editor) {
         this.query = query;
         this.go = go;
         this.dialogos = dialogos;
         this.pedirMotivoDesbloqueo = pedirMotivoDesbloqueo;
+        this.editor = editor;
+    }
+
+    /** Registra Divisiones con {@code dialogos} y el diálogo de editar un inscrito (en la app, {@link #EDITOR}). */
+    static void register(Screens<Node> screens, TorneoQuery query, Consumer<String> go,
+            TorneoQuery.Dialogos dialogos, Editor editor) {
+        screens.register(ID, "Divisiones", () -> new DivisionesScreen(query, go, dialogos,
+                LlaveScreen::motivoDeDesbloquear, editor).build());
     }
 
     /** Registra Divisiones con {@code dialogos} ({@link TorneoQuery#DIALOGOS} en la app). */
@@ -405,14 +484,22 @@ public final class DivisionesScreen {
         nombre.setTooltip(new Tooltip(v.titulo()));
         var llave = new Label(a.tamano() > 0 ? "Llave de " + a.tamano() : n == 0 ? "Sin inscritos" : "Sin combates");
         llave.getStyleClass().add("division-llave");
-        var division = new VBox(2, nombre, llave);
+        boolean abierta = abiertas.contains(d.id());
+        // DSK-129: los inscritos se abren desde la fila, sin pasar por ⋯.
+        var ver = enlace(abierta ? "Ocultar" : "Ver inscritos",
+                (abierta ? "Ocultar inscritos de " : "Ver inscritos de ") + v.titulo());
+        ver.setStyle("-fx-min-height: 28px; -fx-padding: 0;"); // en el renglón bajo el nombre: la fila no crece
+        llave.setMinWidth(Region.USE_PREF_SIZE);
+        ver.setOnAction(e -> alternar(d.id()));
+        var bajo = new HBox(12, llave, ver);
+        bajo.setAlignment(Pos.CENTER_LEFT);
+        var division = new VBox(2, nombre, bajo);
         division.setMinWidth(0);
         HBox.setHgrow(division, Priority.ALWAYS);
         var inscritos = new Label(TorneoQuery.inscritos(n));
         inscritos.getStyleClass().add("division-inscritos");
         var estado = estado(a.etapa());
         var menu = new ActionMenu("Más acciones de la división " + v.titulo());
-        boolean abierta = abiertas.contains(d.id());
         menu.add("Ver llave", () -> LlaveScreen.abrir(query, d.id(), go));
         menu.add(abierta ? "Ocultar inscritos" : "Ver inscritos", () -> alternar(d.id()));
         // DSK-084: la llave y el avance de la división se descargan en PDF o Excel (la extensión la elige la mesa).
@@ -458,12 +545,12 @@ public final class DivisionesScreen {
             }
         });
         box.setOnMouseClicked(e -> {
-            if (!(e.getTarget() instanceof Node t && (esMenu(t) || t != box && enInscrito(t, box)))) {
+            if (!(e.getTarget() instanceof Node t && (esAccion(t, box) || t != box && enInscrito(t, box)))) {
                 LlaveScreen.abrir(query, d.id(), go);
             }
         });
         box.setOnKeyPressed(e -> {
-            if (e.getCode() == KeyCode.ENTER && !(e.getTarget() instanceof Node t && esMenu(t))) {
+            if (e.getCode() == KeyCode.ENTER && !(e.getTarget() instanceof Node t && esAccion(t, box))) {
                 e.consume();
                 LlaveScreen.abrir(query, d.id(), go);
             }
@@ -472,6 +559,11 @@ public final class DivisionesScreen {
             var aviso = new HBox(8, aviso(BLOQUEADA), aviso(DONDE_DESBLOQUEAR));
             box.getChildren().add(aviso);
         }
+        // Al buscar a alguien por su nombre, su división muestra a quien coincide, aunque esté cerrada (DSK-129).
+        var texto = Concentrado.normalizar(buscar.getText());
+        var hallados = abierta || texto.isEmpty() ? List.<Inscrito>of()
+                : v.inscritos().stream().filter(i -> i.nombre().contains(texto)).toList();
+        hallados.forEach(i -> box.getChildren().add(inscrito(v, i)));
         if (abierta) {
             for (var i : v.inscritos()) {
                 box.getChildren().add(inscrito(v, i));
@@ -584,11 +676,7 @@ public final class DivisionesScreen {
     private Node inscrito(VistaDivision v, Inscrito i) {
         var nombre = TorneoQuery.bonito(i.nombre());
         var menu = new ActionMenu("Más acciones de " + nombre);
-        menu.add("Editar", () -> dialogos.inscrito("Editar inscrito", nombre, TorneoQuery.bonito(i.club()))
-                .ifPresent(r -> act(() -> {
-                    query.torneo().editarInscrito(evento, i.id(), r[0], r[1]);
-                    return "Inscrito corregido.";
-                })));
+        menu.add("Editar", () -> editar(v, i));
         menu.add("Mover a otra división", () -> {
             var opciones = otras(v.division());
             dialogos.elegirDivision("Mover a " + nombre + " a otra división", opciones).ifPresent(destino -> act(() -> {
@@ -608,13 +696,35 @@ public final class DivisionesScreen {
             }
         });
         var club = Ui.support(TorneoQuery.bonito(i.club()));
-        var linea = new HBox(12, Ui.avatar(nombre), Ui.body(nombre), club, Ui.grow(), menu);
+        var editar = enlace("Editar", "Editar a " + nombre);
+        editar.setOnAction(e -> editar(v, i));
+        var avatar = Ui.avatar(nombre);
+        // El texto de Divisiones es marino, como el círculo: sin esto las iniciales no se ven.
+        avatar.getChildren().forEach(n -> n.setStyle("-fx-text-fill: -sg7-sobre;"));
+        var linea = new HBox(12, avatar, Ui.body(nombre), club, Ui.grow(), editar, menu);
         linea.setAlignment(Pos.CENTER_LEFT);
         linea.setPadding(new Insets(0, 0, 0, 24));
         linea.setMinHeight(44);
         linea.getStyleClass().add("division-inscrito");
         linea.setCursor(Cursor.DEFAULT);
         return linea;
+    }
+
+    /** Corrige nombre y club, y lo cambia de división si la suya no está bloqueada (DSK-129). */
+    private void editar(VistaDivision v, Inscrito i) {
+        var d = v.division();
+        editor.editar(TorneoQuery.bonito(i.nombre()), TorneoQuery.bonito(i.club()), d,
+                d.bloqueada() ? List.of() : otras(d), d.bloqueada() ? SIN_CAMBIO_DE_DIVISION : null)
+                .ifPresent(e -> act(() -> {
+                    query.torneo().editarInscrito(evento, i.id(), e.nombre(), e.club(), e.divisionId());
+                    if (e.divisionId() == d.id()) {
+                        return "Inscrito corregido.";
+                    }
+                    abiertas.add(e.divisionId());
+                    return "Inscrito corregido. Pasó a " + query.torneo().divisiones(evento).stream()
+                            .filter(o -> o.id() == e.divisionId()).findFirst().map(TorneoQuery::titulo)
+                            .orElse("otra división") + ".";
+                }));
     }
 
     private void unir(VistaDivision v) {
@@ -666,13 +776,23 @@ public final class DivisionesScreen {
         return false;
     }
 
-    private static boolean esMenu(Node n) {
-        for (var x = n; x != null; x = x.getParent()) {
-            if (x instanceof ActionMenu) {
+    /** Verdadero si {@code n} es de un botón o un menú de la fila: su clic o su Enter no abre la Llave. */
+    private static boolean esAccion(Node n, Node box) {
+        for (var x = n; x != null && x != box; x = x.getParent()) {
+            if (x instanceof ButtonBase) {
                 return true;
             }
         }
         return false;
+    }
+
+    /** Una acción en texto, a la vista dentro de una fila. */
+    private static Button enlace(String texto, String accesible) {
+        var b = new Button(texto);
+        b.getStyleClass().add("filtro-mas");
+        b.setAccessibleText(accesible);
+        b.setMinWidth(Region.USE_PREF_SIZE);
+        return b;
     }
 
     private static Node icono(String nombre, String clase) {

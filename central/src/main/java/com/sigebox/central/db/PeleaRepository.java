@@ -52,6 +52,26 @@ public final class PeleaRepository {
         });
     }
 
+    /**
+     * Corrige el nombre de una esquina de una pelea sin empezar (creada o en curso y sin ningún round abierto). La
+     * condición va en el mismo {@code UPDATE}: si el round 1 se abre a la vez, la pelea conserva su nombre.
+     *
+     * @return {@code true} si la pelea tomó el nombre
+     */
+    public boolean corregirEsquina(String id, boolean roja, String nombre) {
+        return db.inTransaction(c -> {
+            try (var ps = c.prepareStatement("UPDATE fight SET " + (roja ? "red_corner" : "blue_corner")
+                    + " = ? WHERE id = ? AND state IN (?, ?)"
+                    + " AND NOT EXISTS (SELECT 1 FROM round WHERE round.fight_id = fight.id)")) {
+                ps.setString(1, nombre);
+                ps.setString(2, id);
+                Sql.setEnum(ps, 3, EstadoPelea.CREADA);
+                Sql.setEnum(ps, 4, EstadoPelea.EN_CURSO);
+                return ps.executeUpdate() > 0;
+            }
+        });
+    }
+
     public void updateEstado(String id, EstadoPelea estado) {
         db.inTransaction(c -> {
             try (var ps = c.prepareStatement("UPDATE fight SET state = ? WHERE id = ?")) {

@@ -140,18 +140,9 @@ public final class TorneoService {
      */
     public synchronized Fila corregir(String evento, FilaConcentrado corregida) {
         var actuales = filas(evento);
-        if (actuales.stream().noneMatch(f -> f.fila() == corregida.fila())) {
-            throw new IllegalArgumentException("el concentrado no tiene la fila " + corregida.fila());
-        }
-        var crudas = new ArrayList<FilaConcentrado>();
-        var descartadas = new HashSet<Integer>();
-        for (var f : actuales) {
-            crudas.add(f.fila() == corregida.fila() ? corregida
-                    : FilaConcentrado.cruda(f.fila(), f.nombre(), f.club(), f.rama(), f.categoria(), f.peso()));
-            if (f.estado() == EstadoFila.DESCARTADA) {
-                descartadas.add(f.fila());
-            }
-        }
+        existe(actuales, corregida.fila());
+        var crudas = crudas(actuales).stream().map(f -> f.fila() == corregida.fila() ? corregida : f).toList();
+        var descartadas = descartadas(actuales);
         var revisadas = revisadas(crudas, descartadas);
         db.inTransaction(c -> {
             concentrado.reemplazar(evento, revisadas.stream().map(f -> row(evento, f)).toList());
@@ -170,6 +161,69 @@ public final class TorneoService {
             funciones.log(evento, "CONCENTRADO_FILA_DESCARTADA", "fila " + fila);
             return null;
         });
+    }
+
+    /**
+     * Agrega a mano una fila al final del concentrado, con el número que sigue, y vuelve a revisar todo (puede
+     * repetirse con otra). Devuelve la fila ya revisada.
+     *
+     * @throws IllegalArgumentException si falta el nombre
+     * @throws IllegalStateException si alguna división del evento ya está bloqueada
+     */
+    public synchronized Fila agregarFila(String evento, String nombre, String club, String rama, String categoria,
+            String peso) {
+        evento(evento);
+        obligatorio(nombre, "el nombre");
+        var actuales = filas(evento);
+        int numero = actuales.stream().mapToInt(Fila::fila).max().orElse(0) + 1;
+        var crudas = new ArrayList<>(crudas(actuales));
+        crudas.add(FilaConcentrado.cruda(numero, nombre, club, rama, categoria, peso));
+        return guardarRevisadas(evento, crudas, descartadas(actuales), "CONCENTRADO_FILA_CORREGIDA",
+                "fila " + numero + " agregada").stream().filter(f -> f.fila() == numero).findFirst().orElseThrow();
+    }
+
+    /**
+     * Quita a mano una fila del concentrado (a diferencia de {@link #descartar}, deja de verse) y vuelve a revisar las
+     * demás, que conservan su número.
+     *
+     * @throws IllegalArgumentException si el concentrado no tiene esa fila
+     * @throws IllegalStateException si alguna división del evento ya está bloqueada
+     */
+    public synchronized void quitarFila(String evento, int fila) {
+        var actuales = filas(evento);
+        existe(actuales, fila);
+        var quedan = actuales.stream().filter(f -> f.fila() != fila).toList();
+        guardarRevisadas(evento, crudas(quedan), descartadas(quedan), "CONCENTRADO_FILA_DESCARTADA",
+                "fila " + fila + " quitada");
+    }
+
+    /** Revisa {@code crudas}, las guarda en lugar del concentrado y lo anota; las llaves bloqueadas lo impiden. */
+    private List<Fila> guardarRevisadas(String evento, List<FilaConcentrado> crudas, Set<Integer> descartadas,
+            String tipo, String detalle) {
+        var revisadas = revisadas(crudas, descartadas);
+        db.inTransaction(c -> {
+            sinBloqueadas(evento);
+            concentrado.reemplazar(evento, revisadas.stream().map(f -> row(evento, f)).toList());
+            funciones.log(evento, tipo, detalle);
+            return null;
+        });
+        return revisadas;
+    }
+
+    private static List<FilaConcentrado> crudas(List<Fila> filas) {
+        return filas.stream().map(f -> FilaConcentrado.cruda(f.fila(), f.nombre(), f.club(), f.rama(), f.categoria(),
+                f.peso())).toList();
+    }
+
+    private static Set<Integer> descartadas(List<Fila> filas) {
+        return filas.stream().filter(f -> f.estado() == EstadoFila.DESCARTADA).map(Fila::fila)
+                .collect(Collectors.toSet());
+    }
+
+    private static void existe(List<Fila> filas, int fila) {
+        if (filas.stream().noneMatch(f -> f.fila() == fila)) {
+            throw new IllegalArgumentException("el concentrado no tiene la fila " + fila);
+        }
     }
 
     /**
@@ -242,16 +296,75 @@ public final class TorneoService {
         });
     }
 
-    /** Corrige a mano el nombre y el club de un inscrito (su división no cambia). */
+    /**
+     * Corrige a mano el nombre y el club de un inscrito (su división no cambia), también con la llave bloqueada. Si ya
+     * tiene una pelea creada sin rounds abiertos, su esquina toma el nombre nuevo; una pelea empezada o cerrada
+     * conserva el que tenía (spec 014 §B).
+     *
+     * @throws IllegalArgumentException si falta el nombre o no cabe en una pelea
+     */
     public synchronized void editarInscrito(String evento, long id, String nombre, String club) {
         var p = peleador(evento, id);
         var n = obligatorio(nombre, "el nombre");
+        if (n.length() > FightService.MAX_NAME) {
+            throw new IllegalArgumentException("el nombre admite hasta " + FightService.MAX_NAME + " caracteres");
+        }
         db.inTransaction(c -> {
             peleadores.update(new PeleadorRow(p.id(), evento, n, vacioANulo(Concentrado.normalizar(club)), p.rama(),
                     p.categoria(), p.peso(), p.baja()));
-            funciones.log(evento, "INSCRITO_EDITADO", "inscrito " + id);
+            var corregida = corregirPeleaSinEmpezar(evento, p, n);
+            funciones.log(evento, "INSCRITO_EDITADO", "inscrito " + id
+                    + (corregida == null ? "" : " · pelea " + corregida));
             return null;
         });
+    }
+
+    /**
+     * Como {@link #editarInscrito(String, long, String, String)} y además lo pasa a {@code divisionId} si no es la
+     * suya, con las reglas de {@link #moverInscrito}. Todo o nada.
+     */
+    public synchronized void editarInscrito(String evento, long id, String nombre, String club, long divisionId) {
+        var origen = divisionDe(evento, clave(peleador(evento, id)));
+        db.inTransaction(c -> {
+            editarInscrito(evento, id, nombre, club);
+            if (origen == null || origen.id() != divisionId) {
+                moverInscrito(evento, id, divisionId);
+            }
+            return null;
+        });
+    }
+
+    /**
+     * Pasa el nombre corregido de {@code p} a su pelea sin empezar, si tiene. La esquina sale de su lugar en la llave
+     * (no solo del nombre: puede haber dos inscritos que se llamen igual) y tiene que llevar todavía su nombre anterior.
+     * Devuelve el id de la pelea que cambió, o {@code null}.
+     */
+    private String corregirPeleaSinEmpezar(String evento, PeleadorRow p, String nombre) {
+        var d = divisionDe(evento, clave(p));
+        if (d == null) {
+            return null;
+        }
+        var lugares = llaves.lugares(d.id());
+        var suyo = lugares.stream().filter(l -> l.peleadorId() == p.id()).findFirst().orElse(null);
+        if (suyo == null) {
+            return null;
+        }
+        var llave = Llave.para(lugares.stream().mapToInt(LugarRow::lugar).max().orElse(1));
+        int inicial = posicionInicial(llave, suyo.lugar());
+        for (var c : combates.byDivision(d.id())) {
+            int ronda = c.ronda();
+            if (c.peleaId() == null || c.posicion() != (inicial - 1) / (1 << (ronda - 1)) + 1) {
+                continue;
+            }
+            boolean roja = ronda == 1 ? llave.primeraRonda().get(inicial - 1).primero() == suyo.lugar()
+                    : (inicial - 1) / (1 << (ronda - 2)) % 2 == 0;
+            var pelea = peleas.find(c.peleaId()).orElse(null);
+            if (pelea != null && p.nombre().equals(roja ? pelea.esquinaRoja() : pelea.esquinaAzul())
+                    && peleas.corregirEsquina(pelea.id(), roja, nombre)) {
+                return pelea.id();
+            }
+        }
+        return null;
     }
 
     /** Mueve a mano un inscrito a otra división; ni la de origen ni la de destino pueden estar bloqueadas. */

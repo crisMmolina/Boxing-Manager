@@ -25,7 +25,9 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
@@ -63,6 +65,8 @@ public final class ConcentradoScreen {
     private String error;
     private boolean leyendo;
     private Integer editando;
+    /** La mesa está capturando una fila nueva a mano (DSK-129). */
+    private boolean agregando;
     private Filtro filtro = Filtro.TODAS;
     private boolean compacto;
 
@@ -76,26 +80,34 @@ public final class ConcentradoScreen {
 
     /** Registra «Torneo», Concentrado y Divisiones con los diálogos de la app; el archivo se lee en segundo plano. */
     public static void register(Screens<Node> screens, TorneoQuery query, Consumer<String> go) {
-        register(screens, query, go, TorneoQuery.DIALOGOS, LiveRefresh.BACKGROUND);
+        register(screens, query, go, TorneoQuery.DIALOGOS, LiveRefresh.BACKGROUND, DivisionesScreen.EDITOR);
     }
 
     /** Igual, con diálogos y lector propios (las pruebas pasan respuestas fijas y leen en el mismo hilo). */
     public static void register(Screens<Node> screens, TorneoQuery query, Consumer<String> go,
             TorneoQuery.Dialogos dialogos, Executor lecturas) {
-        screens.register(TORNEO, "Torneo", () -> torneo(query, go, dialogos, lecturas));
+        register(screens, query, go, dialogos, lecturas, DivisionesScreen.soloNombreYClub(dialogos));
+    }
+
+    /** Como el anterior, con el diálogo de editar un inscrito de Divisiones (DSK-129). */
+    private static void register(Screens<Node> screens, TorneoQuery query, Consumer<String> go,
+            TorneoQuery.Dialogos dialogos, Executor lecturas, DivisionesScreen.Editor editor) {
+        screens.register(TORNEO, "Torneo", () -> torneo(query, go, dialogos, lecturas, editor));
         screens.register(ID, "Concentrado", () -> new ConcentradoScreen(query, go, dialogos, lecturas).build());
-        DivisionesScreen.register(screens, query, go, dialogos);
+        DivisionesScreen.register(screens, query, go, dialogos, editor);
     }
 
     /** La entrada «Torneo»: con divisiones, Divisiones; si no, el Concentrado (vacío invita a subirlo). */
-    static Node torneo(TorneoQuery query, Consumer<String> go, TorneoQuery.Dialogos dialogos, Executor lecturas) {
+    static Node torneo(TorneoQuery query, Consumer<String> go, TorneoQuery.Dialogos dialogos, Executor lecturas,
+            DivisionesScreen.Editor editor) {
         boolean divisiones;
         try {
             divisiones = query.evento().map(query::conDivisiones).orElse(false);
         } catch (RuntimeException e) {
             divisiones = true; // Divisiones dice que no se pudo leer y deja reintentar
         }
-        return divisiones ? new DivisionesScreen(query, go, dialogos).build()
+        return divisiones ? new DivisionesScreen(query, go, dialogos, LlaveScreen::motivoDeDesbloquear,
+                editor).build()
                 : new ConcentradoScreen(query, go, dialogos, lecturas).build();
     }
 
@@ -131,13 +143,13 @@ public final class ConcentradoScreen {
         var filas = query.torneo().filas(evento);
         boolean bloqueadas = query.hayBloqueadas(evento);
         if (filas.isEmpty()) {
-            vacio();
+            vacio(evento);
         } else {
             revision(evento, filas, bloqueadas);
         }
     }
 
-    private void vacio() {
+    private void vacio(String evento) {
         var subir = error == null ? Ui.primary("Subir concentrado") : Ui.primary("Subir otro archivo");
         subir.setGraphic(icono("arrow-up", "on-primary"));
         subir.setOnAction(e -> subir());
@@ -146,7 +158,15 @@ public final class ConcentradoScreen {
         var vacio = Ui.card(Ui.cardTitle("Aún no hay concentrado."),
                 Ui.support("Un .xlsx con NOMBRE COMPLETO, ALCALDIA/CLUB, RAMA, CATEGORIA y DIVISION, de hasta 5 MB y "
                         + "5 000 filas."));
-        body.getChildren().setAll(error == null ? List.of(vacio) : List.of(aviso(error), vacio));
+        var aMano = Ui.secondary("Agregar a mano");
+        aMano.setOnAction(e -> agregar());
+        vacio.getChildren().add(aMano);
+        var nodos = new ArrayList<Node>();
+        if (error != null) {
+            nodos.add(aviso(error));
+        }
+        nodos.add(agregando ? panelNueva(evento) : vacio);
+        body.getChildren().setAll(nodos);
     }
 
     private void revision(String evento, List<Fila> filas, boolean bloqueadas) {
@@ -192,22 +212,34 @@ public final class ConcentradoScreen {
             Ui.next(next, "Crea las divisiones.");
         }
 
-        var cifras = Ui.card(new HBox(48, cifra(listas, "filas listas", true), cifra(revisar, "por revisar", false),
+        // Con el panel de la fila abierto la tabla cede ancho: el buscador baja y se ocultan club, rama y categoría.
+        agregando = agregando && !bloqueadas;
+        compacto = agregando || editando != null && !bloqueadas
+                && filas.stream().anyMatch(f -> f.fila() == editando);
+        var cifras = Ui.card(new HBox(compacto ? 24 : 48, cifra(listas, "filas listas", true), cifra(revisar, "por revisar", false),
                 cifra(apartadas, "apartadas", false)));
-        var filtros = new HBox(8);
-        filtros.setAlignment(Pos.CENTER_LEFT);
+        Pane filtros = compacto ? new FlowPane(8, 8) : new HBox(8);
+        if (filtros instanceof HBox h) {
+            h.setAlignment(Pos.CENTER_LEFT);
+        } else {
+            ((FlowPane) filtros).setPrefWrapLength(260); // con el panel abierto caben en dos renglones
+        }
         filtros.getChildren().addAll(chip(Filtro.TODAS, "Todas " + filas.size()),
                 chip(Filtro.POR_REVISAR, "Por revisar " + revisar), chip(Filtro.APARTADAS, "Apartadas " + apartadas),
                 chip(Filtro.DESCARTADAS, "Descartadas " + descartadas));
         filtros.getChildren().forEach(c -> ((Region) c).setMinWidth(Region.USE_PREF_SIZE));
-        // Con el panel de la fila abierto la tabla cede ancho: el buscador baja y se ocultan club, rama y categoría.
-        compacto = editando != null && !bloqueadas
-                && filas.stream().anyMatch(f -> f.fila() == editando);
         Node barra;
         if (compacto) {
             barra = new VBox(8, filtros, busca);
         } else {
             var b = new HBox(12, filtros, Ui.grow(), busca);
+            if (!bloqueadas) {
+                var agregar = Ui.secondary("Agregar fila");
+                agregar.setGraphic(icono("plus", null));
+                agregar.setMinWidth(Region.USE_PREF_SIZE);
+                agregar.setOnAction(e -> agregar());
+                b.getChildren().add(agregar);
+            }
             b.setAlignment(Pos.BOTTOM_LEFT);
             barra = b;
         }
@@ -223,7 +255,9 @@ public final class ConcentradoScreen {
         }
         var fila = editando == null ? null
                 : filas.stream().filter(f -> f.fila() == editando).findFirst().orElse(null);
-        if (fila != null && !bloqueadas) {
+        if (agregando) {
+            nodos.add(new HBox(16, principalCol, panelNueva(evento)));
+        } else if (fila != null && !bloqueadas) {
             var panel = panel(evento, fila);
             nodos.add(new HBox(16, principalCol, panel));
         } else {
@@ -281,6 +315,7 @@ public final class ConcentradoScreen {
                 query.torneo().descartar(evento, f.fila());
                 return "Fila " + f.fila() + " descartada. Sigue a la vista, fuera de las divisiones.";
             }));
+            menu.add("Quitar fila", () -> quitar(evento, f));
             line.getChildren().add(menu);
         } else {
             var slot = new Region();
@@ -374,27 +409,13 @@ public final class ConcentradoScreen {
 
     /** Panel lateral de 420 px para corregir una fila (DESIGN §7.7, como la ayuda §5.8). */
     private Node panel(String evento, Fila f) {
-        var nombre = new TextField(TorneoQuery.bonito(f.nombre()));
-        var club = new TextField(TorneoQuery.bonito(f.club()));
-        var rama = new ComboBox<String>();
-        Concentrado.RAMAS.stream().sorted().map(TorneoQuery::bonito).forEach(rama.getItems()::add);
-        rama.setValue(f.rama().isEmpty() ? null : TorneoQuery.bonito(f.rama()));
-        rama.setPromptText("Ej. Femenil");
-        rama.setMaxWidth(Double.MAX_VALUE);
-        var categoria = new TextField(TorneoQuery.bonito(f.categoria()));
-        var peso = new TextField(f.peso());
+        var campos = new Campos(f);
         var guardar = Ui.primary("Guardar fila");
         guardar.setOnAction(e -> act(() -> {
-            query.torneo().corregir(evento, FilaConcentrado.cruda(f.fila(), nombre.getText(), club.getText(),
-                    rama.getValue(), categoria.getText(), peso.getText()));
+            query.torneo().corregir(evento, campos.cruda(f.fila()));
             editando = null;
             return "Fila " + f.fila() + " corregida.";
         }));
-        var cancelar = Ui.secondary("Cancelar");
-        cancelar.setOnAction(e -> {
-            editando = null;
-            draw();
-        });
         var observaciones = new VBox(4);
         for (var o : TorneoQuery.observaciones(f, query.torneo().filas(evento))) {
             var l = Ui.body(o);
@@ -402,19 +423,106 @@ public final class ConcentradoScreen {
             l.setGraphicTextGap(8);
             observaciones.getChildren().add(l);
         }
-        var panel = new VBox(12, Ui.cardTitle("Fila " + f.fila()), observaciones,
-                Ui.field("Nombre", "Ej. Ana Pérez", nombre), Ui.field("Alcaldía o club", "Ej. Club Norte", club),
-                Ui.field("Rama", rama), Ui.field("Categoría", "Ej. Sub 15", categoria),
-                Ui.field("Peso", "Ej. +80", peso), new HBox(8, guardar, cancelar));
+        return lateral("Fila " + f.fila(), observaciones, campos, guardar);
+    }
+
+    /** El mismo panel, vacío, para una fila nueva. Si falta algo, lo dice ahí y lo escrito se queda (DSK-129). */
+    private Node panelNueva(String evento) {
+        var campos = new Campos(null);
+        var fallo = Ui.body("");
+        fallo.setGraphic(icono("circle-alert", null));
+        fallo.setGraphicTextGap(8);
+        var fallos = new VBox(fallo);
+        fallos.setVisible(false);
+        fallos.setManaged(false);
+        var guardar = Ui.primary("Guardar fila");
+        guardar.setOnAction(e -> {
+            try {
+                var f = campos.cruda(0);
+                var nueva = query.torneo().agregarFila(evento, f.nombre(), f.club(), f.rama(), f.categoria(), f.peso());
+                agregando = false;
+                error = null;
+                filtro = Filtro.TODAS;
+                status.setText("Fila " + nueva.fila() + " agregada.");
+                draw();
+            } catch (RuntimeException ex) {
+                fallo.setText(mensaje(ex));
+                fallos.setVisible(true);
+                fallos.setManaged(true);
+            }
+        });
+        Platform.runLater(campos.nombre::requestFocus);
+        return lateral("Fila nueva", fallos, campos, guardar);
+    }
+
+    private Node lateral(String titulo, Node avisos, Campos campos, Button guardar) {
+        var cancelar = Ui.secondary("Cancelar");
+        cancelar.setOnAction(e -> {
+            editando = null;
+            agregando = false;
+            draw();
+        });
+        var panel = new VBox(12, Ui.cardTitle(titulo), avisos,
+                Ui.field("Nombre", "Ej. Ana Pérez", campos.nombre),
+                Ui.field("Alcaldía o club", "Ej. Club Norte", campos.club), Ui.field("Rama", campos.rama),
+                Ui.field("Categoría", "Ej. Sub 15", campos.categoria), Ui.field("Peso", "Ej. +80", campos.peso),
+                new HBox(8, guardar, cancelar));
         panel.getStyleClass().add("help-panel");
-        panel.setMinWidth(420);
+        panel.setMinWidth(380); // a 1100 px cede un poco: sin desplazamiento horizontal
         panel.setPrefWidth(420);
         panel.setMaxWidth(420);
         return panel;
     }
 
+    /** Los cinco datos de una fila, para corregirla o para capturar una nueva ({@code null}). */
+    private static final class Campos {
+
+        private final TextField nombre = new TextField();
+        private final TextField club = new TextField();
+        private final ComboBox<String> rama = new ComboBox<>();
+        private final TextField categoria = new TextField();
+        private final TextField peso = new TextField();
+
+        Campos(Fila f) {
+            Concentrado.RAMAS.stream().sorted().map(TorneoQuery::bonito).forEach(rama.getItems()::add);
+            rama.setPromptText("Ej. Femenil");
+            rama.setMaxWidth(Double.MAX_VALUE);
+            if (f != null) {
+                nombre.setText(TorneoQuery.bonito(f.nombre()));
+                club.setText(TorneoQuery.bonito(f.club()));
+                rama.setValue(f.rama().isEmpty() ? null : TorneoQuery.bonito(f.rama()));
+                categoria.setText(TorneoQuery.bonito(f.categoria()));
+                peso.setText(f.peso());
+            }
+        }
+
+        FilaConcentrado cruda(int fila) {
+            return FilaConcentrado.cruda(fila, nombre.getText(), club.getText(), rama.getValue(), categoria.getText(),
+                    peso.getText());
+        }
+    }
+
+    private void agregar() {
+        agregando = true;
+        editando = null;
+        status.setText("");
+        draw();
+    }
+
+    /** Quita la fila de la lista (a diferencia de «Descartar fila», deja de verse), con confirmación. */
+    private void quitar(String evento, Fila f) {
+        if (dialogos.confirmar("Quitar fila", "La fila " + f.fila() + ", " + TorneoQuery.bonito(f.nombre())
+                + ", sale del concentrado. «Descartar fila» la deja a la vista, fuera de las divisiones.", "Quitar")) {
+            act(() -> {
+                query.torneo().quitarFila(evento, f.fila());
+                return "Fila " + f.fila() + " quitada.";
+            });
+        }
+    }
+
     private void editar(int fila) {
         editando = fila;
+        agregando = false;
         draw();
     }
 
@@ -470,6 +578,7 @@ public final class ConcentradoScreen {
             return;
         }
         leyendo = true;
+        agregando = false;
         status.setText("");
         draw();
         lecturas.execute(() -> {
