@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Ring de frente</title>
+  <path fill="none" stroke="#0A1F44" stroke-width="4.6" stroke-linecap="butt" stroke-linejoin="round" d="M12 18L52 18"/>
+  <path fill="none" stroke="#0A1F44" stroke-width="4.6" stroke-linecap="butt" stroke-linejoin="round" d="M12 31L52 31"/>
+  <path fill="none" stroke="#0A1F44" stroke-width="4.6" stroke-linecap="butt" stroke-linejoin="round" d="M12 44L52 44"/>
+  <path fill="none" stroke="#B22234" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M11 11L11 55"/>
+  <path fill="none" stroke="#1F4FA8" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M53 11L53 55"/>
+</svg>
