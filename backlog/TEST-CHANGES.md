@@ -46,3 +46,4 @@ Append-only. Format: - ID | epoch | human | reason. Why: a test is a spec; chang
 - DSK-120 | 1797960485 | cris | pedido de cris 22/12: 10 s por pelea; cambiar cadaPeleaTardaEntre3y5Segundos
 - AND-055 | 1797965116 | zoe | Manda el criterio v7: JoinV5Test.escanearLlevaIconoYLaIpTambien sin ícono en el campo IP y TiebreakV7Test.laElegidaLlevaPalomitaYSuColor con borde rojo en la Roja sin elegir
 - DSK-121 | 1797966608 | cris | pedido de cris 22/12: v7 En vivo (CERRAR ROUND N, Shift, Terminar sin rojo, sin franja en −1)
+- DSK-126 | 1798252437 | cris | Se quita el boton Ver resultado; el resultado se queda en pantalla

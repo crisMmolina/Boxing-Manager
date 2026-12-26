@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1798252268
+Updated: 1798252437
 AVAILABLE: (19; last 12) ... DSK-135 QA-016 DSK-136 DSK-137 DSK-138 DSK-139 AND-056 DSN-012 DSK-140 DSK-141 AND-057 QA-017 
 CLAIMED: DSK-125 DSK-126 DSK-127 
 BLOCKED: -
@@ -16,11 +16,11 @@ DSK-127 | CLAIMED | cris-terminal-28 | until 1798266668
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
-- 1797966561 | deadline decision/DSK-121-1797965613/1797966513 | BLOCKED_OTHER_TASK | Option: Ampliar Paths de DSK-121 con central/src/test/java/com/sigebox/central/ui/rounds/Round
 - 1797966608 | allow | cris | test change: DSK-121 | Why: pedido de cris 22/12: v7 En vivo (CERRAR ROUND N, Shift, Terminar sin rojo, sin franja en −1)
 - 1798249851 | DSK-125 | ResultSheet.Cell sigue descontada; se muestra puesto() = celda + descuentos | Why: ResultServiceTest fija que sheet() suma al total
 - 1798250378 | DSK-126 | UltimaCerrada vive en App y vale solo en su evento | Why: findActive excluye CERRADA: sin eso el paso saltaba a la siguiente pelea sin ganador
 - 1798252268 | DSK-127 | Tabla de una fila; sin fila, el más nuevo | Why: Una base anterior abre igual y la versión anterior ignora la tabla
+- 1798252437 | allow | cris | test change: DSK-126 | Why: Se quita el boton Ver resultado; el resultado se queda en pantalla
 
 Global next step: available P0; else review PRs, tests, demo, rehearsal.
 Why: bounded snapshot to resume without rereading history.
