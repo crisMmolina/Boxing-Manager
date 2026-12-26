@@ -4141,7 +4141,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 1 d
 - **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §D · punto 9
 - **Depends on:** DSK-126, DSK-127
-- **Paths:** central/src/main/java/com/sigebox/central/ui/inicio/InicioScreen.java, central/src/main/java/com/sigebox/central/ui/inicio/CarteleraScreen.java, central/src/main/java/com/sigebox/central/ui/inicio/Nav.java, central/src/main/java/com/sigebox/central/App.java, central/src/main/resources/com/sigebox/central/v7-inicio.css, central/src/test/java/com/sigebox/central/ui/inicio/CambiarDeEventoTest.java
+- **Paths:** central/src/main/java/com/sigebox/central/ui/inicio/InicioScreen.java, central/src/main/java/com/sigebox/central/ui/inicio/CarteleraScreen.java, central/src/main/java/com/sigebox/central/ui/inicio/Nav.java, central/src/main/java/com/sigebox/central/App.java, central/src/main/resources/com/sigebox/central/v7-inicio.css, central/src/test/java/com/sigebox/central/ui/inicio/CambiarDeEventoTest.java, central/src/test/java/com/sigebox/central/ui/inicio/InicioV7Test.java, central/src/test/java/com/sigebox/central/ui/inicio/InicioTest.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
   - Recipe: list · Hero: el evento abierto
