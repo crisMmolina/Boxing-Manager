@@ -1,6 +1,7 @@
 package com.sigebox.central.ui.inicio;
 
 import com.sigebox.central.db.Database;
+import com.sigebox.central.db.FuncionRepository;
 import com.sigebox.central.service.FuncionService;
 import com.sigebox.central.service.FuncionService.Estado;
 import com.sigebox.central.service.PeleasDelEvento;
@@ -13,9 +14,9 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Historial de eventos para Inicio. Ordena igual que el paso Evento ({@code FuncionQuery.latest}): por
- * creación, el más reciente primero; así la primera fila siempre es el evento que abre Evento. El estado de
- * cada pelea sale de {@link FuncionService#cartelera}, el mismo que ve la cartelera.
+ * Historial de eventos para Inicio, por creación, el más reciente primero. El que usa toda la central es el evento
+ * abierto (ADR 0011), que puede ser cualquiera de la lista. El estado de cada pelea sale de
+ * {@link FuncionService#cartelera}, el mismo que ve la cartelera.
  */
 public final class InicioQuery {
 
@@ -30,7 +31,7 @@ public final class InicioQuery {
     }
 
     /**
-     * Una fila de Inicio; {@code ultimo} = es el evento más reciente (el que edita el paso Evento). {@code detalle} es
+     * Una fila de Inicio; {@code ultimo} = es el evento abierto (ADR 0011), el que usa toda la central. {@code detalle} es
      * «fecha · rounds · jueces por pelea», la línea de la tarjeta «En curso».
      */
     public record Evento(String id, String nombre, String fecha, String resumen, boolean ultimo, String estado,
@@ -53,7 +54,7 @@ public final class InicioQuery {
             return estado == null ? resumen.split(" · ")[0] : resumen;
         }
 
-        /** El evento en curso: el más reciente mientras le falte una pelea por resolver. */
+        /** El evento en curso: el abierto mientras le falte una pelea por resolver. */
         public boolean enCurso() {
             boolean terminado = "Terminado".equals(estado)
                     || (cifras.peleas() > 0 && cifras.conResultado() == cifras.peleas());
@@ -67,7 +68,7 @@ public final class InicioQuery {
         EN_VIVO,
         /** Es el evento en curso sin pelea activa: su cartelera editable. */
         EVENTO,
-        /** Un evento anterior: su cartelera, solo para consultar. */
+        /** Otro evento, que no es el abierto: su cartelera, para consultar. */
         CARTELERA
     }
 
@@ -89,7 +90,7 @@ public final class InicioQuery {
         this.peleas = peleas;
     }
 
-    /** Ids del más reciente al más antiguo (mismo orden que {@code FuncionQuery.latest}). */
+    /** Ids del más reciente al más antiguo. */
     List<String> ids() {
         return db.inTransaction(c -> {
             var out = new ArrayList<String>();
@@ -105,6 +106,7 @@ public final class InicioQuery {
 
     public List<Evento> eventos() {
         var ids = ids();
+        var abierto = new FuncionRepository(db).abierto().orElse(null);
         var out = new ArrayList<Evento>();
         for (int i = 0; i < ids.size(); i++) {
             var f = funciones.funcion(ids.get(i));
@@ -112,9 +114,10 @@ public final class InicioQuery {
             var resumen = torneo != null ? torneo.resumen() : FuncionView.resumen(funciones.cartelera(f.id()));
             var detalle = fechaLarga(f.fecha()) + " · " + FuncionView.detalle(f.baseRounds(), f.baseJueces())
                     + " por pelea";
-            // Las cifras solo las usa la tarjeta «En curso», que es la del evento más reciente.
-            out.add(new Evento(f.id(), nombre(f), fecha(f.fecha()), resumen, i == 0,
-                    torneo != null ? torneo.estado() : null, detalle, i == 0 ? cifras(f.id()) : Cifras.VACIAS));
+            boolean esElAbierto = f.id().equals(abierto);
+            // Las cifras solo las usa la tarjeta «En curso», que es la del evento abierto.
+            out.add(new Evento(f.id(), nombre(f), fecha(f.fecha()), resumen, esElAbierto,
+                    torneo != null ? torneo.estado() : null, detalle, esElAbierto ? cifras(f.id()) : Cifras.VACIAS));
         }
         return out;
     }
@@ -152,8 +155,7 @@ public final class InicioQuery {
     }
 
     public Destino destino(String id) {
-        var ids = ids();
-        if (ids.isEmpty() || !ids.get(0).equals(id)) {
+        if (new FuncionRepository(db).abierto().filter(id::equals).isEmpty()) {
             return Destino.CARTELERA;
         }
         return funciones.cartelera(id).stream().anyMatch(f -> f.estado() == Estado.EN_CURSO)

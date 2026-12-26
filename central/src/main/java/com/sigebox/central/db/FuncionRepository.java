@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-/** Tablas {@code funcion}, {@code funcion_card} y {@code funcion_log} (V2, spec 002; nombre en V3). */
+/** Tablas {@code funcion}, {@code funcion_card} y {@code funcion_log} (V2, spec 002; nombre en V3), y {@code evento_abierto} (V6). */
 public final class FuncionRepository {
 
     /** Fila guardada de la función; {@code nombre} nulo = sin nombre propio. */
@@ -24,6 +24,7 @@ public final class FuncionRepository {
         this.db = db;
     }
 
+    /** Guarda un evento nuevo y lo deja abierto (ADR 0011). */
     public void save(FuncionRow f) {
         db.inTransaction(c -> {
             try (var ps = c.prepareStatement("""
@@ -35,6 +36,34 @@ public final class FuncionRepository {
                 ps.setInt(4, f.baseRounds());
                 ps.setInt(5, f.baseJueces());
                 ps.setLong(6, System.currentTimeMillis());
+                ps.executeUpdate();
+            }
+            abrir(f.id());
+            return null;
+        });
+    }
+
+    /** El evento abierto: el que se eligió o, si nunca se eligió uno (base anterior a V6), el más nuevo. */
+    public Optional<String> abierto() {
+        return db.inTransaction(c -> {
+            try (var ps = c.prepareStatement("""
+                    SELECT f.id FROM funcion f LEFT JOIN evento_abierto a ON a.funcion_id = f.id
+                    ORDER BY a.id IS NULL, f.created_ms DESC, f.rowid DESC LIMIT 1
+                    """);
+                    var rs = ps.executeQuery()) {
+                return rs.next() ? Optional.of(rs.getString(1)) : Optional.<String>empty();
+            }
+        });
+    }
+
+    /** Deja abierto {@code funcionId}. La regla de cuándo se puede está en {@code FuncionService.abrir}. */
+    public void abrir(String funcionId) {
+        db.inTransaction(c -> {
+            try (var ps = c.prepareStatement("""
+                    INSERT INTO evento_abierto (id, funcion_id) VALUES (1, ?)
+                    ON CONFLICT (id) DO UPDATE SET funcion_id = excluded.funcion_id
+                    """)) {
+                ps.setString(1, funcionId);
                 ps.executeUpdate();
             }
             return null;

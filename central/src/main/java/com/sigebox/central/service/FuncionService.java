@@ -126,6 +126,26 @@ public final class FuncionService {
         return f;
     }
 
+    /**
+     * Abre un evento para seguir trabajando en él (spec 014 §D, ADR 0011): toda la central pasa a ese, también tras
+     * reiniciar. Abrir el que ya está abierto no hace nada.
+     *
+     * @throws IllegalStateException si hay una pelea sin cerrar
+     */
+    public synchronized void abrir(String funcionId) {
+        funcion(funcionId); // existe
+        db.inTransaction(c -> {
+            if (repo.abierto().filter(funcionId::equals).isPresent()) {
+                return null;
+            }
+            if (peleas.findActive().isPresent()) {
+                throw new IllegalStateException("hay una pelea sin cerrar: ciérrala antes de abrir otro evento");
+            }
+            repo.abrir(funcionId);
+            return null;
+        });
+    }
+
     private static String esquina(String text, String what, String vacia) {
         return text == null || text.isBlank() ? vacia : nombre(text, what);
     }
