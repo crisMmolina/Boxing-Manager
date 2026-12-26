@@ -31,6 +31,8 @@ final class DibujoLlave {
     private static final float ALTO_CRUCE_MAX = 180;
     private static final float FRANJA = 7;
     private static final float PALOMITA = 9;
+    /** Lo más que toma el club cuando va en el mismo renglón que el nombre. */
+    private static final float CLUB_MAX = 64;
     private static final String POR_DEFINIR = "Por definir";
     private static final String GANADOR_DE = "Ganador de la parte ";
     private static final BaseFont FUERTE = HojaMembretada.MONTSERRAT_EXTRABOLD;
@@ -46,17 +48,25 @@ final class DibujoLlave {
     record Renglon(Texto nombre, Texto club) {
     }
 
-    /** Medidas de las cajas: menos altas y sin club cuantos más combates lleva la hoja. */
-    private record Medida(float renglon, float nombre, float club, float resultado) {
+    /**
+     * Medidas de las cajas: menos altas cuantos más combates lleva la hoja. Con {@code alLado} el club va a
+     * la derecha del nombre, porque el renglón no da para dos líneas.
+     */
+    private record Medida(float renglon, float nombre, float club, float resultado, boolean alLado) {
 
         static Medida para(int cruces) {
             if (cruces > 8) {
-                return new Medida(8.8f, 6.5f, 0, 5.5f);
+                return new Medida(8.8f, 6.5f, 5.2f, 5.5f, true);
             }
             if (cruces > 4) {
-                return new Medida(17, 8, 6, 6.5f);
+                return new Medida(17, 8, 6, 6.5f, false);
             }
-            return cruces > 2 ? new Medida(23, 10, 7.5f, 8) : new Medida(30, 12, 9, 9);
+            return cruces > 2 ? new Medida(23, 10, 7.5f, 8, false) : new Medida(30, 12, 9, 9, false);
+        }
+
+        /** Las rondas que siguen en la hoja: con la mitad de cajas o menos, el club ya cabe bajo el nombre. */
+        Medida siguientes() {
+            return alLado ? new Medida(15.5f, 6, 5.5f, 5.5f, false) : this;
         }
 
         float caja() {
@@ -196,7 +206,7 @@ final class DibujoLlave {
         int cruces = 1 << (hasta - desde);
         int columnas = hasta - desde + (cierre == Cierre.SIGUE ? 1 : 2);
         // La primera ronda va más ancha: ahí sale completo el nombre que en las siguientes se puede cortar.
-        float masAncha = cruces > 8 ? 1.55f : 1.3f;
+        float masAncha = cruces > 8 ? 2.05f : 1.3f;
         float peso = columnas - 1 + masAncha;
         float base = Math.min(ANCHO_MAX, (util - SEPARACION * (columnas - 1)) / peso);
         float primera = base * masAncha;
@@ -221,7 +231,8 @@ final class DibujoLlave {
                 if (ronda < hasta || cierre != Cierre.SIGUE) {
                     conector(cb, x + ancho, centro, destino);
                 }
-                caja(cb, porRonda.get(ronda).get(bloque * enHoja + i), x, centro, ancho, m);
+                caja(cb, porRonda.get(ronda).get(bloque * enHoja + i), x, centro, ancho,
+                        ronda == desde ? m : m.siguientes());
             }
             x += ancho + SEPARACION;
         }
@@ -320,12 +331,17 @@ final class DibujoLlave {
         var fuente = gana ? FUERTE : NORMAL;
         boolean peleador = color != null && !POR_DEFINIR.equals(nombre) && !nombre.startsWith("Lugar ")
                 && !nombre.startsWith(GANADOR_DE);
-        var t = ajustar(nombre, fuente, m.nombre(), cabe);
-        boolean conClub = m.club() > 0 && club != null && !club.isBlank();
-        float y = conClub ? abajo + m.renglon() - m.nombre() - 0.5f
+        boolean conClub = club != null && !club.isBlank();
+        boolean alLado = conClub && m.alLado();
+        var r = alLado ? enRenglon(nombre, club, fuente, m.nombre(), m.club(), cabe) : null;
+        var t = alLado ? r.nombre() : ajustar(nombre, fuente, m.nombre(), cabe);
+        float y = conClub && !alLado ? abajo + m.renglon() - m.nombre() - 0.5f
                 : abajo + (m.renglon() - t.tamano() * 0.7f) / 2;
         escribir(cb, t, fuente, peleador ? HojaMembretada.MARINO : TENUE, tx, y);
-        if (conClub) {
+        if (alLado) {
+            escribir(cb, r.club(), NORMAL, HojaMembretada.MUTED, tx + cabe - ancho(r.club(), NORMAL),
+                    abajo + (m.renglon() - r.club().tamano() * 0.7f) / 2);
+        } else if (conClub) {
             escribir(cb, ajustar(club, NORMAL, m.club(), cabe), NORMAL, HojaMembretada.MUTED, tx,
                     abajo + m.renglon() * 0.16f);
         }
@@ -387,7 +403,18 @@ final class DibujoLlave {
      * nombre cabe en lo que queda, así que nunca se enciman.
      */
     static Renglon enRenglon(String nombre, String club, BaseFont fuente, float tamano, float tamanoClub, float ancho) {
-        return new Renglon(ajustar(nombre, fuente, tamano, ancho), ajustar(club, NORMAL, tamanoClub, ancho));
+        var c = ajustar(club, NORMAL, tamanoClub, CLUB_MAX);
+        var n = ajustar(nombre, fuente, tamano, ancho - ancho(c, NORMAL) - 4);
+        if (n.texto().endsWith("…")) {
+            // Primero se angosta el club: el nombre es lo último que se corta.
+            c = new Texto(c.texto(), c.tamano(), ANGOSTO_MIN);
+            n = ajustar(nombre, fuente, tamano, ancho - ancho(c, NORMAL) - 4);
+        }
+        return new Renglon(n, c);
+    }
+
+    private static float ancho(Texto t, BaseFont fuente) {
+        return fuente.getWidthPoint(t.texto(), t.tamano()) * t.angosto();
     }
 
     private static void escribir(PdfContentByte cb, Texto t, BaseFont fuente, Color color, float x, float y) {

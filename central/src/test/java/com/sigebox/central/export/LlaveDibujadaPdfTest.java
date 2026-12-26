@@ -269,7 +269,7 @@ class LlaveDibujadaPdfTest {
     @EnabledIfEnvironmentVariable(named = "SIGEBOX_SCREENSHOTS", matches = ".+")
     void capturasDeLaLlave() throws Exception {
         var dir = Files.createDirectories(Path.of(System.getenv("SIGEBOX_SCREENSHOTS")));
-        for (int n : new int[] {2, 4, 6, 16, 32, 64, 128}) {
+        for (int n : new int[] {2, 4, 6, 16, 18, 32, 64, 128}) {
             Files.write(dir.resolve("llave-" + n + ".pdf"), sorteada(n, n == 6 ? 2 : n == 4 ? 9 : 3).pdf(RELOJ));
         }
         Files.write(dir.resolve("llave-sin-sortear.pdf"), new ReporteLlave("Copa Inventada",
