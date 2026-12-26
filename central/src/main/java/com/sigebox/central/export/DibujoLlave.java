@@ -56,7 +56,7 @@ final class DibujoLlave {
 
         static Medida para(int cruces) {
             if (cruces > 8) {
-                return new Medida(8.8f, 6.5f, 5.2f, 5.5f, true);
+                return new Medida(8.8f, 6.5f, 5.5f, 5.5f, true);
             }
             if (cruces > 4) {
                 return new Medida(17, 8, 6, 6.5f, false);
@@ -242,9 +242,9 @@ final class DibujoLlave {
             campeon(cb, x, medio, base, m);
         } else if (cierre != Cierre.SIGUE) {
             titulo(cb, new Ronda(2).nombre(), x, tope);
-            caja(cb, porRonda.get(rondas).get(0), x, medio, base, m);
+            caja(cb, porRonda.get(rondas).get(0), x, medio, base, m.siguientes());
             if (cierre == Cierre.FINAL_Y_CAMPEON) {
-                float abajo = medio - m.caja() / 2 - 46;
+                float abajo = medio - m.siguientes().caja() / 2 - 46;
                 titulo(cb, "Campeón", x, abajo + 16);
                 campeon(cb, x, abajo, base, m);
             }
@@ -327,7 +327,8 @@ final class DibujoLlave {
                     abajo + m.renglon() / 2 - 2.1f);
         }
         float tx = x + FRANJA + 4;
-        float cabe = ancho - FRANJA - 7 - (gana ? PALOMITA : 0);
+        // Con el club al lado se aparta siempre el lugar de la palomita: así los clubes quedan en columna.
+        float cabe = ancho - FRANJA - 7 - (gana || m.alLado() ? PALOMITA : 0);
         var fuente = gana ? FUERTE : NORMAL;
         boolean peleador = color != null && !POR_DEFINIR.equals(nombre) && !nombre.startsWith("Lugar ")
                 && !nombre.startsWith(GANADOR_DE);

@@ -201,6 +201,20 @@ class LlaveDibujadaPdfTest {
                 .count();
     }
 
+    /** La final de una llave de 64 va en las dos hojas: también ahí el nombre sale completo, con su club debajo. */
+    @Test
+    void laFinalDeUnaLlaveDe64DiceNombresYClubesCompletos() throws Exception {
+        var r = sorteada(64, 9);
+        var hojas = paginas(r.pdf(RELOJ));
+        var ultima = r.combates().get(r.combates().size() - 1);
+        assertEquals(6, ultima.ronda(), "la final");
+        // Cada finalista jugó en una hoja: en la otra solo sale en la final.
+        assertTrue(hojas.get(0).contains(ultima.azul()), "«" + ultima.azul() + "» en la final: " + hojas.get(0));
+        assertTrue(hojas.get(0).contains(ultima.azulClub()), ultima.azulClub() + ": " + hojas.get(0));
+        assertTrue(hojas.get(1).contains(ultima.roja()), "«" + ultima.roja() + "» en la final: " + hojas.get(1));
+        assertTrue(hojas.get(1).contains(ultima.rojaClub()), ultima.rojaClub() + ": " + hojas.get(1));
+    }
+
     @Test
     void elClubNoSeEncimaConElNombre() {
         var largo = "MARÍA GUADALUPE FERNANDA MONTSERRAT DE LOS ÁNGELES SANTILLÁN";
@@ -272,6 +286,7 @@ class LlaveDibujadaPdfTest {
         for (int n : new int[] {2, 4, 6, 16, 18, 32, 64, 128}) {
             Files.write(dir.resolve("llave-" + n + ".pdf"), sorteada(n, n == 6 ? 2 : n == 4 ? 9 : 3).pdf(RELOJ));
         }
+        Files.write(dir.resolve("llave-64-con-final.pdf"), sorteada(64, 9).pdf(RELOJ));
         Files.write(dir.resolve("llave-sin-sortear.pdf"), new ReporteLlave("Copa Inventada",
                 "Femenil · Sub 17 · 54 kg", "22/12/2026", 13, List.of(), null).pdf(RELOJ));
     }
