@@ -1,13 +1,14 @@
 # worklog/WL-1798249871-cris-terminal-27-DSK-126-hack.6kzMqx.md · DSK-126
 
 ## Live summary
-- Done: Resultado se queda con el ganador al cerrar y terminar; sin Stage nuevo; suite central con 1 fallo esperado
+- Done: Suite central completa verde en 00d6c89 (--no-build-cache cleanTest test, 3m20s). Cierre y terminación por el registro real de la app, contando ventanas. design-critic SHIP 00d6c89 · existing tests changed with a human's approval (cris) · red at 5fc1733:     org.opentest4j.AssertionFailedError at CierreEnPantallaTest.java:236
 - Decision: UltimaCerrada vive en App y vale solo en su evento
 - Why: findActive excluye CERRADA: sin eso el paso saltaba a la siguiente pelea sin ganador
 - Failing: ResultStepScreenTest.peleaCerradaMuestraVerResultadoQueAbreLaVentana:234 exige el boton Ver resultado; falta allow --tests
 - Commands: caffeinate -d central/gradlew -p central test --tests 'com.sigebox.central.ui.result.*'
-- Next: Con el allow: cambiar esa prueba, Verify, design-critic y uak done
+- Next: Another agent reviews branch feat/dsk-126 (no PR); run .uak/bin/smoke
 
 ## History
 - 1798249871 | CLAIMED | cris-terminal-27 | claim; next: CierreEnPantallaTest: cerrar una pelea en ResultStepScreen y contar Window.getWindows(); lessons shown #24,#23,#20,#19,#13 | Harness: unknown | Model: unknown
 - 1798250378 | CLAIMED | cris-terminal-27 | checkpoint; next: Con el allow: cambiar esa prueba, Verify, design-critic y uak done | Harness: unknown | Model: unknown
+- 1798252481 | REVIEW | cris-terminal-27 | done; PR none; evidence: Suite central completa verde en 00d6c89 (--no-build-cache cleanTest test, 3m20s). Cierre y terminación por el registro real de la app, contando ventanas. design-critic SHIP 00d6c89 · existing tests changed with a human's approval (cris) · red at 5fc1733:     org.opentest4j.AssertionFailedError at CierreEnPantallaTest.java:236; reviewer: - | Harness: unknown | Model: unknown
