@@ -189,12 +189,14 @@ class InicioTest {
         var ids = screens.all().stream().map(Screens.Screen::id).toList();
         assertEquals(List.of(InicioScreen.ID, NuevoEventoScreen.ID, CarteleraScreen.ID), ids);
         routes.open(nuevo.id());
-        routes.open(viejo.id());
+        routes.open(viejo.id()); // spec 014 §D: uno anterior se abre y se continúa
+        assertEquals(viejo.id(), routes.abierto());
+        routes.open(nuevo.id());
         funciones.siguiente(nuevo.id());
         routes.open(nuevo.id());
         routes.nuevo();
-        assertEquals(List.of(FuncionScreen.ID, CarteleraScreen.ID, RoundsScreen.ID, NuevoEventoScreen.ID), went);
-        assertEquals(viejo.id(), routes.selected());
+        assertEquals(List.of(FuncionScreen.ID, FuncionScreen.ID, FuncionScreen.ID, RoundsScreen.ID, NuevoEventoScreen.ID),
+                went);
         assertNotNull(screens.all().get(0).factory());
     }
 }

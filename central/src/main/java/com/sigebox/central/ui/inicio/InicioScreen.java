@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.Executor;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -36,27 +37,36 @@ public final class InicioScreen {
 
     public static final String ID = "inicio";
 
-    /** Rutas de Inicio: abrir un evento o crear uno; recuerda el evento anterior que se consulta. */
+    /** Por qué no se puede abrir otro evento (ADR 0011): la central lleva una sola pelea a la vez. */
+    static final String PELEA_SIN_CERRAR = "Hay una pelea sin cerrar. Ciérrala para abrir otro evento.";
+
+    /** Rutas de Inicio: abrir un evento, el que sea, o crear uno. */
     public static final class Routes {
         private final InicioQuery query;
+        private final FuncionService funciones;
         private final Consumer<String> go;
-        private String selected;
 
-        Routes(InicioQuery query, Consumer<String> go) {
+        Routes(InicioQuery query, FuncionService funciones, Consumer<String> go) {
             this.query = query;
+            this.funciones = funciones;
             this.go = go;
         }
 
-        /** Lleva a la pelea activa del evento, a su cartelera editable o a su cartelera de consulta. */
+        /**
+         * Abre el evento y lo continúa: en su pelea activa o en el paso Evento. Otro evento pasa a ser el abierto y toda la
+         * central lo sigue. Si una pelea empezó después de pintar la lista, no cambia: Inicio se pinta otra vez y dice
+         * por qué.
+         */
         public void open(String id) {
-            switch (query.destino(id)) {
-                case EN_VIVO -> go.accept(RoundsScreen.ID);
-                case EVENTO -> go.accept(FuncionScreen.ID);
-                case CARTELERA -> {
-                    selected = id;
-                    go.accept(CarteleraScreen.ID);
+            if (query.destino(id) == InicioQuery.Destino.CARTELERA) {
+                try {
+                    funciones.abrir(id);
+                } catch (IllegalStateException e) {
+                    go.accept(ID);
+                    return;
                 }
             }
+            go.accept(query.destino(id) == InicioQuery.Destino.EN_VIVO ? RoundsScreen.ID : FuncionScreen.ID);
         }
 
         public void nuevo() {
@@ -68,9 +78,10 @@ public final class InicioScreen {
             go.accept(TermsScreen.ID);
         }
 
-        /** El evento anterior que muestra {@link CarteleraScreen}. */
-        public String selected() {
-            return selected;
+        /** El evento abierto, el que muestra {@link CarteleraScreen}; {@code null} sin eventos. */
+        String abierto() {
+            return query.eventos().stream().filter(InicioQuery.Evento::ultimo).map(InicioQuery.Evento::id).findFirst()
+                    .orElse(null);
         }
     }
 
@@ -79,6 +90,14 @@ public final class InicioScreen {
     private final Runnable onNuevo;
     private final Executor reads;
     private Runnable onTerminos = () -> { };
+    private FuncionService funciones;
+    private BooleanSupplier peleaSinCerrar = () -> false;
+
+    /** Un evento de la lista con su avance («1 de 3 peleas») y su estado, y si se puede abrir. */
+    private record Fila(InicioQuery.Evento evento, String avance, String estado) {}
+
+    /** Lo que Inicio lee: los eventos y si una pelea sin cerrar impide cambiar de evento. */
+    private record Lista(List<Fila> filas, boolean bloqueada) {}
 
     public InicioScreen(InicioQuery query, Consumer<String> onOpen, Runnable onNuevo) {
         this(query, onOpen, onNuevo, LiveRefresh.DIRECT);
@@ -92,19 +111,29 @@ public final class InicioScreen {
         this.reads = reads;
     }
 
-    /**
-     * Registra Inicio, Nuevo evento y la cartelera de consulta. {@code go} muestra una pantalla por id; al crear un
-     * evento lleva a su cartelera (paso Evento).
-     */
+    /** Como {@link #register(Screens, InicioQuery, FuncionService, Consumer, BooleanSupplier)}, con las peleas de los eventos. */
     public static Routes register(Screens<Node> screens, InicioQuery query, FuncionService funciones,
             Consumer<String> go) {
-        var routes = new Routes(query, go);
+        return register(screens, query, funciones, go, null);
+    }
+
+    /**
+     * Registra Inicio, Nuevo evento y la cartelera. {@code go} muestra una pantalla por id; al crear un evento lleva a su
+     * cartelera (paso Evento). {@code peleaSinCerrar} dice si hay una pelea activa en la central, también una suelta;
+     * con {@code null}, solo se miran las de los eventos.
+     */
+    public static Routes register(Screens<Node> screens, InicioQuery query, FuncionService funciones,
+            Consumer<String> go, BooleanSupplier peleaSinCerrar) {
+        var routes = new Routes(query, funciones, go);
         var inicio = new InicioScreen(query, routes::open, routes::nuevo, LiveRefresh.BACKGROUND)
-                .conTerminos(routes::terminos);
+                .conTerminos(routes::terminos).conEventos(funciones);
+        if (peleaSinCerrar != null) {
+            inicio.peleaSinCerrar = peleaSinCerrar;
+        }
         screens.register(ID, "Inicio", inicio::build);
         var nuevo = new NuevoEventoScreen(funciones, id -> go.accept(FuncionScreen.ID));
         screens.register(NuevoEventoScreen.ID, "Nuevo evento", nuevo::build);
-        var cartelera = new CarteleraScreen(funciones, routes::selected, LiveRefresh.BACKGROUND);
+        var cartelera = new CarteleraScreen(funciones, routes::abierto, LiveRefresh.BACKGROUND);
         screens.register(CarteleraScreen.ID, "Cartelera", cartelera::build);
         return routes;
     }
@@ -113,6 +142,33 @@ public final class InicioScreen {
     public InicioScreen conTerminos(Runnable onTerminos) {
         this.onTerminos = onTerminos;
         return this;
+    }
+
+    /** Las carteleras a mano dicen su avance real y «Abrir» se desactiva con una pelea sin cerrar. */
+    InicioScreen conEventos(FuncionService funciones) {
+        this.funciones = funciones;
+        this.peleaSinCerrar = () -> query.ids().stream().anyMatch(id -> funciones.cartelera(id).stream()
+                .anyMatch(f -> f.estado() == FuncionService.Estado.EN_CURSO));
+        return this;
+    }
+
+    private Lista leer() {
+        return new Lista(query.eventos().stream().map(this::avance).toList(), peleaSinCerrar.getAsBoolean());
+    }
+
+    /** El avance de un evento: el de su torneo o, en una cartelera a mano, «1 de 3 peleas» y su estado. */
+    private Fila avance(InicioQuery.Evento ev) {
+        if (ev.estado() != null || funciones == null) {
+            return new Fila(ev, ev.resumenDeAnterior(), ev.estado() == null ? "Cerrada" : ev.estado());
+        }
+        var cartelera = funciones.cartelera(ev.id());
+        long resueltas = cartelera.stream().filter(f -> f.estado() == FuncionService.Estado.CERRADA
+                || f.estado() == FuncionService.Estado.SALTADA).count();
+        boolean empezo = cartelera.stream().anyMatch(f -> f.estado() != FuncionService.Estado.PROGRAMADA);
+        int total = cartelera.size();
+        return new Fila(ev, total == 0 ? "Sin peleas"
+                : resueltas + " de " + total + (total == 1 ? " pelea" : " peleas"),
+                total > 0 && resueltas == total ? "Cerrada" : empezo ? "En curso" : "Sin empezar");
     }
 
     /**
@@ -136,10 +192,10 @@ public final class InicioScreen {
         var root = new VBox(24, barra(), head, lista);
         root.getStyleClass().add("inicio");
         root.setMaxWidth(900);
-        LiveRefresh.watch(root, reads, query::eventos, eventos -> {
-            subtitulo.setText(eventos.isEmpty() ? "Crea tu primer evento con Nuevo evento."
+        LiveRefresh.watch(root, reads, this::leer, leido -> {
+            subtitulo.setText(leido.filas().isEmpty() ? "Crea tu primer evento con Nuevo evento."
                     : "Abre un evento o crea uno nuevo.");
-            LiveRefresh.swap(lista, secciones(eventos));
+            LiveRefresh.swap(lista, secciones(leido));
         });
         return root;
     }
@@ -173,7 +229,8 @@ public final class InicioScreen {
         return barra;
     }
 
-    private List<Node> secciones(List<InicioQuery.Evento> eventos) {
+    private List<Node> secciones(Lista leido) {
+        var eventos = leido.filas().stream().map(Fila::evento).toList();
         var out = new ArrayList<Node>();
         if (eventos.isEmpty()) {
             // DESIGN v5: estado vacío dibujado, con el ícono del evento en una insignia.
@@ -189,9 +246,9 @@ public final class InicioScreen {
         }
         var enCurso = eventos.stream().filter(InicioQuery.Evento::enCurso).findFirst();
         enCurso.ifPresent(ev -> out.add(tarjeta(ev)));
-        var anteriores = eventos.stream().filter(ev -> enCurso.isEmpty() || ev != enCurso.get()).toList();
+        var anteriores = leido.filas().stream().filter(f -> enCurso.isEmpty() || f.evento() != enCurso.get()).toList();
         if (!anteriores.isEmpty()) {
-            out.add(anteriores(anteriores));
+            out.add(anteriores(anteriores, leido.bloqueada()));
         }
         return out;
     }
@@ -207,7 +264,13 @@ public final class InicioScreen {
         estado.setAlignment(Pos.CENTER_LEFT);
         var nombre = texto(ev.nombre(), "inicio-curso-nombre");
         nombre.setWrapText(true);
-        var info = new VBox(6, estado, nombre, texto(ev.detalle(), "inicio-curso-detalle"),
+        var detalle = texto(ev.detalle(), "inicio-curso-detalle");
+        detalle.setWrapText(true);
+        // El botón mide su contenido sin ancho: sin este mínimo, un texto largo se cortaría en vez de bajar de renglón.
+        for (var l : List.of(nombre, detalle)) {
+            l.widthProperty().addListener((o, antes, ancho) -> l.setMinHeight(l.prefHeight(ancho.doubleValue())));
+        }
+        var info = new VBox(6, estado, nombre, detalle,
                 texto(ev.resumen(), "inicio-curso-resumen"));
         info.getStyleClass().add("inicio-curso-info");
         info.setAlignment(Pos.CENTER_LEFT);
@@ -245,7 +308,7 @@ public final class InicioScreen {
     }
 
     /** «ANTERIORES»: una fila por evento con su fecha, su estado con punto y a dónde lleva. */
-    private Node anteriores(List<InicioQuery.Evento> eventos) {
+    private Node anteriores(List<Fila> eventos, boolean bloqueada) {
         var filas = new VBox();
         filas.getStyleClass().add("inicio-anteriores");
         for (var ev : eventos) {
@@ -257,22 +320,33 @@ public final class InicioScreen {
                 linea.setMaxHeight(1);
                 filas.getChildren().add(linea);
             }
-            filas.getChildren().add(fila(ev));
+            // El evento abierto siempre se abre: no es un cambio.
+            filas.getChildren().add(fila(ev, bloqueada && !ev.evento().ultimo()));
         }
-        var seccion = new VBox(10, texto(mayusculas("Anteriores"), "inicio-seccion"), filas);
+        var seccion = new VBox(10, texto(mayusculas("Anteriores"), "inicio-seccion"));
+        if (bloqueada && eventos.stream().anyMatch(f -> !f.evento().ultimo())) {
+            var motivo = texto(PELEA_SIN_CERRAR, "inicio-motivo");
+            motivo.setWrapText(true);
+            motivo.setGraphic(Icons.icon("circle-alert", 18));
+            motivo.setGraphicTextGap(10);
+            motivo.setMaxWidth(Double.MAX_VALUE);
+            seccion.getChildren().add(motivo);
+        }
+        seccion.getChildren().add(filas);
         seccion.getStyleClass().add("inicio-seccion-caja");
         return seccion;
     }
 
-    private Button fila(InicioQuery.Evento ev) {
+    private Button fila(Fila fila, boolean bloqueada) {
+        var ev = fila.evento();
         var nombre = texto(ev.nombre(), "inicio-fila-nombre");
-        var textos = new VBox(2, nombre, texto(ev.resumenDeAnterior(), "inicio-fila-resumen"));
+        var textos = new VBox(2, nombre, texto(fila.avance(), "inicio-fila-resumen"));
         textos.setAlignment(Pos.CENTER_LEFT);
         HBox.setHgrow(textos, Priority.ALWAYS);
         var fecha = texto(ev.fecha(), "inicio-fila-fecha");
         fecha.setMinWidth(Region.USE_PREF_SIZE);
-        var estado = estado(ev.estado());
-        var enlace = texto(ev.ultimo() ? "Abrir" : "Ver cartelera", "inicio-enlace");
+        var estado = estado(fila.estado());
+        var enlace = texto("Abrir", "inicio-enlace");
         enlace.setMinWidth(Region.USE_PREF_SIZE);
         var contenido = new HBox(24, textos, fecha, estado, enlace);
         contenido.getStyleClass().add("inicio-fila-contenido");
@@ -285,18 +359,17 @@ public final class InicioScreen {
         b.setFocusTraversable(true);
         b.setStyle("-fx-background-color: transparent; -fx-padding: 0; -fx-cursor: hand;");
         contenido.prefWidthProperty().bind(b.widthProperty());
-        b.setAccessibleText(enlace.getText() + " " + ev.nombre() + ", " + ev.fecha() + ", "
-                + ((Label) estado.getChildren().get(1)).getText() + ", " + ev.resumenDeAnterior());
+        b.setDisable(bloqueada);
+        b.setAccessibleText("Abrir " + ev.nombre() + ", " + ev.fecha() + ", " + fila.estado() + ", " + fila.avance()
+                + (bloqueada ? ". " + PELEA_SIN_CERRAR : ""));
         b.setOnAction(e -> onOpen.accept(ev.id()));
         return b;
     }
 
     /**
-     * Estado con punto (v7 §5.6): «En curso» en rojo, «Sin empezar» en azul, «Terminado» y «Cerrada» en gris. Un evento
-     * sin torneo (cartelera a mano) ya pasó: «Cerrada».
+     * Estado con punto (v7 §5.6): «En curso» en rojo, «Sin empezar» en azul, «Terminado» y «Cerrada» en gris.
      */
-    private static HBox estado(String estado) {
-        var texto = estado == null ? "Cerrada" : estado;
+    private static HBox estado(String texto) {
         var color = switch (texto) {
             case "En curso" -> "red";
             case "Sin empezar" -> "blue";
