@@ -2,6 +2,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1798241678	lint	-	0	-	44000	-	claude-code
 1798241959	status	-	0	-	4000	-	claude-code
 1798249832
@@ -85,3 +86,26 @@
 1798255208	review	DSK-126	3	conflict	3000	cris-terminal-31	claude-code
 1798255213	status	DSK-126	0	-	2000	cris-terminal-31	claude-code
 1798255221	status	DSK-126	0	-	1000	cris-terminal-31	claude-code
+1798255227	status	DSK-126	0	-	1000	cris-terminal-31	claude-code
+1798255654	status	-	0	-	10000	-	claude-code
+1798255664	status	DSK-125	0	-	1000	-	claude-code
+1798255665	status	DSK-126	0	-	1000	-	claude-code
+1798255666	status	DSK-127	0	-	3000	-	claude-code
+1798255671	status	DSK-125	0	-	1000	-	claude-code
+1798255672	status	DSK-126	0	-	1000	-	claude-code
+1798255673	status	DSK-127	0	-	3000	-	claude-code
+1798255674	status	DSK-125	0	-	5000	-	claude-code
+1798255674	status	DSK-126	0	-	6000	-	claude-code
+1798255676	status	DSK-129	0	-	5000	-	claude-code
+1798255674	status	DSN-012	0	-	8000	-	claude-code
+1798255674	status	DSK-127	0	-	8000	-	claude-code
+1798255674	status	DSK-129	0	-	8000	-	claude-code
+1798255681	status	DSN-012	0	-	2000	-	claude-code
+1798255688	status	DSK-135	0	-	2000	cris-terminal-32	claude-code
+1798255690	review	DSK-125	3	conflict	3000	cris-v6b	claude-code
+1798255694	review	DSK-126	3	conflict	2000	cris-v6b	claude-code
+1798255692	claim	DSK-135	0	-	6000	cris-terminal-32	claude-code
+1798255696	review	DSK-127	3	conflict	3000	cris-v6b	claude-code
+1798255699	inbox	-	0	-	1000	cris-terminal-32	claude-code
+1798255700	review	DSK-129	3	conflict	2000	cris-v6b	claude-code
+1798255703	review	DSN-012	3	conflict	2000	cris-v6b	claude-code
