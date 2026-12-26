@@ -135,7 +135,10 @@ public final class DivisionesScreen {
                 : Optional.empty();
     };
 
-    /** Nombre, club y división de un inscrito. La división se elige entre las que no están bloqueadas. */
+    /**
+     * Nombre, club y división de un inscrito. La división se elige entre las que no están bloqueadas; si no se puede
+     * cambiar, se lee como texto y {@code motivo} dice por qué.
+     */
     static final class Formulario {
 
         private final TextField nombre;
@@ -152,13 +155,13 @@ public final class DivisionesScreen {
             opciones.forEach(d -> division.getItems().add(TorneoQuery.titulo(d)));
             division.getSelectionModel().selectFirst();
             division.setMaxWidth(Double.MAX_VALUE);
-            division.setDisable(motivo != null);
             var apoyo = Ui.support(motivo != null ? motivo
                     : "Rama, categoría y peso. Si la suya no está, créala con «Nueva división».");
             apoyo.setWrapText(true);
             nodo = new VBox(12, Ui.field("Nombre", "Ej. Ana Pérez", this.nombre),
                     Ui.field("Alcaldía o club", "Ej. Club Norte", this.club),
-                    new VBox(4, Ui.field("División", division), apoyo));
+                    new VBox(4, motivo == null ? Ui.field("División", division)
+                            : new VBox(4, Ui.support("División"), Ui.body(TorneoQuery.titulo(actual))), apoyo));
         }
 
         Node nodo() {

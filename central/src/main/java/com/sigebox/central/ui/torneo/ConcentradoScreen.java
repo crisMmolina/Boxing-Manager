@@ -355,7 +355,7 @@ public final class ConcentradoScreen {
     /** Una línea de la tabla: número, nombre (crece), club, rama, categoría, peso y estado. */
     private HBox linea(Node numero, Label nombre, Label club, Label rama, Label categoria, Label peso,
             Node estado) {
-        ancho(numero, 40);
+        ancho(numero, compacto ? 24 : 40);
         ancho(club, 150);
         ancho(rama, 90);
         ancho(categoria, 150);
@@ -364,16 +364,18 @@ public final class ConcentradoScreen {
         if (estado instanceof Region r) {
             r.setMinWidth(120);
         }
-        for (var n : List.of(club, rama, categoria)) {
+        // Con el panel abierto manda el nombre: se ve completo, en dos renglones si hace falta (DSK-129).
+        for (var n : List.of(club, rama, categoria, peso)) {
             n.setVisible(!compacto);
             n.setManaged(!compacto);
         }
         nombre.setMinWidth(60);
         nombre.setPrefWidth(200);
         nombre.setMaxWidth(Double.MAX_VALUE);
-        nombre.setWrapText(false);
+        nombre.setWrapText(compacto);
+        nombre.setMinHeight(compacto ? Region.USE_PREF_SIZE : Region.USE_COMPUTED_SIZE);
         HBox.setHgrow(nombre, Priority.ALWAYS);
-        var h = new HBox(12, numero, nombre, club, rama, categoria, peso, estado);
+        var h = new HBox(compacto ? 8 : 12, numero, nombre, club, rama, categoria, peso, estado);
         h.setAlignment(Pos.CENTER_LEFT);
         h.setMinHeight(44);
         return h;

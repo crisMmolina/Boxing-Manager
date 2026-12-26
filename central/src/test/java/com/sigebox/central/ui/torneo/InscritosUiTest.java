@@ -248,6 +248,26 @@ class InscritosUiTest {
     }
 
     @Test
+    void conElPanelAbiertoLosNombresSeLeenCompletos() throws Exception {
+        torneo.revisar(EVENTO, FILAS);
+        var root = concentrado();
+        FxTest.onFx(() -> {
+            pulsable(root, "Agregar fila").fire();
+            root.getScene().getRoot().resize(790, 700); // lo que le queda a la pantalla a 1100 px
+            root.applyCss();
+            ((javafx.scene.Parent) root).layout();
+            for (var nombre : List.of("Ana Ficticia Uno", "Berta Ficticia Dos", "Dora Ficticia Cuatro")) {
+                var l = all(root).stream().filter(n -> n instanceof javafx.scene.control.Label x
+                        && nombre.equals(x.getText())).map(javafx.scene.control.Label.class::cast).findFirst()
+                        .orElseThrow();
+                assertTrue(l.getHeight() + 0.5 >= l.prefHeight(l.getWidth()) && l.getWidth() >= 140,
+                        nombre + " en " + l.getWidth() + "x" + l.getHeight());
+            }
+            return null;
+        });
+    }
+
+    @Test
     void sinArchivoElConcentradoSeCapturaAMano() throws Exception {
         var root = concentrado();
         FxTest.onFx(() -> {
@@ -346,7 +366,9 @@ class InscritosUiTest {
 
             var fija = new DivisionesScreen.Formulario("Ana", "Club Norte", actual, List.of(otra), "Porque sí.");
             poner(fija.nodo());
-            assertTrue(rama(fija.nodo()).isDisabled());
+            assertTrue(all(fija.nodo()).stream().noneMatch(n -> n instanceof ComboBox), "no se elige otra");
+            assertTrue(textos(fija.nodo()).contains(SUB15), "su división se lee: " + textos(fija.nodo()));
+            assertEquals(actual.id(), fija.edicion().divisionId());
             assertTrue(textos(fija.nodo()).contains("Porque sí."), textos(fija.nodo()).toString());
             return null;
         });
@@ -506,6 +528,8 @@ class InscritosUiTest {
         capturar(out, screens, List.of(
                 new Caso("concentrado", ConcentradoScreen.ID, n -> { }, null),
                 new Caso("concentrado-fila-nueva", ConcentradoScreen.ID, n -> pulsable(n, "Agregar fila").fire(), null),
+                new Caso("concentrado-quitar", ConcentradoScreen.ID, n -> { },
+                        n -> elegir(menu(n, "Más acciones de la fila 3"), "Quitar fila")),
                 new Caso("divisiones-inscritos", DivisionesScreen.ID,
                         n -> accesible(n, "Ver inscritos de " + SUB15).fire(), null),
                 new Caso("divisiones-buscar", DivisionesScreen.ID, n -> all(n).stream()
@@ -516,7 +540,8 @@ class InscritosUiTest {
                         n -> accesible(n, "Ver inscritos de " + SUB15).fire(),
                         n -> accesible(n, "Editar a Ana Ficticia Uno").fire())));
         LlaveScreen.abrir(query, division("54").id(), id -> { });
-        capturar(out, screens, List.of(new Caso("llave-sorteada", LlaveScreen.ID, n -> { }, null)));
+        capturar(out, screens, List.of(new Caso("llave-sorteada", LlaveScreen.ID, n -> { }, null),
+                new Caso("llave-inscritos", LlaveScreen.ID, InscritosUiTest::alFondo, null)));
         torneo.bloquear(EVENTO, division("54").id());
         capturar(out, screens, List.of(new Caso("llave-bloqueada", LlaveScreen.ID, n -> { }, null),
                 new Caso("editar-bloqueada", DivisionesScreen.ID,
@@ -529,6 +554,19 @@ class InscritosUiTest {
         capturar(out, screens, List.of(new Caso("llave-con-descanso", LlaveScreen.ID, n -> { }, null)));
         Files.copy(out.resolve("divisiones-inscritos-1280-claro.png"), out.resolve("1280.png"),
                 StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    /** Baja la página hasta el final, donde la llave sin bloquear lista a sus inscritos. */
+    private static void alFondo(Node n) {
+        n.getScene().getRoot().applyCss();
+        n.getScene().getRoot().layout();
+        ScrollPane pagina = null;
+        for (Node x = n; x != null; x = x.getParent()) {
+            if (x instanceof ScrollPane s) {
+                pagina = s;
+            }
+        }
+        pagina.setVvalue(1);
     }
 
     private void capturar(Path out, Screens<Node> screens, List<Caso> casos) throws Exception {
