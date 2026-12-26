@@ -31,7 +31,6 @@ import com.sigebox.central.ui.inicio.Nav;
 import com.sigebox.central.ui.log.LogQuery;
 import com.sigebox.central.ui.log.LogScreen;
 import com.sigebox.central.ui.result.ReporteDelEvento;
-import com.sigebox.central.ui.result.ResultScreen;
 import com.sigebox.central.ui.result.ResultStepScreen;
 import com.sigebox.central.ui.rounds.RoundShortcuts;
 import com.sigebox.central.ui.rounds.RoundsScreen;
@@ -224,12 +223,11 @@ public final class App {
                     .orElseGet(() -> new HelpPanel.Estado(setup.direccion(), 0, 0)));
             var results = ResultService.forHub(db, hub);
             var export = new ExportService();
-            // Spec 005: terminar en En vivo cierra la pelea y lleva a Resultado con su hoja (ya no hay pelea activa).
+            // Spec 005: terminar en En vivo cierra la pelea y lleva a Resultado, que sigue mostrando la recién cerrada
+            // aunque ya no sea la activa (DSK-126).
+            var ultima = new ResultStepScreen.UltimaCerrada(flow::funcionId);
             var terminar = new TerminarEnVivo(TerminationService.forHub(db, hub), results, TerminarEnVivo.DIALOGS,
-                    closed -> {
-                        show(screens, root, content, ResultStepScreen.ID);
-                        ResultScreen.show(scene.getWindow(), results.sheet(closed), export);
-                    });
+                    ultima.alTerminar(() -> show(screens, root, content, ResultStepScreen.ID)));
             var rounds = RoundService.forHub(db, hub);
             var torneo = new TorneoQuery(db, flow::funcionId);
             // DSK-084: las descargas de la llave y el avance usan el mismo servicio de combates que Sesiones.
@@ -257,7 +255,7 @@ public final class App {
                         flow.start();
                         show(screens, root, content, JUECES);
                     }, () -> show(screens, root, content, SesionesScreen.ID),
-                    () -> show(screens, root, content, FuncionScreen.ID), reporte);
+                    () -> show(screens, root, content, FuncionScreen.ID), ultima, reporte);
             LogScreen.register(screens, new LogQuery(db));
             ConcentradoScreen.register(screens, torneo, id -> show(screens, root, content, id));
             // DSK-086: la Llave de una división se abre desde Divisiones (clic en la fila o ⋯ › «Ver llave»).

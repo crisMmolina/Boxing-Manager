@@ -24,6 +24,7 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -89,9 +90,10 @@ public final class ResultStepScreen {
     public static void register(Screens<Node> screens, ResultService service, ExportService export,
             Supplier<String> fightId, Supplier<Optional<Fila>> next, Runnable startNext,
             Function<String, Integer> numero, ReporteDelEvento reporte) {
+        var ultima = new UltimaCerrada(Optional::empty);
         screens.register(ID, "Resultado", () -> build(service, fightId, next, startNext,
-                (node, sheet) -> ResultScreen.show(node.getScene().getWindow(), sheet, export), numero, DIALOGS,
-                reporte, DesempatePanel.DIALOGO, null, export, Exportar.DIALOGO));
+                (node, sheet) -> ultima.recuerda(sheet.pelea().id()), numero, DIALOGS,
+                reporte, DesempatePanel.DIALOGO, null, export, Exportar.DIALOGO, ultima));
     }
 
     /**
@@ -103,10 +105,53 @@ public final class ResultStepScreen {
     public static void register(Screens<Node> screens, ResultService service, ExportService export,
             Supplier<String> fightId, FuncionFlow flow, Runnable startNext, Runnable alPapel, Runnable alEvento,
             ReporteDelEvento reporte) {
+        register(screens, service, export, fightId, flow, startNext, alPapel, alEvento,
+                new UltimaCerrada(flow::funcionId), reporte);
+    }
+
+    /** Con {@code ultima}, que App comparte con «Terminar pelea» de En vivo (DSK-126). */
+    public static void register(Screens<Node> screens, ResultService service, ExportService export,
+            Supplier<String> fightId, FuncionFlow flow, Runnable startNext, Runnable alPapel, Runnable alEvento,
+            UltimaCerrada ultima, ReporteDelEvento reporte) {
         screens.register(ID, "Resultado", () -> build(service, fightId, flow::peek, startNext,
-                (node, sheet) -> ResultScreen.show(node.getScene().getWindow(), sheet, export),
+                (node, sheet) -> ultima.recuerda(sheet.pelea().id()),
                 numero(() -> flow.funcionId().map(flow.service()::cartelera).orElse(List.of())), DIALOGS, reporte,
-                DesempatePanel.DIALOGO, new Torneo(flow, alPapel, alEvento), export, Exportar.DIALOGO));
+                DesempatePanel.DIALOGO, new Torneo(flow, alPapel, alEvento), export, Exportar.DIALOGO, ultima));
+    }
+
+    /**
+     * La pelea que se acaba de cerrar (DSK-126). Al cerrarla deja de ser la activa; Resultado la sigue mostrando, con su
+     * ganador, hasta que empieza otra. Vive fuera de la pantalla, que se construye de nuevo cada vez que se muestra, y
+     * solo vale en el evento en que se cerró.
+     */
+    public static final class UltimaCerrada {
+
+        private final Supplier<Optional<String>> evento;
+        private String pelea;
+        private Optional<String> suEvento = Optional.empty();
+
+        /** {@code evento} da el evento en curso (vacío sin evento). */
+        public UltimaCerrada(Supplier<Optional<String>> evento) {
+            this.evento = evento;
+        }
+
+        void recuerda(String peleaId) {
+            pelea = peleaId;
+            suEvento = evento.get();
+        }
+
+        /** La última cerrada en el evento en curso; null si no hay. */
+        String pelea() {
+            return pelea != null && suEvento.equals(evento.get()) ? pelea : null;
+        }
+
+        /** Para «Terminar pelea» de En vivo: recuerda la pelea que cerró y lleva a Resultado con {@code mostrar}. */
+        public Consumer<String> alTerminar(Runnable mostrar) {
+            return peleaId -> {
+                recuerda(peleaId);
+                mostrar.run();
+            };
+        }
     }
 
     /** El número de una pelea es su orden en la cartelera del evento; null si no está en ella. */
@@ -178,16 +223,16 @@ public final class ResultStepScreen {
                 Ui.body("Se sella tal como está. Después no se puede cambiar."));
     }
 
-    /** {@code show} recibe la hoja de la pelea recién cerrada. */
+    /** {@code alCerrar} recibe la hoja de la pelea recién cerrada. */
     static Node build(ResultService service, Supplier<String> fightId, Supplier<Optional<Fila>> next,
-            Runnable startNext, BiConsumer<Node, ResultSheet> show) {
-        return build(service, fightId, next, startNext, show, f -> null, DIALOGS);
+            Runnable startNext, BiConsumer<Node, ResultSheet> alCerrar) {
+        return build(service, fightId, next, startNext, alCerrar, f -> null, DIALOGS);
     }
 
     /** {@code numero} da el número de la pelea en su evento (null si no tiene) y {@code ask} confirma el cierre. */
     static Node build(ResultService service, Supplier<String> fightId, Supplier<Optional<Fila>> next,
-            Runnable startNext, BiConsumer<Node, ResultSheet> show, Function<String, Integer> numero, Ask ask) {
-        return build(service, fightId, next, startNext, show, numero, ask, null);
+            Runnable startNext, BiConsumer<Node, ResultSheet> alCerrar, Function<String, Integer> numero, Ask ask) {
+        return build(service, fightId, next, startNext, alCerrar, numero, ask, null);
     }
 
     /**
@@ -195,16 +240,16 @@ public final class ResultStepScreen {
      * cartelera (o no hay pelea activa): una pelea suelta no lo muestra.
      */
     static Node build(ResultService service, Supplier<String> fightId, Supplier<Optional<Fila>> next,
-            Runnable startNext, BiConsumer<Node, ResultSheet> show, Function<String, Integer> numero, Ask ask,
+            Runnable startNext, BiConsumer<Node, ResultSheet> alCerrar, Function<String, Integer> numero, Ask ask,
             ReporteDelEvento reporte) {
-        return build(service, fightId, next, startNext, show, numero, ask, reporte, DesempatePanel.DIALOGO);
+        return build(service, fightId, next, startNext, alCerrar, numero, ask, reporte, DesempatePanel.DIALOGO);
     }
 
     /** Con {@code confirma} para las acciones del desempate (DSK-072); las pruebas pasan una respuesta fija. */
     static Node build(ResultService service, Supplier<String> fightId, Supplier<Optional<Fila>> next,
-            Runnable startNext, BiConsumer<Node, ResultSheet> show, Function<String, Integer> numero, Ask ask,
+            Runnable startNext, BiConsumer<Node, ResultSheet> alCerrar, Function<String, Integer> numero, Ask ask,
             ReporteDelEvento reporte, DesempatePanel.Confirma confirma) {
-        return build(service, fightId, next, startNext, show, numero, ask, reporte, confirma, null);
+        return build(service, fightId, next, startNext, alCerrar, numero, ask, reporte, confirma, null);
     }
 
     /**
@@ -216,9 +261,9 @@ public final class ResultStepScreen {
 
     /** Con {@code torneo} (null: solo la cartelera a mano) y sin grupo de exportar. */
     static Node build(ResultService service, Supplier<String> fightId, Supplier<Optional<Fila>> next,
-            Runnable startNext, BiConsumer<Node, ResultSheet> show, Function<String, Integer> numero, Ask ask,
+            Runnable startNext, BiConsumer<Node, ResultSheet> alCerrar, Function<String, Integer> numero, Ask ask,
             ReporteDelEvento reporte, DesempatePanel.Confirma confirma, Torneo torneo) {
-        return build(service, fightId, next, startNext, show, numero, ask, reporte, confirma, torneo, null,
+        return build(service, fightId, next, startNext, alCerrar, numero, ask, reporte, confirma, torneo, null,
                 Exportar.DIALOGO);
     }
 
@@ -227,9 +272,21 @@ public final class ResultStepScreen {
      * lleva el grupo y «CERRAR PELEA N» (v7 §5.3); el banner del ganador va encima de la tarjeta de puntos.
      */
     static Node build(ResultService service, Supplier<String> fightId, Supplier<Optional<Fila>> next,
-            Runnable startNext, BiConsumer<Node, ResultSheet> show, Function<String, Integer> numero, Ask ask,
+            Runnable startNext, BiConsumer<Node, ResultSheet> alCerrar, Function<String, Integer> numero, Ask ask,
             ReporteDelEvento reporte, DesempatePanel.Confirma confirma, Torneo torneo, ExportService export,
             Exportar.Guardar guardar) {
+        return build(service, fightId, next, startNext, alCerrar, numero, ask, reporte, confirma, torneo, export, guardar,
+                new UltimaCerrada(Optional::empty));
+    }
+
+    /**
+     * Con {@code ultima} (DSK-126): sin pelea activa se ve el resultado de la que se acaba de cerrar y, debajo, la
+     * siguiente pelea. Cerrar no abre otra ventana.
+     */
+    static Node build(ResultService service, Supplier<String> fightId, Supplier<Optional<Fila>> next,
+            Runnable startNext, BiConsumer<Node, ResultSheet> alCerrar, Function<String, Integer> numero, Ask ask,
+            ReporteDelEvento reporte, DesempatePanel.Confirma confirma, Torneo torneo, ExportService export,
+            Exportar.Guardar guardar, UltimaCerrada ultima) {
         var status = Ui.support("");
         var flow = torneo == null ? null : torneo.flow();
         var card = Ui.card(); // ocupa todo el ancho del contenido, como en la referencia p.5
@@ -241,15 +298,20 @@ public final class ResultStepScreen {
         var bannerSlot = new VBox(); // el banner del ganador (v7 §8.2), encima de la tarjeta, a todo el ancho
         bannerSlot.managedProperty().bind(Bindings.isNotEmpty(bannerSlot.getChildren()));
         var reportSlot = new VBox(); // «Reporte del evento» deshabilitado con su motivo, debajo de la tarjeta
-        var root = new VBox(16, header, nextLine, bannerSlot, card, reportSlot, status);
+        var siguienteSlot = new VBox(); // la siguiente pelea, debajo del resultado recién cerrado (DSK-126)
+        siguienteSlot.managedProperty().bind(Bindings.isNotEmpty(siguienteSlot.getChildren()));
+        var root = new VBox(16, header, nextLine, bannerSlot, card, siguienteSlot, reportSlot, status);
         root.getStyleClass().add("resultado-v7");
 
         // Solo se reconstruye si cambió lo que se ve: así el botón sigue pulsable entre lecturas.
         String[] shown = new String[1];
         Runnable[] refresh = new Runnable[1];
         refresh[0] = () -> {
-            var f = fightId.get();
+            var activa = fightId.get();
+            var f = activa != null ? activa : ultima.pelea();
             boolean deTorneo = flow != null && flow.esTorneo();
+            var siguiente = activa == null
+                    ? siguiente(deTorneo ? torneo : null, next, startNext, status) : Optional.<Siguiente>empty();
             var evento = deTorneo ? eventoDelTorneo(flow, f) : evento(reporte, f);
             boolean listo = evento.isPresent() && evento.get().motivo().isEmpty();
             Function<String, Integer> numeroDe = id -> deTorneo ? flow.numero(id).orElse(null) : numero.apply(id);
@@ -276,40 +338,21 @@ public final class ResultStepScreen {
             };
             if (f == null) {
                 header.paso(4, null).context(null); // «PASO 4 DE 4», sin pelea ni estado
-                var siguientePelea = deTorneo ? flow.siguientePelea() : Optional.<PeleasDelEvento.PeleaDelEvento>empty();
-                if (deTorneo) {
-                    // Spec 012 §D: la siguiente pelea es la del evento (en el orden de las sesiones), no la cartelera.
-                    if (!changed(shown, "torneo " + siguientePelea.map(p -> p.numero() + "/" + p.combateId())
-                            + " " + evento)) {
-                        return;
-                    }
-                    drawReport.run();
-                    card.getChildren().clear();
-                    if (siguientePelea.isPresent()) {
-                        Ui.next(nextLine, "Inicia la siguiente pelea o captúrala en papel.");
-                        card.getChildren().addAll(
-                                siguienteDelEvento(flow, siguientePelea.get(), startNext, torneo.alPapel(), status));
-                        return;
-                    }
-                    Ui.next(nextLine, listo ? "Genera el reporte del evento." : "Ve a Evento para ver cómo va.");
-                    card.getChildren().addAll(Ui.cardTitle("Sin pelea activa"),
-                            Ui.support("El resultado de cada pelea se abre al cerrarla."));
-                    return;
-                }
-                var following = next.get();
-                if (!changed(shown, "sin pelea " + following + " " + evento)) {
+                if (!changed(shown, "sin pelea " + siguiente.map(Siguiente::clave) + " " + evento)) {
                     return;
                 }
                 drawReport.run();
+                bannerSlot.getChildren().clear();
+                siguienteSlot.getChildren().clear();
                 card.getChildren().clear();
-                if (following.isPresent()) {
-                    Ui.next(nextLine, "Inicia la siguiente pelea.");
-                    card.getChildren().addAll(nextFight(following.get(), startNext, status));
+                if (siguiente.isPresent()) {
+                    Ui.next(nextLine, siguiente.get().queSigue());
+                    card.getChildren().addAll(siguiente.get().tarjeta().get());
                     return;
                 }
                 Ui.next(nextLine, listo ? "Genera el reporte del evento." : "Ve a Evento para ver cómo va.");
                 card.getChildren().addAll(Ui.cardTitle("Sin pelea activa"),
-                        Ui.support("El resultado de cada pelea se abre al cerrarla."));
+                        Ui.support("El resultado de cada pelea se ve aquí al cerrarla."));
                 return;
             }
             boolean ended = service.ended(f);
@@ -321,7 +364,7 @@ public final class ResultStepScreen {
             boolean desempate = !closed && DesempatePanel.pendiente(service, f);
             if (!changed(shown, String.join("|", f, String.valueOf(ended), String.valueOf(closed),
                     String.valueOf(canClose), missing.toString(), sheet.map(ResultStepScreen::scores).orElse(""),
-                    evento.toString(), String.valueOf(numeroPelea),
+                    evento.toString(), String.valueOf(numeroPelea), String.valueOf(siguiente.map(Siguiente::clave)),
                     desempate ? DesempatePanel.estado(service, f) : ""))) {
                 return;
             }
@@ -329,10 +372,18 @@ public final class ResultStepScreen {
             var informe = header.actionNode(); // «Reporte del evento», si ya corresponde (DSK-070)
             card.getChildren().clear();
             bannerSlot.getChildren().clear();
+            siguienteSlot.getChildren().clear();
+            siguiente.ifPresent(n -> {
+                var tarjeta = Ui.card();
+                tarjeta.getStyleClass().add("resultado-tarjeta");
+                tarjeta.getChildren().addAll(n.tarjeta().get());
+                siguienteSlot.getChildren().add(tarjeta);
+            });
             var estadoTexto = estado(ended, closed, canClose, missing);
             header.paso(4, numeroPelea).context(estadoTexto); // v7 §5.3
             punto(header, estadoTexto);
             Ui.next(nextLine, !ended ? "Termina la pelea en En vivo."
+                    : closed && siguiente.isPresent() ? siguiente.get().queSigue()
                     : closed ? (listo ? "Genera el reporte del evento." : "Sigue con la siguiente pelea en Evento.")
                     : canClose ? "Cierra la pelea."
                     : missing.isEmpty() ? "Falta el desempate: los jueces deben elegir ganador."
@@ -355,18 +406,6 @@ public final class ResultStepScreen {
                 sheet.ifPresent(s -> bannerSlot.getChildren().add(banner(s)));
             }
             if (closed) {
-                // DSK-053: el resultado cerrado se vuelve a abrir para exportarlo cuando haga falta.
-                // Con el evento completo, lo principal es el reporte del evento (DSK-070).
-                var view = listo ? Ui.secondary("Ver resultado") : Ui.primary("Ver resultado");
-                view.setId("ver-resultado");
-                view.setOnAction(e -> {
-                    try {
-                        show.accept(root, service.sheet(f));
-                    } catch (RuntimeException ex) {
-                        status.setText(ex.getMessage());
-                    }
-                });
-                card.getChildren().add(view);
                 return;
             }
             if (desempate) {
@@ -389,7 +428,7 @@ public final class ResultStepScreen {
                         return;
                     }
                     service.close(f);
-                    show.accept(root, service.sheet(f));
+                    alCerrar.accept(root, service.sheet(f));
                     status.setText("Pelea cerrada.");
                 } catch (RuntimeException ex) {
                     status.setText(ex.getMessage());
@@ -637,6 +676,24 @@ public final class ResultStepScreen {
         boton.setDisable(!listo);
         boton.setOnAction(e -> alEvento.run());
         return new ReporteDelEvento.Accion(boton, Ui.why(evento.motivo(), boton), listo);
+    }
+
+    /** La siguiente pelea: qué la distingue, qué dice «Qué sigue» y cómo se pinta su tarjeta. */
+    private record Siguiente(String clave, String queSigue, Supplier<List<Node>> tarjeta) {}
+
+    /**
+     * La siguiente del evento (spec 012 §D, en el orden de las sesiones) o, sin {@code torneo}, la de la cartelera a
+     * mano; vacía si no queda ninguna.
+     */
+    private static Optional<Siguiente> siguiente(Torneo torneo, Supplier<Optional<Fila>> next, Runnable startNext,
+            Label status) {
+        if (torneo == null) {
+            return next.get().map(fila -> new Siguiente(fila.toString(), "Inicia la siguiente pelea.",
+                    () -> nextFight(fila, startNext, status)));
+        }
+        return torneo.flow().siguientePelea().map(p -> new Siguiente(p.numero() + "/" + p.combateId(),
+                "Inicia la siguiente pelea o captúrala en papel.",
+                () -> siguienteDelEvento(torneo.flow(), p, startNext, torneo.alPapel(), status)));
     }
 
     private static boolean changed(String[] shown, String key) {
