@@ -299,3 +299,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1798250378 | DSK-126 | UltimaCerrada vive en App y vale solo en su evento | Why: findActive excluye CERRADA: sin eso el paso saltaba a la siguiente pelea sin ganador
 - 1798252268 | DSK-127 | Tabla de una fila; sin fila, el más nuevo | Why: Una base anterior abre igual y la versión anterior ignora la tabla
 - 1798252437 | allow | cris | test change: DSK-126 | Why: Se quita el boton Ver resultado; el resultado se queda en pantalla
+- 1798252448 | allow | cris | test change: DSK-125 | Why: El round se muestra como lo puso el juez; el descuento va aparte y el total no cambia

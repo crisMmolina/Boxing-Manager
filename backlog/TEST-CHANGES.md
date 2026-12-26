@@ -47,3 +47,4 @@ Append-only. Format: - ID | epoch | human | reason. Why: a test is a spec; chang
 - AND-055 | 1797965116 | zoe | Manda el criterio v7: JoinV5Test.escanearLlevaIconoYLaIpTambien sin ícono en el campo IP y TiebreakV7Test.laElegidaLlevaPalomitaYSuColor con borde rojo en la Roja sin elegir
 - DSK-121 | 1797966608 | cris | pedido de cris 22/12: v7 En vivo (CERRAR ROUND N, Shift, Terminar sin rojo, sin franja en −1)
 - DSK-126 | 1798252437 | cris | Se quita el boton Ver resultado; el resultado se queda en pantalla
+- DSK-125 | 1798252448 | cris | El round se muestra como lo puso el juez; el descuento va aparte y el total no cambia
