@@ -162,8 +162,11 @@ class XlsxExportTest {
                 assertEquals(String.valueOf(expected.seat()), actual.get(0));
                 for (var c : expected.cells()) {
                     int col = 2 + (c.round() - 1) * 2;
-                    assertEquals(c.red() == null ? "" : String.valueOf(c.red()), actual.get(col));
-                    assertEquals(c.blue() == null ? "" : String.valueOf(c.blue()), actual.get(col + 1));
+                    // DSK-125: el round va como lo puso el juez; el descuento, en su columna.
+                    var roja = s.puesto(expected.seat(), c, Esquina.ROJA);
+                    var azul = s.puesto(expected.seat(), c, Esquina.AZUL);
+                    assertEquals(roja == null ? "" : String.valueOf(roja), actual.get(col));
+                    assertEquals(azul == null ? "" : String.valueOf(azul), actual.get(col + 1));
                 }
                 assertEquals(String.valueOf(expected.totalRed()), actual.get(totalRed));
                 assertEquals(String.valueOf(expected.totalBlue()), actual.get(totalBlue));
@@ -172,5 +175,6 @@ class XlsxExportTest {
         }
         var discounted = rows(export.xlsx(withDiscount), "Tarjetas");
         assertEquals("38", discounted.get(1).get(discounted.get(0).indexOf("Total Roja")), "con el descuento");
+        assertEquals("-1", discounted.get(1).get(discounted.get(0).indexOf("Desc. Roja")), "el descuento, aparte");
     }
 }

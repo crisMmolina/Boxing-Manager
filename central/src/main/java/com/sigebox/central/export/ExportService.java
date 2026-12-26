@@ -1,6 +1,7 @@
 package com.sigebox.central.export;
 
 import com.sigebox.central.ui.Labels;
+import com.sigebox.core.model.Esquina;
 import com.sigebox.core.model.Pelea;
 import java.awt.Color;
 import java.io.ByteArrayOutputStream;
@@ -68,6 +69,10 @@ public final class ExportService {
         for (var d : sheet.descuentos()) {
             line(out, "descuento", "round " + d.round(), Labels.of(d.esquina()), String.valueOf(d.puntos()));
         }
+        for (var d : sheet.sinContar()) {
+            line(out, "descuento que no conto", "round " + d.round(), Labels.of(d.esquina()),
+                    String.valueOf(d.puntos()));
+        }
         for (var f : desempate(sheet)) {
             line(out, f[0].toLowerCase(java.util.Locale.ROOT).replace("elección", "eleccion"), f[1]);
         }
@@ -80,6 +85,11 @@ public final class ExportService {
             header.add("R" + r + " rojo");
             header.add("R" + r + " azul");
         }
+        boolean conDescuentos = !sheet.descuentos().isEmpty();
+        if (conDescuentos) {
+            header.add("descuento rojo");
+            header.add("descuento azul");
+        }
         header.add("total rojo");
         header.add("total azul");
         header.add("ganador");
@@ -89,8 +99,12 @@ public final class ExportService {
             cells.add(String.valueOf(row.seat()));
             cells.add(row.name() == null ? "" : row.name());
             for (var c : row.cells()) {
-                cells.add(c.red() == null ? "" : String.valueOf(c.red()));
-                cells.add(c.blue() == null ? "" : String.valueOf(c.blue()));
+                cells.add(texto(sheet.puesto(row.seat(), c, Esquina.ROJA)));
+                cells.add(texto(sheet.puesto(row.seat(), c, Esquina.AZUL)));
+            }
+            if (conDescuentos) {
+                cells.add(String.valueOf(sheet.restado(row.seat(), Esquina.ROJA)));
+                cells.add(String.valueOf(sheet.restado(row.seat(), Esquina.AZUL)));
             }
             cells.add(String.valueOf(row.totalRed()));
             cells.add(String.valueOf(row.totalBlue()));
@@ -98,6 +112,10 @@ public final class ExportService {
             line(out, cells.toArray(String[]::new));
         }
         return out.toString();
+    }
+
+    private static String texto(Integer puntos) {
+        return puntos == null ? "" : String.valueOf(puntos);
     }
 
     /** Excel (.xlsx): hoja Resumen y hoja Tarjetas, con los mismos números que el CSV y el PDF. */
@@ -142,6 +160,10 @@ public final class ExportService {
             rows.add(new String[] {"Descuento", "round " + d.round() + " · " + Labels.of(d.esquina())
                     + " -" + d.puntos()});
         }
+        for (var d : sheet.sinContar()) {
+            rows.add(new String[] {"No contó", "round " + d.round() + " · " + Labels.of(d.esquina())
+                    + " -" + d.puntos()});
+        }
         rows.addAll(desempate(sheet));
         for (int i = 0; i < rows.size(); i++) {
             ws.value(i, 0, rows.get(i)[0]);
@@ -163,6 +185,12 @@ public final class ExportService {
             head(ws, top, col++, "R" + n + " Roja", XLSX_RED, 9);
             head(ws, top, col++, "R" + n + " Azul", XLSX_BLUE, 9);
         }
+        boolean conDescuentos = !sheet.descuentos().isEmpty();
+        int desc = col;
+        if (conDescuentos) {
+            head(ws, top, col++, "Desc. Roja", XLSX_RED, 11);
+            head(ws, top, col++, "Desc. Azul", XLSX_BLUE, 11);
+        }
         int totalRed = col;
         head(ws, top, col++, "Total Roja", XLSX_RED, 11);
         head(ws, top, col++, "Total Azul", XLSX_BLUE, 11);
@@ -178,11 +206,15 @@ public final class ExportService {
             for (var c : row.cells()) {
                 int at = 2 + (c.round() - 1) * 2;
                 if (c.red() != null) {
-                    ws.value(r, at, c.red());
+                    ws.value(r, at, sheet.puesto(row.seat(), c, Esquina.ROJA));
                 }
                 if (c.blue() != null) {
-                    ws.value(r, at + 1, c.blue());
+                    ws.value(r, at + 1, sheet.puesto(row.seat(), c, Esquina.AZUL));
                 }
+            }
+            if (conDescuentos) {
+                ws.value(r, desc, -sheet.restado(row.seat(), Esquina.ROJA));
+                ws.value(r, desc + 1, -sheet.restado(row.seat(), Esquina.AZUL));
             }
             ws.value(r, totalRed, row.totalRed());
             ws.value(r, totalRed + 1, row.totalBlue());
@@ -265,13 +297,18 @@ public final class ExportService {
                     + (t.observaciones() == null ? "" : " · " + t.observaciones()), normal));
         }
 
-        var table = new PdfPTable(2 + p.rounds() + 2);
+        boolean conDescuentos = !sheet.descuentos().isEmpty();
+        var table = new PdfPTable(2 + p.rounds() + (conDescuentos ? 3 : 2));
         table.setWidthPercentage(100);
+        table.setWidths(anchos(p.rounds(), conDescuentos));
         table.setSpacingBefore(12);
         cell(table, "Juez", bold);
         cell(table, "Nombre", bold);
         for (int r = 1; r <= p.rounds(); r++) {
             cell(table, "R" + r, bold);
+        }
+        if (conDescuentos) {
+            cell(table, "Desc.", bold);
         }
         cell(table, "Total", bold);
         cell(table, "Ganador", bold);
@@ -279,7 +316,12 @@ public final class ExportService {
             cell(table, String.valueOf(row.seat()), normal);
             cell(table, row.name() == null ? "" : row.name(), normal);
             for (var c : row.cells()) {
-                score(table, c.red(), c.blue(), normal.getSize(), false);
+                score(table, sheet.puesto(row.seat(), c, Esquina.ROJA), sheet.puesto(row.seat(), c, Esquina.AZUL),
+                        normal.getSize(), false);
+            }
+            if (conDescuentos) {
+                cell(table, resta(sheet.restado(row.seat(), Esquina.ROJA)) + " / "
+                        + resta(sheet.restado(row.seat(), Esquina.AZUL)), normal);
             }
             score(table, row.totalRed(), row.totalBlue(), bold.getSize(), true);
             var winner = cell(table, row.winner(), normal);
@@ -297,11 +339,41 @@ public final class ExportService {
                     .map(d -> "round " + d.round() + " " + Labels.of(d.esquina()) + " -" + d.puntos())
                     .collect(java.util.stream.Collectors.joining(", ")), normal));
         }
+        if (!sheet.sinContar().isEmpty()) {
+            doc.add(para("No contó en el total: " + sheet.sinContar().stream()
+                    .map(d -> "round " + d.round() + " " + Labels.of(d.esquina()) + " -" + d.puntos())
+                    .collect(java.util.stream.Collectors.joining(", ")), normal));
+        }
         var c = sheet.resultado().conteo();
         if (c != null) {
             doc.add(para("Tarjetas: " + c.enviadas() + " enviadas, " + c.tardias() + " tardías, "
                     + c.capturadas() + " capturadas desde papel, " + c.corregidas() + " corregidas", normal));
         }
+    }
+
+    /**
+     * Anchos de la tabla de tarjetas: con doce rounds y descuentos, «10-10» y «116-113» caben en una línea y los
+     * nombres parten entre palabras. Con menos rounds, todo crece en proporción.
+     */
+    private static float[] anchos(int rounds, boolean conDescuentos) {
+        var anchos = new ArrayList<Float>(List.of(36f, 88f));
+        for (int r = 1; r <= rounds; r++) {
+            anchos.add(35f);
+        }
+        if (conDescuentos) {
+            anchos.add(46f);
+        }
+        anchos.addAll(List.of(50f, 88f));
+        var out = new float[anchos.size()];
+        for (int i = 0; i < out.length; i++) {
+            out[i] = anchos.get(i);
+        }
+        return out;
+    }
+
+    /** «-2» o «0»: lo que se restó a una esquina. */
+    private static String resta(int puntos) {
+        return puntos == 0 ? "0" : "-" + puntos;
     }
 
     // ---- DSK-073: desempate (spec 010) ----
@@ -493,6 +565,8 @@ public final class ExportService {
         var cell = new PdfPCell(phrase);
         cell.setHorizontalAlignment(Element.ALIGN_CENTER);
         cell.setPadding(5);
+        cell.setPaddingLeft(3);
+        cell.setPaddingRight(3);
         cell.setCellEvent(MITADES);
         table.addCell(cell);
     }
