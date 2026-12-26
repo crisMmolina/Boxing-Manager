@@ -33,6 +33,7 @@ import com.sigebox.central.ui.inicio.Nav;
 import com.sigebox.central.ui.rounds.RoundsScreen;
 import com.sigebox.central.ui.termination.TerminarEnVivo;
 import com.sigebox.central.ui.theme.FxTest;
+import com.sigebox.central.ui.theme.PageHeader;
 import com.sigebox.central.ui.theme.SideNav;
 import com.sigebox.central.ui.theme.Theme;
 import com.sigebox.core.model.Esquina;
@@ -340,6 +341,37 @@ class CierreEnPantallaTest {
                     escena.lookup(".resultado-banner").getBoundsInLocal()).getMaxY();
         });
         assertTrue(abajo < 700, "el banner termina en " + abajo);
+    }
+
+    /** «Qué sigue» pide iniciar la siguiente pelea: su botón se ve entero, sin desplazar, en la ventana mínima. */
+    @Test
+    void iniciarLaSiguienteSeVeSinDesplazarA1100x700() throws Exception {
+        listaParaCerrar();
+        cierraConElBoton();
+        FxTest.onFx(() -> {
+            var pantalla = irAResultado();
+            var escena = escena(pantalla, 1100, 700);
+            assertTrue(textos(pantalla).contains("Sigue: pelea 2"), textos(pantalla).toString());
+            // También con los números de un evento grande: «PELEA 127» e «Iniciar pelea 128».
+            for (boolean grande : new boolean[] {false, true}) {
+                if (grande) {
+                    ((PageHeader) escena.lookup(".page-header")).paso(4, 127);
+                    ((Button) escena.lookup("#iniciar-pelea")).setText("Iniciar pelea 128");
+                    escena.getRoot().applyCss();
+                    escena.getRoot().layout();
+                }
+                for (var n : escena.lookup(".page-header").lookupAll(".label, .button")) {
+                    var l = (Labeled) n;
+                    if (!l.isVisible() || !l.isManaged()) {
+                        continue;
+                    }
+                    var caja = l.localToScene(l.getBoundsInLocal());
+                    assertTrue(caja.getMaxY() < 700 && caja.getMaxX() < 1100, l.getText() + " en " + caja);
+                    assertTrue(l.getWidth() + 0.5 >= l.prefWidth(-1), "«" + l.getText() + "» se recorta");
+                }
+            }
+            return null;
+        });
     }
 
     /** El paso dentro de la app: barra lateral y página con desplazamiento. */

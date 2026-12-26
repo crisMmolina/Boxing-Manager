@@ -18,6 +18,7 @@ import com.sigebox.core.model.Descuento;
 import com.sigebox.core.model.Ganador;
 import com.sigebox.core.model.MotivoTerminacion;
 import com.sigebox.core.model.Pelea;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -376,7 +377,7 @@ public final class ResultStepScreen {
             siguiente.ifPresent(n -> {
                 var tarjeta = Ui.card();
                 tarjeta.getStyleClass().add("resultado-tarjeta");
-                tarjeta.getChildren().addAll(n.tarjeta().get());
+                tarjeta.getChildren().addAll(n.debajo().get());
                 siguienteSlot.getChildren().add(tarjeta);
             });
             var estadoTexto = estado(ended, closed, canClose, missing);
@@ -393,7 +394,9 @@ public final class ResultStepScreen {
                     ? Exportar.grupo(() -> "resultado-" + f, () -> export.pdf(service.sheet(f)),
                             () -> export.csvBytes(service.sheet(f)), () -> export.xlsx(service.sheet(f)), status, guardar)
                     : null;
-            header.action(acciones(exportar, informe));
+            // Las acciones de la siguiente pelea van arriba: debajo de la tabla no se ven a 1100×700 (DSK-126).
+            var iniciar = siguiente.map(n -> n.acciones().get()).orElse(null);
+            header.action(acciones(exportar, informe, iniciar));
             if (!ended) {
                 card.getChildren().addAll(Ui.cardTitle("Pelea en curso"),
                         Ui.support("Los puntos aparecen cuando termine la pelea."));
@@ -678,8 +681,13 @@ public final class ResultStepScreen {
         return new ReporteDelEvento.Accion(boton, Ui.why(evento.motivo(), boton), listo);
     }
 
-    /** La siguiente pelea: qué la distingue, qué dice «Qué sigue» y cómo se pinta su tarjeta. */
-    private record Siguiente(String clave, String queSigue, Supplier<List<Node>> tarjeta) {}
+    /**
+     * La siguiente pelea: qué la distingue, qué dice «Qué sigue» y cómo se pinta. {@code tarjeta} es la completa, sin
+     * otra cosa en pantalla; con un resultado encima van {@code debajo} de él los datos y {@code acciones} en el
+     * encabezado (nulo si ya van en la tarjeta).
+     */
+    private record Siguiente(String clave, String queSigue, Supplier<List<Node>> tarjeta, Supplier<List<Node>> debajo,
+            Supplier<Node> acciones) {}
 
     /**
      * La siguiente del evento (spec 012 §D, en el orden de las sesiones) o, sin {@code torneo}, la de la cartelera a
@@ -688,12 +696,16 @@ public final class ResultStepScreen {
     private static Optional<Siguiente> siguiente(Torneo torneo, Supplier<Optional<Fila>> next, Runnable startNext,
             Label status) {
         if (torneo == null) {
-            return next.get().map(fila -> new Siguiente(fila.toString(), "Inicia la siguiente pelea.",
-                    () -> nextFight(fila, startNext, status)));
+            return next.get().map(fila -> {
+                Supplier<List<Node>> tarjeta = () -> nextFight(fila, startNext, status);
+                return new Siguiente(fila.toString(), "Inicia la siguiente pelea.", tarjeta, tarjeta, () -> null);
+            });
         }
         return torneo.flow().siguientePelea().map(p -> new Siguiente(p.numero() + "/" + p.combateId(),
                 "Inicia la siguiente pelea o captúrala en papel.",
-                () -> siguienteDelEvento(torneo.flow(), p, startNext, torneo.alPapel(), status)));
+                () -> siguienteDelEvento(torneo.flow(), p, startNext, torneo.alPapel(), status),
+                () -> datosDeLaSiguiente(torneo.flow(), p, "Sigue: pelea " + p.numero()),
+                () -> accionesDeLaSiguiente(p, startNext, torneo.alPapel(), status)));
     }
 
     private static boolean changed(String[] shown, String key) {
@@ -733,12 +745,24 @@ public final class ResultStepScreen {
      */
     static List<Node> siguienteDelEvento(FuncionFlow flow, PeleasDelEvento.PeleaDelEvento pelea, Runnable startNext,
             Runnable alPapel, Label status) {
+        var out = new ArrayList<>(datosDeLaSiguiente(flow, pelea, "Pelea " + pelea.numero() + " del evento"));
+        out.add(accionesDeLaSiguiente(pelea, startNext, alPapel, status));
+        return out;
+    }
+
+    private static List<Node> datosDeLaSiguiente(FuncionFlow flow, PeleasDelEvento.PeleaDelEvento pelea, String titulo) {
         var red = new HBox(8, Ui.cornerDot(true), Ui.body(pelea.roja().nombre()));
         red.setAlignment(Pos.CENTER_LEFT);
         var blue = new HBox(8, Ui.cornerDot(false), Ui.body(pelea.azul().nombre()));
         blue.setAlignment(Pos.CENTER_LEFT);
         var base = flow.funcionId().map(flow.service()::funcion);
         var detalle = base.map(b -> FuncionView.detalle(b.baseRounds(), b.baseJueces()) + ". ").orElse("");
+        return List.of(Ui.cardTitle(titulo), red, blue, Ui.support(pelea.division().nombre() + ". " + detalle
+                + "Los jueces de la misma división pasan solos; al cambiar de división, se unen de nuevo."));
+    }
+
+    private static HBox accionesDeLaSiguiente(PeleasDelEvento.PeleaDelEvento pelea, Runnable startNext, Runnable alPapel,
+            Label status) {
         var start = Ui.primary("Iniciar pelea " + pelea.numero());
         start.setId("iniciar-pelea");
         start.setOnAction(e -> {
@@ -753,10 +777,7 @@ public final class ResultStepScreen {
         papel.setOnAction(e -> alPapel.run());
         var actions = new HBox(12, start, papel);
         actions.setAlignment(Pos.CENTER_LEFT);
-        return List.of(Ui.cardTitle("Pelea " + pelea.numero() + " del evento"), red, blue,
-                Ui.support(pelea.division().nombre() + ". " + detalle
-                        + "Los jueces de la misma división pasan solos; al cambiar de división, se unen de nuevo."),
-                actions);
+        return actions;
     }
 
     /**
