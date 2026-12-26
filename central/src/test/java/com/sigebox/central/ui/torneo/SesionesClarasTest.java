@@ -159,8 +159,8 @@ class SesionesClarasTest {
             assertTrue(uno.contains("SESIÓN 1") && uno.contains("· primeras peleas de cada división"), uno.toString());
             assertTrue(uno.contains("Primera ronda · 0 de 2 con resultado"), uno.toString());
             var dos = textos(tarjetas.get(1));
-            assertTrue(dos.contains("SESIÓN 2") && dos.contains("· segunda ronda"), dos.toString());
-            assertTrue(dos.contains("0 de 1 con resultado"), "la ronda ya va en el título: " + dos);
+            assertTrue(dos.contains("SESIÓN 2") && dos.contains("· segundas peleas"), dos.toString());
+            assertTrue(dos.contains("Segunda ronda · 0 de 1 con resultado"), dos.toString());
             return null;
         });
     }

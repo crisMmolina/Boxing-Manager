@@ -271,8 +271,7 @@ public final class SesionesScreen {
         var titulo = new Label(("Sesión " + sesion.numero()).toUpperCase(Locale.ROOT));
         titulo.getStyleClass().add("sesion-titulo");
         titulo.setMinWidth(Region.USE_PREF_SIZE);
-        var que = new Label("· " + (sesion.numero() == 1 ? PRIMERAS
-                : ronda(sesion.numero()).toLowerCase(Locale.ROOT)));
+        var que = new Label("· " + que(sesion.numero()));
         que.getStyleClass().add("sesion-que");
         que.setMinWidth(Region.USE_PREF_SIZE);
         var linea = new FlowPane(8, 0, titulo, que);
@@ -385,17 +384,22 @@ public final class SesionesScreen {
      * combates son sus peleas más los que esperan a sus esquinas (no tienen fila de pelea, pero sí aparecen en la tarjeta).
      */
     static String subtitulo(Sesion sesion) {
-        // Desde la 2, la ronda ya va en el título («SESIÓN 2 · segunda ronda»): aquí no se repite.
-        var ronda = sesion.numero() == 1 ? ronda(1) + " · " : "";
+        var ronda = RONDAS.getOrDefault(sesion.numero(), "Ronda " + sesion.numero());
         int total = sesion.peleas().size() + sesion.esperan();
         if (total == 0) {
-            return ronda.isEmpty() ? "Sin peleas listas todavía" : ronda + "sin peleas listas todavía";
+            return ronda + " · sin peleas listas todavía";
         }
-        return ronda + sesion.conResultado() + " de " + total + " con resultado";
+        return ronda + " · " + sesion.conResultado() + " de " + total + " con resultado";
     }
 
-    private static String ronda(int numero) {
-        return RONDAS.getOrDefault(numero, "Ronda " + numero);
+    /** Qué es la sesión, junto a su título: «primeras peleas de cada división», «segundas peleas»… La ronda va debajo. */
+    private static String que(int numero) {
+        if (numero == 1) {
+            return PRIMERAS;
+        }
+        var ronda = RONDAS.get(numero);
+        return ronda == null ? "peleas de la ronda " + numero
+                : ronda.substring(0, ronda.indexOf(' ')).toLowerCase(Locale.ROOT) + "s peleas";
     }
 
     /** «Faltan 2 divisiones por sortear; sus peleas aún no salen aquí: … y ….» */
