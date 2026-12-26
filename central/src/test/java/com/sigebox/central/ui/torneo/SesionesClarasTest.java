@@ -155,12 +155,13 @@ class SesionesClarasTest {
         var root = open();
         FxTest.onFx(() -> {
             var tarjetas = cartas(root);
-            var uno = textos(tarjetas.get(0));
+            var uno = leidos(tarjetas.get(0));
             assertTrue(uno.contains("SESIÓN 1") && uno.contains("· primeras peleas de cada división"), uno.toString());
             assertTrue(uno.contains("Primera ronda · 0 de 2 con resultado"), uno.toString());
-            var dos = textos(tarjetas.get(1));
-            assertTrue(dos.contains("SESIÓN 2") && dos.contains("· segundas peleas"), dos.toString());
+            var dos = leidos(tarjetas.get(1));
+            assertTrue(dos.contains("SESIÓN 2"), dos.toString());
             assertTrue(dos.contains("Segunda ronda · 0 de 1 con resultado"), dos.toString());
+            assertFalse(dos.stream().anyMatch(x -> x.contains("primeras peleas")), dos.toString());
             return null;
         });
     }
@@ -172,8 +173,8 @@ class SesionesClarasTest {
         var faltanDos = open();
         FxTest.onFx(() -> {
             // La de una sola inscrita no cuenta: es campeona sin combates.
-            assertTrue(textos(faltanDos).contains("Faltan 2 divisiones por sortear; sus peleas aún no salen aquí:"
-                    + " Varonil · Sub 15 · 60\u00a0kg y Varonil · Sub 15 · 66\u00a0kg."), textos(faltanDos).toString());
+            assertTrue(leidos(faltanDos).contains("Faltan 2 divisiones por sortear; sus peleas aún no salen aquí:"
+                    + " Varonil · Sub 15 · 60 kg y Varonil · Sub 15 · 66 kg."), leidos(faltanDos).toString());
             boton(faltanDos, "Ir a Divisiones").orElseThrow().fire();
             return null;
         });
@@ -181,14 +182,14 @@ class SesionesClarasTest {
         sortear("Varonil", "60");
         var faltaUna = open();
         FxTest.onFx(() -> {
-            assertTrue(textos(faltaUna).contains("Falta 1 división por sortear; sus peleas aún no salen aquí:"
-                    + " Varonil · Sub 15 · 66\u00a0kg."), textos(faltaUna).toString());
+            assertTrue(leidos(faltaUna).contains("Falta 1 división por sortear; sus peleas aún no salen aquí:"
+                    + " Varonil · Sub 15 · 66 kg."), leidos(faltaUna).toString());
             return null;
         });
         sortear("Varonil", "66");
         var ninguna = open();
         FxTest.onFx(() -> {
-            assertFalse(textos(ninguna).stream().anyMatch(x -> x.contains("por sortear")), textos(ninguna).toString());
+            assertFalse(leidos(ninguna).stream().anyMatch(x -> x.contains("por sortear")), leidos(ninguna).toString());
             return null;
         });
     }
@@ -198,8 +199,8 @@ class SesionesClarasTest {
         inscribir();
         var root = open();
         FxTest.onFx(() -> {
-            assertTrue(textos(root).stream().anyMatch(x -> x.startsWith("Faltan 3 divisiones por sortear")),
-                    textos(root).toString());
+            assertTrue(leidos(root).stream().anyMatch(x -> x.startsWith("Faltan 3 divisiones por sortear")),
+                    leidos(root).toString());
             return null;
         });
     }
@@ -210,17 +211,17 @@ class SesionesClarasTest {
         sortear("Varonil", "60");
         var sinDescanso = open();
         FxTest.onFx(() -> {
-            assertFalse(textos(sinDescanso).stream().anyMatch(x -> x.contains("descanso")),
-                    textos(sinDescanso).toString());
+            assertFalse(leidos(sinDescanso).stream().anyMatch(x -> x.contains("descanso")),
+                    leidos(sinDescanso).toString());
             return null;
         });
         sortear("Femenil", "54");
         var fem = descansa("Ana Ficticia Uno", "Berta Ficticia Dos", "Carla Ficticia Tres");
         var uno = open();
         FxTest.onFx(() -> {
-            assertTrue(textos(cartas(uno).get(0)).contains("1 inscrito pasa directo a la segunda ronda por descanso: "
-                    + fem + "."), textos(uno).toString());
-            assertFalse(textos(cartas(uno).get(1)).stream().anyMatch(x -> x.contains("por descanso")),
+            assertTrue(leidos(cartas(uno).get(0)).contains("1 inscrito pasa directo a la segunda ronda por descanso: "
+                    + fem + "."), leidos(uno).toString());
+            assertFalse(leidos(cartas(uno).get(1)).stream().anyMatch(x -> x.contains("por descanso")),
                     "solo se dice en la sesión 1");
             return null;
         });
@@ -228,8 +229,8 @@ class SesionesClarasTest {
         var var66 = descansa("Gael Ficticio Seis", "Hugo Ficticio Siete", "Iván Ficticio Ocho");
         var dos = open();
         FxTest.onFx(() -> {
-            assertTrue(textos(cartas(dos).get(0)).contains("2 inscritos pasan directo a la segunda ronda por descanso: "
-                    + fem + " y " + var66 + "."), textos(dos).toString());
+            assertTrue(leidos(cartas(dos).get(0)).contains("2 inscritos pasan directo a la segunda ronda por descanso: "
+                    + fem + " y " + var66 + "."), leidos(dos).toString());
             return null;
         });
     }
@@ -259,6 +260,11 @@ class SesionesClarasTest {
     }
 
     // ------------------------------------------------------------------ auxiliares
+
+    /** Los textos de {@code n}, con espacios normales donde un nombre no se deja cortar. */
+    private static List<String> leidos(Node n) {
+        return textos(n).stream().map(x -> x.replace('\u00a0', ' ')).toList();
+    }
 
     private static List<Node> cartas(Node root) {
         return all(root).stream().filter(n -> n.getStyleClass().contains("sesion-card")).toList();

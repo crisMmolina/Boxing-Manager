@@ -271,11 +271,15 @@ public final class SesionesScreen {
         var titulo = new Label(("Sesión " + sesion.numero()).toUpperCase(Locale.ROOT));
         titulo.getStyleClass().add("sesion-titulo");
         titulo.setMinWidth(Region.USE_PREF_SIZE);
-        var que = new Label("· " + que(sesion.numero()));
-        que.getStyleClass().add("sesion-que");
-        que.setMinWidth(Region.USE_PREF_SIZE);
-        var linea = new FlowPane(8, 0, titulo, que);
+        var linea = new FlowPane(8, 0, titulo);
         linea.setRowValignment(VPos.BASELINE);
+        if (sesion.numero() == 1) {
+            // Desde la 2 basta la ronda, que va debajo: quien descansó pelea ahí por primera vez.
+            var que = new Label("· " + PRIMERAS);
+            que.getStyleClass().add("sesion-que");
+            que.setMinWidth(Region.USE_PREF_SIZE);
+            linea.getChildren().add(que);
+        }
         var avance = new Label(subtitulo(sesion));
         avance.getStyleClass().add("sesion-avance");
         avance.setWrapText(true);
@@ -392,23 +396,17 @@ public final class SesionesScreen {
         return ronda + " · " + sesion.conResultado() + " de " + total + " con resultado";
     }
 
-    /** Qué es la sesión, junto a su título: «primeras peleas de cada división», «segundas peleas»… La ronda va debajo. */
-    private static String que(int numero) {
-        if (numero == 1) {
-            return PRIMERAS;
-        }
-        var ronda = RONDAS.get(numero);
-        return ronda == null ? "peleas de la ronda " + numero
-                : ronda.substring(0, ronda.indexOf(' ')).toLowerCase(Locale.ROOT) + "s peleas";
-    }
-
     /** «Faltan 2 divisiones por sortear; sus peleas aún no salen aquí: … y ….» */
     private static String faltan(List<TorneoService.Division> divisiones) {
         int n = divisiones.size();
         return (n == 1 ? "Falta 1 división" : "Faltan " + n + " divisiones")
                 + " por sortear; sus peleas aún no salen aquí: "
-                // El peso no se parte de su «kg» al cambiar de renglón.
-                + lista(divisiones.stream().map(d -> TorneoQuery.titulo(d).replace(" kg", "\u00a0kg")).toList()) + ".";
+                + lista(divisiones.stream().map(d -> entero(TorneoQuery.titulo(d))).toList()) + ".";
+    }
+
+    /** El nombre con espacios que no se cortan: cambia de renglón completo. */
+    private static String entero(String nombre) {
+        return nombre.replace(' ', '\u00a0');
     }
 
     /** El aviso de las divisiones sin sorteo, con el camino para sortearlas. */
@@ -433,7 +431,7 @@ public final class SesionesScreen {
     private static String porDescanso(List<TorneoService.Inscrito> descansos) {
         int n = descansos.size();
         return (n == 1 ? "1 inscrito pasa" : n + " inscritos pasan") + " directo a la segunda ronda por descanso: "
-                + lista(descansos.stream().map(TorneoService.Inscrito::nombre).toList()) + ".";
+                + lista(descansos.stream().map(i -> entero(i.nombre())).toList()) + ".";
     }
 
     /**
