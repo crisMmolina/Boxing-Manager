@@ -1,5 +1,6 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1798241678	lint	-	0	-	44000	-	claude-code
 1798241959	status	-	0	-	4000	-	claude-code
 1798249832
@@ -18,3 +19,42 @@
 1798250378	checkpoint	DSK-126	0	-	4000	cris-terminal-27	claude-code
 1798250382	msg	-	0	-	3000	cris-terminal-27	claude-code
 1798250386	learn	-	0	-	3000	cris-terminal-27	claude-code
+1798252048	claim	DSK-127	0	-	11000	cris-terminal-28	claude-code
+1798252055	inbox	-	0	-	2000	cris-terminal-28	claude-code
+1798253903	red	DSK-127	0	-	19000	cris-terminal-28	claude-code
+1798252257	msg	-	0	-	8000	cris-terminal-28	claude-code
+1798252268	checkpoint	DSK-127	0	-	4000	cris-terminal-28	claude-code
+1798252297	inbox	-	0	-	1000	cris-terminal-28	claude-code
+1798252407	hook-digest	-	0	-	2000	-	claude-code
+1798252416	status	DSK-126	0	-	3000	-	claude-code
+1798252420	digest	-	0	-	3000	-	claude-code
+1798252437	allow	-	0	-	3000	cris	other
+1798252448	allow	-	0	-	3000	cris	other
+1798252456	done	DSK-127	0	-	9000	cris-terminal-28	claude-code
+1798252473	done	DSK-125	0	-	8000	cris-terminal-26	claude-code
+1798252481	done	DSK-126	0	-	8000	cris-terminal-27	claude-code
+1798252490	status	DSK-125	0	-	3000	-	claude-code
+1798252494	status	DSK-126	0	-	2000	-	claude-code
+1798252495	status	DSK-127	0	-	1000	-	claude-code
+1798252516	msg	-	0	-	4000	cris-terminal-26	claude-code
+1798252520	decision	DSK-125	0	-	3000	cris-terminal-26	claude-code
+1798252524	decision	DSK-126	0	-	3000	cris-terminal-27	claude-code
+1798252529	lint	-	0	-	43000	-	claude-code
+1798252641	status	DSK-125	0	-	2000	-	claude-code
+1798252644	status	DSK-126	0	-	1000	-	claude-code
+1798252645	status	DSK-127	0	-	1000	-	claude-code
+1798252653	wait	DSK-125	4	-	542000	cris-terminal-26	claude-code
+1798252653	wait	DSK-126	4	-	542000	cris-terminal-27	claude-code
+1798252653	wait	DSK-127	4	-	542000	cris-terminal-28	claude-code
+1798253205	next	-	0	-	4000	-	claude-code
+1798253220	status	DSK-129	0	-	2000	cris-terminal-29	claude-code
+1798253224	claim	DSK-129	0	-	7000	cris-terminal-29	claude-code
+1798253231	inbox	-	0	-	1000	cris-terminal-29	claude-code
+1798253245	allow	-	0	-	1000	cris	other
+1798253290	hook-digest	-	0	-	2000	-	claude-code
+1798253297	status	DSK-125	0	-	3000	-	claude-code
+1798253903
+1798253300	status	DSK-126	1	-	1000	-	claude-code
+1798253301	status	DSK-127	0	-	2000	-	claude-code
+1798253903	red	DSK-129	0	-	20000	cris-terminal-29	claude-code
+1798253889	pace	-	0	-	0	cris-terminal-29	claude-code
