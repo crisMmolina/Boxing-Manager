@@ -4079,7 +4079,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 0.5 d
 - **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §A · punto 6 · ADR 0005
 - **Depends on:** None
-- **Paths:** central/src/main/java/com/sigebox/central/ui/result/ResultTable.java, central/src/main/java/com/sigebox/central/service/ResultService.java, central/src/main/java/com/sigebox/central/export/ResultSheet.java, central/src/main/java/com/sigebox/central/export/ExportService.java, central/src/main/java/com/sigebox/central/export/ReporteEvento.java, central/src/main/java/com/sigebox/central/export/ReporteSesion.java, central/src/main/resources/com/sigebox/central/v7-resultado.css, central/src/test/java/com/sigebox/central/ui/result/DescuentoVisibleTest.java, central/src/test/java/com/sigebox/central/export/DescuentoExportadoTest.java
+- **Paths:** central/src/main/java/com/sigebox/central/ui/result/ResultTable.java, central/src/main/java/com/sigebox/central/service/ResultService.java, central/src/main/java/com/sigebox/central/export/ResultSheet.java, central/src/main/java/com/sigebox/central/export/ExportService.java, central/src/main/java/com/sigebox/central/export/ReporteEvento.java, central/src/main/java/com/sigebox/central/export/ReporteSesion.java, central/src/main/resources/com/sigebox/central/v7-resultado.css, central/src/test/java/com/sigebox/central/ui/result/DescuentoVisibleTest.java, central/src/test/java/com/sigebox/central/export/DescuentoExportadoTest.java, central/src/test/java/com/sigebox/central/export/XlsxExportTest.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
   - Recipe: table · Hero: TOTAL
@@ -4100,7 +4100,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 0.5 d
 - **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §A · punto 5
 - **Depends on:** None
-- **Paths:** central/src/main/java/com/sigebox/central/App.java, central/src/main/java/com/sigebox/central/ui/result/ResultStepScreen.java, central/src/main/java/com/sigebox/central/ui/result/ResultScreen.java, central/src/test/java/com/sigebox/central/ui/result/CierreEnPantallaTest.java
+- **Paths:** central/src/main/java/com/sigebox/central/App.java, central/src/main/java/com/sigebox/central/ui/result/ResultStepScreen.java, central/src/main/java/com/sigebox/central/ui/result/ResultScreen.java, central/src/test/java/com/sigebox/central/ui/result/CierreEnPantallaTest.java, central/src/test/java/com/sigebox/central/ui/result/ResultStepScreenTest.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
   - Recipe: detail · Hero: el banner «GANA ROJA / GANA AZUL»
