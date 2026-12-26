@@ -300,3 +300,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1798252268 | DSK-127 | Tabla de una fila; sin fila, el más nuevo | Why: Una base anterior abre igual y la versión anterior ignora la tabla
 - 1798252437 | allow | cris | test change: DSK-126 | Why: Se quita el boton Ver resultado; el resultado se queda en pantalla
 - 1798252448 | allow | cris | test change: DSK-125 | Why: El round se muestra como lo puso el juez; el descuento va aparte y el total no cambia
+- 1798254286 | DSK-129 | la barra del combate lleva Editar roja/azul; clic en quien descansa elige su combate de ronda 2 | Why: LlaveView esta fuera de Paths
