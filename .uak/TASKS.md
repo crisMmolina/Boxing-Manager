@@ -4497,3 +4497,23 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Test-First:** no (capturas y reporte)
 - **Verify:** `test -s docs/specs/014-correcciones-uso/barrido.md`
 - **Next step:** correr los arneses de QA-016
+
+## DSK-142 · La llave de 17 a 32 lugares también dice la alcaldía o club de cada peleador
+
+- **Type:** fix
+- **Priority:** P1
+- **Estimate:** 0.25 d
+- **Rubric / Spec:** docs/specs/011-torneos/spec.md §F.2 · docs/design/v7.md (Llave) · pedido de zoe del 26/12: «algunas gráficas no tienen la alcaldía que representan»
+- **Depends on:** DSK-124
+- **Paths:** central/src/main/java/com/sigebox/central/export/DibujoLlave.java, central/src/test/java/com/sigebox/central/export/LlaveDibujadaPdfTest.java
+- **Reads:** docs/design/v7.md, central/src/main/java/com/sigebox/central/export/ReporteLlave.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: hoja membretada · Hero: la llave
+  - En las hojas de 32 lugares (de 17 inscritos en adelante) cada peleador de la primera ronda lleva su club en el mismo renglón, a la derecha del nombre, sin encimarse (prueba)
+  - En las rondas siguientes de esas hojas el club va bajo el nombre, como en las llaves chicas (prueba)
+  - La llave de 32 sigue en una hoja, la de 64 en dos y la de 128 en cinco; las llaves de hasta 16 lugares no cambian; las pruebas de DSK-124 siguen verdes sin editarlas
+  - Capturas del PDF de 18, 32 y 64 lugares con nombres ficticios, y design-critic SHIP
+- **Tests:** laLlaveDe32DiceElClubDeCadaPeleador, elClubNoSeEncimaConElNombre
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.export.*'`
+- **Next step:** prueba: `LlaveDibujadaPdfTest` lee el PDF de 32 inscritos y pide el club de los 32
