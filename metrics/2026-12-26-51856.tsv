@@ -1,6 +1,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1798241678	lint	-	0	-	44000	-	claude-code
 1798241959	status	-	0	-	4000	-	claude-code
 1798249832
@@ -58,3 +59,29 @@
 1798253301	status	DSK-127	0	-	2000	-	claude-code
 1798253903	red	DSK-129	0	-	20000	cris-terminal-29	claude-code
 1798253889	pace	-	0	-	0	cris-terminal-29	claude-code
+1798255224	bb	-	0	-	4000	-	claude-code
+1798254286	checkpoint	DSK-129	0	-	8000	cris-terminal-29	claude-code
+1798254294	status	DSK-125	0	-	1000	cris-terminal-29	claude-code
+1798254295	status	DSK-126	0	-	1000	cris-terminal-29	claude-code
+1798254296	status	DSK-127	0	-	2000	cris-terminal-29	claude-code
+1798254412	next	-	0	-	6000	cris-terminal-30	claude-code
+1798254418	status	DSK-125	0	-	1000	-	claude-code
+1798254419	status	DSK-126	0	-	1000	-	claude-code
+1798254421	status	DSK-127	0	-	1000	-	claude-code
+1798254481	status	DSN-012	0	-	2000	cris-terminal-30	claude-code
+1798254485	claim	DSN-012	0	-	7000	cris-terminal-30	claude-code
+1798254492	inbox	-	0	-	2000	cris-terminal-30	claude-code
+1798254692	done	DSK-129	0	-	10000	cris-terminal-29	claude-code
+1798254838	checkpoint	DSN-012	0	-	4000	cris-terminal-30	claude-code
+1798254863	done	DSN-012	0	-	8000	cris-terminal-30	claude-code
+1798254872	status	DSK-125	0	-	3000	-	claude-code
+1798254876	status	DSK-126	0	-	1000	-	claude-code
+1798254877	status	DSK-127	0	-	2000	-	claude-code
+1798254880	status	DSK-129	0	-	1000	-	claude-code
+1798255224
+1798254881	status	DSN-012	1	-	1000	-	claude-code
+1798255179	pace	-	0	-	0	-	claude-code
+1798255224	wt	-	2	unknown-command	0	-	claude-code
+1798255208	review	DSK-126	3	conflict	3000	cris-terminal-31	claude-code
+1798255213	status	DSK-126	0	-	2000	cris-terminal-31	claude-code
+1798255221	status	DSK-126	0	-	1000	cris-terminal-31	claude-code
