@@ -1,27 +1,23 @@
 package com.sigebox.central.ui.funcion;
 
 import com.sigebox.central.db.Database;
+import com.sigebox.central.db.FuncionRepository;
 import java.util.Optional;
 
 /**
- * Cuál es la función en curso: la más reciente. {@code FuncionService} solo busca por id, así que la
- * pantalla lo lee aquí (como {@code LogQuery}); sobrevive a un reinicio de la central.
+ * Cuál es el evento abierto (ADR 0011): el que la mesa creó o abrió por última vez. Se guarda en la base, así que
+ * sobrevive a un reinicio de la central. Las pantallas lo leen aquí.
  */
 public final class FuncionQuery {
 
-    private final Database db;
+    private final FuncionRepository eventos;
 
     public FuncionQuery(Database db) {
-        this.db = db;
+        this.eventos = new FuncionRepository(db);
     }
 
-    /** Id de la función más reciente, si hay alguna. */
+    /** Id del evento abierto, si hay alguno. */
     public Optional<String> latest() {
-        return db.inTransaction(c -> {
-            try (var ps = c.prepareStatement("SELECT id FROM funcion ORDER BY created_ms DESC, rowid DESC LIMIT 1");
-                    var rs = ps.executeQuery()) {
-                return rs.next() ? Optional.of(rs.getString(1)) : Optional.<String>empty();
-            }
-        });
+        return eventos.abierto();
     }
 }
