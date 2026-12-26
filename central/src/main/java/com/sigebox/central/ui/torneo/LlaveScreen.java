@@ -455,11 +455,19 @@ public final class LlaveScreen {
                 llave.seleccionar(seleccionado);
             });
             llenarBarra(barra, lv.get());
-            llave.alSeleccionar(id -> {
+            Consumer<IdCombate> seleccionar = id -> {
                 seleccionado = id;
                 llave.seleccionar(id);
                 llenarBarra(barra, lv.get());
-            });
+            };
+            llave.alSeleccionar(seleccionar);
+            // Un descanso no es un combate: un clic en quien descansa elige el de la segunda ronda, que ya es suyo.
+            for (int i = 0; i < llave.pasan().size(); i++) {
+                if (llave.pasan().get(i) != null) {
+                    var siguienteCombate = new IdCombate(2, i / 2 + 1);
+                    llave.cruces().get(i).setOnMouseClicked(x -> seleccionar.accept(siguienteCombate));
+                }
+            }
             cuerpo.getChildren().add(barra);
         }
         // Antes de bloquear, la lista de inscritos (de donde viaja el sorteo) va bajo la llave.

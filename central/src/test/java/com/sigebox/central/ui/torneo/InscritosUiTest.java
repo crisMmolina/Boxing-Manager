@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sigebox.central.db.Database;
 import com.sigebox.central.db.FuncionRepository;
+import com.sigebox.central.export.ReporteSesion;
 import com.sigebox.central.server.SeatTokens;
 import com.sigebox.central.service.CombateService;
 import com.sigebox.central.service.FightService;
@@ -416,6 +417,57 @@ class InscritosUiTest {
     }
 
     @Test
+    void quienDescansaEnLaPrimeraRondaTambienSeEditaConUnClic() throws Exception {
+        crearDivisiones();
+        long division = division("54").id();
+        for (String extra : List.of("Elena Ficticia Siete", "Fabiola Ficticia Ocho")) {
+            torneo.agregarInscrito(EVENTO, division, extra, "Club Centro");
+        }
+        torneo.sortear(EVENTO, division);
+        torneo.bloquear(EVENTO, division);
+        // Llave de 8 con 6: dos descansos. El de abajo prueba que se elige el combate de su mitad.
+        var segunda = combates.llave(EVENTO, division).combates().stream()
+                .filter(v -> v.combate().id().equals(new IdCombate(2, 2))).findFirst().orElseThrow().combate();
+        long descansa = segunda.roja() != null ? segunda.roja() : segunda.azul();
+        var antes = TorneoQuery.bonito(torneo.inscritos(EVENTO).stream().filter(i -> i.id() == descansa).findFirst()
+                .orElseThrow().nombre());
+        var root = llave(division);
+        dialogos.inscrito = new String[] {"Corregida Ficticia", "Club Nuevo"};
+        FxTest.onFx(() -> {
+            var nombres = all(root).stream().filter(n -> n.getStyleClass().contains("llave-nombre")
+                    && n instanceof javafx.scene.control.Label l && l.getText().equalsIgnoreCase(antes)).toList();
+            assertEquals(2, nombres.size(), "sale en su descanso y en la segunda ronda");
+            clic(nombres.stream().min(java.util.Comparator.comparingDouble(
+                    n -> n.localToScene(n.getBoundsInLocal()).getMinX())).orElseThrow());
+            accesible(root, "Editar a " + antes).fire();
+            return null;
+        });
+        assertEquals("CORREGIDA FICTICIA", torneo.inscritos(EVENTO).stream().filter(i -> i.id() == descansa)
+                .findFirst().orElseThrow().nombre());
+    }
+
+    @Test
+    void elNombreCorregidoSaleEnLosReportes() throws Exception {
+        crearDivisiones();
+        long division = division("54").id();
+        torneo.sortear(EVENTO, division);
+        torneo.bloquear(EVENTO, division);
+
+        torneo.editarInscrito(EVENTO, inscrito("ANA FICTICIA UNO"), "Corregida Ficticia", "Club Nuevo");
+
+        var vista = query.divisiones(EVENTO).stream().filter(v -> v.division().id() == division).findFirst()
+                .orElseThrow();
+        var llave = DivisionesScreen.llaveDe("Copa Inventada", "2026-12-20", vista,
+                combates.llave(EVENTO, division)).toString().toLowerCase();
+        var sesion = ReporteSesion.de("Copa Inventada", "20/12/2026", sesiones.sesiones(EVENTO).get(0)).toString()
+                .toLowerCase();
+        for (var reporte : List.of(llave, sesion)) {
+            assertTrue(reporte.contains("corregida ficticia"), reporte);
+            assertFalse(reporte.contains("ana ficticia uno"), reporte);
+        }
+    }
+
+    @Test
     void antesDeBloquearLosInscritosDeLaLlaveTambienSeEditan() throws Exception {
         crearDivisiones();
         var root = llave(division("54").id());
@@ -470,6 +522,11 @@ class InscritosUiTest {
                 new Caso("editar-bloqueada", DivisionesScreen.ID,
                         n -> accesible(n, "Ver inscritos de " + SUB15).fire(),
                         n -> accesible(n, "Editar a Ana Ficticia Uno").fire())));
+        torneo.agregarInscrito(EVENTO, division("60").id(), "Fito Ficticio Siete", "Club Sur");
+        torneo.sortear(EVENTO, division("60").id());
+        torneo.bloquear(EVENTO, division("60").id());
+        LlaveScreen.abrir(query, division("60").id(), id -> { });
+        capturar(out, screens, List.of(new Caso("llave-con-descanso", LlaveScreen.ID, n -> { }, null)));
         Files.copy(out.resolve("divisiones-inscritos-1280-claro.png"), out.resolve("1280.png"),
                 StandardCopyOption.REPLACE_EXISTING);
     }
