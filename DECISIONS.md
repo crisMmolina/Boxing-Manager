@@ -297,3 +297,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1797966608 | allow | cris | test change: DSK-121 | Why: pedido de cris 22/12: v7 En vivo (CERRAR ROUND N, Shift, Terminar sin rojo, sin franja en −1)
 - 1798249851 | DSK-125 | ResultSheet.Cell sigue descontada; se muestra puesto() = celda + descuentos | Why: ResultServiceTest fija que sheet() suma al total
 - 1798250378 | DSK-126 | UltimaCerrada vive en App y vale solo en su evento | Why: findActive excluye CERRADA: sin eso el paso saltaba a la siguiente pelea sin ganador
+- 1798252268 | DSK-127 | Tabla de una fila; sin fila, el más nuevo | Why: Una base anterior abre igual y la versión anterior ignora la tabla
