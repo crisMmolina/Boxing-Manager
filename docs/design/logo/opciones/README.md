@@ -15,11 +15,22 @@ Abre `index.html` para verlas lado a lado, o `comparacion.png` si solo quieres l
 
 ## Elección
 
-Pendiente: la hace cris. Al elegir se escribe aquí la opción, la fecha y los cambios pedidos, y el dibujo final queda en `elegido.svg`.
+**Opción B, careta con pómulos.** La eligió cris el 2026-12-25 («la opcion b del logo es la que mas me gusta»), sin cambios al dibujo.
+
+El dibujo final es `elegido.svg`: caja `0 0 64 64` y cuatro piezas (`casco`, `frente`, `pomulo-rojo`, `pomulo-azul`), solo `<path>` relleno con `M L C Z` absolutos y sin huecos.
+
+| Dónde | Casco y frente | Pómulo rojo | Pómulo azul |
+|---|---|---|---|
+| Sobre claro, PDF e ícono de Box Central | `#0A1F44` | `#B22234` | `#1F4FA8` |
+| Sobre oscuro | `#FFFFFF` | `#FF7A8A` | `#8DB4F0` |
+| Ícono de Box Juez (fondo `#B22234`) | `#FFFFFF` | `#FFFFFF` | `#0A1F44` |
+| Una tinta | un solo color | igual | igual |
+
+Llevarlo a las apps, los PDF y los Excel es la tarea que sigue (spec 014, punto 11).
 
 ## Notas
 
 - Dibujos propios, hechos para esta tarea. No se partió de ningún logo ajeno, pero **no se hizo una búsqueda de marcas registradas**.
 - Colores de la marca (`../README.md`). Sobre oscuro van los tonos claros de `v7.md` §2.1 (`#FF7A8A` y `#8DB4F0`), porque los de la marca tienen poco contraste sobre marino.
-- Las opciones D, E y F usan recortes o trazos. `elegido.svg` se entrega solo con `<path>` relleno, como pide `../README.md`, para copiarlo a Android, JavaFX y PDF.
+- Las opciones D, E y F usan recortes o trazos. `elegido.svg` va solo con `<path>` relleno, como pide `../README.md`, para copiarlo a Android, JavaFX y PDF.
 - La página no tiene nada de internet: usa Montserrat si está instalada y, si no, la letra del sistema.
