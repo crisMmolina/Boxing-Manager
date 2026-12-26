@@ -305,3 +305,5 @@ Why: a reversible option after 15 min keeps work moving.
 - 1798254412 | deadline decision/DSK-126-1798252524/1798253424 | BLOCKED_OTHER_TASK | Option: Sumar a Paths de DSK-126 central/src/test/java/com/sigebox/central/ui/result/ResultStepScreenTest.java; Why: cris autorizó cambiar esa prueba en el chat y con allow --tests (25/12); no money, accounts, publishing or scope expansion.
 - 1798254838 | DSN-012 | recomendada B | Why: se reconoce como careta y conserva el marino
 - 1798256438 | DSK-135 | titulo '· segundas peleas' y la ronda debajo | Why: SesionesScreenTest y SesionesV7Test fijan 'Segunda ronda · N de M' y no se editan
+- 1798325265 | deadline lease/DSK-128/1798273875 | REQUIRES_RECOVERY | Claim kept; read the summary and use release --expired --read-summary. No work is deleted.
+- 1798325265 | deadline lease/DSK-130/1798274456 | REQUIRES_RECOVERY | Claim kept; read the summary and use release --expired --read-summary. No work is deleted.
