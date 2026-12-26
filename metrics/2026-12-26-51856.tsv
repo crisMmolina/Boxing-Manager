@@ -3,6 +3,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1798241678	lint	-	0	-	44000	-	claude-code
 1798241959	status	-	0	-	4000	-	claude-code
 1798249832
@@ -109,3 +110,35 @@
 1798255699	inbox	-	0	-	1000	cris-terminal-32	claude-code
 1798255700	review	DSK-129	3	conflict	2000	cris-v6b	claude-code
 1798255703	review	DSN-012	3	conflict	2000	cris-v6b	claude-code
+1798255707	hook-digest	-	0	-	2000	-	claude-code
+1798256473	learn	-	2	error	0	cris-terminal-32	claude-code
+1798255712	status	-	0	-	3000	-	claude-code
+1798255771	status	-	0	-	4000	-	claude-code
+1798255780	status	-	0	-	1000	-	claude-code
+1798255782	status	DSK-125	0	-	1000	-	claude-code
+1798255783	status	DSK-126	0	-	1000	-	claude-code
+1798255784	status	DSK-127	0	-	4000	-	claude-code
+1798255788	status	DSK-129	0	-	1000	-	claude-code
+1798255789	status	DSN-012	0	-	2000	-	claude-code
+1798256473	red	DSK-135	0	-	8000	cris-terminal-32	claude-code
+1798255792	review	DSK-125	3	conflict	4000	cris-v6b	claude-code
+1798255800	status	-	0	-	4000	-	claude-code
+1798256473	red	DSK-135	0	-	16000	cris-terminal-32	claude-code
+1798255821	register-reviewer	-	0	-	4000	cris	other
+1798255834	review	DSK-125	0	-	8000	cris-v6b	claude-code
+1798255842	review	DSK-126	0	-	8000	cris-v6b	claude-code
+1798255851	review	DSK-127	0	-	10000	cris-v6b	claude-code
+1798255861	review	DSK-129	0	-	9000	cris-v6b	claude-code
+1798255870	review	DSN-012	0	-	8000	cris-v6b	claude-code
+1798255879	status	-	0	-	2000	cris-v6b	claude-code
+1798256282	status	DSK-125	0	-	3000	-	claude-code
+1798256286	status	DSK-126	0	-	1000	-	claude-code
+1798256287	status	DSK-127	0	-	1000	-	claude-code
+1798256289	status	DSK-129	0	-	1000	-	claude-code
+1798256290	status	DSN-012	0	-	1000	-	claude-code
+1798256291	inbox	-	0	-	2000	cris-terminal-29	claude-code
+1798256302	inbox	-	0	-	1000	cris-terminal-26	claude-code
+1798256304	inbox	-	0	-	1000	cris-terminal-27	claude-code
+1798256305	inbox	-	0	-	2000	cris-terminal-28	claude-code
+1798256408	merge	DSN-012	0	-	105000	cris-terminal-30	claude-code
+1798256438	checkpoint	DSK-135	0	-	4000	cris-terminal-32	claude-code
