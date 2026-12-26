@@ -1,5 +1,5 @@
 # ADR 0011 · El evento abierto se guarda
-- Status: proposed (falta que cris lo acepte) · Date: 2026-12-25 · Decider: cris · Spec: 014 §D · Relacionado: ADR 0007 (torneos) · reemplaza la regla de la spec 012 de que un evento anterior es solo de consulta
+- Status: accepted (cris, 2026-12-25) · Date: 2026-12-25 · Decider: cris · Spec: 014 §D · Relacionado: ADR 0007 (torneos) · reemplaza la regla de la spec 012 de que un evento anterior es solo de consulta
 
 ## Context
 La central trabajaba siempre con el evento más nuevo: Evento, Sesiones, Resultado, Bitácora y el reporte lo calculaban con `ORDER BY created_ms DESC`. Con dos eventos a medias, crear el segundo dejaba al primero sin manera de continuarlo. cris pidió poder cambiar de evento y seguir cualquiera.
