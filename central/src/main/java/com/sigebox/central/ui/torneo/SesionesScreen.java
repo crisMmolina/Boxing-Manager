@@ -35,6 +35,7 @@ import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.geometry.VPos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.beans.property.SimpleBooleanProperty;
@@ -57,7 +58,7 @@ import javafx.stage.Window;
 
 /**
  * Sesiones del evento (spec 011 §E, spec 013, docs/design/v7.md §8.2 receta 16, DSK-109): una tarjeta por sesión, con
- * su número, «<ronda> · N de M con resultado», la descarga en PDF y Excel y la tabla de sus combates. Cada fila dice el
+ * su número, qué ronda reúne, «N de M con resultado», quién pasa por descanso, la descarga en PDF y Excel y la tabla de sus combates. Cada fila dice el
  * número de pelea, la división abreviada, la esquina Roja y la Azul con su franja y su club, y a la derecha el
  * resultado (en el color del ganador, con la insignia «papel» si vino de papel) o el estado con punto. Desde ⋯ se pelea
  * en vivo, se captura el resultado de papel, se sube, se baja o se mueve a otra sesión; Alt+↑/↓ sube y baja la fila con
@@ -72,6 +73,8 @@ public final class SesionesScreen {
     static final String YA_EN_VIVO = "Ya hay una pelea en vivo.";
     static final String AYUDA = "La sesión 1 reúne la primera ronda de todas las divisiones; la 2, la segunda."
             + " Reordena con Alt + flecha.";
+    /** Qué es la sesión 1, junto a su título (spec 014, punto 8). */
+    static final String PRIMERAS = "primeras peleas de cada división";
     /** Lo que se dice bajo el nombre de una esquina que todavía no sale del combate anterior (referencia torneo p.3). */
     static final String DEFINE = "Espera el resultado que define esta esquina";
 
@@ -211,8 +214,10 @@ public final class SesionesScreen {
             return;
         }
         List<Sesion> todas;
+        SesionService.Panorama panorama;
         try {
             todas = sesiones.sesiones(evento);
+            panorama = sesiones.panorama(evento);
         } catch (RuntimeException ex) {
             Ui.next(next, "Vuelve a intentarlo.");
             aviso = "No se pudieron leer las sesiones. Nada cambió.";
@@ -222,10 +227,11 @@ public final class SesionesScreen {
         }
         if (todas.isEmpty()) {
             Ui.next(next, "Sortea una llave en Divisiones.");
-            var ir = Ui.secondary("Ir a Divisiones");
-            ir.setOnAction(e -> go.accept(DivisionesScreen.ID));
-            header.action(ir);
+            header.action(irADivisiones());
             var vacio = new VBox(8, Ui.cardTitle(VACIO), ayuda());
+            if (!panorama.sinSortear().isEmpty()) {
+                vacio.getChildren().add(Ui.support(faltan(panorama.sinSortear())));
+            }
             vacio.getStyleClass().add("sesion-card");
             raiz.getChildren().setAll(header, next, vacio);
             return;
@@ -241,9 +247,12 @@ public final class SesionesScreen {
         if (aviso != null) {
             hijos.add(aviso());
         }
+        if (!panorama.sinSortear().isEmpty()) {
+            hijos.add(porSortear(panorama.sinSortear()));
+        }
         var pendientes = pendientes(evento);
         for (var sesion : todas) {
-            hijos.add(tarjeta(evento, sesion, todas.size(), hayEnVivo, proxima, pendientes));
+            hijos.add(tarjeta(evento, sesion, todas.size(), hayEnVivo, proxima, pendientes, panorama.descansos()));
         }
         raiz.getChildren().setAll(hijos);
         if (foco != null) {
@@ -256,21 +265,29 @@ public final class SesionesScreen {
 
     /** Una tarjeta por sesión (receta 16): número en cuadro, «SESIÓN N», la ronda y el avance, y la tabla. */
     private Node tarjeta(String evento, Sesion sesion, int cuantas, boolean hayEnVivo, Long proxima,
-            List<Pendiente> pendientes) {
+            List<Pendiente> pendientes, List<TorneoService.Inscrito> descansos) {
         var numero = new Label(String.valueOf(sesion.numero()));
         numero.getStyleClass().add("sesion-numero");
         var titulo = new Label(("Sesión " + sesion.numero()).toUpperCase(Locale.ROOT));
         titulo.getStyleClass().add("sesion-titulo");
+        titulo.setMinWidth(Region.USE_PREF_SIZE);
+        var que = new Label("· " + (sesion.numero() == 1 ? PRIMERAS
+                : ronda(sesion.numero()).toLowerCase(Locale.ROOT)));
+        que.getStyleClass().add("sesion-que");
+        que.setMinWidth(Region.USE_PREF_SIZE);
+        var linea = new FlowPane(8, 0, titulo, que);
+        linea.setRowValignment(VPos.BASELINE);
         var avance = new Label(subtitulo(sesion));
         avance.getStyleClass().add("sesion-avance");
         avance.setWrapText(true);
-        var textos = new VBox(4, titulo, avance);
+        var textos = new VBox(4, linea, avance);
         textos.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(textos, Priority.ALWAYS);
         var guardado = new Label();
         guardado.getStyleClass().add("sesion-guardado");
         guardado.setWrapText(true);
         mostrar(guardado, "");
-        var cabeza = new HBox(16, numero, textos, Ui.grow(), descarga(evento, sesion, guardado));
+        var cabeza = new HBox(16, numero, textos, descarga(evento, sesion, guardado));
         cabeza.setAlignment(Pos.CENTER_LEFT);
 
         var tabla = new VBox();
@@ -289,6 +306,12 @@ public final class SesionesScreen {
         }
 
         var tarjeta = new VBox(12, cabeza, tabla, guardado);
+        if (sesion.numero() == 1 && !descansos.isEmpty()) {
+            // Antes de la tabla: con muchas peleas, al final no se vería.
+            var descanso = Ui.support(porDescanso(descansos));
+            descanso.getStyleClass().add("sesion-descanso");
+            tarjeta.getChildren().add(1, descanso);
+        }
         tarjeta.getStyleClass().add("sesion-card");
         // Los que esperan a las dos esquinas: los de una esquina ya tienen su fila; aquí, el resto.
         int dosVacias = Math.max(0, sesion.esperan() - propios.size());
@@ -362,12 +385,51 @@ public final class SesionesScreen {
      * combates son sus peleas más los que esperan a sus esquinas (no tienen fila de pelea, pero sí aparecen en la tarjeta).
      */
     static String subtitulo(Sesion sesion) {
-        var ronda = RONDAS.getOrDefault(sesion.numero(), "Ronda " + sesion.numero());
+        // Desde la 2, la ronda ya va en el título («SESIÓN 2 · segunda ronda»): aquí no se repite.
+        var ronda = sesion.numero() == 1 ? ronda(1) + " · " : "";
         int total = sesion.peleas().size() + sesion.esperan();
         if (total == 0) {
-            return ronda + " · sin peleas listas todavía";
+            return ronda.isEmpty() ? "Sin peleas listas todavía" : ronda + "sin peleas listas todavía";
         }
-        return ronda + " · " + sesion.conResultado() + " de " + total + " con resultado";
+        return ronda + sesion.conResultado() + " de " + total + " con resultado";
+    }
+
+    private static String ronda(int numero) {
+        return RONDAS.getOrDefault(numero, "Ronda " + numero);
+    }
+
+    /** «Faltan 2 divisiones por sortear; sus peleas aún no salen aquí: … y ….» */
+    private static String faltan(List<TorneoService.Division> divisiones) {
+        int n = divisiones.size();
+        return (n == 1 ? "Falta 1 división" : "Faltan " + n + " divisiones")
+                + " por sortear; sus peleas aún no salen aquí: "
+                // El peso no se parte de su «kg» al cambiar de renglón.
+                + lista(divisiones.stream().map(d -> TorneoQuery.titulo(d).replace(" kg", "\u00a0kg")).toList()) + ".";
+    }
+
+    /** El aviso de las divisiones sin sorteo, con el camino para sortearlas. */
+    private Node porSortear(List<TorneoService.Division> divisiones) {
+        var texto = new Label(faltan(divisiones));
+        texto.setWrapText(true);
+        HBox.setHgrow(texto, Priority.ALWAYS);
+        texto.setMaxWidth(Double.MAX_VALUE);
+        var fila = new HBox(12, Icons.icon("circle-alert", 18), texto, irADivisiones());
+        fila.setAlignment(Pos.CENTER_LEFT);
+        fila.getStyleClass().add("sesiones-aviso");
+        return fila;
+    }
+
+    private Button irADivisiones() {
+        var ir = Ui.secondary("Ir a Divisiones");
+        ir.setMinWidth(Region.USE_PREF_SIZE);
+        ir.setOnAction(e -> go.accept(DivisionesScreen.ID));
+        return ir;
+    }
+
+    private static String porDescanso(List<TorneoService.Inscrito> descansos) {
+        int n = descansos.size();
+        return (n == 1 ? "1 inscrito pasa" : n + " inscritos pasan") + " directo a la segunda ronda por descanso: "
+                + lista(descansos.stream().map(TorneoService.Inscrito::nombre).toList()) + ".";
     }
 
     /**
@@ -379,6 +441,18 @@ public final class SesionesScreen {
         return peleas.stream().filter(PeleaSesion::enVivo).findFirst()
                 .or(() -> peleas.stream().filter(p -> !p.conResultado()).findFirst())
                 .map(PeleaSesion::combateId).orElse(null);
+    }
+
+    /** «A, B y C»; con más de cuatro, las tres primeras y cuántas faltan. */
+    static String lista(List<String> nombres) {
+        if (nombres.size() == 1) {
+            return nombres.get(0);
+        }
+        if (nombres.size() > 4) {
+            return String.join(", ", nombres.subList(0, 3)) + " y " + (nombres.size() - 3) + " más";
+        }
+        int ultimo = nombres.size() - 1;
+        return String.join(", ", nombres.subList(0, ultimo)) + " y " + nombres.get(ultimo);
     }
 
     /** «Pelea o captura la pelea 37.»: la primera pelea sin resultado de cualquier sesión. */

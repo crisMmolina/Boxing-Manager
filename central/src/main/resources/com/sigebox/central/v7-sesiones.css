@@ -103,6 +103,11 @@
     -fx-font-size: 22px;
     -fx-text-fill: -sg7-texto;
 }
+/* Qué ronda reúne la sesión, junto a su título. */
+.sesiones-v7 .label.sesion-que {
+    -fx-font-size: 18px;
+    -fx-text-fill: -sg7-texto-2;
+}
 .sesiones-v7 .label.sesion-avance {
     -fx-font-size: 14px;
     -fx-text-fill: -sg7-texto-2;
