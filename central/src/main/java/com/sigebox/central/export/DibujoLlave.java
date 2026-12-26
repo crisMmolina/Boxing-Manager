@@ -42,6 +42,10 @@ final class DibujoLlave {
     record Texto(String texto, float tamano, float angosto) {
     }
 
+    /** Un nombre y su club, ya a la medida de su renglón. */
+    record Renglon(Texto nombre, Texto club) {
+    }
+
     /** Medidas de las cajas: menos altas y sin club cuantos más combates lleva la hoja. */
     private record Medida(float renglon, float nombre, float club, float resultado) {
 
@@ -376,6 +380,14 @@ final class DibujoLlave {
             fin--;
         }
         return new Texto(s.substring(0, fin).stripTrailing() + "…", tamano, ANGOSTO_MIN);
+    }
+
+    /**
+     * Nombre y club en un mismo renglón de {@code ancho}: el club, a la derecha, toma a lo más {@link #CLUB_MAX} y el
+     * nombre cabe en lo que queda, así que nunca se enciman.
+     */
+    static Renglon enRenglon(String nombre, String club, BaseFont fuente, float tamano, float tamanoClub, float ancho) {
+        return new Renglon(ajustar(nombre, fuente, tamano, ancho), ajustar(club, NORMAL, tamanoClub, ancho));
     }
 
     private static void escribir(PdfContentByte cb, Texto t, BaseFont fuente, Color color, float x, float y) {

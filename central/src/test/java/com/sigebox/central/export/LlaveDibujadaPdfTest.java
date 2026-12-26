@@ -178,6 +178,47 @@ class LlaveDibujadaPdfTest {
         }
     }
 
+    /** DSK-142: en la hoja de 32 el club va a la derecha del nombre y, en las rondas siguientes, debajo. */
+    @Test
+    void laLlaveDe32DiceElClubDeCadaPeleador() throws Exception {
+        for (int n : new int[] {17, 18, 32, 64}) {
+            var hojas = paginas(sorteada(n, 1).pdf(RELOJ));
+            assertEquals(n == 64 ? 2 : 1, hojas.size(), "el club no agrega hojas: " + n);
+            var t = String.join("\n", hojas);
+            for (var cruce : Llave.para(n).primeraRonda()) {
+                boolean descansa = cruce.segundo() == null;
+                assertEquals(descansa ? 2 : 1, vecesClub(t, cruce.primero()),
+                        n + " inscritos, lugar " + cruce.primero() + (descansa ? ": en su descanso y donde pasa" : ""));
+                if (!descansa) {
+                    assertEquals(1, vecesClub(t, cruce.segundo()), n + " inscritos, lugar " + cruce.segundo());
+                }
+            }
+        }
+    }
+
+    private static int vecesClub(String texto, int lugar) {
+        return (int) java.util.regex.Pattern.compile("CLUB FICTICIO " + lugar + "(?!\\d)").matcher(texto).results()
+                .count();
+    }
+
+    @Test
+    void elClubNoSeEncimaConElNombre() {
+        var largo = "MARÍA GUADALUPE FERNANDA MONTSERRAT DE LOS ÁNGELES SANTILLÁN";
+        for (var fuente : List.of(HojaMembretada.MONTSERRAT_EXTRABOLD, HojaMembretada.MONTSERRAT_MEDIUM)) {
+            for (var nombre : List.of("ANA FICTICIA", largo)) {
+                for (var club : List.of("CLUB UNO", "ASOCIACIÓN DEPORTIVA INVENTADA DEL SUR ORIENTE")) {
+                    var r = DibujoLlave.enRenglon(nombre, club, fuente, 6.5f, 5.2f, 160);
+                    float usa = fuente.getWidthPoint(r.nombre().texto(), r.nombre().tamano()) * r.nombre().angosto()
+                            + HojaMembretada.MONTSERRAT_MEDIUM.getWidthPoint(r.club().texto(), r.club().tamano())
+                                    * r.club().angosto();
+                    assertTrue(usa <= 157, "queda aire entre los dos: " + usa + " de 160: " + r);
+                    assertTrue(r.nombre().texto().startsWith(nombre.substring(0, 12)), "el nombre se lee: " + r);
+                    assertTrue(r.club().texto().startsWith(club.substring(0, 8)), "el club se lee: " + r);
+                }
+            }
+        }
+    }
+
     /** Lo que descarga Divisiones: con los clubes de cada esquina y, sin sorteo, sin lugar para las bajas. */
     @Test
     void laDescargaDeDivisionesLlevaLosClubesYNoCuentaLasBajas(@TempDir Path carpeta) throws Exception {
