@@ -3,9 +3,13 @@ package com.sigebox.central.ui.result;
 import com.sigebox.central.export.ResultSheet;
 import com.sigebox.central.ui.Labels;
 import com.sigebox.central.ui.theme.Ui;
+import com.sigebox.core.model.Descuento;
 import com.sigebox.core.model.Esquina;
 import com.sigebox.core.model.Ganador;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
 import javafx.geometry.HPos;
@@ -45,7 +49,8 @@ final class ResultTable {
         for (var row : sheet.rows()) {
             grid.add(Ui.support("Juez " + row.seat() + (row.name() == null ? "" : " · " + row.name())), x, 0);
             for (var c : row.cells()) {
-                grid.add(c.red() == null ? Ui.support("—") : score(c.red(), c.blue()), x, c.round());
+                grid.add(c.red() == null ? Ui.support("—") : score(sheet.puesto(row.seat(), c, Esquina.ROJA),
+                        sheet.puesto(row.seat(), c, Esquina.AZUL)), x, c.round());
             }
             grid.add(Ui.support(descuentos(sheet, row.seat())), x, rounds + 1);
             grid.add(score(row.totalRed(), row.totalBlue()), x, rounds + 2);
@@ -56,9 +61,9 @@ final class ResultTable {
 
     /**
      * Tabla v7 (docs/design/v7.md §5.5, referencia p.5): por round, R y A de cada juez; después DESC. (descuentos de
-     * cada esquina), TOTAL R y A, y GANADOR con su punto de color. Todo viene de {@code core}: los puntos ya llevan los
-     * descuentos y el ganador de cada juez es el de su tarjeta. Aquí solo se acomodan y se suman los descuentos por
-     * esquina para mostrarlos.
+     * cada esquina), TOTAL R y A, y GANADOR con su punto de color. Todo viene de {@code core} y el ganador de cada juez es
+     * el de su tarjeta. Los rounds van como los puso el juez, así que rounds − DESC. = TOTAL a la vista (DSK-125); abajo,
+     * en qué round fue cada descuento y los que no contaron.
      */
     static GridPane v7(ResultSheet sheet) {
         var grid = new GridPane();
@@ -101,12 +106,12 @@ final class ResultTable {
                 if (c.red() == null) {
                     grid.add(celda("—", "resultado-vacio"), x, fila, 2, 1);
                 } else {
-                    grid.add(puntos(c.red(), "red", false), x, fila);
-                    grid.add(puntos(c.blue(), "blue", false), x + 1, fila);
+                    grid.add(puntos(sheet.puesto(row.seat(), c, Esquina.ROJA), "red", false), x, fila);
+                    grid.add(puntos(sheet.puesto(row.seat(), c, Esquina.AZUL), "blue", false), x + 1, fila);
                 }
             }
-            grid.add(descuento(restado(sheet, row.seat(), Esquina.ROJA), "red"), desc, fila);
-            grid.add(descuento(restado(sheet, row.seat(), Esquina.AZUL), "blue"), desc + 1, fila);
+            grid.add(descuento(sheet.restado(row.seat(), Esquina.ROJA), "red"), desc, fila);
+            grid.add(descuento(sheet.restado(row.seat(), Esquina.AZUL), "blue"), desc + 1, fila);
             grid.add(puntos(row.totalRed(), "red", true), total, fila);
             grid.add(puntos(row.totalBlue(), "blue", true), total + 1, fila);
             grid.add(ganador(ganadores.get(row.seat())), ganador, fila);
@@ -114,6 +119,16 @@ final class ResultTable {
         }
         grid.getChildren().stream().filter(n -> GridPane.getRowIndex(n) >= 2)
                 .forEach(n -> n.getStyleClass().add("resultado-fila")); // filas separadas por línea (§5.5)
+        var nota = nota(sheet);
+        if (!nota.isEmpty()) {
+            var l = Ui.support(nota);
+            l.getStyleClass().add("resultado-nota");
+            l.setWrapText(true);
+            l.setMinWidth(0);
+            l.setPrefWidth(0); // no ensancha las columnas: toma el ancho de la tabla y baja de línea
+            l.setMaxWidth(Double.MAX_VALUE);
+            grid.add(l, 0, fila, ganador + 1, 1);
+        }
         // Cada columna mide lo que necesita su contenido (nunca menos: un número o un nombre no se recorta). Las de
         // rounds, descuentos y totales crecen a la vez para llenar la tarjeta; el juez y el ganador no crecen.
         grid.setMaxWidth(Double.MAX_VALUE);
@@ -172,9 +187,24 @@ final class ResultTable {
         return centrada(puntos == 0 ? celda("—", "resultado-vacio") : Ui.numeral("−" + puntos, esquina));
     }
 
-    /** Puntos que restaron a la esquina {@code esquina} en la tarjeta del juez {@code seat}. */
-    private static int restado(ResultSheet sheet, int seat, Esquina esquina) {
-        return sheet.descuentos(seat).stream().filter(d -> d.esquina() == esquina).mapToInt(d -> d.puntos()).sum();
+    /** «Descuentos: R1 Roja −2 · No contó en el total: R3 Azul −1»; vacío si no hubo. */
+    private static String nota(ResultSheet sheet) {
+        var partes = new ArrayList<String>();
+        if (!sheet.descuentos().isEmpty()) {
+            partes.add("Descuentos: " + porRound(sheet.descuentos()));
+        }
+        if (!sheet.sinContar().isEmpty()) {
+            partes.add("No contó en el total: " + porRound(sheet.sinContar()));
+        }
+        return String.join(" · ", partes);
+    }
+
+    /** «R1 Roja −2, R3 Azul −1»: los puntos de cada round y esquina, juntos. */
+    private static String porRound(List<Descuento> descuentos) {
+        var puntos = new LinkedHashMap<String, Integer>();
+        descuentos.forEach(d -> puntos.merge("R" + d.round() + " " + Labels.of(d.esquina()), d.puntos(), Integer::sum));
+        return puntos.entrySet().stream().map(e -> e.getKey() + " −" + e.getValue())
+                .collect(Collectors.joining(", "));
     }
 
     /** Punto de color de la esquina que gana la tarjeta del juez, con su texto; sin punto si no gana una esquina. */

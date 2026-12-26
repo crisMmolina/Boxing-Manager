@@ -411,8 +411,12 @@ public final class ResultService {
                     winnerLabel(pelea, total.ganador())));
         }
         var veredicto = terminacion.isEmpty() ? veredicto(resultado, fightId) : null;
+        var aplicados = resultado.totales().stream().flatMap(t -> t.descuentos().stream()).map(d -> d.id())
+                .collect(Collectors.toSet());
+        var sinContar = descuentos.byPelea(fightId).stream()
+                .filter(d -> !d.anulado() && !aplicados.contains(d.id())).toList();
         return new ResultSheet(pelea, resultado, headline(pelea, resultado, terminacion, veredicto), rows,
-                terminacion.orElse(null), veredicto);
+                terminacion.orElse(null), veredicto, sinContar);
     }
 
     /** Veredicto del desempate para {@code resultado}; {@code null} si las elecciones no cuadran con él. */

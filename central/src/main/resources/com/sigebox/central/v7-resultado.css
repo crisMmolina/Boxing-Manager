@@ -193,3 +193,6 @@
 /* Punto de la esquina ganadora (§5.6): 8 px, y el texto del ganador en texto. */
 .resultado-v7 .corner-dot-red { -fx-fill: -sg7-rojo-esquina; -fx-background-color: -sg7-rojo-esquina; }
 .resultado-v7 .corner-dot-blue { -fx-fill: -sg7-azul-esquina; -fx-background-color: -sg7-azul-esquina; }
+
+/* DSK-125: en qué round fue cada descuento y los que no contaron, bajo la tabla. */
+.resultado-v7 .resultado-nota { -fx-text-fill: -sg7-texto-2; -fx-font-size: 14px; -fx-padding: 12px 0 0 0; }
