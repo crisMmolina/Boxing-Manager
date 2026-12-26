@@ -222,23 +222,18 @@ class ResultStepScreenTest {
         assertNoWinner(texts);
     }
 
-    /** DSK-053: una pelea cerrada vuelve a abrir su resultado (Exportar PDF, CSV y Excel). */
+    /** DSK-126: una pelea cerrada muestra su resultado en el mismo paso, sin botón que abra otra ventana. */
     @Test
-    void peleaCerradaMuestraVerResultadoQueAbreLaVentana() throws Exception {
+    void peleaCerradaMuestraSuResultadoEnElPaso() throws Exception {
         ref.into(db, EstadoPelea.TERMINADA);
         finalCards();
         service.close(fight);
 
         var root = FxTest.onFx(this::screen);
         var texts = FxTest.onFx(() -> texts(root));
-        assertTrue(texts.contains("Ver resultado"), texts.toString());
-        FxTest.onFx(() -> {
-            ((Button) root.lookup("#ver-resultado")).fire();
-            return null;
-        });
-
-        assertEquals(1, shown.size());
-        assertEquals(fight, shown.get(0).pelea().id());
+        assertFalse(texts.contains("Ver resultado"), texts.toString());
+        assertTrue(texts.containsAll(List.of("TARJETAS DE LOS JUECES", "TOTAL", "Pelea cerrada")), texts.toString());
+        assertTrue(shown.isEmpty(), "volver a verla no la cierra otra vez");
         assertTrue(texts.contains("GANA ROJA"), "el ganador va en el banner al cerrar: " + texts);
     }
 
