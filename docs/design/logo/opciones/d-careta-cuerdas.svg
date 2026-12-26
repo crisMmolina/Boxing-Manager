@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Careta de cuerdas</title>
+  <clipPath id="cf"><path d="M32 6C19.5 6 12 13.5 11.2 24C7.8 25 6 28 6 32.5L6 37.5C6 42 8 45 11.6 46C13.5 52 17.5 56.6 22.8 58.6C25 59.4 27 57.9 27 55.6L27 47C27 44.6 25.9 42.5 24 41.1L19.5 37.8C17.9 36.7 17 35 17 33.2C17 30.9 18.9 29 21.2 29L32 29Z"/><path d="M 32 6 C 44.5 6 52 13.5 52.8 24 C 56.2 25 58 28 58 32.5 L 58 37.5 C 58 42 56 45 52.4 46 C 50.5 52 46.5 56.6 41.2 58.6 C 39 59.4 37 57.9 37 55.6 L 37 47 C 37 44.6 38.1 42.5 40 41.1 L 44.5 37.8 C 46.1 36.7 47 35 47 33.2 C 47 30.9 45.1 29 42.8 29 L 32 29 Z"/></clipPath>
+  <rect clip-path="url(#cf)" fill="#0A1F44" x="0" y="4" width="64" height="10.6"/>
+  <rect clip-path="url(#cf)" fill="#0A1F44" x="0" y="17.4" width="64" height="12"/>
+  <rect clip-path="url(#cf)" fill="#B22234" x="0" y="32.2" width="32" height="8.6"/>
+  <rect clip-path="url(#cf)" fill="#1F4FA8" x="32" y="32.2" width="32" height="8.6"/>
+  <rect clip-path="url(#cf)" fill="#B22234" x="0" y="43.6" width="32" height="17"/>
+  <rect clip-path="url(#cf)" fill="#1F4FA8" x="32" y="43.6" width="32" height="17"/>
+</svg>

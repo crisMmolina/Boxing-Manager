@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Ring en perspectiva</title>
+  <path fill="#0A1F44" fill-rule="evenodd" d="M32 35L55 47L32 59L9 47Z"/>
+  <path fill="none" stroke="#0A1F44" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M9 17L32 28L55 17"/>
+  <path fill="none" stroke="#B22234" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M9 9L9 42"/>
+  <path fill="none" stroke="#1F4FA8" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M55 9L55 42"/>
+</svg>
