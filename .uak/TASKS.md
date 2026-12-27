@@ -4555,3 +4555,24 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Tests:** cancelarElAvisoDiceQueNoSeGuardo, conResultadoEditarNoOfreceOtraDivision
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.torneo.*'`
 - **Next step:** `EditarInscritoAvisoTest`: editar con otra división y cancelar el aviso
+
+## DSK-145 · Detalles de torneo: qué pelea se captura en papel, nombres completos en Sesiones y destinos que sí admiten
+
+- **Type:** fix
+- **Priority:** P2
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §E · docs/design/v7.md §8.4 receta 25 · observaciones de la revisión de DSK-138 y DSK-144
+- **Depends on:** DSK-138, DSK-144
+- **Paths:** central/src/main/java/com/sigebox/central/ui/torneo/ResultadoPapelDialog.java, central/src/main/java/com/sigebox/central/ui/torneo/LlaveScreen.java, central/src/main/java/com/sigebox/central/ui/torneo/SesionesScreen.java, central/src/main/java/com/sigebox/central/ui/torneo/DivisionesScreen.java, central/src/test/java/com/sigebox/central/ui/torneo/DetallesTorneoTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/service/TorneoService.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: la de v7.md §8.4 receta 25 · Hero: el ganador con su esquina
+  - «Capturar resultado de papel» dice «Pelea N · división» desde la Llave y desde Sesiones (prueba)
+  - La lista de «Ganador» no muestra una opción vacía recortada
+  - A 1100 px un nombre largo en Sesiones se lee completo, en dos renglones o al pasar el puntero (prueba)
+  - «Editar inscrito» no ofrece una división donde ya no cabe nadie (prueba)
+  - Capturas en claro y oscuro y design-critic SHIP
+- **Tests:** elResultadoDePapelDiceQuePeleaEs, unNombreLargoEnSesionesSeLeeCompleto, editarNoOfreceUnaDivisionSinLugar
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.torneo.*'`
+- **Next step:** `DetallesTorneoTest`: abrir el resultado de papel y buscar «Pelea N · división»
