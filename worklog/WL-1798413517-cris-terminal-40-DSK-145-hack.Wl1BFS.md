@@ -1,12 +1,13 @@
 # worklog/WL-1798413517-cris-terminal-40-DSK-145-hack.Wl1BFS.md · DSK-145
 
 ## Live summary
-- Done: Claim created; implementation pending
+- Done: Suite completa de central en 6196bd90: [pruebas, omitidas, fallos, errores] = [1165, 70, 0, 0]. critic SHIP 6196bd9. Capturas en .uak-shots/DSK-145 · red at cdbc895:     java.lang.AssertionError at DetallesTorneoTest.java:140
 - Decision: Own branch and worktree
 - Why: Parallel work without touching the main checkout
 - Failing: No validation run yet
 - Commands: `central/gradlew -p central test --tests 'com.sigebox.central.ui.torneo.*'`
-- Next: DetallesTorneoTest: abrir el resultado de papel de Sesiones
+- Next: Another agent reviews branch feat/dsk-145 (no PR); run .uak/bin/smoke
 
 ## History
 - 1798413517 | CLAIMED | cris-terminal-40 | claim; next: DetallesTorneoTest: abrir el resultado de papel de Sesiones; lessons shown #25,#23,#20,#19,#13 | Harness: unknown | Model: unknown
+- 1798413924 | REVIEW | cris-terminal-40 | done; PR none; evidence: Suite completa de central en 6196bd90: [pruebas, omitidas, fallos, errores] = [1165, 70, 0, 0]. critic SHIP 6196bd9. Capturas en .uak-shots/DSK-145 · red at cdbc895:     java.lang.AssertionError at DetallesTorneoTest.java:140; reviewer: - | Harness: unknown | Model: unknown
