@@ -60,6 +60,7 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.SnapshotParameters;
+import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBase;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.ContextMenu;
@@ -227,7 +228,14 @@ class SondeoPantallas {
             dialogo("evento-editar-esquinas", FuncionScreen.ID, () -> opcion("Editar esquinas"));
             dialogo("evento-rounds-jueces", FuncionScreen.ID, () -> opcion("Cambiar rounds y jueces"));
             panel("evento-cambiar-base", FuncionScreen.ID, () -> boton("Cambiar"));
+            pulsar(() -> boton("Listo")); // la base queda abierta entre pantallas: se cierra para las demás capturas
             dialogo("evento-agregar-pelea", FuncionScreen.ID, () -> boton("Agregar pelea"));
+            for (int i = 0; i < 2; i++) { // con las dos saltadas, el evento anterior ofrece su reporte
+                abrir(FuncionScreen.ID);
+                pulsar(() -> opcion("Saltar pelea"));
+            }
+            pantalla("evento-a-mano-terminado", FuncionScreen.ID);
+            menuDeBoton("evento-menu-reporte", FuncionScreen.ID, "Reporte del evento");
 
             torneo();
             pantalla("eventos", InicioScreen.ID);
@@ -326,7 +334,7 @@ class SondeoPantallas {
             dialogo("llave-anular-resultado", null, () -> boton("Anular resultado"));
             dialogo("llave-editar-inscrito", LlaveScreen.ID, () -> boton("Editar roja"));
             pantalla("evento-torneo", FuncionScreen.ID);
-            enVivo();
+            enVivo(id);
         }
 
         /** La animación del sorteo, a media vuelta: es la única captura con movimiento. */
@@ -373,7 +381,7 @@ class SondeoPantallas {
             Thread.sleep(300);
         }
 
-        private void enVivo() throws Exception {
+        private void enVivo(String evento) throws Exception {
             var pelea = FxTest.onFx(() -> flow.start().id());
             pantalla("jueces", Nav.JUECES);
             rig.join(pelea, 1, 3);
@@ -395,12 +403,7 @@ class SondeoPantallas {
             segundo("en-vivo-cerrar-palabra", RoundsScreen.ID, () -> boton(t -> t.toLowerCase().startsWith("cerrar round 1")), raiz -> { });
             dialogo("en-vivo-descuento", RoundsScreen.ID, () -> boton("Aplicar −1 a Roja"));
             accionar("en-vivo-aplicar-descuento", () -> boton("Aplicar −1 a Roja"));
-            esperar(() -> modal() != null);
-            FxTest.onFx(() -> {
-                Platform.runLater(((ButtonBase) modal().lookup(".accion-principal"))::fire);
-                return null;
-            });
-            Thread.sleep(LECTURA_MS);
+            aceptarModal();
             dialogo("en-vivo-anular-descuento", RoundsScreen.ID, () -> boton("Anular"));
             dialogo("en-vivo-terminar", RoundsScreen.ID, () -> boton("Terminar pelea"));
             segundo("en-vivo-terminar-confirmar", RoundsScreen.ID, () -> boton("Terminar pelea"), Sondeo::elegirTodo);
@@ -422,6 +425,9 @@ class SondeoPantallas {
             dialogo("resultado-pedir-desempate", ResultStepScreen.ID, () -> boton("Pedir desempate a los jueces"));
             rig.results.pedirDesempate(pelea);
             pantalla("resultado-desempate-pedido", ResultStepScreen.ID);
+            menuDeBoton("resultado-menu-eleccion", ResultStepScreen.ID, "Capturar su elección");
+            dialogo("resultado-capturar-eleccion", ResultStepScreen.ID, () -> conMenu("Capturar su elección")
+                    .map(b -> b.getContextMenu().getItems().get(0)::fire));
             var elecciones = rig.results.desempate(pelea).elecciones();
             for (int juez = 1; juez <= 3; juez++) {
                 int lugar = juez;
@@ -431,7 +437,26 @@ class SondeoPantallas {
             }
             JudgeSimRig.await(() -> rig.results.canClose(pelea), 10_000, "desempate resuelto");
             pantalla("resultado-por-cerrar", ResultStepScreen.ID);
+            menuDeBoton("resultado-menu-exportar", ResultStepScreen.ID, "Descargar la pelea");
             dialogo("resultado-cerrar-pelea", ResultStepScreen.ID, () -> boton(t -> t.toLowerCase().startsWith("cerrar pelea")));
+            pulsar(() -> boton(t -> t.toLowerCase().startsWith("cerrar pelea")));
+            aceptarModal();
+            pantalla("resultado-cerrada", ResultStepScreen.ID);
+
+            // El resto del evento, en papel: Evento y Resultado con todo resuelto.
+            for (boolean avanza = true; avanza;) {
+                avanza = false;
+                for (var sesion : sesiones.sesiones(evento)) {
+                    for (var p : sesion.peleas()) {
+                        if (p.roja() != null && p.azul() != null && p.resultado() == null) {
+                            sesiones.capturarPapel(evento, p.combateId(), Ganador.ROJA, Metodo.WP, null, new Votos(3, 0));
+                            avanza = true;
+                        }
+                    }
+                }
+            }
+            pantalla("evento-torneo-terminado", FuncionScreen.ID);
+            pantalla("resultado-evento-terminado", ResultStepScreen.ID);
         }
 
         // ------------------------------------------------------------------ pasos
@@ -508,11 +533,15 @@ class SondeoPantallas {
                 faltan.add(base);
                 return;
             }
+            fotosDeMenu(base, boton, boton::show, boton::hide);
+        }
+
+        private void fotosDeMenu(String base, Node boton, Runnable abrir, Runnable cerrar) throws Exception {
             for (var medida : MEDIDAS) {
                 for (var modo : Theme.Mode.values()) {
                     FxTest.onFx(() -> {
                         preparar(medida, modo);
-                        boton.show();
+                        abrir.run();
                         return null;
                     });
                     Thread.sleep(400);
@@ -524,15 +553,46 @@ class SondeoPantallas {
                                 fondoVacio.setFill(Color.TRANSPARENT);
                                 var hoja = c.getScene().getRoot().snapshot(fondoVacio, null);
                                 var b = boton.localToScene(boton.getBoundsInLocal());
-                                pegar(fondo, hoja, (int) (b.getMaxX() - hoja.getWidth()), (int) Math.min(b.getMaxY(), fondo.getHeight() - hoja.getHeight()));
+                                pegar(fondo, hoja, (int) Math.max(0, b.getMaxX() - hoja.getWidth()), (int) Math.min(b.getMaxY(), fondo.getHeight() - hoja.getHeight()));
                             }
                         }
-                        boton.hide();
+                        cerrar.run();
                         return fondo;
                     });
                     escribir(base + sufijo(medida, modo), img);
                 }
             }
+        }
+
+        /** Un menú que sale de un botón normal (exportar, reporte, capturar elección). */
+        private void menuDeBoton(String base, String id, String texto) throws Exception {
+            abrir(id);
+            var boton = FxTest.onFx(() -> conMenu(texto).orElse(null));
+            if (boton == null) {
+                faltan.add(base);
+                return;
+            }
+            fotosDeMenu(base, boton, boton::fire, () -> boton.getContextMenu().hide());
+        }
+
+        private Optional<Button> conMenu(String texto) {
+            return nodos(ventana.getScene().getRoot(), Button.class).stream()
+                    .filter(b -> visible(b) && !b.isDisabled() && b.getContextMenu() != null)
+                    .filter(b -> texto.equals(b.getText()) || texto.equals(b.getAccessibleText())).findFirst();
+        }
+
+        private void pulsar(java.util.function.Supplier<Optional<Runnable>> como) throws Exception {
+            FxTest.onFx(como::get).ifPresent(Platform::runLater);
+            Thread.sleep(LECTURA_MS);
+        }
+
+        private void aceptarModal() throws Exception {
+            esperar(() -> modal() != null);
+            FxTest.onFx(() -> {
+                Platform.runLater(((ButtonBase) modal().lookup(".accion-principal"))::fire);
+                return null;
+            });
+            Thread.sleep(LECTURA_MS);
         }
 
         private boolean accionar(String base, java.util.function.Supplier<Optional<Runnable>> como) throws Exception {

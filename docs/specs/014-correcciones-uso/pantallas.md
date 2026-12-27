@@ -25,7 +25,7 @@ Etiquetas:
 
 | App | Pantallas y diálogos | v7 | v7 a medias | Anterior |
 |---|---|---|---|---|
-| Central | 67 | 26 | 24 | 17 |
+| Central | 75 | 26 | 29 | 20 |
 | Juez | 18 | 14 | 0 | 4 |
 
 ## Central
@@ -39,13 +39,15 @@ Las capturas se llaman `<captura>-<1280|1100>-<claro|oscuro>.png`.
 | Carga | Al abrir la app | `carga` | Anterior (guantes) | DSK-140 | 31 |
 | Error de carga | La base no abre | `carga-error` | Anterior | DSK-140 | 31 |
 | Términos | Primer arranque; Inicio › Términos | `terminos` | Anterior | DSK-136 | 18 |
-| Eventos, sin eventos | Inicio | `eventos-vacio` | v7 | — | 9 |
+| Eventos, sin eventos | Inicio | `eventos-vacio` | v7 a medias (5) | Sin tarea | 9 |
 | Eventos | Inicio | `eventos` | v7 | — | 9 |
 | Nuevo evento | Inicio › Nuevo evento | `nuevo-evento` | Anterior | DSK-137 | 20 |
 | Cartelera de un evento anterior | Inicio › Ver cartelera | `cartelera` | Anterior | DSK-137 | 21 |
 | Evento sin concentrado | Barra › Evento | `evento-sin-concentrado` | v7 | — | 10 |
 | Evento de torneo | Barra › Evento | `evento-torneo` | v7 | — | 10 |
 | Evento con cartelera a mano | Barra › Evento | `evento-a-mano` | v7 | — | 10 |
+| Evento a mano, todo resuelto | Tras cerrar o saltar sus peleas | `evento-a-mano-terminado` | v7 | — | 10 |
+| Evento de torneo, todo resuelto | Tras el último resultado | `evento-torneo-terminado` | v7 | — | 10 |
 | Base del evento abierta | Evento › Cambiar | `evento-cambiar-base` | v7 a medias (3) | DSK-137 | 10 |
 | Concentrado vacío | Divisiones › Ver concentrado | `concentrado-vacio` | Anterior | DSK-138 | 22 |
 | Concentrado con filas | Divisiones › Ver concentrado | `concentrado` | Anterior | DSK-138 | 22 |
@@ -60,11 +62,13 @@ Las capturas se llaman `<captura>-<1280|1100>-<claro|oscuro>.png`.
 | Llave con resultado | Tras capturar un resultado | `llave-con-resultado` | v7 | — | 15 |
 | Animación del sorteo | Llave › Sortear | `llave-sorteo-animacion` | v7 a medias (1) | DSK-138 | 23 |
 | Sesiones | Barra › Sesiones | `sesiones` | v7 | — | 16 |
-| Jueces | Barra › Jueces | `jueces` | v7 | — | 11 |
-| En vivo, round por abrir | Barra › En vivo | `en-vivo-por-abrir` | v7 | — | 12 |
-| En vivo, round abierto | En vivo › Abrir round | `en-vivo` | v7 | — | 12 |
-| En vivo, rounds completos | Tras el último round | `en-vivo-rounds-completos` | v7 | — | 12 |
+| Jueces | Barra › Jueces | `jueces` | v7 a medias (5) | Sin tarea | 11 |
+| En vivo, round por abrir | Barra › En vivo | `en-vivo-por-abrir` | v7 a medias (5) | Sin tarea | 12 |
+| En vivo, round abierto | En vivo › Abrir round | `en-vivo` | v7 a medias (5) | Sin tarea | 12 |
+| En vivo, rounds completos | Tras el último round | `en-vivo-rounds-completos` | v7 a medias (5) | Sin tarea | 12 |
 | Resultado por cerrar | Barra › Resultado | `resultado-por-cerrar` | v7 | — | 13 |
+| Resultado con la pelea cerrada | Resultado › Cerrar pelea | `resultado-cerrada` | v7 | — | 13 |
+| Resultado, evento terminado | Tras el último resultado | `resultado-evento-terminado` | v7 | — | 13 |
 | Resultado empatado | Suma igual en las tarjetas | `resultado-empate` | v7 a medias (2) | DSK-139 | 29 |
 | Desempate pedido | Resultado › Pedir desempate | `resultado-desempate-pedido` | v7 a medias (2) | DSK-139 | 29 |
 | Bitácora | Barra › Bitácora | `bitacora` | Anterior | DSK-136 | 17 |
@@ -72,6 +76,7 @@ Las capturas se llaman `<captura>-<1280|1100>-<claro|oscuro>.png`.
 
 (1) El marco y las tarjetas son v7. Falta que la franja se pinte en el color de su esquina cuando cae cada nombre.
 (2) El banner y la tabla son v7. La tarjeta «Empate: los jueces deben elegir ganador» no sigue los componentes de la guía.
+(5) Restos del tema anterior en oscuro. Ver «Hallazgos», punto 6.
 
 ### Diálogos
 
@@ -106,10 +111,12 @@ Todos usan el mismo modal, así que el foco dorado y los campos anteriores se co
 | Terminar pelea | En vivo › Terminar pelea | `en-vivo-terminar` | v7 a medias | DSK-139 | 27 |
 | Confirmar que termina | Después del anterior | `en-vivo-terminar-confirmar` | v7 | — | 28 |
 | Pedir desempate | Resultado › Pedir desempate | `resultado-pedir-desempate` | v7 | — | 28 |
+| Capturar la elección de un juez | Resultado › Capturar su elección | `resultado-capturar-eleccion` | v7 (6) | DSK-139 | 28 |
 | Cerrar pelea | Resultado › Cerrar pelea | `resultado-cerrar-pelea` | v7 | — | 28 |
 
 (3) Los contadores − + son de `Stepper`, que cambia DSK-137.
 (4) Ver «Hallazgos», punto 1.
+(6) El estilo es v7, pero el texto no cabe y se corta en «como capturada desde». DSK-139 lo corrige con el modal.
 
 ### Menús
 
@@ -120,6 +127,9 @@ Todos usan el mismo modal, así que el foco dorado y los campos anteriores se co
 | ⋯ de una división | `divisiones-menu-division` | Anterior en oscuro | DSK-139 | 30 |
 | ⋯ de un inscrito | `divisiones-menu-inscrito` | Anterior en oscuro | DSK-139 | 30 |
 | ⋯ de la llave | `llave-menu` | Anterior en oscuro | DSK-139 | 30 |
+| PDF, CSV y Excel del reporte (Evento) | `evento-menu-reporte` | Anterior en oscuro | DSK-139 | 30 |
+| PDF, CSV y Excel de la pelea (Resultado) | `resultado-menu-exportar` | Anterior en oscuro | DSK-139 | 30 |
+| Roja o Azul de «Capturar su elección» | `resultado-menu-eleccion` | Anterior en oscuro | DSK-139 | 30 |
 | ⋯ de una pelea en Sesiones | `sesiones-menu-pelea` | Anterior en oscuro | DSK-139 | 30 |
 
 ## Juez
@@ -149,17 +159,18 @@ Las capturas se llaman `<captura>-<claro|oscuro>.png`. Solo escanear y arranque 
 
 ## Hallazgos para el backlog
 
-Ninguna pantalla anterior se queda sin tarea. Esto sí necesita decisión o ajuste al plan:
+Ninguna pantalla anterior se queda sin tarea, pero cinco a medias sí (punto 6). Esto necesita decisión o ajuste al plan:
 
 1. **Resultado de papel de Sesiones corta los nombres** («Roja · DORA FICTIC…», «Ningu…»). El diálogo se arma en `SesionesScreen.java`, que no está en los Paths de DSK-138; con solo CSS no alcanza. Falta sumar ese archivo a DSK-138.
 2. **La ayuda aplasta En vivo**: con el panel abierto, los botones dicen «CERR…» y «Aplica…» y la leyenda se escribe en vertical, también a 1280 px. Va en la receta 19 (DSK-136).
 3. **Bitácora no cabe**: «46 eventos» se escribe en vertical y a 1100 px la columna Detalle queda fuera de la tabla. Va en la receta 17 (DSK-136).
 4. **Términos a 1100 × 700**: «Aceptar y continuar» queda cortado abajo. Va en la receta 18 (DSK-136).
 5. **Código que la app ya no abre**: la ventana de Resultado (`ResultScreen.show`) y la pantalla de Terminación (`TerminationScreen.register`) no tienen quien las llame en `central/src/main`; de la segunda solo se usa `confirmacion`. No se rediseñan. Conviene una tarea para quitarlas con sus pruebas.
+6. **Restos anteriores en pantallas que ya son v7, sin tarea.** Se ven en oscuro: la tarjeta de «Aún no hay eventos» (Eventos), la lista «Red de esta laptop» (Jueces), y el aviso «Juez N sin conexión», las etiquetas «En espera» y «Sin conexión» y el foco dorado del botón principal (En vivo). También la barra de desplazamiento de toda la app, casi negra. Las hojas `v7-inicio.css`, `v7-jueces.css`, `v7-envivo.css` y `app.css` no están en los Paths de DSK-136 a DSK-139: conviene una tarea corta que las cubra antes de QA-017.
 
 ## Qué no se capturó
 
 - Los diálogos de Windows para elegir o guardar archivos y el permiso de cámara de Android: los dibuja el sistema.
-- El calendario de Fecha, las listas desplegables abiertas y el menú de «Capturar su elección»: se abren en su propia ventana y el sondeo solo monta los menús ⋯. Las recetas 20 y 30 los cubren.
-- «La central decide» y capturar la elección de un juez: el sondeo llega hasta el desempate pedido. `DesempatePanel` usa ahí las mismas confirmaciones de la receta 28.
+- El calendario de Fecha y las listas desplegables abiertas: se abren en su propia ventana y el sondeo solo monta los menús de botón. Las recetas 20 y 30 los cubren.
+- «La central decide» (jueces divididos en partes iguales) y su confirmación: el evento del sondeo tiene tres jueces. `DesempatePanel` usa ahí la misma tarjeta (receta 29) y las mismas confirmaciones (receta 28).
 - El visor de la cámara sale en negro: la máquina de pruebas no tiene cámara.
