@@ -4576,3 +4576,42 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Tests:** elResultadoDePapelDiceQuePeleaEs, sesionesUsaElMismoDialogoConElNombreCompleto, editarNoOfreceUnaDivisionSinLugar
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.torneo.*'`
 - **Next step:** `DetallesTorneoTest`: abrir el resultado de papel y buscar «Pelea N · división»
+
+## DSK-146 · Restos del tema anterior en oscuro: En vivo, Jueces y barras de desplazamiento
+
+- **Type:** fix
+- **Priority:** P2
+- **Estimate:** 0.25 d
+- **Rubric / Spec:** docs/specs/014-correcciones-uso/pantallas.md, hallazgo 6 · docs/design/v7.md §5.6, §5.7 y §8.4
+- **Depends on:** QA-016
+- **Paths:** central/src/main/resources/com/sigebox/central/v7-envivo.css, central/src/main/resources/com/sigebox/central/v7-jueces.css, central/src/main/resources/com/sigebox/central/v7-shell.css, central/src/test/java/com/sigebox/central/ui/theme/RestosOscuroV7Test.java
+- **Reads:** docs/design/v7.md, central/src/main/resources/com/sigebox/central/v7.css, central/src/main/java/com/sigebox/central/ui/rounds/RoundsScreen.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: las de En vivo y Jueces de v7.md §8 · Hero: no cambia
+  - En vivo en oscuro: el aviso «Juez N sin conexión», las etiquetas «En espera» y «Sin conexión» y el foco del botón principal usan variables -sg7-; nada casi negro ni dorado (prueba)
+  - Jueces en oscuro: la lista «Red de esta laptop» y el ícono sin conexión usan variables -sg7- (prueba)
+  - Las barras de desplazamiento de la central siguen el tema en claro y oscuro (prueba)
+  - No cambian datos, flujo ni textos; las pruebas existentes siguen verdes sin editarlas; capturas en claro y oscuro y design-critic SHIP
+- **Tests:** enVivoOscuroNoUsaColoresAnteriores, juecesOscuroNoUsaColoresAnteriores, lasBarrasDeDesplazamientoSiguenElTema
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.theme.*'`
+- **Next step:** `RestosOscuroV7Test`: abrir En vivo en oscuro y leer el fondo del aviso
+
+## AND-058 · Box Juez: foco de teclado visible en todos los botones y «JUEZ N» completo con letra grande
+
+- **Type:** fix
+- **Priority:** P2
+- **Estimate:** 0.25 d
+- **Rubric / Spec:** docs/design/v7.md §4.3 y §8.4 · observaciones de las revisiones de AND-056 y AND-057
+- **Depends on:** AND-057
+- **Paths:** android/app/src/main/res/values/themes.xml, android/app/src/main/res/layout/view_top_bar.xml, android/app/src/main/java/com/sigebox/juez/ui/TopBar.java, android/app/src/test/java/com/sigebox/juez/ui/FocoYBarraV7Test.java
+- **Reads:** docs/design/v7.md, android/app/src/main/res/values/colors_v7.xml
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: las de v7.md §8.1, sin cambiar la composición · Hero: no cambia
+  - Los botones de la app muestran al enfocarlos con teclado un anillo del color del texto con una línea de superficie, en claro y oscuro, nunca dorado (prueba)
+  - Con la letra del sistema al 200 % y a 390 dp de ancho, la barra muestra «JUEZ 2» completo, junto al estado de conexión y el «?», sin encimarse (prueba)
+  - A letra normal la barra no cambia; las pruebas existentes siguen verdes sin editarlas; capturas en claro y oscuro y design-critic SHIP
+- **Tests:** elFocoSeVeEnLosBotonesDeLaApp, juezSeLeeCompletoConLetraAl200
+- **Verify:** `android/gradlew -p android :app:testDebugUnitTest --tests 'com.sigebox.juez.ui.*'`
+- **Next step:** `FocoYBarraV7Test`: barra unida a letra 2x y leer si «JUEZ 2» se recorta
