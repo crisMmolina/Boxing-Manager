@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Barra superior v7 (docs/design/v7.md §4.3 y §5.7): cabecera marino con el ring (logo_v7) y «BOX JUEZ» a la
+<!-- Barra superior v7 (docs/design/v7.md §4.3 y §5.7): cabecera marino con la careta (logo_v7) y «BOX JUEZ» a la
      izquierda; «JUEZ N», el estado de conexión como ícono sin texto y el «?» a la derecha. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/top_bar"

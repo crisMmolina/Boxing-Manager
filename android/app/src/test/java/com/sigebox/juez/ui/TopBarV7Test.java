@@ -42,8 +42,8 @@ import org.robolectric.annotation.GraphicsMode;
 
 /**
  * AND-045 (spec 013 §Inventario, docs/design/v7.md §4 y §5.7): la barra superior v7 es marino con el logo
- * (el ring dibujado) y «BOX JUEZ» en Montserrat ExtraBold sin inclinar. Unido muestra «JUEZ N», el estado de
- * conexión como ícono sin texto (verde, ámbar o gris) y el «?». El ícono de la app es el ring blanco sobre rojo.
+ * (la careta dibujada) y «BOX JUEZ» en Montserrat ExtraBold sin inclinar. Unido muestra «JUEZ N», el estado de
+ * conexión como ícono sin texto (verde, ámbar o gris) y el «?». El ícono de la app es la careta blanca sobre rojo.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 36, qualifiers = "w390dp-h844dp-xxhdpi")
@@ -180,18 +180,17 @@ public class TopBarV7Test {
     }
 
     @Test
-    public void elIconoDeLaAppEsElRingSobreRojo() throws IOException {
+    public void elIconoDeLaAppEsLaCaretaSobreRojo() throws IOException {
         String background = read("drawable/ic_launcher_background.xml");
         assertTrue("fondo rojo esquina #B22234", background.contains("android:fillColor=\"#B22234\""));
         assertFalse("sin el filete dorado anterior", background.contains("#C9A35E"));
 
         String foreground = read("drawable/ic_launcher_foreground.xml");
         assertTrue("lienzo adaptable de 108", foreground.contains("android:viewportWidth=\"108\""));
-        // Los trazos de docs/design/logo/box-juez-icono.svg, tal cual.
-        assertTrue("ring blanco", foreground.contains(
-                "M38 35.5L70 35.5C71.38 35.5 72.5 36.62 72.5 38L72.5 70"));
-        assertTrue("punto superior blanco", foreground.contains("M37 32C39.76 32 42 34.24 42 37"));
-        assertTrue("punto inferior marino", foreground.contains("M71 66C73.76 66 76 68.24 76 71"));
+        // Los trazos de docs/design/logo/opciones/elegido.svg, tal cual (AND-057).
+        assertTrue("casco", foreground.contains("M32 5C21.5 5 14 10.2 12.2 18.4L51.8 18.4C50 10.2 42.5 5 32 5Z"));
+        assertTrue("pómulo izquierdo", foreground.contains("M7.4 32.5L17 32.5C17 35 18 36.7 19.5 37.8"));
+        assertTrue("pómulo derecho", foreground.contains("M 56.6 32.5 L 47 32.5 C 47 35 46 36.7 44.5 37.8"));
         assertTrue("blanco", foreground.contains("android:fillColor=\"#FFFFFF\""));
         assertTrue("marino", foreground.contains("android:fillColor=\"#0A1F44\""));
         assertFalse("sin los guantes", foreground.contains("logo_negro"));
@@ -212,10 +211,10 @@ public class TopBarV7Test {
     public void laMarcaEsUnDibujoNoTextoEnCursiva() throws IOException {
         String logo = read("drawable/logo_v7.xml");
         assertTrue("logo_v7 es un vector", logo.contains("<vector"));
-        // El ring de docs/design/logo/sigebox-sobre-marino.svg (cuerdas, esquina roja y esquina azul).
-        assertTrue("cuerdas", logo.contains("M5 5L48 5L48 48L5 48Z"));
-        assertTrue("esquina roja", logo.contains("@color/v7_rojo_accion"));
-        assertTrue("esquina azul", logo.contains("@color/v7_azul_accion"));
+        // La careta de docs/design/logo/opciones/elegido.svg (casco, pómulo rojo y pómulo azul).
+        assertTrue("casco", logo.contains("M32 5C21.5 5 14 10.2 12.2 18.4L51.8 18.4C50 10.2 42.5 5 32 5Z"));
+        assertTrue("pómulo rojo", logo.contains("@color/logo_careta_roja"));
+        assertTrue("pómulo azul", logo.contains("@color/logo_careta_azul"));
 
         Activity activity = terms();
         LinearLayout screen = screenWithBar(activity);
