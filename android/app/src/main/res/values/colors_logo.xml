@@ -2,6 +2,6 @@
 <!-- Pómulos de la careta sobre la cabecera marino (docs/design/logo/opciones/README.md, «Sobre oscuro»). La cabecera
      es marino en los dos temas, así que estos no cambian de noche: no hay versión en values-night. -->
 <resources>
-    <color name="logo_careta_roja">#B22234</color>
-    <color name="logo_careta_azul">#1F4FA8</color>
+    <color name="logo_careta_roja">#FF7A8A</color>
+    <color name="logo_careta_azul">#8DB4F0</color>
 </resources>
