@@ -11,3 +11,4 @@
 ## History
 - 1798413517 | CLAIMED | cris-terminal-40 | claim; next: DetallesTorneoTest: abrir el resultado de papel de Sesiones; lessons shown #25,#23,#20,#19,#13 | Harness: unknown | Model: unknown
 - 1798413924 | REVIEW | cris-terminal-40 | done; PR none; evidence: Suite completa de central en 6196bd90: [pruebas, omitidas, fallos, errores] = [1165, 70, 0, 0]. critic SHIP 6196bd9. Capturas en .uak-shots/DSK-145 · red at cdbc895:     java.lang.AssertionError at DetallesTorneoTest.java:140; reviewer: - | Harness: unknown | Model: unknown
+- 1798414001 | REVIEW | cris-terminal-31 | review; approve; SHA 6196bd90f791b382c7c1f08d95d6bae09a6c5552; reviewer cris-terminal-31 (checks unknown) | Harness: claude-code | Model: claude-sonnet-5-6
