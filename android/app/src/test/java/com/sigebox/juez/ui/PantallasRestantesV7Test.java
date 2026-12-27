@@ -9,6 +9,7 @@ import static org.robolectric.Shadows.shadowOf;
 import android.Manifest;
 import android.app.Activity;
 import android.app.Application;
+import android.app.Dialog;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.graphics.Bitmap;
@@ -227,6 +228,66 @@ public class PantallasRestantesV7Test {
         dialog.dismiss();
     }
 
+    /** §8.4: con teclado, el foco se ve en los tres botones, en los dos temas. */
+    @Test
+    public void elFocoDeTecladoSeVe() {
+        assertFocoVisible("claro");
+    }
+
+    @Test
+    @Config(qualifiers = "+night")
+    public void elFocoDeTecladoSeVeEnOscuro() {
+        assertFocoVisible("oscuro");
+    }
+
+    private static void assertFocoVisible(String tema) {
+        Activity activity = activity();
+        BottomSheetDialog sheet = ConnectionHelp.show(activity, true);
+        ShadowLooper.idleMainLooper();
+        assertAnillo(sheet, sheet.findViewById(R.id.help_done), "foco-hoja-conectado-" + tema);
+        sheet.dismiss();
+        AlertDialog dialog = pregunta(activity);
+        assertAnillo(dialog, dialog.getButton(DialogInterface.BUTTON_NEGATIVE), "foco-salir-" + tema);
+        assertAnillo(dialog, dialog.getButton(DialogInterface.BUTTON_POSITIVE), "foco-seguir-" + tema);
+        dialog.dismiss();
+    }
+
+    /** El anillo: a media altura, del borde hacia dentro, sale el color del texto y luego el de la superficie. */
+    private static void assertAnillo(Dialog dialog, Button button, String captura) {
+        // Robolectric no da el foco de ventana a los diálogos: se pasa el estado que pone el teléfono con teclado.
+        button.getBackground().setState(new int[] {android.R.attr.state_enabled, android.R.attr.state_window_focused});
+        ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS);
+        Bitmap antes = dibujo(button);
+        assertTrue("se alcanza con teclado", button.isFocusable());
+        button.getBackground().setState(new int[] {android.R.attr.state_enabled, android.R.attr.state_window_focused,
+            android.R.attr.state_focused});
+        ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS); // el anillo entra con un fundido
+        Bitmap foco = dibujo(button);
+        captura(captura, dialog);
+        button.getBackground().setState(new int[] {android.R.attr.state_enabled, android.R.attr.state_window_focused});
+        ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS); // sin foco, para la captura del siguiente
+        Context c = button.getContext();
+        int texto = 0;
+        int superficie = 0;
+        int y = foco.getHeight() / 2;
+        for (int x = 0; x < 10 * c.getResources().getDisplayMetrics().density; x++) {
+            int pixel = foco.getPixel(x, y);
+            texto += pixel == color(c, R.color.v7_texto) ? 1 : 0;
+            superficie += pixel == color(c, R.color.v7_superficie) && pixel != antes.getPixel(x, y) ? 1 : 0;
+        }
+        assertTrue("«" + button.getText() + "» anillo del color del texto: " + texto, texto >= 4);
+        assertTrue("«" + button.getText() + "» cambia al enfocar", !foco.sameAs(antes));
+        if (button.getId() != android.R.id.button2) { // el de contorno ya es de superficie por dentro
+            assertTrue("«" + button.getText() + "» separación de superficie: " + superficie, superficie >= 2);
+        }
+    }
+
+    private static Bitmap dibujo(View view) {
+        Bitmap bitmap = Bitmap.createBitmap(view.getWidth(), view.getHeight(), Bitmap.Config.ARGB_8888);
+        view.draw(new Canvas(bitmap));
+        return bitmap;
+    }
+
     private static int left(View view) {
         int[] at = new int[2];
         view.getLocationInWindow(at);
@@ -243,14 +304,14 @@ public class PantallasRestantesV7Test {
         AlertDialog full = (AlertDialog) ShadowDialog.getLatestDialog();
         assertTrue("los términos se desplazan", full.findViewById(R.id.terms_full_scroll).canScrollVertically(1));
         assertALaVista(full, full.getButton(DialogInterface.BUTTON_POSITIVE));
-        captura("terminos-completos-200-claro", terms, full);
+        captura("terminos-completos-200-claro", full);
         full.dismiss();
 
         Activity activity = activity();
         AlertDialog dialog = pregunta(activity);
         assertALaVista(dialog, dialog.getButton(DialogInterface.BUTTON_POSITIVE));
         assertALaVista(dialog, dialog.getButton(DialogInterface.BUTTON_NEGATIVE));
-        captura("sigue-200-claro", activity, dialog);
+        captura("sigue-200-claro", dialog);
         dialog.dismiss();
     }
 
@@ -265,7 +326,7 @@ public class PantallasRestantesV7Test {
     }
 
     /** Solo con {@code SIGEBOX_SCREENSHOTS}: el diálogo tal como quedó medido. */
-    private static void captura(String name, Activity activity, AlertDialog dialog) {
+    private static void captura(String name, Dialog dialog) {
         String dir = System.getenv("SIGEBOX_SCREENSHOTS");
         if (dir == null || dir.isEmpty()) {
             return;
@@ -273,7 +334,7 @@ public class PantallasRestantesV7Test {
         View decor = dialog.getWindow().getDecorView();
         Bitmap bitmap = Bitmap.createBitmap(decor.getWidth(), decor.getHeight(), Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
-        canvas.drawColor(color(activity, R.color.v7_gris));
+        canvas.drawColor(color(dialog.getContext(), R.color.v7_gris));
         decor.draw(canvas);
         try (FileOutputStream out = new FileOutputStream(new File(dir, name + ".png"))) {
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, out);

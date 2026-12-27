@@ -31,9 +31,26 @@
     <style name="ThemeOverlay.Sigebox.V7.Dialogo" parent="ThemeOverlay.Sigebox.StillThere">
         <item name="buttonBarPositiveButtonStyle">@style/Widget.Sigebox.V7.Dialogo.Principal</item>
         <item name="buttonBarNegativeButtonStyle">@style/Widget.Sigebox.V7.Dialogo.Contorno</item>
+        <item name="focusRingsEnabled">true</item>
+        <item name="focusRingsOuterStrokeColor">@color/v7_texto</item>
+        <item name="focusRingsOuterStrokeWidth">3dp</item>
+        <item name="focusRingsInnerStrokeColor">@color/v7_superficie</item>
+        <item name="focusRingsInnerStrokeWidth">2dp</item>
+        <item name="focusRingsInnerStrokeInset">3dp</item>
         <item name="buttonBarStyle">@style/Widget.Sigebox.V7.Dialogo.Botones</item>
         <item name="materialAlertDialogTitleTextStyle">@style/Sigebox.V7.Dialogo.Titulo</item>
         <item name="materialAlertDialogBodyTextStyle">@style/Sigebox.V7.Dialogo.Texto</item>
+    </style>
+
+    <!-- Foco de teclado v7 (§8.4): anillo del color del texto (marino en claro, claro en oscuro) con una línea de
+         superficie que lo separa del relleno. Para un botón suelto, en android:theme. -->
+    <style name="ThemeOverlay.Sigebox.V7.Foco" parent="">
+        <item name="focusRingsEnabled">true</item>
+        <item name="focusRingsOuterStrokeColor">@color/v7_texto</item>
+        <item name="focusRingsOuterStrokeWidth">3dp</item>
+        <item name="focusRingsInnerStrokeColor">@color/v7_superficie</item>
+        <item name="focusRingsInnerStrokeWidth">2dp</item>
+        <item name="focusRingsInnerStrokeInset">3dp</item>
     </style>
 
     <!-- Sin apilado automático: StillThereDialog los apila siempre, con la acción segura arriba. -->
