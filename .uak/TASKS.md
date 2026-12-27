@@ -4597,6 +4597,25 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.theme.*'`
 - **Next step:** `RestosOscuroV7Test`: abrir En vivo en oscuro y leer el fondo del aviso
 
+## DSK-147 · A 1100 px nada se corta: la dirección de Jueces, la leyenda de En vivo y el encabezado de Divisiones
+
+- **Type:** fix
+- **Priority:** P1
+- **Estimate:** 0.25 d
+- **Rubric / Spec:** docs/design/v7.md §5.17 y §8.2 · observaciones de la revisión de diseño de DSK-146
+- **Depends on:** DSK-146
+- **Paths:** central/src/main/java/com/sigebox/central/ui/setup/SetupScreen.java, central/src/main/java/com/sigebox/central/ui/rounds/RoundsScreen.java, central/src/main/java/com/sigebox/central/ui/torneo/DivisionesScreen.java, central/src/main/resources/com/sigebox/central/v7-divisiones.css, central/src/test/java/com/sigebox/central/ui/theme/VentanaMinimaV7Test.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: las de Jueces, En vivo y Divisiones de v7.md §8 · Hero: no cambia
+  - Jueces a 1100 × 700 muestra completa la dirección con una IP de 15 caracteres y un puerto de 5 cifras: es lo que el juez teclea (prueba)
+  - En vivo a 1100 × 700 no parte las palabras de la leyenda (Enviado, Corregido, Tardío, Calificando) (prueba)
+  - Divisiones a 1100 × 700 muestra completos el eyebrow y el contador de su encabezado (prueba)
+  - Las pruebas existentes siguen verdes sin editarlas; capturas en claro y oscuro y design-critic SHIP
+- **Tests:** laDireccionDeLosJuecesSeLeeCompleta, laLeyendaDeEnVivoNoParteSusPalabras, elEncabezadoDeDivisionesNoSeCorta
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.theme.*' --tests 'com.sigebox.central.ui.setup.*' --tests 'com.sigebox.central.ui.rounds.*' --tests 'com.sigebox.central.ui.torneo.*'`
+- **Next step:** `VentanaMinimaV7Test`: Jueces a 1100 px con «192.168.100.138 : 53079» y comparar el texto pintado
+
 ## AND-058 · Box Juez: foco de teclado visible en todos los botones y «JUEZ N» completo con letra grande
 
 - **Type:** fix
