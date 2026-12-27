@@ -352,6 +352,37 @@ class CambioDeInscritosUiTest {
         assertEquals(3, torneo.llave(EVENTO, origen).orElseThrow().lugares().size());
     }
 
+    @Test
+    void editarLaDivisionAvisaIgualQueMover() throws Exception {
+        dividir(4);
+        long origen = division;
+        long otra = torneo.crearDivision(EVENTO, "Varonil", "SUB 17", "60");
+        long quien = combate(1, 1).combate().roja();
+        var editor = (DivisionesScreen.Editor) (nombre, club, actual, otras, motivo) ->
+                Optional.of(new DivisionesScreen.Edicion("Nombre Corregido", club, otra));
+        var root = FxTest.onFx(() -> {
+            var r = poner(new DivisionesScreen(query, fueA::add, dialogos, Optional::empty, editor).build());
+            elegir(menu(r, "Más acciones de la división " + TITULO), "Ver inscritos");
+            return r;
+        });
+        base.confirma = false;
+        FxTest.onFx(() -> {
+            elegir(menu(root, "Más acciones de " + nombre(quien)), "Editar");
+            return null;
+        });
+        assertTrue(dichos.get(0).contains("hay que volver a sortear"), dichos.toString());
+        assertEquals(4, torneo.llave(EVENTO, origen).orElseThrow().lugares().size(), "cancelar no toca el sorteo");
+
+        base.confirma = true;
+        FxTest.onFx(() -> {
+            elegir(menu(root, "Más acciones de " + nombre(quien)), "Editar");
+            return null;
+        });
+        assertEquals("Nombre Corregido", nombre(quien));
+        assertEquals(otra, torneo.inscritos(EVENTO).stream().filter(i -> i.id() == quien).findFirst().orElseThrow()
+                .divisionId());
+    }
+
     // ------------------------------------------------------------ capturas
 
     private record Caso(String nombre, String pantalla, Consumer<Node> antes, Consumer<Node> modal) {}

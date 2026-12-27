@@ -309,21 +309,25 @@ public final class CombateService {
                 .orElseThrow(() -> new IllegalStateException("el combate " + fila.id() + " no está en la llave"));
     }
 
-    /** El combate de la siguiente ronda al que avanza el de {@code fila} (su ganador o el que espera por WO). */
-    /** El siguiente combate del ganador, saltando los que ganó por WO del avance: ahí nadie peleó ni hay qué anular. */
+    /**
+     * El siguiente combate que depende del de {@code fila} y se pelea: salta los que el avance resuelve solo, por WO o
+     * por no tener a nadie. Ahí no hay resultado que anular, pero más arriba sí puede haberlo.
+     */
     private Optional<Vista> siguientePeleado(String evento, CombateRow fila) {
         var todos = llave(evento, fila.divisionId()).combates();
         var id = new IdCombate(fila.ronda(), fila.posicion());
         while (true) {
             var sigId = new IdCombate(id.ronda() + 1, (id.posicion() + 1) / 2);
             var sig = todos.stream().filter(v -> v.combate().id().equals(sigId)).findFirst();
-            if (sig.isEmpty() || sig.get().combate().estado() != Avance.Estado.WO) {
+            var estado = sig.map(v -> v.combate().estado()).orElse(null);
+            if (estado != Avance.Estado.WO && estado != Avance.Estado.VACIO) {
                 return sig;
             }
             id = sigId;
         }
     }
 
+    /** El combate de la siguiente ronda al que avanza el de {@code fila} (su ganador o el que espera por WO). */
     private Optional<Vista> siguiente(String evento, CombateRow fila) {
         var sigId = new IdCombate(fila.ronda() + 1, (fila.posicion() + 1) / 2);
         return llave(evento, fila.divisionId()).combates().stream()

@@ -731,6 +731,15 @@ public final class DivisionesScreen {
 
     /** Pasa al inscrito a {@code destino} con las reglas de quitar en la suya y de agregar en la otra. */
     private void mover(VistaDivision v, Inscrito i, String nombre, long destino, String a) {
+        avisarMover(v, i, nombre, destino, a).ifPresent(m -> act(() -> {
+            query.torneo().moverInscrito(evento, i.id(), destino, m);
+            abiertas.add(destino);
+            return nombre + " pasó a " + a + ".";
+        }));
+    }
+
+    /** Lo que le pasa a cada llave al mover a alguien; el motivo (vacío si no se pide) o nada si se cancela. */
+    private Optional<String> avisarMover(VistaDivision v, Inscrito i, String nombre, long destino, String a) {
         var sale = query.torneo().alQuitar(evento, i.id());
         var entra = query.torneo().alAgregar(evento, destino);
         var texto = nombre + " pasa de " + v.titulo() + " a " + a + ".";
@@ -743,15 +752,10 @@ public final class DivisionesScreen {
             texto += " En " + a + ": " + entra.porQue() + ".";
         }
         boolean conMotivo = sale.paso() == Paso.CON_MOTIVO || entra.paso() == Paso.CON_MOTIVO;
-        var motivo = texto.isEmpty() ? Optional.of("")
+        return texto.isEmpty() ? Optional.of("")
                 : conMotivo ? dialogos.motivo("Mover a otra división", texto, "Mover")
                 : dialogos.confirmar("Mover a otra división", texto, "Mover") ? Optional.of("")
                 : Optional.<String>empty();
-        motivo.ifPresent(m -> act(() -> {
-            query.torneo().moverInscrito(evento, i.id(), destino, m);
-            abiertas.add(destino);
-            return nombre + " pasó a " + a + ".";
-        }));
     }
 
     private Node inscrito(VistaDivision v, Inscrito i) {
@@ -790,21 +794,29 @@ public final class DivisionesScreen {
         return linea;
     }
 
-    /** Corrige nombre y club, y lo cambia de división si la suya no está bloqueada (DSK-129). */
+    /**
+     * Corrige nombre y club, y lo cambia de división si la suya no está bloqueada (DSK-129). Cambiarlo de división avisa
+     * lo mismo que «Mover a otra división»: desde aquí tampoco se descarta un sorteo sin decirlo.
+     */
     private void editar(VistaDivision v, Inscrito i) {
         var d = v.division();
         editor.editar(TorneoQuery.bonito(i.nombre()), TorneoQuery.bonito(i.club()), d,
                 d.bloqueada() ? List.of() : otras(d), d.bloqueada() ? SIN_CAMBIO_DE_DIVISION : null)
-                .ifPresent(e -> act(() -> {
-                    query.torneo().editarInscrito(evento, i.id(), e.nombre(), e.club(), e.divisionId());
+                .ifPresent(e -> {
                     if (e.divisionId() == d.id()) {
-                        return "Inscrito corregido.";
+                        act(() -> {
+                            query.torneo().editarInscrito(evento, i.id(), e.nombre(), e.club(), d.id());
+                            return "Inscrito corregido.";
+                        });
+                        return;
                     }
-                    abiertas.add(e.divisionId());
-                    return "Inscrito corregido. Pasó a " + query.torneo().divisiones(evento).stream()
-                            .filter(o -> o.id() == e.divisionId()).findFirst().map(TorneoQuery::titulo)
-                            .orElse("otra división") + ".";
-                }));
+                    var a = titulo(query.torneo().divisiones(evento), e.divisionId());
+                    avisarMover(v, i, TorneoQuery.bonito(e.nombre()), e.divisionId(), a).ifPresent(m -> act(() -> {
+                        query.torneo().editarInscrito(evento, i.id(), e.nombre(), e.club(), e.divisionId(), m);
+                        abiertas.add(e.divisionId());
+                        return "Inscrito corregido. Pasó a " + a + ".";
+                    }));
+                });
     }
 
     private void unir(VistaDivision v) {

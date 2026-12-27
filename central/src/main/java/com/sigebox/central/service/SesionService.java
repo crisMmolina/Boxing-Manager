@@ -351,8 +351,44 @@ public final class SesionService {
         }
     }
 
+    /**
+     * El número de cada pelea en el evento, sin repetir. Una ya peleada conserva el suyo; las demás llevan el de su
+     * lugar y, si ese ya es de una peleada (se quitó a alguien antes que ella), el menor que quede libre.
+     */
+    private static Map<Ref, Integer> numeros(Estado e, List<List<Sesiones.Pelea<Long>>> propuesta) {
+        var out = new HashMap<Ref, Integer>();
+        var usados = new HashSet<Integer>();
+        var todas = propuesta.stream().flatMap(List::stream).toList();
+        for (var p : todas) {
+            var f = e.filas().get(p.ref());
+            if (f != null && f.numero() != null && e.peleado(p.ref())) {
+                out.put(p.ref(), f.numero());
+                usados.add(f.numero());
+            }
+        }
+        var sinLugar = new ArrayList<Ref>();
+        for (var p : todas) {
+            if (!out.containsKey(p.ref())) {
+                if (usados.add(p.numero())) {
+                    out.put(p.ref(), p.numero());
+                } else {
+                    sinLugar.add(p.ref());
+                }
+            }
+        }
+        int libre = 1;
+        for (var ref : sinLugar) {
+            while (!usados.add(libre)) {
+                libre++;
+            }
+            out.put(ref, libre);
+        }
+        return out;
+    }
+
     /** Guarda sesión, orden y número de cada pelea; los peleados guardan su número; los que salieron, sin sesión. */
     private void guardar(Estado e, List<List<Sesiones.Pelea<Long>>> propuesta) {
+        var numeros = numeros(e, propuesta);
         db.inTransaction(c -> {
             Set<Ref> vistas = new HashSet<>();
             for (var sesion : propuesta) {
@@ -362,7 +398,7 @@ public final class SesionService {
                     if (f == null) {
                         continue;
                     }
-                    Integer numero = e.peleado(p.ref()) && f.numero() != null ? f.numero() : p.numero();
+                    Integer numero = numeros.get(p.ref());
                     if (!Integer.valueOf(p.sesion()).equals(f.sesion()) || !Integer.valueOf(p.orden()).equals(f.orden())
                             || !numero.equals(f.numero())) {
                         filas.programar(f.id(), p.sesion(), p.orden(), numero, f.fijadoAMano());

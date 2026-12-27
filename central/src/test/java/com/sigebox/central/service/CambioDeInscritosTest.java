@@ -311,6 +311,60 @@ class CambioDeInscritosTest {
         }
     }
 
+    @Test
+    void anularTampocoLaRompePorEncimaDeUnCruceVacio() {
+        long d = bloqueada(16);
+        var primero = combate(d, 1, 1);
+        combates.capturarPapel(EVENTO, primero.id(), Ganador.NINGUNO, Metodo.DWO, null, null, null, null);
+        var segundo = combate(d, 1, 2).combate();
+        torneo.darDeBaja(EVENTO, segundo.roja(), MOTIVO);
+        torneo.darDeBaja(EVENTO, segundo.azul(), MOTIVO);
+        for (int p = 3; p <= 8; p++) {
+            ganaRoja(combate(d, 1, p));
+        }
+        for (int p = 2; p <= 4; p++) {
+            ganaRoja(combate(d, 2, p));
+        }
+        assertEquals(Avance.Estado.VACIO, combate(d, 2, 1).combate().estado());
+        assertEquals(Avance.Estado.WO, combate(d, 3, 1).combate().estado());
+        ganaRoja(combate(d, 3, 2));
+        ganaRoja(combate(d, 4, 1));
+
+        var e = assertThrows(IllegalStateException.class,
+                () -> combates.anular(EVENTO, primero.id(), "se capturó al revés"));
+        assertTrue(e.getMessage().contains("anula ese resultado primero"), e.getMessage());
+        assertEquals(Avance.Estado.DECIDIDO, combate(d, 4, 1).combate().estado(), "la llave se sigue leyendo");
+        assertFalse(sesiones.sesiones(EVENTO).isEmpty(), "y las sesiones también");
+    }
+
+    @Test
+    void trasUnaBajaNoHayDosPeleasConElMismoNumero() {
+        for (int n = 4; n <= 12; n++) {
+            long d = bloqueada(n);
+            var peleas = numerosDe(d).keySet().stream().toList();
+            var peleada = peleas.get(peleas.size() - 1);
+            combates.capturarPapel(EVENTO, peleada, Ganador.ROJA, Metodo.WP, null, new Votos(5, 0), null, null);
+            int suyo = numerosDe(d).get(peleada);
+            var otra = combates.llave(EVENTO, d).combates().stream()
+                    .filter(v -> v.combate().estado() == Avance.Estado.LISTO).findFirst().orElseThrow();
+            torneo.darDeBaja(EVENTO, otra.combate().azul(), MOTIVO);
+
+            var numeros = sesiones.sesiones(EVENTO).stream().flatMap(s -> s.peleas().stream())
+                    .map(SesionService.PeleaSesion::numero).toList();
+            assertEquals(numeros.size(), new HashSet<>(numeros).size(), "con " + n + " inscritos: " + numeros);
+            assertEquals(suyo, numerosDe(d).get(peleada), "el número de una pelea ya peleada no cambia");
+        }
+    }
+
+    /** El número de cada pelea de la primera ronda de una división, en el orden de la sesión. */
+    private java.util.LinkedHashMap<Long, Integer> numerosDe(long division) {
+        var out = new java.util.LinkedHashMap<Long, Integer>();
+        sesiones.sesiones(EVENTO).stream().flatMap(s -> s.peleas().stream())
+                .filter(p -> p.division().id() == division && p.ronda() == 1)
+                .forEach(p -> out.put(p.combateId(), p.numero()));
+        return out;
+    }
+
     private void ganaRoja(CombateService.Vista v) {
         combates.capturarPapel(EVENTO, v.id(), Ganador.ROJA, Metodo.WP, null, new Votos(5, 0), null, null);
     }
