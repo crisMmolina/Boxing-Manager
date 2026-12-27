@@ -268,7 +268,7 @@ public final class CombateService {
                     ? "el resultado sale de una pelea en vivo: no se anula desde aquí"
                     : "el combate no tiene un resultado de papel vigente");
         }
-        var sig = siguiente(evento, fila);
+        var sig = siguientePeleado(evento, fila);
         if (sig.isPresent() && (sig.get().peleaId() != null || sig.get().combate().estado() == Avance.Estado.DECIDIDO)) {
             throw new IllegalStateException("el ganador ya peleó en la ronda siguiente: anula ese resultado primero");
         }
@@ -310,6 +310,20 @@ public final class CombateService {
     }
 
     /** El combate de la siguiente ronda al que avanza el de {@code fila} (su ganador o el que espera por WO). */
+    /** El siguiente combate del ganador, saltando los que ganó por WO del avance: ahí nadie peleó ni hay qué anular. */
+    private Optional<Vista> siguientePeleado(String evento, CombateRow fila) {
+        var todos = llave(evento, fila.divisionId()).combates();
+        var id = new IdCombate(fila.ronda(), fila.posicion());
+        while (true) {
+            var sigId = new IdCombate(id.ronda() + 1, (id.posicion() + 1) / 2);
+            var sig = todos.stream().filter(v -> v.combate().id().equals(sigId)).findFirst();
+            if (sig.isEmpty() || sig.get().combate().estado() != Avance.Estado.WO) {
+                return sig;
+            }
+            id = sigId;
+        }
+    }
+
     private Optional<Vista> siguiente(String evento, CombateRow fila) {
         var sigId = new IdCombate(fila.ronda() + 1, (fila.posicion() + 1) / 2);
         return llave(evento, fila.divisionId()).combates().stream()

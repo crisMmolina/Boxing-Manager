@@ -78,7 +78,7 @@ En la sesión 5 del reporte, 8 de las 16 peleas fueron WO o DWO.
   - Bloqueada, agregar: el inscrito entra, con motivo, en un descanso cuyo camino no tenga resultado ni pelea en vivo; de preferencia, contra alguien de otra alcaldía o club. Sin lugar libre no se agrega y se dice por qué: solo queda desbloquear, si no hay resultados.
   - Bloqueada, quitar: con motivo, su lugar queda libre y el rival avanza sin pelear. Quien ya tiene un resultado o una pelea sin cerrar no se quita.
   - Mover a otra división sigue las dos reglas: quitar en la suya y agregar en la otra. Todo o nada.
-  - Nadie más cambia de cruce, y los resultados siguen siendo de quien los peleó. Con un resultado capturado, la división sigue las reglas de bloqueada aunque nadie haya pulsado «Bloquear sorteo».
+  - Nadie más cambia de cruce, y los resultados siguen siendo de quien los peleó. Con un resultado capturado, la división sigue las reglas de bloqueada aunque nadie haya pulsado «Bloquear sorteo», y ya no se vuelve a sortear.
   - Una central anterior a DSK-130 lee mal la forma de una llave cambiada así: no abrir con ella esa base.
 
 ### D. Combates y resultados

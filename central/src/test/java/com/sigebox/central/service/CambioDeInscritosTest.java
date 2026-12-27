@@ -266,6 +266,55 @@ class CambioDeInscritosTest {
         assertEquals(3, enLaLlave(d).size());
     }
 
+    @Test
+    void conResultadoNoSeVuelveASortear() {
+        long d = sorteada(4);
+        combates.capturarPapel(EVENTO, combate(d, 1, 1).id(), Ganador.ROJA, Metodo.WP, null, new Votos(5, 0), null, null);
+        var antes = enLaLlave(d);
+        var ganador = combate(d, 1, 1).combate().ganador();
+
+        var e = assertThrows(IllegalStateException.class, () -> torneo.sortear(EVENTO, d));
+
+        assertTrue(e.getMessage().contains("resultado"), e.getMessage());
+        assertEquals(antes, enLaLlave(d));
+        assertEquals(ganador, combate(d, 1, 1).combate().ganador(), "el resultado sigue siendo de quien lo ganó");
+    }
+
+    @Test
+    void anularNoRompeLaLlaveSiElGanadorAvanzoPorWoYYaPeleo() {
+        for (boolean dobleDescalificacion : new boolean[] {false, true}) {
+            long d = bloqueada(8);
+            var primero = combate(d, 1, 1);
+            ganaRoja(primero);
+            var segundo = combate(d, 1, 2);
+            if (dobleDescalificacion) {
+                combates.capturarPapel(EVENTO, segundo.id(), Ganador.NINGUNO, Metodo.DWO, null, null, null, null);
+            } else {
+                torneo.darDeBaja(EVENTO, segundo.combate().roja(), MOTIVO);
+                torneo.darDeBaja(EVENTO, segundo.combate().azul(), MOTIVO);
+            }
+            ganaRoja(combate(d, 1, 3));
+            ganaRoja(combate(d, 1, 4));
+            ganaRoja(combate(d, 2, 2));
+            assertEquals(Avance.Estado.WO, combate(d, 2, 1).combate().estado());
+            ganaRoja(combate(d, 3, 1));
+
+            var e = assertThrows(IllegalStateException.class,
+                    () -> combates.anular(EVENTO, primero.id(), "se capturó al revés"));
+            assertTrue(e.getMessage().contains("anula ese resultado primero"), e.getMessage());
+            assertEquals(Avance.Estado.DECIDIDO, combate(d, 3, 1).combate().estado(), "la llave se sigue leyendo");
+
+            // En orden, de la final hacia atrás, sí se anula.
+            combates.anular(EVENTO, combate(d, 3, 1).id(), "se capturó al revés");
+            combates.anular(EVENTO, primero.id(), "se capturó al revés");
+            assertEquals(Avance.Estado.LISTO, combate(d, 1, 1).combate().estado());
+        }
+    }
+
+    private void ganaRoja(CombateService.Vista v) {
+        combates.capturarPapel(EVENTO, v.id(), Ganador.ROJA, Metodo.WP, null, new Votos(5, 0), null, null);
+    }
+
     // ------------------------------------------------------------------ mover de división
 
     @Test

@@ -739,6 +739,11 @@ public final class TorneoService {
     public synchronized EstadoLlave sortear(String evento, long divisionId) {
         var d = division(evento, divisionId);
         noBloqueada(d);
+        if (!desbloqueable(d)) {
+            // Un resultado es de un cruce: con otro sorteo quedaría a nombre de otros peleadores.
+            throw new IllegalStateException("la división " + d.id()
+                    + " ya tiene un combate con resultado o en vivo: no se vuelve a sortear");
+        }
         var ids = idsActivos(evento, d);
         if (ids.isEmpty()) {
             throw new IllegalStateException("la división " + d.id() + " no tiene inscritos que sortear");
