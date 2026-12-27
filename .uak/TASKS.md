@@ -4182,7 +4182,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 1 d
 - **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §B (reglas propuestas que cris vio antes de pedir que se subiera el plan, 25/12) · punto 2
 - **Depends on:** DSK-129
-- **Paths:** central/src/main/java/com/sigebox/central/service/TorneoService.java, central/src/main/java/com/sigebox/central/service/CombateService.java, central/src/main/java/com/sigebox/central/db/LlaveRepository.java, central/src/main/java/com/sigebox/central/ui/torneo/DivisionesScreen.java, central/src/main/java/com/sigebox/central/ui/torneo/LlaveScreen.java, core/src/main/java/com/sigebox/core/torneo/, core/src/test/java/com/sigebox/core/torneo/, docs/specs/011-torneos/spec.md, central/src/test/java/com/sigebox/central/service/CambioDeInscritosTest.java
+- **Paths:** central/src/main/java/com/sigebox/central/service/TorneoService.java, central/src/main/java/com/sigebox/central/service/CombateService.java, central/src/main/java/com/sigebox/central/db/LlaveRepository.java, central/src/main/java/com/sigebox/central/ui/torneo/DivisionesScreen.java, central/src/main/java/com/sigebox/central/ui/torneo/LlaveScreen.java, core/src/main/java/com/sigebox/core/torneo/, core/src/test/java/com/sigebox/core/torneo/, docs/specs/011-torneos/spec.md, central/src/test/java/com/sigebox/central/service/CambioDeInscritosTest.java, central/src/main/java/com/sigebox/central/service/SesionService.java, central/src/main/java/com/sigebox/central/ui/torneo/TorneoQuery.java, central/src/main/java/com/sigebox/central/ui/torneo/LlaveView.java, central/src/test/java/com/sigebox/central/ui/torneo/CambioDeInscritosUiTest.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
   - Recipe: flow · Hero: la llave
@@ -4470,7 +4470,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 0.5 d
 - **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §E · puntos 7 y 11 · elección de DSN-012
 - **Depends on:** DSN-012
-- **Paths:** android/app/src/main/res/drawable/logo.xml, android/app/src/main/res/drawable/logo_v7.xml, android/app/src/main/res/drawable/splash.xml, android/app/src/main/res/drawable/ic_launcher_foreground.xml, android/app/src/main/res/drawable/ic_launcher_background.xml, android/app/src/main/res/mipmap-anydpi/, android/app/src/main/res/layout/view_top_bar.xml, android/app/src/main/res/layout/view_top_bar_brand.xml, android/app/src/test/java/com/sigebox/juez/ui/MarcaNuevaJuezTest.java
+- **Paths:** android/app/src/main/res/drawable/logo.xml, android/app/src/main/res/drawable/logo_v7.xml, android/app/src/main/res/drawable/splash.xml, android/app/src/main/res/drawable/ic_launcher_foreground.xml, android/app/src/main/res/drawable/ic_launcher_background.xml, android/app/src/main/res/mipmap-anydpi/, android/app/src/main/res/layout/view_top_bar.xml, android/app/src/main/res/layout/view_top_bar_brand.xml, android/app/src/test/java/com/sigebox/juez/ui/MarcaNuevaJuezTest.java, android/app/src/main/res/values/colors_logo.xml, android/app/src/test/java/com/sigebox/juez/ui/LogoTest.java, android/app/src/test/java/com/sigebox/juez/ui/TopBarV7Test.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
   - El dibujo sale de `docs/design/logo/opciones/elegido.svg` (DSN-012)
@@ -4497,3 +4497,23 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Test-First:** no (capturas y reporte)
 - **Verify:** `test -s docs/specs/014-correcciones-uso/barrido.md`
 - **Next step:** correr los arneses de QA-016
+
+## DSK-142 · La llave de 17 a 32 lugares también dice la alcaldía o club de cada peleador
+
+- **Type:** fix
+- **Priority:** P1
+- **Estimate:** 0.25 d
+- **Rubric / Spec:** docs/specs/011-torneos/spec.md §F.2 · docs/design/v7.md (Llave) · pedido de zoe del 26/12: «algunas gráficas no tienen la alcaldía que representan»
+- **Depends on:** DSK-124
+- **Paths:** central/src/main/java/com/sigebox/central/export/DibujoLlave.java, central/src/test/java/com/sigebox/central/export/LlaveDibujadaPdfTest.java
+- **Reads:** docs/design/v7.md, central/src/main/java/com/sigebox/central/export/ReporteLlave.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: hoja membretada · Hero: la llave
+  - En las hojas de 32 lugares (de 17 inscritos en adelante) cada peleador de la primera ronda lleva su club en el mismo renglón, a la derecha del nombre, sin encimarse (prueba)
+  - En las rondas siguientes de esas hojas el club va bajo el nombre, como en las llaves chicas (prueba)
+  - La llave de 32 sigue en una hoja, la de 64 en dos y la de 128 en cinco; las llaves de hasta 16 lugares no cambian; las pruebas de DSK-124 siguen verdes sin editarlas
+  - Capturas del PDF de 18, 32 y 64 lugares con nombres ficticios, y design-critic SHIP
+- **Tests:** laLlaveDe32DiceElClubDeCadaPeleador, elClubNoSeEncimaConElNombre
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.export.*'`
+- **Next step:** prueba: `LlaveDibujadaPdfTest` lee el PDF de 32 inscritos y pide el club de los 32
