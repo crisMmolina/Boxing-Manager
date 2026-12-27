@@ -1,12 +1,12 @@
 # STATE
 
 Phase: execution
-Updated: 1798414880
+Updated: 1798414978
 AVAILABLE: DSK-131 DSK-132 DSK-134 DSK-139 DSK-140 DSK-141 QA-017 DSK-143 DSK-146 AND-058 
 CLAIMED: DSK-133 DSK-136 DSK-137 
 BLOCKED: -
-REVIEW: AND-056 DSK-145 
-INTEGRATED: (238; last 12) ... QA-005 QA-006 QA-007 QA-008 QA-009 QA-010 QA-011 QA-012 QA-013 QA-014 QA-015 QA-016 
+REVIEW: AND-056 
+INTEGRATED: (239; last 12) ... QA-005 QA-006 QA-007 QA-008 QA-009 QA-010 QA-011 QA-012 QA-013 QA-014 QA-015 QA-016 
 CANCELLED: -
 
 Claims (first 24; status --task ID shows detail):
@@ -14,7 +14,6 @@ AND-056 | REVIEW | zoe-6 | until 1798500450
 DSK-133 | CLAIMED | cris-terminal-36 | until 1798428745
 DSK-136 | CLAIMED | cris-terminal-33 | until 1798428748
 DSK-137 | CLAIMED | cris-terminal-37 | until 1798428752
-DSK-145 | REVIEW | cris-terminal-40 | until 1798500324
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
