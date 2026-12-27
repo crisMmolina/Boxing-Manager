@@ -297,7 +297,7 @@ public final class LogScreen {
 
     private static TableColumn<EventoBitacora, String> column(String title,
             java.util.function.Function<EventoBitacora, String> value) {
-        var col = new TableColumn<EventoBitacora, String>(title);
+        var col = new TableColumn<EventoBitacora, String>(title.toUpperCase(java.util.Locale.ROOT)); // v7 §5.5
         col.setCellValueFactory(c -> new ReadOnlyStringWrapper(value.apply(c.getValue())));
         return col;
     }
