@@ -1,12 +1,13 @@
 # worklog/WL-1798408780-cris-terminal-36-DSK-133-hack.gj6Uz8.md · DSK-133
 
 ## Live summary
-- Done: Claim created; implementation pending
-- Decision: Own branch and worktree
-- Why: Parallel work without touching the main checkout
-- Failing: No validation run yet
-- Commands: `central/gradlew -p central test --tests 'com.sigebox.central.db.*' --tests 'com.sigebox.central.ui.inicio.*'`
-- Next: RespaldoTest en rojo y pasar el borrador
+- Done: Respaldo con VACUUM INTO, boton, aviso, runbook; tip 20d4267a
+- Decision: Exito y fallo con icono y color distintos
+- Why: Critic P1
+- Failing: Falta security-reviewer: el guard bloquea por cupo de Opus (pace conserve)
+- Commands: suite completa en curso
+- Next: SHIP 20d4267, plan PR 344, security-reviewer, uak done
 
 ## History
 - 1798408780 | CLAIMED | cris-terminal-36 | claim; next: RespaldoTest en rojo y pasar el borrador; lessons shown #27,#24,#23,#20,#19,#13 | Harness: unknown | Model: unknown
+- 1798409017 | CLAIMED | cris-terminal-36 | checkpoint; next: SHIP 20d4267, plan PR 344, security-reviewer, uak done | Harness: unknown | Model: unknown
