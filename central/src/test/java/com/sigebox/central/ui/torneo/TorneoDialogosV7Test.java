@@ -227,7 +227,7 @@ class TorneoDialogosV7Test {
         for (double ancho : List.of(COLUMNA, 1040.0)) {
             enFx(() -> {
                 var raiz = escena(concentrado(), ancho, 700, "content").getRoot(); // más filas que alto
-                double club = izquierda(raiz, "Club");
+                double club = izquierda(raiz, "CLUB");
                 for (var texto : List.of("Club Norte", "Club Sur", "Club Este", "Club Oeste")) {
                     assertEquals(club, izquierda(raiz, texto), 0.5, texto + " bajo su encabezado");
                 }
@@ -247,6 +247,21 @@ class TorneoDialogosV7Test {
                 return null;
             });
         }
+    }
+
+    @Test
+    void loQuePasoSeLeeArribaDeLaTabla() throws Exception {
+        subir();
+        enFx(() -> {
+            var raiz = escena(concentrado(), COLUMNA, 700, "content").getRoot();
+            menu(raiz, "Más acciones de la fila 4").getItems().get(2).fire();
+            medir(raiz);
+            var dicho = all(raiz).stream().filter(n -> n instanceof Label l && l.getText().startsWith("Fila 4 descartada"))
+                    .findFirst().orElseThrow();
+            assertTrue(dicho.localToScene(0, 0).getY() < conClase(raiz, "concentrado-cifra").get(0).localToScene(0, 0)
+                    .getY(), "sin bajar al final de la lista");
+            return null;
+        });
     }
 
     private static double izquierda(Node raiz, String texto) {

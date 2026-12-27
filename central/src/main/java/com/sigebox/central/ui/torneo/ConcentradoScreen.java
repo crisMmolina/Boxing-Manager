@@ -120,7 +120,10 @@ public final class ConcentradoScreen {
         buscar.setPrefWidth(240);
         // Buscar solo rehace la tabla: el campo no pierde el foco.
         buscar.textProperty().addListener((o, a, b) -> rehacerTabla.run());
-        var root = new VBox(16, header, next, body, status);
+        // Lo que pasó con la última acción va arriba: al final de una tabla larga nadie lo lee.
+        status.visibleProperty().bind(status.textProperty().isNotEmpty());
+        status.managedProperty().bind(status.visibleProperty());
+        var root = new VBox(16, header, next, status, body);
         root.getStyleClass().addAll("torneo-concentrado", "concentrado-v7");
         draw();
         return root;
@@ -297,6 +300,11 @@ public final class ConcentradoScreen {
         tabla.getChildren().setAll(rows);
     }
 
+    /** El encabezado de una columna, en mayúsculas como en Divisiones (v7 §5.5). */
+    private static Label eyebrow(String texto) {
+        return Ui.support(texto.toUpperCase(java.util.Locale.ROOT));
+    }
+
     /** El final de cada renglón mide lo mismo con menú, sin él y en los encabezados: las columnas quedan alineadas. */
     private static Node lugarDelMenu(Node... menu) {
         var lugar = new StackPane(menu);
@@ -306,8 +314,8 @@ public final class ConcentradoScreen {
     }
 
     private Node encabezados() {
-        var h = linea(Ui.support("#"), Ui.support("Nombre"), Ui.support("Club"), Ui.support("Rama"),
-                Ui.support("Categoría"), Ui.support("Peso"), Ui.support("Estado"));
+        var h = linea(eyebrow("#"), eyebrow("Nombre"), eyebrow("Club"), eyebrow("Rama"), eyebrow("Categoría"),
+                eyebrow("Peso"), eyebrow("Estado"));
         h.getChildren().add(lugarDelMenu());
         h.setMinHeight(32);
         h.getStyleClass().add("concentrado-columnas");
@@ -368,7 +376,7 @@ public final class ConcentradoScreen {
         ancho(club, 150);
         ancho(rama, 80);
         ((Region) rama).setMinWidth(72); // «Femenil» y «Varonil» completas a 1100 px
-        ancho(categoria, 120);
+        ancho(categoria, 110);
         ancho(peso, 56);
         ancho(estado, 120);
         if (estado instanceof Region r) {
