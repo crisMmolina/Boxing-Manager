@@ -329,6 +329,27 @@ class RestosOscuroV7Test {
         }
     }
 
+    @Test
+    void laBarraDeLaAyudaTambienSigueElTema() throws Exception {
+        for (var modo : Theme.Mode.values()) {
+            FxTest.onFx(() -> {
+                tema(modo);
+                var largo = new Region();
+                largo.setMinHeight(3000);
+                var lista = new ScrollPane(largo);
+                lista.getStyleClass().add("help-scroll");
+                lista.setPrefSize(300, 600);
+                var panel = new VBox(lista); // como en HelpPanel
+                panel.getStyleClass().add("help-panel");
+                var raiz = montar(panel);
+                var barra = todos(raiz).stream().filter(n -> n instanceof ScrollBar b && b.isVisible()).findFirst()
+                        .orElseThrow();
+                assertEquals(List.of(), ajenos(barra), modo.toString());
+                return null;
+            });
+        }
+    }
+
     // ------------------------------------------------------------ capturas
 
     @Test

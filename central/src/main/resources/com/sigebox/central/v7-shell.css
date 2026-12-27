@@ -201,3 +201,7 @@
     -fx-background-radius: 6px;
 }
 .scroll-pane > .corner { -fx-background-color: transparent; }
+.scroll-bar > .thumb:hover,
+.scroll-bar > .thumb:pressed { -fx-background-color: -sg7-texto-2; }
+/* La del panel de ayuda: app.css la pinta aparte; con una clase más gana esta. */
+.help-panel > .help-scroll > .scroll-bar:vertical > .thumb { -fx-background-color: -sg7-campo; }
