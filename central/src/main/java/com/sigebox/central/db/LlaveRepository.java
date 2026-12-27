@@ -4,6 +4,7 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -17,7 +18,11 @@ public final class LlaveRepository {
     public record LlaveRow(long divisionId, int tamano, Long semilla, int numeroSorteo, boolean bloqueada,
             Long bloqueadaMs, String motivoBloqueo) {}
 
-    /** Qué inscrito ocupa un lugar de la llave; los lugares sin fila son descansos. */
+    /**
+     * Qué inscrito ocupa un lugar de la llave. Como sale del sorteo, {@code lugar} va de 1 a N seguidos y la forma es
+     * la de {@code Llave.para(N)}. Si después se quitó o agregó a alguien (spec 011 §C), todas las filas de la división
+     * guardan su asiento como {@code tamano + asiento} ({@link #guardarAsientos}): así nadie cambia de cruce.
+     */
     public record LugarRow(int lugar, long peleadorId) {}
 
     /** Un sorteo hecho: su número (1, 2, ...) y su semilla. */
@@ -89,6 +94,27 @@ public final class LlaveRepository {
             }
             reemplazarLugares(c, divisionId, acomodo);
             return numero;
+        });
+    }
+
+    /** Guarda quién está en cada asiento (1…tamaño) de una llave a la que se le quitó o agregó gente. */
+    public void guardarAsientos(long divisionId, int tamano, Map<Integer, Long> asientos) {
+        db.inTransaction(c -> {
+            reemplazarLugares(c, divisionId, asientos.entrySet().stream()
+                    .map(e -> new LugarRow(tamano + e.getKey(), e.getValue())).toList());
+            return null;
+        });
+    }
+
+    /** Deja la división sin sortear: sin semilla ni acomodo. Los sorteos hechos siguen en {@code sorteo_log}. */
+    public void descartarSorteo(long divisionId) {
+        db.inTransaction(c -> {
+            try (var ps = c.prepareStatement("UPDATE llave SET semilla = NULL WHERE division_id = ?")) {
+                ps.setLong(1, divisionId);
+                ps.executeUpdate();
+            }
+            reemplazarLugares(c, divisionId, List.of());
+            return null;
         });
     }
 

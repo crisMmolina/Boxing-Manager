@@ -272,4 +272,22 @@ class AvanceTest {
         assertEquals(a.combates(), b.combates());
         assertEquals(a.campeon(), b.campeon());
     }
+
+    // --- llave de asientos (DSK-130) ---
+
+    @Test
+    void enUnCruceVacioNadiePasaYSuRivalAvanzaPorWo() {
+        Llave llave = Llave.deAsientos(4, List.of(1, 2));
+        Avance<String> a = Avance.calcular(llave, new Acomodo<>(1L, List.of("A", "B")), Map.of(id(1, 1), ROJA));
+        assertEquals(Estado.VACIO, a.combate(1, 2).estado());
+        assertEquals(Estado.WO, a.combate(2, 1).estado());
+        assertEquals(Optional.of("A"), a.campeon());
+    }
+
+    @Test
+    void siSoloQuedaUnoEnLaLlaveEsCampeonSinPelear() {
+        Avance<String> a = Avance.calcular(Llave.deAsientos(4, List.of(4)), new Acomodo<>(1L, List.of("D")), Map.of());
+        assertEquals(Optional.of("D"), a.campeon());
+        assertEquals(List.of(), a.listos());
+    }
 }

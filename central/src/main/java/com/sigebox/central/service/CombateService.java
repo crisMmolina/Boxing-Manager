@@ -106,7 +106,7 @@ public final class CombateService {
         for (var f : combates.byDivision(divisionId)) {
             resultadoDe(f).ifPresent(r -> resultadosPorCombate.put(new IdCombate(f.ronda(), f.posicion()), r));
         }
-        var avance = Avance.calcular(acomodo.llave(), acomodo, resultadosPorCombate);
+        var avance = Avance.calcular(estado.forma(), acomodo, resultadosPorCombate);
 
         var existentes = new HashMap<IdCombate, CombateRow>();
         for (var f : combates.byDivision(divisionId)) {

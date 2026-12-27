@@ -63,7 +63,7 @@ public final class Avance<T> {
         LISTO,
         /** Tiene resultado (con ganador o DWO). */
         DECIDIDO,
-        /** Una esquina vacía por DWO: el que espera gana por WO sin pelear. */
+        /** Una esquina vacía (por DWO o porque se quitó a su gente): el que espera gana por WO sin pelear. */
         WO,
         /** Las dos esquinas vacías: sin ganador. */
         VACIO
@@ -124,7 +124,8 @@ public final class Avance<T> {
     /**
      * Calcula el avance.
      *
-     * @param llave la llave del acomodo ({@code Llave.para(acomodo.n())})
+     * @param llave la llave del acomodo: {@code Llave.para(acomodo.n())}, o {@link Llave#deAsientos} si se le quitó o
+     *     agregó gente después del sorteo
      * @param resultados el resultado vigente de cada combate peleado o capturado
      * @throws IllegalArgumentException si la llave no es la del acomodo, o un resultado es de un combate que no está
      *     en la llave o no tiene sus dos esquinas
@@ -134,11 +135,11 @@ public final class Avance<T> {
         if (llave.n() != acomodo.n()) {
             throw new IllegalArgumentException("la llave es de " + llave.n() + " y el acomodo de " + acomodo.n());
         }
-        if (llave.n() == 1) {
+        if (llave.tamano() == 1) {
             if (!resultados.isEmpty()) {
                 throw new IllegalArgumentException("una llave de 1 no tiene combates");
             }
-            return new Avance<>(1, Collections.emptyList(), acomodo.en(1));
+            return new Avance<>(1, Collections.emptyList(), llave.n() == 0 ? null : acomodo.en(1));
         }
         int numRondas = Integer.numberOfTrailingZeros(llave.tamano());
         int usados = 0;
@@ -159,8 +160,8 @@ public final class Avance<T> {
                 Lugar enAzul;
                 if (r == 1) {
                     Llave.Cruce cruce = llave.primeraRonda().get(p - 1);
-                    roja = acomodo.en(cruce.primero());
-                    enRoja = Lugar.OCUPADO;
+                    roja = cruce.vacio() ? null : acomodo.en(cruce.primero());
+                    enRoja = cruce.vacio() ? Lugar.VACIO : Lugar.OCUPADO;
                     azul = cruce.segundo() == null ? null : acomodo.en(cruce.segundo());
                     enAzul = cruce.segundo() == null ? Lugar.VACIO : Lugar.OCUPADO;
                 } else {

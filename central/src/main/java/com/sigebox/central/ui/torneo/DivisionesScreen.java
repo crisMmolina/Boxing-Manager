@@ -5,6 +5,8 @@ import com.sigebox.central.export.ReporteLlave;
 import com.sigebox.central.service.CombateService;
 import com.sigebox.central.service.TorneoService.Division;
 import com.sigebox.central.service.TorneoService.Inscrito;
+import com.sigebox.central.service.TorneoService.Paso;
+import com.sigebox.central.service.TorneoService.Regla;
 import com.sigebox.central.ui.Screens;
 import com.sigebox.central.ui.theme.ActionMenu;
 import com.sigebox.central.ui.theme.Cifra;
@@ -30,6 +32,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import javafx.beans.value.ChangeListener;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -61,9 +65,11 @@ public final class DivisionesScreen {
     /** Dónde se desbloquea (spec 012 §G): la llave, no esta pantalla. */
     static final String DONDE_DESBLOQUEAR = "Ábrela y usa ⋯ › Desbloquear sorteo";
     static final String BLOQUEADA = "La llave ya está bloqueada: desbloquéala para cambiar sus inscritos.";
+    /** Sorteada y bloqueada: agregar y quitar siguen, con motivo (spec 011 §C). */
+    static final String BLOQUEADA_CON_MOTIVO = "La llave ya está bloqueada: agregar o quitar a alguien pide un motivo.";
     /** Por qué «Editar» no deja elegir otra división (DSK-129). */
     static final String SIN_CAMBIO_DE_DIVISION =
-            "La llave ya está bloqueada: aquí se corrigen el nombre y el club, no la división.";
+            "La llave ya está bloqueada: aquí se corrigen el nombre y el club. Para cambiar de división usa ⋯.";
     /** La entrada del menú ⋯ que desbloquea la llave de la división (DSK-107). */
     static final String DESBLOQUEAR = "Desbloquear sorteo";
 
@@ -513,10 +519,12 @@ public final class DivisionesScreen {
             query.torneo().renombrarDivision(evento, d.id(), nuevo);
             return "División renombrada: " + nuevo.strip() + ".";
         })));
-        menu.add("Agregar inscrito", () -> dialogos.inscrito("Agregar inscrito", "", "").ifPresent(r -> act(() -> {
-            query.torneo().agregarInscrito(evento, d.id(), r[0], r[1]);
-            return "Inscrito agregado a " + v.titulo() + ".";
-        }))).setDisable(bloqueada);
+        var alAgregar = query.torneo().alAgregar(evento, d.id());
+        menu.add("Agregar inscrito", () -> agregar(v, alAgregar)).setDisable(alAgregar.paso() == Paso.NO);
+        if (alAgregar.paso() == Paso.NO) {
+            // El motivo va bajo la entrada desactivada; si desbloquear es la salida, «Desbloquear sorteo» está abajo.
+            menu.add(frase(alAgregar.porQue()), () -> { }).setDisable(true);
+        }
         menu.add("Unir con otra división", () -> unir(v)).setDisable(bloqueada);
         menu.separator();
         // DSK-107: el mismo diálogo de la Llave (confirmación, motivo obligatorio, bitácora); con un resultado o una
@@ -559,7 +567,9 @@ public final class DivisionesScreen {
             }
         });
         if (bloqueada && v.estado() != TorneoQuery.EstadoDivision.EN_CURSO) {
-            var aviso = new HBox(8, aviso(BLOQUEADA), aviso(DONDE_DESBLOQUEAR));
+            var aviso = new HBox(8, aviso(query.torneo().llave(evento, d.id())
+                    .filter(l -> l.semilla() != null).isPresent() ? BLOQUEADA_CON_MOTIVO : BLOQUEADA),
+                    aviso(DONDE_DESBLOQUEAR));
             box.getChildren().add(aviso);
         }
         // Al buscar a alguien por su nombre, su división muestra a quien coincide, aunque esté cerrada (DSK-129).
@@ -676,28 +686,93 @@ public final class DivisionesScreen {
         });
     }
 
+    /** «entra en un descanso» → «Entra en un descanso.» */
+    private static String frase(String porQue) {
+        return Character.toUpperCase(porQue.charAt(0)) + porQue.substring(1) + ".";
+    }
+
+    /**
+     * Avisa qué le pasa a la llave antes de un cambio de inscritos (spec 011 §C) y, si está bloqueada, pide el motivo.
+     * Vacío si la mesa cancela; {@code ""} si no hacía falta motivo.
+     */
+    private Optional<String> avisar(String titulo, String texto, String accion, boolean siempre, Regla... reglas) {
+        boolean conMotivo = Stream.of(reglas).anyMatch(r -> r.paso() == Paso.CON_MOTIVO);
+        var avisos = Stream.of(reglas).filter(r -> r.paso() != Paso.LIBRE).map(r -> frase(r.porQue())).distinct()
+                .collect(Collectors.joining(" "));
+        if (avisos.isEmpty() && !siempre) {
+            return Optional.of("");
+        }
+        var todo = (texto + " " + avisos).strip();
+        return conMotivo ? dialogos.motivo(titulo, todo, accion)
+                : dialogos.confirmar(titulo, todo, accion) ? Optional.of("") : Optional.empty();
+    }
+
+    /** «Agregar inscrito»: sus datos y, si la división ya está sorteada, qué le pasa a la llave. */
+    private void agregar(VistaDivision v, Regla regla) {
+        dialogos.inscrito("Agregar inscrito", "", "").ifPresent(r -> {
+            var nombre = TorneoQuery.bonito(r[0]);
+            avisar("Agregar a " + nombre, "", "Agregar", false, regla).ifPresent(motivo -> act(() -> {
+                query.torneo().agregarInscrito(evento, v.division().id(), r[0], r[1], motivo);
+                return "Inscrito agregado a " + v.titulo() + "." + despues(v, regla);
+            }));
+        });
+    }
+
+    /** Lo que sigue después del cambio: volver a sortear, o dónde se ve. */
+    private static String despues(VistaDivision v, Regla regla) {
+        return switch (regla.paso()) {
+            case VOLVER_A_SORTEAR -> " Vuelve a sortear " + v.titulo() + ".";
+            case CON_MOTIVO -> " La llave y Sesiones ya tienen el cambio.";
+            default -> "";
+        };
+    }
+
+    /** Pasa al inscrito a {@code destino} con las reglas de quitar en la suya y de agregar en la otra. */
+    private void mover(VistaDivision v, Inscrito i, String nombre, long destino, String a) {
+        var sale = query.torneo().alQuitar(evento, i.id());
+        var entra = query.torneo().alAgregar(evento, destino);
+        var texto = nombre + " pasa de " + v.titulo() + " a " + a + ".";
+        if (sale.paso() == Paso.LIBRE && entra.paso() == Paso.LIBRE) {
+            texto = "";
+        } else if (sale.paso() != Paso.LIBRE) {
+            texto += " En " + v.titulo() + ": " + sale.porQue() + ".";
+        }
+        if (entra.paso() != Paso.LIBRE) {
+            texto += " En " + a + ": " + entra.porQue() + ".";
+        }
+        boolean conMotivo = sale.paso() == Paso.CON_MOTIVO || entra.paso() == Paso.CON_MOTIVO;
+        var motivo = texto.isEmpty() ? Optional.of("")
+                : conMotivo ? dialogos.motivo("Mover a otra división", texto, "Mover")
+                : dialogos.confirmar("Mover a otra división", texto, "Mover") ? Optional.of("")
+                : Optional.<String>empty();
+        motivo.ifPresent(m -> act(() -> {
+            query.torneo().moverInscrito(evento, i.id(), destino, m);
+            abiertas.add(destino);
+            return nombre + " pasó a " + a + ".";
+        }));
+    }
+
     private Node inscrito(VistaDivision v, Inscrito i) {
         var nombre = TorneoQuery.bonito(i.nombre());
         var menu = new ActionMenu("Más acciones de " + nombre);
         menu.add("Editar", () -> editar(v, i));
+        var alQuitar = query.torneo().alQuitar(evento, i.id());
+        boolean fijo = alQuitar.paso() == Paso.NO;
         menu.add("Mover a otra división", () -> {
-            var opciones = otras(v.division());
-            dialogos.elegirDivision("Mover a " + nombre + " a otra división", opciones).ifPresent(destino -> act(() -> {
-                query.torneo().moverInscrito(evento, i.id(), destino);
-                abiertas.add(destino);
-                return nombre + " pasó a " + titulo(opciones, destino) + ".";
-            }));
-        }).setDisable(v.division().bloqueada());
+            var opciones = destinos(v.division());
+            dialogos.elegirDivision("Mover a " + nombre + " a otra división", opciones)
+                    .ifPresent(destino -> mover(v, i, nombre, destino, titulo(opciones, destino)));
+        }).setDisable(fijo);
         menu.separator();
-        menu.add("Dar de baja", () -> {
-            if (dialogos.confirmar("Dar de baja", nombre + " sale de " + v.titulo()
-                    + ". Queda marcado como baja en la bitácora; no se borra.", "Dar de baja")) {
-                act(() -> {
-                    query.torneo().darDeBaja(evento, i.id());
-                    return nombre + " dado de baja.";
-                });
-            }
-        });
+        menu.add("Dar de baja", () -> avisar("Dar de baja", nombre + " sale de " + v.titulo()
+                + ". Queda marcado como baja en la bitácora; no se borra.", "Dar de baja", true, alQuitar)
+                .ifPresent(motivo -> act(() -> {
+                    query.torneo().darDeBaja(evento, i.id(), motivo);
+                    return nombre + " dado de baja." + despues(v, alQuitar);
+                }))).setDisable(fijo);
+        if (fijo) {
+            menu.add("No se quita: " + alQuitar.porQue() + ".", () -> { }).setDisable(true);
+        }
         var club = Ui.support(TorneoQuery.bonito(i.club()));
         var editar = enlace("Editar", "Editar a " + nombre);
         editar.setOnAction(e -> editar(v, i));
@@ -748,6 +823,12 @@ public final class DivisionesScreen {
     /** Las demás divisiones sin bloquear del evento (los destinos posibles). */
     private List<Division> otras(Division d) {
         return query.torneo().divisiones(evento).stream().filter(o -> o.id() != d.id() && !o.bloqueada()).toList();
+    }
+
+    /** Las demás divisiones donde cabe alguien más: sin bloquear, o bloqueadas con un descanso libre. */
+    private List<Division> destinos(Division d) {
+        return query.torneo().divisiones(evento).stream()
+                .filter(o -> o.id() != d.id() && query.torneo().alAgregar(evento, o.id()).paso() != Paso.NO).toList();
     }
 
     private static String titulo(List<Division> opciones, long id) {
@@ -823,7 +904,11 @@ public final class DivisionesScreen {
         // Sin sorteo, la llave vacía se dibuja para quienes siguen inscritos: las bajas no ocupan lugar.
         int inscritos = lv.combates().isEmpty() ? (int) v.inscritos().stream().filter(i -> !i.baja()).count()
                 : v.inscritos().size();
-        return new ReporteLlave(evento, v.titulo(), fecha, inscritos, renglones(v, lv), campeonDe(v, lv),
+        var filas = new ArrayList<>(renglones(v, lv));
+        // Un cruce sin nadie (se quitó a los dos) no es un combate, pero la llave dibujada lo muestra libre.
+        lv.combates().stream().filter(DivisionesScreen::sinNadie).forEach(x -> filas.add(new ReporteLlave.Renglon(1,
+                x.combate().id().posicion(), LlaveView.LIBRE, LlaveView.LIBRE, "")));
+        return new ReporteLlave(evento, v.titulo(), fecha, inscritos, filas, campeonDe(v, lv),
                 solo == null ? null : solo.club());
     }
 
@@ -862,9 +947,20 @@ public final class DivisionesScreen {
 
     /** Un renglón por combate: ronda, posición, nombres y el resultado tal como se lee en la llave. */
     private static List<ReporteLlave.Renglon> renglones(VistaDivision v, CombateService.LlaveVista lv) {
-        return lv.combates().stream().map(x -> new ReporteLlave.Renglon(x.combate().id().ronda(),
-                x.combate().id().posicion(), nombre(x.combate().roja(), v), nombre(x.combate().azul(), v),
-                resultadoTexto(x), club(x.combate().roja(), v), club(x.combate().azul(), v))).toList();
+        return lv.combates().stream().filter(x -> !sinNadie(x)).map(x -> new ReporteLlave.Renglon(
+                x.combate().id().ronda(), x.combate().id().posicion(), esquina(x, x.combate().roja(), v),
+                esquina(x, x.combate().azul(), v), resultadoTexto(x), club(x.combate().roja(), v),
+                club(x.combate().azul(), v))).toList();
+    }
+
+    /** Un cruce de la primera ronda al que se le quitó a su gente. */
+    private static boolean sinNadie(CombateService.Vista x) {
+        return x.combate().id().ronda() == 1 && x.combate().estado() == Avance.Estado.VACIO;
+    }
+
+    /** El nombre de la esquina; en un WO del avance, la que falta no está «por definir»: no tiene rival. */
+    private static String esquina(CombateService.Vista x, Long id, VistaDivision v) {
+        return id == null && x.combate().estado() == Avance.Estado.WO ? "Sin rival" : nombre(id, v);
     }
 
     /** «Gana Roja · WP 3:2», «Sin ganador · DWO», «Por pelear», «Por definir» o «Descanso», como en la llave. */

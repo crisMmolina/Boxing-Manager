@@ -279,6 +279,11 @@ public final class LlaveScreen {
         return e.map(x -> x.semilla() != null).orElse(false);
     }
 
+    /** La forma de la llave: la guardada si ya se sorteó; si no, la que tocará con los inscritos de hoy. */
+    private Llave forma(Optional<EstadoLlave> e) {
+        return sorteada(e) ? e.orElseThrow().forma() : Llave.para(Math.max(1, vista.inscritos().size()));
+    }
+
     /** El nombre de cada lugar (índice = lugar − 1) según el acomodo guardado; vacío sin sorteo. */
     private List<String> nombres(Optional<EstadoLlave> e) {
         int n = vista.inscritos().size();
@@ -375,7 +380,7 @@ public final class LlaveScreen {
         var cajas = lv.map(this::cajas).orElse(Map.of());
         String campeon = lv.flatMap(l -> l.campeon()).map(this::nombreInscrito).orElse(null);
         LlaveView llave = n == 0 ? null
-                : new LlaveView(Llave.para(n), nombres, vista.femenil(), cajas, campeon, clubes(e));
+                : new LlaveView(forma(e), nombres, vista.femenil(), cajas, campeon, clubes(e));
         var zoomBotones = new ArrayList<Button>();
         var zoomLabel = new Text();
         zoomLabel.getStyleClass().add("llave-zoom-porcentaje");
@@ -711,7 +716,7 @@ public final class LlaveScreen {
 
     /** «Semifinal 2»; la final, que es una sola, va sin número. */
     private String tituloCorto(IdCombate id) {
-        int jugadores = Llave.para(vista.inscritos().size()).tamano() >> (id.ronda() - 1);
+        int jugadores = forma(estado()).tamano() >> (id.ronda() - 1);
         var ronda = new Ronda(jugadores).nombre();
         return jugadores == 2 ? ronda : ronda + " " + id.posicion();
     }
@@ -798,7 +803,7 @@ public final class LlaveScreen {
     /** «Sorteo 3 listo. 4 combates y ningún descanso.» */
     private static String listo(EstadoLlave e) {
         int n = e.lugares().size();
-        var llave = Llave.para(n);
+        var llave = e.forma();
         long combates = llave.primeraRonda().stream().filter(c -> c.segundo() != null).count();
         int descansos = llave.tamano() - n;
         return "Sorteo " + e.numeroSorteo() + " listo. " + combates + (combates == 1 ? " combate" : " combates")

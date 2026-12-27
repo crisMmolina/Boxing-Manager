@@ -280,7 +280,7 @@ public final class SesionService {
                     resultados.put(v.combate().id(), v.combate().resultado());
                 }
             }
-            avances.put(clave, Avance.calcular(acomodo.llave(), acomodo, resultados));
+            avances.put(clave, Avance.calcular(e.forma(), acomodo, resultados));
             divisionDe.put(clave, d.id());
             var filasDivision = new HashMap<IdCombate, CombateRow>();
             for (var f : filas.byDivision(d.id())) {
