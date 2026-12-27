@@ -144,6 +144,34 @@ public final class SesionService {
         return vistas(evento, leer(evento), propuesta);
     }
 
+    /**
+     * Lo que no se ve en las sesiones y las explica (spec 014, punto 8). Solo lee: no cambia el orden ni los números.
+     *
+     * @param sinSortear divisiones con dos inscritos o más y sin sorteo: sus peleas todavía no están en ninguna sesión
+     * @param descansos quienes pasan directo a la segunda ronda por descanso
+     */
+    public record Panorama(List<TorneoService.Division> sinSortear, List<TorneoService.Inscrito> descansos) {
+
+        public Panorama {
+            sinSortear = List.copyOf(sinSortear);
+            descansos = List.copyOf(descansos);
+        }
+    }
+
+    /** Qué falta por sortear y quién pasa por descanso. Una división de un solo inscrito no falta: es campeón. */
+    public synchronized Panorama panorama(String evento) {
+        var estado = leer(evento);
+        var sorteadas = new HashSet<>(estado.divisionDe().values());
+        var sinSortear = torneo.divisiones(evento).stream()
+                .filter(d -> d.inscritos() >= 2 && !sorteadas.contains(d.id())).toList();
+        var inscritos = new HashMap<Long, TorneoService.Inscrito>();
+        torneo.inscritos(evento).forEach(i -> inscritos.put(i.id(), i));
+        var descansos = estado.avances().values().stream().flatMap(a -> a.combates().stream())
+                .filter(c -> c.estado() == Avance.Estado.DESCANSO).map(c -> inscritos.get(c.roja()))
+                .filter(java.util.Objects::nonNull).toList();
+        return new Panorama(sinSortear, descansos);
+    }
+
     /** {@code true} si hay una pelea en vivo sin cerrar en la central (no se puede crear otra). */
     public boolean hayPeleaEnVivo() {
         return peleas.findActive().isPresent();
