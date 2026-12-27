@@ -4,6 +4,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1798256813	merge	DSK-126	0	-	391000	cris-terminal-27	claude-code
 1798256856	done	DSK-135	0	-	9000	cris-terminal-32	claude-code
 1798256866	status	DSK-125	0	-	4000	-	claude-code
@@ -152,3 +153,19 @@
 1798411409	hook-digest	-	0	-	2000	-	claude-code
 1798411618	red	DSK-144	0	-	7000	cris-terminal-39	claude-code
 1798411618	inbox	-	2	no-identity	0	-	claude-code
+1798411952	done	DSK-138	0	-	10000	cris-terminal-38	claude-code
+1798411962	done	DSK-144	0	-	8000	cris-terminal-39	claude-code
+1798411970	status	DSK-136	0	-	4000	-	claude-code
+1798411983	next	-	0	-	2000	-	claude-code
+1798411987	review	DSK-138	0	-	4000	cris-terminal-31	claude-code
+1798411991	status	DSK-138	0	-	1000	cris-terminal-31	claude-code
+1798411993	review	DSK-144	0	-	4000	cris-terminal-31	claude-code
+1798411998	status	DSK-144	0	-	1000	cris-terminal-31	claude-code
+1798412104	review	DSK-138	0	-	5000	cris-terminal-31	claude-code
+1798412109	review	DSK-144	0	-	5000	cris-terminal-31	claude-code
+1798412428	merge	DSK-138	0	-	307000	cris-terminal-38	claude-code
+1798412741	merge	DSK-144	0	-	311000	cris-terminal-39	claude-code
+1798412752	pace	-	0	-	0	-	claude-code
+1798412752	next	-	0	-	3000	-	claude-code
+1798412768	lint	-	0	-	40000	-	claude-code
+1798412940	claim	DSK-145	2	not-in-backlog	2000	cris-terminal-40	claude-code
