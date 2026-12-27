@@ -101,11 +101,26 @@ public final class LlaveScreen {
         @FunctionalInterface
         public interface Papel {
             Optional<ResultadoCombate> capturar(String roja, String azul, int maxRound);
+
+            /** Como el anterior, con qué combate es («Semifinal 1 · Femenil · Sub 15 · 54 kg») para el diálogo. */
+            default Optional<ResultadoCombate> capturar(String combate, String roja, String azul, int maxRound) {
+                return capturar(roja, azul, maxRound);
+            }
         }
 
         /** Las acciones de la app: el diálogo y el motivo reales. */
         public static Acciones de(CombateService servicio) {
-            return new Acciones(servicio, ResultadoPapelDialog::mostrar, ResultadoPapelDialog::motivoDeAnular);
+            return new Acciones(servicio, new Papel() {
+                @Override
+                public Optional<ResultadoCombate> capturar(String roja, String azul, int maxRound) {
+                    return ResultadoPapelDialog.mostrar(roja, azul, maxRound);
+                }
+
+                @Override
+                public Optional<ResultadoCombate> capturar(String combate, String roja, String azul, int maxRound) {
+                    return ResultadoPapelDialog.mostrar(combate, roja, azul, maxRound);
+                }
+            }, ResultadoPapelDialog::motivoDeAnular);
         }
     }
 
@@ -738,7 +753,8 @@ public final class LlaveScreen {
     }
 
     private void capturarPapel(CombateService.Vista v, String roja, String azul) {
-        combates.papel().capturar(roja, azul, rondasEvento).ifPresent(r -> {
+        var cual = tituloCorto(v.combate().id()) + " · " + TorneoQuery.titulo(vista.division());
+        combates.papel().capturar(cual, roja, azul, rondasEvento).ifPresent(r -> {
             try {
                 combates.servicio().capturarPapel(evento, v.id(), r.ganador(), r.metodo(), r.round(), r.votos(),
                         null, null);

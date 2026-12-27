@@ -33,6 +33,7 @@ public final class ResultadoPapelDialog {
 
     static final ButtonType GUARDAR = new ButtonType("Guardar resultado", ButtonBar.ButtonData.OK_DONE);
 
+    private final String pelea;
     private final String roja;
     private final String azul;
     private final int maxRound;
@@ -46,6 +47,12 @@ public final class ResultadoPapelDialog {
 
     /** @param maxRound el round máximo que se puede capturar (el de los rounds del evento) */
     public ResultadoPapelDialog(String roja, String azul, int maxRound) {
+        this("", roja, azul, maxRound);
+    }
+
+    /** @param pelea qué pelea es, «Pelea 7 · Femenil · Sub 15 · 54 kg»; {@code ""} si quien abre no lo dice */
+    ResultadoPapelDialog(String pelea, String roja, String azul, int maxRound) {
+        this.pelea = pelea;
         this.roja = roja;
         this.azul = azul;
         this.maxRound = maxRound;
@@ -151,8 +158,8 @@ public final class ResultadoPapelDialog {
             case AZUL -> "Azul · " + azul;
             case NINGUNO -> "Ninguno";
         }));
-        esquinas.setCellFactory(l -> new CeldaEsquina(esquinas));
-        esquinas.setButtonCell(new CeldaEsquina(esquinas));
+        esquinas.setCellFactory(l -> new CeldaEsquina(esquinas, false));
+        esquinas.setButtonCell(new CeldaEsquina(esquinas, true));
         esquinas.setPromptText("Elige el ganador");
         esquinas.setMaxWidth(Double.MAX_VALUE);
         esquinas.valueProperty().addListener((o, x, y) -> ganador(y));
@@ -199,7 +206,10 @@ public final class ResultadoPapelDialog {
 
         var ganadorCampo = Ui.field("Ganador", esquinas);
         var metodoCampo = Ui.field("Método", metodos);
-        var box = new VBox(16, Ui.body("Lo que escribió la mesa de papel. Queda marcado como papel, con quién y cuándo."),
+        var cual = Ui.body(pelea);
+        cual.setManaged(!pelea.isEmpty());
+        cual.setVisible(!pelea.isEmpty());
+        var box = new VBox(16, cual, Ui.support("Lo que escribió la mesa de papel. Queda marcado como papel, con quién y cuándo."),
                 ganadorCampo, metodoCampo, roundCampo, votacionCampo, falta); // el ganador, solo: el nombre va completo
         box.getStyleClass().add("torneo-dialogo");
         box.setPrefWidth(512);
@@ -225,6 +235,11 @@ public final class ResultadoPapelDialog {
         return capturar(new ResultadoPapelDialog(roja, azul, maxRound));
     }
 
+    /** Como el anterior, diciendo qué {@code pelea} es (v7, receta 25). */
+    static Optional<ResultadoCombate> mostrar(String pelea, String roja, String azul, int maxRound) {
+        return capturar(new ResultadoPapelDialog(pelea, roja, azul, maxRound));
+    }
+
     /** El modal con {@code d} (quizá ya capturado en parte); vacío si se cancela. */
     static Optional<ResultadoCombate> capturar(ResultadoPapelDialog d) {
         var guardado = new Modal("Capturar resultado de papel", d.contenido(), "Guardar resultado")
@@ -244,14 +259,18 @@ public final class ResultadoPapelDialog {
 
         private final ComboBox<Ganador> combo;
 
-        CeldaEsquina(ComboBox<Ganador> combo) {
+        /** Sin valor, el botón dice qué elegir; una celda vacía de la lista no dice nada. */
+        private final boolean boton;
+
+        CeldaEsquina(ComboBox<Ganador> combo, boolean boton) {
             this.combo = combo;
+            this.boton = boton;
         }
 
         @Override
         protected void updateItem(Ganador g, boolean vacia) {
             super.updateItem(g, vacia);
-            setText(vacia || g == null ? combo.getPromptText() : combo.getConverter().toString(g));
+            setText(vacia || g == null ? boton ? combo.getPromptText() : null : combo.getConverter().toString(g));
             Region cuadro = null;
             if (!vacia && g != null && g != Ganador.NINGUNO) {
                 cuadro = new Region();
