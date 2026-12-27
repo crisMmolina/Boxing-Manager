@@ -45,9 +45,9 @@ public final class CarteleraScreen {
     public Node build() {
         var id = selected.get();
         if (id == null) {
-            return pantalla(titulo("CARTELERA"), Ui.next("Elige un evento en Inicio."));
+            return pantalla(titulo("Cartelera".toUpperCase(Locale.ROOT)), Ui.next("Elige un evento en Inicio."));
         }
-        var root = pantalla(titulo("CARTELERA"), Skeleton.lines(3));
+        var root = pantalla(titulo("Cartelera".toUpperCase(Locale.ROOT)), Skeleton.lines(3));
         LiveRefresh.watch(root, reads, () -> new Snapshot(funciones.funcion(id), funciones.cartelera(id)),
                 s -> LiveRefresh.swap(root, view(s)));
         return root;
@@ -64,18 +64,18 @@ public final class CarteleraScreen {
      * escribió la mesa (lo fija InicioTest).
      */
     private static VBox titulo(String texto) {
-        var eyebrow = new Label("INICIO");
+        var eyebrow = new Label("Inicio".toUpperCase(Locale.ROOT));
         eyebrow.getStyleClass().add("cartelera-eyebrow");
         return new VBox(2, eyebrow, Ui.screenTitle(texto));
     }
 
     private static List<Node> view(Snapshot s) {
         var f = s.funcion();
-        var resumen = new Label(FuncionView.resumen(s.rows()).toUpperCase(Locale.ROOT));
+        var resumen = new Label(FuncionView.resumen(s.rows()));
         resumen.getStyleClass().add("cartelera-resumen");
         var numero = new Label("N.º");
         numero.getStyleClass().add("cartelera-columna-numero");
-        var columnas = new HBox(12, numero, new Label("PELEA"), Ui.grow(), new Label("ESTADO"));
+        var columnas = new HBox(12, numero, new Label("Pelea"), Ui.grow(), new Label("Estado"));
         columnas.getStyleClass().add("cartelera-columnas");
         var tabla = Ui.card(resumen, columnas);
         for (var fila : s.rows()) {
