@@ -4556,7 +4556,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.torneo.*'`
 - **Next step:** `EditarInscritoAvisoTest`: editar con otra división y cancelar el aviso
 
-## DSK-145 · Detalles de torneo: qué pelea se captura en papel, nombres completos en Sesiones y destinos que sí admiten
+## DSK-145 · Detalles de torneo: un solo diálogo de resultado de papel y destinos que sí admiten
 
 - **Type:** fix
 - **Priority:** P2
@@ -4568,11 +4568,11 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Freeze-Allowed:** no
 - **Acceptance:**
   - Recipe: la de v7.md §8.4 receta 25 · Hero: el ganador con su esquina
-  - «Capturar resultado de papel» dice «Pelea N · división» desde la Llave y desde Sesiones (prueba)
+  - Sesiones usa el mismo diálogo de papel que la Llave, con el ganador y su nombre completo (prueba)
+  - El diálogo dice «Pelea N · división» desde Sesiones y «Semifinal 1 · división» desde la Llave, que nombra por ronda (prueba)
   - La lista de «Ganador» no muestra una opción vacía recortada
-  - A 1100 px un nombre largo en Sesiones se lee completo, en dos renglones o al pasar el puntero (prueba)
   - «Editar inscrito» no ofrece una división donde ya no cabe nadie (prueba)
   - Capturas en claro y oscuro y design-critic SHIP
-- **Tests:** elResultadoDePapelDiceQuePeleaEs, unNombreLargoEnSesionesSeLeeCompleto, editarNoOfreceUnaDivisionSinLugar
+- **Tests:** elResultadoDePapelDiceQuePeleaEs, sesionesUsaElMismoDialogoConElNombreCompleto, editarNoOfreceUnaDivisionSinLugar
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.torneo.*'`
 - **Next step:** `DetallesTorneoTest`: abrir el resultado de papel y buscar «Pelea N · división»
