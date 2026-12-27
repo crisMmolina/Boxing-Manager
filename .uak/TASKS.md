@@ -4244,7 +4244,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 0.5 d
 - **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §D · punto 10 · plan.md §Modelo de amenazas
 - **Depends on:** DSK-128
-- **Paths:** central/src/main/java/com/sigebox/central/db/Respaldo.java, central/src/main/java/com/sigebox/central/ui/inicio/RespaldoAccion.java, central/src/main/java/com/sigebox/central/ui/inicio/InicioScreen.java, central/src/main/java/com/sigebox/central/App.java, docs/runbook.md, central/src/test/java/com/sigebox/central/db/RespaldoTest.java, central/src/test/java/com/sigebox/central/ui/inicio/RespaldoUiTest.java
+- **Paths:** central/src/main/java/com/sigebox/central/db/Respaldo.java, central/src/main/java/com/sigebox/central/ui/inicio/RespaldoAccion.java, central/src/main/java/com/sigebox/central/ui/inicio/InicioScreen.java, central/src/main/resources/com/sigebox/central/v7-inicio.css, central/src/main/java/com/sigebox/central/App.java, docs/runbook.md, central/src/test/java/com/sigebox/central/db/RespaldoTest.java, central/src/test/java/com/sigebox/central/ui/inicio/RespaldoUiTest.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
   - Recipe: list · Hero: «Guardar respaldo»
