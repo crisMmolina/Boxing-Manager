@@ -2,6 +2,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1798256813	merge	DSK-126	0	-	391000	cris-terminal-27	claude-code
 1798256856	done	DSK-135	0	-	9000	cris-terminal-32	claude-code
 1798256866	status	DSK-125	0	-	4000	-	claude-code
@@ -111,3 +112,33 @@
 1798409024	status	AND-057	0	-	1000	-	claude-code
 1798409107	inbox	-	2	no-identity	0	-	claude-code
 1798409086	status	DSK-130	0	-	3000	-	claude-code
+1798409193	status	DSK-130	0	-	3000	-	claude-code
+1798409255	review	DSK-130	0	-	5000	cris-terminal-31	claude-code
+1798409261	review	DSK-130	0	-	5000	cris-terminal-31	claude-code
+1798409520	merge	QA-016	0	-	313000	cris-terminal-36	claude-code
+1798409531	status	-	0	-	4000	-	claude-code
+1798409535	status	AND-057	0	-	1000	-	claude-code
+1798409559	status	DSK-136	0	-	3000	cris-terminal-33	claude-code
+1798409562	claim	DSK-136	0	-	7000	cris-terminal-33	claude-code
+1798409570	inbox	-	0	-	2000	cris-terminal-33	claude-code
+1798409593	hook-digest	-	0	-	2000	-	claude-code
+1798409738	done	DSK-130	0	-	9000	cris-terminal-34	claude-code
+1798409760	review	DSK-130	0	-	6000	cris-terminal-31	claude-code
+1798409706	merge	AND-057	0	-	122000	cris-terminal-36	claude-code
+1798410845	red	DSK-136	0	-	6000	cris-terminal-33	claude-code
+1798409870	status	AND-057	0	-	3000	-	claude-code
+1798409889	integrate	AND-057	0	-	6000	cris-terminal-36	claude-code
+1798410073	review	DSK-130	0	-	6000	cris-terminal-31	claude-code
+1798410079	review	DSK-130	0	-	6000	cris-terminal-31	claude-code
+1798410210	followup	DSK-128	3	conflict	2000	cris-terminal-36	claude-code
+1798410233	lint	-	0	-	40000	-	claude-code
+1798410845	graph	-	0	-	4000	-	claude-code
+1798410294	status	DSK-137	0	-	2000	cris-terminal-37	claude-code
+1798410298	claim	DSK-137	0	-	7000	cris-terminal-37	claude-code
+1798410305	inbox	-	0	-	2000	cris-terminal-37	claude-code
+1798410427	merge	DSK-130	0	-	323000	cris-terminal-34	claude-code
+1798410845	red	DSK-137	0	-	5000	cris-terminal-37	claude-code
+1798410512	status	-	0	-	3000	-	claude-code
+1798410521	pace	-	0	-	0	-	claude-code
+1798410646	claim	DSK-138	0	-	7000	cris-terminal-38	claude-code
+1798410653	inbox	-	0	-	1000	cris-terminal-38	claude-code
