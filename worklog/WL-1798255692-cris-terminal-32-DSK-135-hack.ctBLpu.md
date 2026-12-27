@@ -13,3 +13,4 @@
 - 1798256438 | CLAIMED | cris-terminal-32 | checkpoint; next: design-critic sobre .uak-shots/DSK-135, critic.txt y uak done | Harness: unknown | Model: unknown
 - 1798256856 | REVIEW | cris-terminal-32 | done; PR none; evidence: Verify en 558d11f7: 334 pruebas, 0 fallas, 19 omitidas; suite central completa en 6eab1c89 (antes del ajuste de texto): 1061, 0 fallas, 61 omitidas; design-critic SHIP 558d11f; capturas en .uak-shots/DSK-135 · red at 84847d4:     org.opentest4j.AssertionFailedError at SesionesClarasTest.java:157; reviewer: - | Harness: unknown | Model: unknown
 - 1798407294 | REVIEW | cris-terminal-32 | heartbeat; lease until 1798493694 | Harness: claude-code | Model: claude-opus-5-6
+- 1798408016 | REVIEW | cris-terminal-31 | review; approve; SHA 558d11f797b1d9816a316d9d20dc6e37b1dcd895; reviewer cris-terminal-31 (checks unknown) | Harness: claude-code | Model: claude-opus-5-6
