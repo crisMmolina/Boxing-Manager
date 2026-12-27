@@ -215,7 +215,10 @@ public final class DivisionesScreen {
             }
         });
         header.eyebrow("Torneo · Concentrado › Divisiones");
-        var root = new VBox(16, header, next, body, status);
+        // Lo que pasó con la última acción va arriba: al final de una tabla larga nadie lo lee.
+        status.visibleProperty().bind(status.textProperty().isNotEmpty());
+        status.managedProperty().bind(status.visibleProperty());
+        var root = new VBox(16, header, next, status, body);
         root.getStyleClass().addAll("torneo-divisiones", "divisiones-v7");
         draw();
         return root;
@@ -796,12 +799,17 @@ public final class DivisionesScreen {
 
     /**
      * Corrige nombre y club, y lo cambia de división si la suya no está bloqueada (DSK-129). Cambiarlo de división avisa
-     * lo mismo que «Mover a otra división»: desde aquí tampoco se descarta un sorteo sin decirlo.
+     * lo mismo que «Mover a otra división»: desde aquí tampoco se descarta un sorteo sin decirlo. A quien no puede salir
+     * de la suya no se le ofrece otra, y si se cancela el aviso se dice que tampoco se guardó el nombre (DSK-144).
      */
     private void editar(VistaDivision v, Inscrito i) {
         var d = v.division();
+        var alQuitar = query.torneo().alQuitar(evento, i.id());
+        var motivo = alQuitar.paso() == Paso.NO
+                ? "No cambia de división: " + alQuitar.porQue() + ". Aquí se corrigen el nombre y el club."
+                : d.bloqueada() ? SIN_CAMBIO_DE_DIVISION : null;
         editor.editar(TorneoQuery.bonito(i.nombre()), TorneoQuery.bonito(i.club()), d,
-                d.bloqueada() ? List.of() : otras(d), d.bloqueada() ? SIN_CAMBIO_DE_DIVISION : null)
+                motivo == null ? otras(d) : List.of(), motivo)
                 .ifPresent(e -> {
                     if (e.divisionId() == d.id()) {
                         act(() -> {
@@ -811,11 +819,12 @@ public final class DivisionesScreen {
                         return;
                     }
                     var a = titulo(query.torneo().divisiones(evento), e.divisionId());
-                    avisarMover(v, i, TorneoQuery.bonito(e.nombre()), e.divisionId(), a).ifPresent(m -> act(() -> {
+                    avisarMover(v, i, TorneoQuery.bonito(e.nombre()), e.divisionId(), a).ifPresentOrElse(m -> act(() -> {
                         query.torneo().editarInscrito(evento, i.id(), e.nombre(), e.club(), e.divisionId(), m);
                         abiertas.add(e.divisionId());
                         return "Inscrito corregido. Pasó a " + a + ".";
-                    }));
+                    }), () -> act(() -> "No se guardó nada: " + TorneoQuery.bonito(i.nombre()) + " sigue en "
+                            + v.titulo() + ", sin cambios."));
                 });
     }
 
