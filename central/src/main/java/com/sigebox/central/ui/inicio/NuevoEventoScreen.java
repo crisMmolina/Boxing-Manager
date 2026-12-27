@@ -1,6 +1,7 @@
 package com.sigebox.central.ui.inicio;
 
 import com.sigebox.central.service.FuncionService;
+import com.sigebox.central.ui.theme.Icons;
 import com.sigebox.central.ui.theme.PageHeader;
 import com.sigebox.central.ui.theme.Stepper;
 import com.sigebox.central.ui.theme.Ui;
@@ -9,6 +10,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import javafx.scene.Node;
 import javafx.scene.control.DatePicker;
+import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
@@ -31,15 +33,20 @@ public final class NuevoEventoScreen {
         this.onCreated = onCreated;
     }
 
+    /** Encabezado, aviso y formulario en una misma columna. */
+    private static final double COLUMNA = 720;
+
     public Node build() {
         var name = new TextField();
         var date = new DatePicker(LocalDate.now());
         // DESIGN v5 §5.14: steppers en lugar de Spinner.
         var rounds = stepper(1, 12, 10, "Rounds por pelea");
         var judges = stepper(1, 5, 3, "Jueces");
-        var status = Ui.support("");
+        var status = aviso();
         var create = Ui.primary("Crear evento");
+        create.getStyleClass().add("accion-principal"); // la única acción roja de la pantalla (v7 §10)
         create.setOnAction(e -> {
+            status.setText("");
             try {
                 var f = funciones.crear(name.getText(), date.getValue(), rounds.getValue(), judges.getValue(),
                         List.of());
@@ -48,16 +55,33 @@ public final class NuevoEventoScreen {
                 status.setText("No se pudo crear el evento. Revisa la fecha, los rounds y los jueces.");
             }
         });
-        var card = Ui.card(Ui.cardTitle("Datos del evento"),
+        var card = Ui.card(Ui.cardTitle("DATOS DEL EVENTO"),
                 Ui.field("Nombre (opcional)", name),
                 Ui.field("Fecha", date),
-                new HBox(12, limited("Rounds por pelea", rounds, 1, 12), limited("Jueces", judges, 1, 5)),
+                new HBox(24, limited("Rounds por pelea", rounds, 1, 12), limited("Jueces", judges, 1, 5)),
                 Ui.support("Las peleas salen de las llaves: después de crear el evento, sube el concentrado."),
-                create, status);
-        var root = new VBox(24, new PageHeader("Nuevo evento").context("Inicio"),
-                Ui.next("Escribe los datos y pulsa Crear evento."), card);
-        root.setMaxWidth(640);
+                status, create);
+        var sigue = Ui.next("Escribe los datos y pulsa Crear evento.");
+        var header = new PageHeader("Nuevo evento").eyebrow("Inicio");
+        for (var bloque : List.of(header, sigue, card)) {
+            bloque.setMaxWidth(COLUMNA);
+        }
+        var root = new VBox(16, header, sigue, card);
+        root.getStyleClass().add("evento-nuevo-v7");
         return root;
+    }
+
+    /** Por qué no se creó (v7 §5.14, atención); sin nada que decir no ocupa lugar. */
+    private static Label aviso() {
+        var l = Ui.support("");
+        l.getStyleClass().add("evento-nuevo-error");
+        var icono = Icons.icon("info", 18);
+        l.setGraphic(icono);
+        l.setGraphicTextGap(10);
+        l.setMaxWidth(Double.MAX_VALUE);
+        l.visibleProperty().bind(l.textProperty().isNotEmpty());
+        l.managedProperty().bind(l.visibleProperty());
+        return l;
     }
 
     /** El stepper con su etiqueta y, en cada límite, por qué su botón está apagado (spec 003). */
