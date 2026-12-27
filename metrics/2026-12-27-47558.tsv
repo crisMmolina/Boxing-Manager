@@ -1,5 +1,6 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1798256813	merge	DSK-126	0	-	391000	cris-terminal-27	claude-code
 1798256856	done	DSK-135	0	-	9000	cris-terminal-32	claude-code
 1798256866	status	DSK-125	0	-	4000	-	claude-code
@@ -47,3 +48,20 @@
 1798406045	status	DSK-135	0	-	2000	cris-terminal-31	claude-code
 1798406664	red	DSK-130	0	-	20000	cris-terminal-34	claude-code
 1798406613	lint	-	0	-	46000	-	claude-code
+1798406671	msg	-	0	-	12000	cris-terminal-34	claude-code
+1798406684	status	-	0	-	2000	-	claude-code
+1798406819	status	-	0	-	3000	-	claude-code
+1798406885	hook-digest	-	0	-	3000	-	claude-code
+1798406901	status	-	0	-	4000	-	claude-code
+1798407036	done	DSK-130	0	-	10000	cris-terminal-34	claude-code
+1798407054	status	DSK-130	0	-	4000	cris-terminal-34	claude-code
+1798407058	status	DSK-135	0	-	1000	cris-terminal-34	claude-code
+1798407221	status	-	0	-	3000	-	claude-code
+1798407270	status	AND-057	0	-	3000	cris-terminal-33	claude-code
+1798407273	status	QA-016	0	-	1000	cris-terminal-33	claude-code
+1798407274	review	AND-057	3	review-locked	4000	cris-terminal-33	claude-code
+1798407278	review	QA-016	3	review-locked	4000	cris-terminal-33	claude-code
+1798407288	status	-	0	-	4000	-	claude-code
+1798407292	next	-	0	-	2000	cris-terminal-36	claude-code
+1798407294	heartbeat	DSK-135	0	-	4000	cris-terminal-32	claude-code
+1798407306	checkpoint	DSK-128	0	-	4000	cris-terminal-33	claude-code
