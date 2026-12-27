@@ -1,0 +1,35 @@
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+1798256813	merge	DSK-126	0	-	391000	cris-terminal-27	claude-code
+1798256856	done	DSK-135	0	-	9000	cris-terminal-32	claude-code
+1798256866	status	DSK-125	0	-	4000	-	claude-code
+1798405729
+1798256870	status	DSK-126	1	-	1000	-	claude-code
+1798405729
+1798256872	status	DSK-127	1	-	2000	-	claude-code
+1798405729
+1798256875	status	DSK-129	1	-	2000	-	claude-code
+1798257060	merge	DSK-126	0	-	188000	cris-terminal-27	claude-code
+1798257075	merge	DSK-127	0	-	1274000	cris-terminal-28	claude-code
+1798258348	status	DSK-125	0	-	5000	-	claude-code
+1798405729
+1798258353	status	DSK-126	1	-	2000	-	claude-code
+1798405729
+1798258355	status	DSK-127	1	-	2000	-	claude-code
+1798405729
+1798258358	status	DSK-129	1	-	2000	-	claude-code
+1798405729
+1798258360	status	DSK-135	1	-	2000	-	claude-code
+1798258370	status	DSK-127	0	-	4000	-	claude-code
+1798258760	merge	DSK-127	0	-	322000	cris-terminal-28	claude-code
+1798259094	merge	DSK-125	0	-	332000	cris-terminal-26	claude-code
+1798259416	merge	DSK-129	0	-	321000	cris-terminal-29	claude-code
+1798259457	status	DSK-135	0	-	4000	-	claude-code
+1798259466	status	DSK-128	0	-	4000	cris-terminal-33	claude-code
+1798259475	claim	DSK-128	0	-	20000	cris-terminal-33	claude-code
+1798259496	inbox	-	0	-	169000	cris-terminal-33	claude-code
+1798405729	red	DSK-128	0	-	11000	cris-terminal-33	claude-code
+1798260033	next	-	0	-	5000	-	claude-code
+1798260053	status	DSK-130	0	-	2000	cris-terminal-34	claude-code
+1798260056	claim	DSK-130	0	-	8000	cris-terminal-34	claude-code
+1798260064	inbox	-	0	-	1000	cris-terminal-34	claude-code
+1798260103	hook-digest	-	0	-	2000	-	claude-code
