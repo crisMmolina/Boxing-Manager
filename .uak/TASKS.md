@@ -4517,3 +4517,41 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Tests:** laLlaveDe32DiceElClubDeCadaPeleador, elClubNoSeEncimaConElNombre
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.export.*'`
 - **Next step:** prueba: `LlaveDibujadaPdfTest` lee el PDF de 32 inscritos y pide el club de los 32
+
+## DSK-143 · Crear un evento con una pelea sin cerrar no cambia el evento abierto
+
+- **Type:** fix
+- **Priority:** P0
+- **Estimate:** 0.25 d
+- **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §D · ADR 0011 · observación de la revisión de DSK-128
+- **Depends on:** DSK-128, DSK-133
+- **Paths:** central/src/main/java/com/sigebox/central/service/FuncionService.java, central/src/main/java/com/sigebox/central/ui/inicio/InicioScreen.java, central/src/test/java/com/sigebox/central/ui/inicio/EventoNuevoConPeleaTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/db/FuncionRepository.java, central/src/main/java/com/sigebox/central/ui/inicio/NuevoEventoScreen.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: list · Hero: la tarjeta En curso
+  - Con una pelea sin cerrar, crear un evento se rechaza en `FuncionService` con la misma regla de «Abrir»: no guarda nada y el evento abierto sigue siendo el mismo (prueba)
+  - En Inicio, «+ Nuevo evento» queda deshabilitado mientras hay una pelea sin cerrar y dice por qué, con el mismo texto que «Abrir»; al cerrar la pelea se habilita (prueba)
+  - Capturas en claro y oscuro y design-critic SHIP
+- **Tests:** crearConUnaPeleaSinCerrarNoCambiaElEventoAbierto, inicioDicePorQueNoSePuedeCrearOtroEvento
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.inicio.*' --tests 'com.sigebox.central.service.*'`
+- **Next step:** `EventoNuevoConPeleaTest`: con una pelea activa, crear otro evento y leer el abierto
+
+## DSK-144 · Editar inscrito: cancelar el aviso no pierde el nombre y no ofrece un cambio que fallará
+
+- **Type:** fix
+- **Priority:** P2
+- **Estimate:** 0.25 d
+- **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §B · observaciones de la revisión de DSK-130
+- **Depends on:** DSK-130
+- **Paths:** central/src/main/java/com/sigebox/central/ui/torneo/DivisionesScreen.java, central/src/test/java/com/sigebox/central/ui/torneo/EditarInscritoAvisoTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/service/TorneoService.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: list · Hero: la tabla de divisiones
+  - Si se corrige el nombre y también la división, y se cancela el aviso del cambio de división, la pantalla dice que no se guardó nada (prueba)
+  - Un inscrito que no puede salir de su división (ya tiene un resultado) no ofrece otra división en «Editar» y dice por qué; el nombre y el club sí se corrigen (prueba)
+  - Capturas en claro y oscuro y design-critic SHIP
+- **Tests:** cancelarElAvisoDiceQueNoSeGuardo, conResultadoEditarNoOfreceOtraDivision
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.torneo.*'`
+- **Next step:** `EditarInscritoAvisoTest`: editar con otra división y cancelar el aviso
