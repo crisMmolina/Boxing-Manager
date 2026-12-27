@@ -206,6 +206,9 @@ class NuevoEventoV7Test {
             assertEquals(0, conClase(raiz, "accion-principal").size(), "solo se consulta");
             var filas = conClase(raiz, "cartelera-fila");
             assertEquals(3, filas.size());
+            var x = filas.stream().map(f -> conClase(f, "cartelera-franja-blue").get(0)).map(f -> f.localToScene(0, 0).getX())
+                    .distinct().toList();
+            assertEquals(1, x.size(), "las franjas van en la misma columna en todas las filas: " + x);
             for (var fila : filas) {
                 assertTrue(((Region) fila).getHeight() >= 48, "filas de 48 px (§5.5)");
                 assertEquals(1, conClase(fila, "cartelera-franja-red").size());

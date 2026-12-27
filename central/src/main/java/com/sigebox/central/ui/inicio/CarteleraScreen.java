@@ -45,9 +45,9 @@ public final class CarteleraScreen {
     public Node build() {
         var id = selected.get();
         if (id == null) {
-            return pantalla(titulo("Cartelera"), Ui.next("Elige un evento en Inicio."));
+            return pantalla(titulo("CARTELERA"), Ui.next("Elige un evento en Inicio."));
         }
-        var root = pantalla(titulo("Cartelera"), Skeleton.lines(3));
+        var root = pantalla(titulo("CARTELERA"), Skeleton.lines(3));
         LiveRefresh.watch(root, reads, () -> new Snapshot(funciones.funcion(id), funciones.cartelera(id)),
                 s -> LiveRefresh.swap(root, view(s)));
         return root;
@@ -73,7 +73,11 @@ public final class CarteleraScreen {
         var f = s.funcion();
         var resumen = new Label(FuncionView.resumen(s.rows()).toUpperCase(Locale.ROOT));
         resumen.getStyleClass().add("cartelera-resumen");
-        var tabla = Ui.card(resumen);
+        var numero = new Label("N.º");
+        numero.getStyleClass().add("cartelera-columna-numero");
+        var columnas = new HBox(12, numero, new Label("PELEA"), Ui.grow(), new Label("ESTADO"));
+        columnas.getStyleClass().add("cartelera-columnas");
+        var tabla = Ui.card(resumen, columnas);
         for (var fila : s.rows()) {
             tabla.getChildren().add(fila(fila));
         }
@@ -83,7 +87,7 @@ public final class CarteleraScreen {
         return List.of(titulo, Ui.next("Vuelve a Inicio para abrir otro evento."), tabla);
     }
 
-    /** Una pelea: su número, los nombres entre las franjas de las dos esquinas (§5.5) y el estado con punto (§5.6). */
+    /** Una pelea: su número, las franjas de las dos esquinas junto a los nombres (§5.5) y el estado con punto (§5.6). */
     private static Node fila(FuncionService.Fila fila) {
         var numero = new Label(String.valueOf(fila.orden()));
         numero.getStyleClass().add("cartelera-numero");
@@ -99,8 +103,10 @@ public final class CarteleraScreen {
             case SALTADA -> "saltada";
             case CERRADA -> "cerrada";
         });
-        var line = new HBox(12, numero, marca("cartelera-franja-red"), nombres, marca("cartelera-franja-blue"),
-                Ui.grow(), estado);
+        var franjas = new HBox(2, marca("cartelera-franja-red"), marca("cartelera-franja-blue"));
+        franjas.setAlignment(Pos.CENTER_LEFT);
+        franjas.setMinWidth(Region.USE_PREF_SIZE);
+        var line = new HBox(12, numero, franjas, nombres, Ui.grow(), estado);
         line.getStyleClass().add("cartelera-fila");
         line.setAlignment(Pos.CENTER_LEFT);
         return line;
