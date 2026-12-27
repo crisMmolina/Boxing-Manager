@@ -309,3 +309,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1798325265 | deadline lease/DSK-130/1798274456 | REQUIRES_RECOVERY | Claim kept; read the summary and use release --expired --read-summary. No work is deleted.
 - 1798406637 | allow | zoe718 | test change: AND-057 | Why: El logo nuevo reemplaza a los guantes y al ring; LogoTest y TopBarV7Test fijan el dibujo anterior
 - 1798407306 | DSK-128 | No agregar commits | Why: El SHIP es de ese SHA
+- 1798407941 | allow | cris | test change: DSK-128 | Why: Un evento anterior ahora se abre y se continua, ya no es solo consulta

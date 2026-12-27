@@ -49,3 +49,4 @@ Append-only. Format: - ID | epoch | human | reason. Why: a test is a spec; chang
 - DSK-126 | 1798252437 | cris | Se quita el boton Ver resultado; el resultado se queda en pantalla
 - DSK-125 | 1798252448 | cris | El round se muestra como lo puso el juez; el descuento va aparte y el total no cambia
 - AND-057 | 1798406637 | zoe718 | El logo nuevo reemplaza a los guantes y al ring; LogoTest y TopBarV7Test fijan el dibujo anterior
+- DSK-128 | 1798407941 | cris | Un evento anterior ahora se abre y se continua, ya no es solo consulta
