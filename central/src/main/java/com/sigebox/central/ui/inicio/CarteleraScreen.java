@@ -14,8 +14,8 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 
 /**
- * Cartelera de un evento anterior, solo para consultar: peleas en orden con su estado. El evento en curso se
- * edita en el paso Evento.
+ * Cartelera del evento abierto, solo para consultar: peleas en orden con su estado. Se edita en el paso Evento. Inicio
+ * ya no lleva aquí: cualquier evento se abre y se continúa (spec 014 §D).
  */
 public final class CarteleraScreen {
 
@@ -63,7 +63,7 @@ public final class CarteleraScreen {
         return List.of(Ui.screenTitle(InicioQuery.nombre(f)),
                 Ui.next("Vuelve a Inicio para abrir otro evento."),
                 Ui.support(InicioQuery.fecha(f.fecha()) + " · " + FuncionView.detalle(f.baseRounds(), f.baseJueces())
-                        + ". Evento anterior: solo se consulta."),
+                        + ". Esta vista solo se consulta."),
                 list);
     }
 }

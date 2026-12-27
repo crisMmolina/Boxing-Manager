@@ -217,7 +217,7 @@ class InicioV7Test {
     }
 
     @Test
-    void losAnterioresListanFechaEstadoYVerCartelera() throws Exception {
+    void losAnterioresListanFechaEstadoYAbrir() throws Exception {
         var coyoacan = funciones.crear("Copa Coyoacán 2026", LocalDate.of(2026, 4, 12), 3, 3, peleas(2));
         var juvenil = funciones.crear("Torneo Juvenil CDMX", LocalDate.of(2026, 3, 8), 3, 3, peleas(1));
         var actual = funciones.crear("Velada de mayo", LocalDate.of(2026, 5, 17), 3, 3, peleas(3));
@@ -237,12 +237,12 @@ class InicioV7Test {
             assertTrue(primera.contains("1 pelea"), primera.toString());
             assertTrue(primera.stream().noneMatch(x -> x.contains("cerrada ") || x.endsWith("cerradas")),
                     "un evento «Cerrada» no dice «0 cerradas»: " + primera);
-            assertTrue(primera.contains("Ver cartelera"), primera.toString());
+            assertTrue(primera.contains("Abrir"), primera.toString());
             var segunda = texts(filas.get(1));
             assertTrue(segunda.contains("Copa Coyoacán 2026"), segunda.toString());
             assertTrue(segunda.contains("12 abr 2026"), segunda.toString());
             assertEquals(1, conClase(filas.get(0), "inicio-punto").size(), "el estado lleva su punto");
-            assertFalse(t.contains("Abrir"), "ningún evento anterior dice «Abrir»");
+            assertFalse(t.contains("Ver cartelera"), "un evento anterior se abre, no solo se consulta");
             return null;
         });
         assertNotNull(coyoacan);
@@ -251,7 +251,7 @@ class InicioV7Test {
     }
 
     @Test
-    void verCarteleraAbreLaCarteleraDelEvento() throws Exception {
+    void abrirUnoAnteriorLoDejaComoElEventoAbierto() throws Exception {
         var viejo = funciones.crear("Copa Coyoacán 2026", LocalDate.of(2026, 4, 12), 3, 3, peleas(2));
         var nuevo = funciones.crear("Velada de mayo", LocalDate.of(2026, 5, 17), 3, 3, peleas(3));
         var screens = new Screens<Node>();
@@ -263,16 +263,18 @@ class InicioV7Test {
             var filas = conClase(raiz, "inicio-fila");
             assertEquals(1, filas.size());
             ((Button) filas.get(0)).fire();
-            assertEquals(List.of(CarteleraScreen.ID), fue, "«Ver cartelera» abre la cartelera de consulta");
-            assertEquals(viejo.id(), routes.selected(), "la del evento de la fila");
+            assertEquals(List.of(FuncionScreen.ID), fue, "«Abrir» lleva a Evento");
+            assertEquals(viejo.id(), routes.abierto(), "el de la fila");
+            routes.open(nuevo.id()); // de vuelta al otro
             ((Button) conClase(raiz, "inicio-curso").get(0)).fire();
             return null;
         });
-        assertEquals(List.of(CarteleraScreen.ID, FuncionScreen.ID), fue, "la tarjeta abre el evento");
+        assertEquals(List.of(FuncionScreen.ID, FuncionScreen.ID, FuncionScreen.ID), fue, "la tarjeta abre el evento");
         funciones.siguiente(nuevo.id());
         routes.open(nuevo.id());
         routes.terminos();
-        assertEquals(List.of(CarteleraScreen.ID, FuncionScreen.ID, RoundsScreen.ID, TermsScreen.ID), fue);
+        assertEquals(List.of(FuncionScreen.ID, FuncionScreen.ID, FuncionScreen.ID, RoundsScreen.ID, TermsScreen.ID),
+                fue);
     }
 
     @Test
@@ -292,8 +294,8 @@ class InicioV7Test {
             var filas = conClase(raiz, "inicio-fila");
             assertEquals(2, filas.size(), "los dos eventos van en ANTERIORES");
             assertTrue(texts(filas.get(0)).contains("Velada de mayo"));
-            assertTrue(texts(filas.get(0)).contains("Abrir"), "el reciente se abre en su evento, no en una cartelera");
-            assertTrue(texts(filas.get(1)).contains("Ver cartelera"));
+            assertTrue(texts(filas.get(0)).contains("Abrir"), "el reciente se abre en su evento");
+            assertTrue(texts(filas.get(1)).contains("Abrir"));
             return null;
         });
         assertNotNull(viejo);

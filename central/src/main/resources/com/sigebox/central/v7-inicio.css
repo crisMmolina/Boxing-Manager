@@ -180,3 +180,15 @@
     -fx-text-fill: -sg7-texto;
     -fx-underline: true;
 }
+/* Con una pelea sin cerrar no se cambia de evento: el motivo en ámbar (§5.14) y las filas apagadas. */
+.inicio-motivo {
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 14px;
+    -fx-text-fill: -sg7-ambar;
+    -fx-background-color: -sg7-ambar-suave;
+    -fx-background-radius: 12px;
+    -fx-padding: 12px 16px 12px 16px;
+}
+.inicio-motivo .icon-shape { -fx-stroke: -sg7-ambar; }
+.inicio-fila:disabled, .inicio-fila:disabled .label { -fx-opacity: 1; }
+.inicio-fila:disabled .label.inicio-enlace { -fx-text-fill: -sg7-texto-2; -fx-underline: false; -fx-opacity: 0.55; }

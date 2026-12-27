@@ -263,8 +263,9 @@ public final class App {
             LlaveScreen.register(screens, torneo, db, id -> show(screens, root, content, id), TorneoQuery.DIALOGOS,
                     combates);
             // DSK-094: Inicio dice «N de M peleas» de cada evento con las peleas del evento.
+            // DSK-128: abrir otro evento espera a que cierre la pelea activa, sea de un evento o suelta.
             InicioScreen.register(screens, new InicioQuery(db, service, delEvento), service,
-                    id -> show(screens, root, content, id));
+                    id -> show(screens, root, content, id), () -> peleas.findActive().isPresent());
             SesionesScreen.register(screens, torneo, sesiones, id -> show(screens, root, content, id),
                     SesionesScreen.acciones(() -> show(screens, root, content, JUECES)));
             var current = new String[1];
