@@ -30,6 +30,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
 /**
@@ -53,13 +54,12 @@ public final class ConcentradoScreen {
     private final TorneoQuery.Dialogos dialogos;
     private final Executor lecturas;
 
-    private final PageHeader header = new PageHeader("Concentrado");
+    private final PageHeader header = new PageHeader("Concentrado").eyebrow("Torneo");
     private final Label next = Ui.next("Sube el concentrado del evento.");
     private final VBox body = new VBox(16);
     private final Label status = Ui.support("");
     private final VBox tabla = new VBox(0);
     private final TextField buscar = new TextField();
-    private VBox busca;
     private Runnable rehacerTabla = () -> { };
 
     private String error;
@@ -112,13 +112,16 @@ public final class ConcentradoScreen {
     }
 
     Node build() {
-        buscar.setPromptText("Ej. Ana Pérez");
-        busca = Ui.field("Buscar", buscar);
-        busca.setPrefWidth(240);
+        // En la misma línea que los filtros, como en Divisiones: el rótulo va dentro del campo (v7, receta 22).
+        buscar.setPromptText("Buscar");
+        buscar.setAccessibleText("Buscar por nombre o club");
+        buscar.getStyleClass().add("concentrado-buscar");
+        buscar.setMinWidth(110);
+        buscar.setPrefWidth(240);
         // Buscar solo rehace la tabla: el campo no pierde el foco.
         buscar.textProperty().addListener((o, a, b) -> rehacerTabla.run());
         var root = new VBox(16, header, next, body, status);
-        root.getStyleClass().add("torneo-concentrado");
+        root.getStyleClass().addAll("torneo-concentrado", "concentrado-v7");
         draw();
         return root;
     }
@@ -126,13 +129,12 @@ public final class ConcentradoScreen {
     private void draw() {
         var evento = query.evento().orElse(null);
         if (evento == null) {
-            header.context(null).action(null);
+            header.action(null);
             Ui.next(next, "Crea el evento en Evento.");
             body.getChildren().setAll(Ui.card(Ui.cardTitle("Aún no hay evento."),
                     Ui.support("El concentrado se sube dentro de un evento.")));
             return;
         }
-        header.context(query.nombreEvento(evento) + " · Concentrado");
         if (leyendo) {
             header.action(null);
             Ui.next(next, "Espera a que termine de leer el archivo.");
@@ -150,7 +152,7 @@ public final class ConcentradoScreen {
     }
 
     private void vacio(String evento) {
-        var subir = error == null ? Ui.primary("Subir concentrado") : Ui.primary("Subir otro archivo");
+        var subir = roja(error == null ? "Subir concentrado" : "Subir otro archivo");
         subir.setGraphic(icono("arrow-up", "on-primary"));
         subir.setOnAction(e -> subir());
         header.action(subir);
@@ -177,7 +179,7 @@ public final class ConcentradoScreen {
         int crear = TorneoQuery.divisionesACrear(filas);
 
         // Encabezado: una principal y a lo más una secundaria (DESIGN §5.12).
-        var subir = error == null ? Ui.secondary("Subir otro archivo") : Ui.primary("Subir otro archivo");
+        var subir = error == null ? Ui.secondary("Subir otro archivo") : roja("Subir otro archivo");
         subir.setOnAction(e -> subir());
         var avisos = new VBox(4);
         avisos.setAlignment(Pos.CENTER_RIGHT);
@@ -188,7 +190,7 @@ public final class ConcentradoScreen {
             principal.setOnAction(e -> go.accept(DivisionesScreen.ID));
             avisos.getChildren().add(Ui.why(BLOQUEADO, subir));
         } else {
-            principal = error == null ? Ui.primary(crearTexto(crear)) : Ui.secondary(crearTexto(crear));
+            principal = error == null ? roja(crearTexto(crear)) : Ui.secondary(crearTexto(crear));
             principal.setDisable(crear == 0);
             principal.setOnAction(e -> crear(evento));
             avisos.getChildren().add(Ui.why("No hay filas listas.", principal));
@@ -216,8 +218,8 @@ public final class ConcentradoScreen {
         agregando = agregando && !bloqueadas;
         compacto = agregando || editando != null && !bloqueadas
                 && filas.stream().anyMatch(f -> f.fila() == editando);
-        var cifras = Ui.card(new HBox(compacto ? 24 : 48, cifra(listas, "filas listas", true), cifra(revisar, "por revisar", false),
-                cifra(apartadas, "apartadas", false)));
+        var cifras = new HBox(compacto ? 8 : 16, cifra(listas, "filas listas"), cifra(revisar, "por revisar"),
+                cifra(apartadas, "apartadas"));
         Pane filtros = compacto ? new FlowPane(8, 8) : new HBox(8);
         if (filtros instanceof HBox h) {
             h.setAlignment(Pos.CENTER_LEFT);
@@ -230,9 +232,9 @@ public final class ConcentradoScreen {
         filtros.getChildren().forEach(c -> ((Region) c).setMinWidth(Region.USE_PREF_SIZE));
         Node barra;
         if (compacto) {
-            barra = new VBox(8, filtros, busca);
+            barra = new VBox(8, filtros, buscar);
         } else {
-            var b = new HBox(12, filtros, Ui.grow(), busca);
+            var b = new HBox(8, filtros, Ui.grow(), buscar);
             if (!bloqueadas) {
                 var agregar = Ui.secondary("Agregar fila");
                 agregar.setGraphic(icono("plus", null));
@@ -240,13 +242,15 @@ public final class ConcentradoScreen {
                 agregar.setOnAction(e -> agregar());
                 b.getChildren().add(agregar);
             }
-            b.setAlignment(Pos.BOTTOM_LEFT);
+            b.setAlignment(Pos.CENTER_LEFT);
             barra = b;
         }
 
         rehacerTabla = () -> filas(evento, filas, bloqueadas);
         rehacerTabla.run();
-        var lista = new VBox(12, barra, encabezados(), tabla);
+        barra.getStyleClass().add("concentrado-barra");
+        var lista = new VBox(barra, encabezados(), tabla);
+        lista.getStyleClass().add("concentrado-tabla");
         var principalCol = new VBox(16, cifras, lista);
         HBox.setHgrow(principalCol, Priority.ALWAYS);
         var nodos = new ArrayList<Node>();
@@ -286,19 +290,27 @@ public final class ConcentradoScreen {
             }
         }
         if (rows.isEmpty()) {
-            rows.add(Ui.support("Ninguna fila con ese filtro."));
+            var nada = Ui.support("Ninguna fila con ese filtro.");
+            nada.getStyleClass().add("concentrado-nada");
+            rows.add(nada);
         }
         tabla.getChildren().setAll(rows);
+    }
+
+    /** El final de cada renglón mide lo mismo con menú, sin él y en los encabezados: las columnas quedan alineadas. */
+    private static Node lugarDelMenu(Node... menu) {
+        var lugar = new StackPane(menu);
+        lugar.setMinWidth(42);
+        lugar.setMaxWidth(42);
+        return lugar;
     }
 
     private Node encabezados() {
         var h = linea(Ui.support("#"), Ui.support("Nombre"), Ui.support("Club"), Ui.support("Rama"),
                 Ui.support("Categoría"), Ui.support("Peso"), Ui.support("Estado"));
-        var slot = new Region();
-        slot.setMinWidth(36);
-        h.getChildren().add(slot);
+        h.getChildren().add(lugarDelMenu());
         h.setMinHeight(32);
-        h.setPadding(new javafx.geometry.Insets(0, 14, 0, 14)); // como el relleno de las filas (.cartelera-row)
+        h.getStyleClass().add("concentrado-columnas");
         return h;
     }
 
@@ -316,22 +328,19 @@ public final class ConcentradoScreen {
                 return "Fila " + f.fila() + " descartada. Sigue a la vista, fuera de las divisiones.";
             }));
             menu.add("Quitar fila", () -> quitar(evento, f));
-            line.getChildren().add(menu);
+            line.getChildren().add(lugarDelMenu(menu));
         } else {
-            var slot = new Region();
-            slot.setMinWidth(36);
-            line.getChildren().add(slot);
+            line.getChildren().add(lugarDelMenu());
         }
         var box = new VBox(2, line);
         for (var o : TorneoQuery.observaciones(f, todas)) {
-            var l = Ui.body(o);
-            l.setGraphic(icono("circle-alert", null));
-            l.setGraphicTextGap(8);
-            l.setPadding(new javafx.geometry.Insets(0, 0, 0, 52));
-            box.getChildren().add(l);
+            var bajoElNombre = new HBox(observacion(o));
+            bajoElNombre.setPadding(new javafx.geometry.Insets(0, 0, 6, compacto ? 32 : 52));
+            box.getChildren().add(bajoElNombre);
         }
         box.getStyleClass().add("cartelera-row");
-        box.setMinHeight(44);
+        line.setMinHeight(44);
+        box.setMinHeight(Region.USE_PREF_SIZE); // la observación nunca se encima con la fila de abajo
         box.setAccessibleText("Fila " + f.fila());
         if (editable) {
             box.setOnMouseClicked(e -> {
@@ -357,14 +366,15 @@ public final class ConcentradoScreen {
             Node estado) {
         ancho(numero, compacto ? 24 : 40);
         ancho(club, 150);
-        ancho(rama, 90);
-        ancho(categoria, 150);
+        ancho(rama, 80);
+        ((Region) rama).setMinWidth(72); // «Femenil» y «Varonil» completas a 1100 px
+        ancho(categoria, 120);
         ancho(peso, 56);
         ancho(estado, 120);
         if (estado instanceof Region r) {
             r.setMinWidth(120);
         }
-        // Con el panel abierto manda el nombre: se ve completo, en dos renglones si hace falta (DSK-129).
+        // El nombre se ve completo, en dos renglones si hace falta (DSK-129); con el panel abierto manda él.
         for (var n : List.of(club, rama, categoria, peso)) {
             n.setVisible(!compacto);
             n.setManaged(!compacto);
@@ -372,8 +382,8 @@ public final class ConcentradoScreen {
         nombre.setMinWidth(60);
         nombre.setPrefWidth(200);
         nombre.setMaxWidth(Double.MAX_VALUE);
-        nombre.setWrapText(compacto);
-        nombre.setMinHeight(compacto ? Region.USE_PREF_SIZE : Region.USE_COMPUTED_SIZE);
+        nombre.setWrapText(true);
+        nombre.setMinHeight(Region.USE_PREF_SIZE);
         HBox.setHgrow(nombre, Priority.ALWAYS);
         var h = new HBox(compacto ? 8 : 12, numero, nombre, club, rama, categoria, peso, estado);
         h.setAlignment(Pos.CENTER_LEFT);
@@ -392,24 +402,35 @@ public final class ConcentradoScreen {
         }
     }
 
+    /** El estado con punto y texto (v7 §5.6): lista en verde, por revisar en ámbar, apartada y descartada en gris. */
     private static Node estado(Fila f) {
-        Label chip;
+        String texto;
+        String clase;
         if (f.estado() == EstadoFila.DESCARTADA) {
-            chip = Ui.chip("Descartada", "neutral", null);
+            texto = "Descartada";
+            clase = "fuera";
         } else if (f.estado() == EstadoFila.APARTADA) {
-            chip = Ui.chip("Apartada", "neutral", null);
+            texto = "Apartada";
+            clase = "fuera";
         } else if (f.observaciones().isEmpty()) {
-            chip = Ui.chip("Lista", "success", "check");
+            texto = "Lista";
+            clase = "lista";
         } else {
-            chip = Ui.chip("Por revisar", "pending", "circle-alert");
+            texto = "Por revisar";
+            clase = "revisar";
         }
-        chip.setMinWidth(Region.USE_PREF_SIZE);
-        var box = new HBox(chip);
+        var punto = new Region();
+        punto.getStyleClass().addAll("concentrado-punto", clase);
+        var l = new Label(texto, punto);
+        l.getStyleClass().add("concentrado-estado");
+        l.setGraphicTextGap(8);
+        l.setMinWidth(Region.USE_PREF_SIZE);
+        var box = new HBox(l);
         box.setAlignment(Pos.CENTER_LEFT);
         return box;
     }
 
-    /** Panel lateral de 420 px para corregir una fila (DESIGN §7.7, como la ayuda §5.8). */
+    /** Panel de 420 px a la derecha para corregir una fila (v7, receta 22). */
     private Node panel(String evento, Fila f) {
         var campos = new Campos(f);
         var guardar = Ui.primary("Guardar fila");
@@ -420,9 +441,7 @@ public final class ConcentradoScreen {
         }));
         var observaciones = new VBox(4);
         for (var o : TorneoQuery.observaciones(f, query.torneo().filas(evento))) {
-            var l = Ui.body(o);
-            l.setGraphic(icono("circle-alert", null));
-            l.setGraphicTextGap(8);
+            var l = observacion(o);
             observaciones.getChildren().add(l);
         }
         return lateral("Fila " + f.fila(), observaciones, campos, guardar);
@@ -469,7 +488,7 @@ public final class ConcentradoScreen {
                 Ui.field("Alcaldía o club", "Ej. Club Norte", campos.club), Ui.field("Rama", campos.rama),
                 Ui.field("Categoría", "Ej. Sub 15", campos.categoria), Ui.field("Peso", "Ej. +80", campos.peso),
                 new HBox(8, guardar, cancelar));
-        panel.getStyleClass().add("help-panel");
+        panel.getStyleClass().add("concentrado-panel");
         panel.setMinWidth(380); // a 1100 px cede un poco: sin desplazamiento horizontal
         panel.setPrefWidth(420);
         panel.setMaxWidth(420);
@@ -530,7 +549,10 @@ public final class ConcentradoScreen {
 
     private Button chip(Filtro f, String texto) {
         var b = new Button(texto);
-        b.getStyleClass().setAll("chip", f == filtro ? "pending" : "neutral");
+        b.getStyleClass().add("filtro-chip");
+        if (f == filtro) {
+            b.getStyleClass().add("activo");
+        }
         b.setOnAction(e -> {
             filtro = f;
             draw();
@@ -538,26 +560,42 @@ public final class ConcentradoScreen {
         return b;
     }
 
-    private static VBox cifra(long n, String texto, boolean grande) {
-        var num = grande ? Ui.statBig(String.valueOf(n)) : Ui.numeral(String.valueOf(n), "neutral");
-        if (!grande) {
-            num.setStyle("-fx-font-size: 32px;");
-        }
+    /** Una de las tres cifras (v7 §5.4): el número grande y su leyenda. */
+    private static VBox cifra(long n, String texto) {
+        var num = new Label(String.valueOf(n));
+        num.getStyleClass().add("concentrado-numero");
         var box = new VBox(0, num, Ui.support(texto));
-        box.setAlignment(Pos.BOTTOM_LEFT);
+        box.getStyleClass().add("concentrado-cifra");
+        HBox.setHgrow(box, Priority.ALWAYS);
+        box.setMaxWidth(Double.MAX_VALUE);
         return box;
     }
 
-    /** Aviso de error (archivo rechazado): ícono y el arreglo, sobre {@code surface_2}, nunca en rojo. */
+    /** La acción principal de la pantalla, la única roja (v7 §10). */
+    private static Button roja(String texto) {
+        var b = Ui.primary(texto);
+        b.getStyleClass().add("accion-principal");
+        return b;
+    }
+
+    /** Aviso de atención (archivo rechazado, v7 §5.14): ícono y el arreglo, en ámbar, nunca en rojo. */
     private static Node aviso(String mensaje) {
         var l = Ui.body(mensaje);
         l.setGraphic(icono("circle-alert", null));
         l.setGraphicTextGap(10);
         var box = new HBox(l);
-        box.getStyleClass().addAll("card", "hero", "compact");
-        box.setStyle("-fx-background-radius: 12px;");
+        box.getStyleClass().add("concentrado-aviso");
         box.setAlignment(Pos.CENTER_LEFT);
         return box;
+    }
+
+    /** Lo que hay que revisar de una fila, con su ícono. */
+    private static Label observacion(String texto) {
+        var l = Ui.body(texto);
+        l.getStyleClass().add("concentrado-observacion");
+        l.setGraphic(icono("circle-alert", null));
+        l.setGraphicTextGap(8);
+        return l;
     }
 
     private static Node icono(String nombre, String clase) {
