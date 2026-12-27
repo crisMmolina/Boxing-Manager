@@ -69,6 +69,7 @@ public final class MoverLugarDialog {
         var lugarB = Ui.field("Segundo lugar", b);
         var box = new VBox(16, Ui.body("Los dos inscritos cambian de lugar. Queda en la bitácora con el motivo."),
                 new VBox(12, lugarA, lugarB), Ui.field("Motivo", motivo), falta);
+        box.getStyleClass().add("torneo-dialogo");
         box.setPrefWidth(512);
         return box;
     }

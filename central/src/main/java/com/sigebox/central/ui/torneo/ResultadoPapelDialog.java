@@ -1,13 +1,13 @@
 package com.sigebox.central.ui.torneo;
 
+import com.sigebox.central.ui.theme.Modal;
 import com.sigebox.central.ui.theme.Theme;
 import com.sigebox.central.ui.theme.Ui;
 import com.sigebox.core.torneo.Metodo;
-import com.sigebox.core.torneo.ResultadoCombate;
 import com.sigebox.core.torneo.ResultadoCombate.Ganador;
 import com.sigebox.core.torneo.ResultadoCombate.Origen;
 import com.sigebox.core.torneo.ResultadoCombate.Votos;
-import com.sigebox.central.ui.theme.Modal;
+import com.sigebox.core.torneo.ResultadoCombate;
 import java.util.Optional;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.BooleanProperty;
@@ -18,10 +18,9 @@ import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Dialog;
-import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.TextField;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
 
@@ -152,6 +151,8 @@ public final class ResultadoPapelDialog {
             case AZUL -> "Azul · " + azul;
             case NINGUNO -> "Ninguno";
         }));
+        esquinas.setCellFactory(l -> new CeldaEsquina(esquinas));
+        esquinas.setButtonCell(new CeldaEsquina(esquinas));
         esquinas.setPromptText("Elige el ganador");
         esquinas.setMaxWidth(Double.MAX_VALUE);
         esquinas.valueProperty().addListener((o, x, y) -> ganador(y));
@@ -198,10 +199,9 @@ public final class ResultadoPapelDialog {
 
         var ganadorCampo = Ui.field("Ganador", esquinas);
         var metodoCampo = Ui.field("Método", metodos);
-        HBox.setHgrow(ganadorCampo, Priority.ALWAYS);
-        HBox.setHgrow(metodoCampo, Priority.ALWAYS);
         var box = new VBox(16, Ui.body("Lo que escribió la mesa de papel. Queda marcado como papel, con quién y cuándo."),
-                new HBox(16, ganadorCampo, metodoCampo), roundCampo, votacionCampo, falta);
+                ganadorCampo, metodoCampo, roundCampo, votacionCampo, falta); // el ganador, solo: el nombre va completo
+        box.getStyleClass().add("torneo-dialogo");
         box.setPrefWidth(512);
         return box;
     }
@@ -212,9 +212,11 @@ public final class ResultadoPapelDialog {
         motivo.setPromptText("Ej. se capturó el combate equivocado");
         var conMotivo = Bindings.createBooleanBinding(
                 () -> motivo.getText() != null && !motivo.getText().isBlank(), motivo.textProperty());
-        var aceptado = new Modal("Anular resultado", new VBox(16,
+        var contenido = new VBox(16,
                 Ui.body("El resultado queda anulado, con su motivo, y el avance se rehace. No se borra."),
-                Ui.field("Motivo", motivo)), "Anular resultado").aceptable(conMotivo).mostrar();
+                Ui.field("Motivo", motivo));
+        contenido.getStyleClass().add("torneo-dialogo");
+        var aceptado = new Modal("Anular resultado", contenido, "Anular resultado").aceptable(conMotivo).mostrar();
         return aceptado ? Optional.of(motivo.getText().strip()).filter(s -> !s.isEmpty()) : Optional.empty();
     }
 
@@ -235,6 +237,29 @@ public final class ResultadoPapelDialog {
             guardar.setDisable(!listo());
         }
         aceptable.set(listo());
+    }
+
+    /** Una opción de «Ganador»: el cuadro del color de su esquina y el nombre completo (v7, receta 25). */
+    private static final class CeldaEsquina extends ListCell<Ganador> {
+
+        private final ComboBox<Ganador> combo;
+
+        CeldaEsquina(ComboBox<Ganador> combo) {
+            this.combo = combo;
+        }
+
+        @Override
+        protected void updateItem(Ganador g, boolean vacia) {
+            super.updateItem(g, vacia);
+            setText(vacia || g == null ? combo.getPromptText() : combo.getConverter().toString(g));
+            Region cuadro = null;
+            if (!vacia && g != null && g != Ganador.NINGUNO) {
+                cuadro = new Region();
+                cuadro.getStyleClass().add(g == Ganador.ROJA ? "torneo-esquina-red" : "torneo-esquina-blue");
+            }
+            setGraphic(cuadro);
+            setGraphicTextGap(10);
+        }
     }
 
     private static <T> StringConverter<T> conversor(java.util.function.Function<T, String> texto) {
