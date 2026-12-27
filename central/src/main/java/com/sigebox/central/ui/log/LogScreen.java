@@ -103,10 +103,10 @@ public final class LogScreen {
         var vacia = new javafx.scene.control.Label();
         vacia.getStyleClass().add("bitacora-vacia");
         table.setPlaceholder(vacia);
-        table.getColumns().add(column("HORA", e -> TIME.format(Instant.ofEpochMilli(e.horaMs()))));
+        table.getColumns().add(column("Hora", e -> TIME.format(Instant.ofEpochMilli(e.horaMs()))));
         // Spec 005: la pelea se nombra por su lugar y sus esquinas; el id interno no se muestra.
         var nombres = new AtomicReference<java.util.Map<String, String>>(java.util.Map.of());
-        table.getColumns().add(conTooltip(column("PELEA", e -> LogQuery.nombre(nombres.get(), e.peleaId()))));
+        table.getColumns().add(conTooltip(column("Pelea", e -> LogQuery.nombre(nombres.get(), e.peleaId()))));
         // Hora y Tipo siempre completas; Pelea y Detalle se reparten el resto y ceden con «…» (receta 17).
         fija(table.getColumns().get(0), 152);
         table.getColumns().get(1).setMinWidth(130);
@@ -122,7 +122,7 @@ public final class LogScreen {
                 return text;
             }
         });
-        var tipo = column("TIPO", e -> e.tipo());
+        var tipo = column("Tipo", e -> e.tipo());
         tipo.setCellFactory(c -> new javafx.scene.control.TableCell<>() { // v7 §5.6: punto y texto
             @Override
             protected void updateItem(String code, boolean empty) {
@@ -133,7 +133,7 @@ public final class LogScreen {
         });
         fija(tipo, 262); // completo, también los del torneo ("Resultado capturado desde papel")
         table.getColumns().add(tipo);
-        var detalle = conTooltip(column("DETALLE", e -> sinIds(
+        var detalle = conTooltip(column("Detalle", e -> sinIds(
                 Labels.mensaje(e.tipo(), e.detalle()).replace("función ", "evento "), nombres.get())));
         detalle.setMinWidth(130);
         detalle.setPrefWidth(300);
