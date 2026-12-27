@@ -128,3 +128,30 @@
     -fx-text-fill: -sg7-texto-2;
     -fx-opacity: 1;
 }
+
+/* DSK-146 · Sin restos del tema anterior: la lista «Red de esta laptop», los textos de apoyo y los títulos usan
+   componentes compartidos con los tokens anteriores; dentro de Jueces valen lo que su par de la guía v7. */
+.jueces {
+    -sg-surface: -sg7-superficie;
+    -sg-surface-2: -sg7-gris-suave;
+    -sg-line: -sg7-linea;
+    -sg-ink: -sg7-texto;
+    -sg-ink-2: -sg7-texto-2;
+    -sg-ink-3: -sg7-texto-2;
+    -sg-field-border: -sg7-campo;
+    -sg-accent: -sg7-texto;
+    -sg-accent-soft: -sg7-ambar-suave;
+    -sg-pending-ink: -sg7-ambar;
+    -sg-success-soft: -sg7-verde-suave;
+    -sg-success-ink: -sg7-verde;
+    -sg-connected: -sg7-verde;
+    -sg-disconnected: -sg7-texto-2;
+}
+.jueces .combo-box .arrow,
+.jueces .combo-box:hover .arrow,
+.jueces .combo-box:focused .arrow {
+    -fx-background-color: -sg7-texto-2;
+}
+.jueces .label.jueces-aviso {
+    -fx-text-fill: -sg7-texto;
+}

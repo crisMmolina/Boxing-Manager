@@ -122,6 +122,7 @@
  * carga después de los imports; con tres clases gana (la regla de ThemeV7 la acepta por .accion-principal). */
 .button.primary.accion-principal {
     -fx-background-color: -sg7-rojo-accion;
+    -fx-border-color: transparent;
     -fx-text-fill: -sg7-sobre;
     -fx-font-family: "Montserrat ExtraBold";
     -fx-font-size: 14px;
@@ -259,4 +260,36 @@
 /* DSK-121: el club bajo el nombre de la esquina, en texto-2 (guía v7 §En vivo). */
 .label.envivo-club {
     -fx-text-fill: -sg7-texto-2;
+}
+
+/* DSK-146 · Sin restos del tema anterior. Los componentes compartidos (chips, texto de apoyo, «Cómo reconectar», punto
+   del enlace) pintan con los tokens anteriores: dentro de En vivo esos tokens valen lo que su par de la guía v7. */
+.envivo-card,
+.judge-down {
+    -sg-surface: -sg7-superficie;
+    -sg-surface-2: -sg7-gris-suave;
+    -sg-line: -sg7-linea;
+    -sg-ink: -sg7-texto;
+    -sg-ink-2: -sg7-texto-2;
+    -sg-ink-3: -sg7-texto-2;
+    -sg-field-border: -sg7-campo;
+    -sg-accent: -sg7-texto;
+    -sg-accent-soft: -sg7-ambar-suave;
+    -sg-pending-ink: -sg7-ambar;
+    -sg-success-soft: -sg7-verde-suave;
+    -sg-success-ink: -sg7-verde;
+    -sg-connected: -sg7-verde;
+    -sg-disconnected: -sg7-texto-2;
+}
+
+/* §5.14 «Juez N sin conexión»: atención, en ámbar. Su caja va en el nodo (RoundsScreen) con estos tokens. */
+.judge-down {
+    -sg-callout-bg: -sg7-ambar-suave;
+    -sg-callout-ink: -sg7-ambar;
+    -sg-accent: -sg7-ambar;
+}
+
+/* Foco de la acción principal: anillo en el color del texto, no en dorado (app.css pinta .button.primary:focused). */
+.button.primary.accion-principal:focused {
+    -fx-border-color: -sg7-texto;
 }
