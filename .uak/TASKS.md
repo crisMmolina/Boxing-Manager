@@ -4182,7 +4182,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 1 d
 - **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §B (reglas propuestas que cris vio antes de pedir que se subiera el plan, 25/12) · punto 2
 - **Depends on:** DSK-129
-- **Paths:** central/src/main/java/com/sigebox/central/service/TorneoService.java, central/src/main/java/com/sigebox/central/service/CombateService.java, central/src/main/java/com/sigebox/central/db/LlaveRepository.java, central/src/main/java/com/sigebox/central/ui/torneo/DivisionesScreen.java, central/src/main/java/com/sigebox/central/ui/torneo/LlaveScreen.java, core/src/main/java/com/sigebox/core/torneo/, core/src/test/java/com/sigebox/core/torneo/, docs/specs/011-torneos/spec.md, central/src/test/java/com/sigebox/central/service/CambioDeInscritosTest.java
+- **Paths:** central/src/main/java/com/sigebox/central/service/TorneoService.java, central/src/main/java/com/sigebox/central/service/CombateService.java, central/src/main/java/com/sigebox/central/db/LlaveRepository.java, central/src/main/java/com/sigebox/central/ui/torneo/DivisionesScreen.java, central/src/main/java/com/sigebox/central/ui/torneo/LlaveScreen.java, core/src/main/java/com/sigebox/core/torneo/, core/src/test/java/com/sigebox/core/torneo/, docs/specs/011-torneos/spec.md, central/src/test/java/com/sigebox/central/service/CambioDeInscritosTest.java, central/src/main/java/com/sigebox/central/service/SesionService.java, central/src/main/java/com/sigebox/central/ui/torneo/TorneoQuery.java, central/src/main/java/com/sigebox/central/ui/torneo/LlaveView.java, central/src/test/java/com/sigebox/central/ui/torneo/CambioDeInscritosUiTest.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
   - Recipe: flow · Hero: la llave
