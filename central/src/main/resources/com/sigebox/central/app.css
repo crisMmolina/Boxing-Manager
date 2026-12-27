@@ -12,6 +12,10 @@
 @import "v7-divisiones.css";
 @import "v7-llave.css";
 @import "v7-sesiones.css";
+@import "v7-bitacora.css";
+@import "v7-evento-nuevo.css";
+@import "v7-torneo-dialogos.css";
+@import "v7-dialogos.css";
 
 /*
  * SIGEBOX · Central. Componentes de docs/DESIGN.md v4 y v5.
