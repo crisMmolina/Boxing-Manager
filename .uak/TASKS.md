@@ -4555,3 +4555,24 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Tests:** cancelarElAvisoDiceQueNoSeGuardo, conResultadoEditarNoOfreceOtraDivision
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.torneo.*'`
 - **Next step:** `EditarInscritoAvisoTest`: editar con otra división y cancelar el aviso
+
+## DSK-145 · Detalles de torneo: un solo diálogo de resultado de papel y destinos que sí admiten
+
+- **Type:** fix
+- **Priority:** P2
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §E · docs/design/v7.md §8.4 receta 25 · observaciones de la revisión de DSK-138 y DSK-144
+- **Depends on:** DSK-138, DSK-144
+- **Paths:** central/src/main/java/com/sigebox/central/ui/torneo/ResultadoPapelDialog.java, central/src/main/java/com/sigebox/central/ui/torneo/LlaveScreen.java, central/src/main/java/com/sigebox/central/ui/torneo/SesionesScreen.java, central/src/main/java/com/sigebox/central/ui/torneo/DivisionesScreen.java, central/src/test/java/com/sigebox/central/ui/torneo/DetallesTorneoTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/service/TorneoService.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: la de v7.md §8.4 receta 25 · Hero: el ganador con su esquina
+  - Sesiones usa el mismo diálogo de papel que la Llave, con el ganador y su nombre completo (prueba)
+  - El diálogo dice «Pelea N · división» desde Sesiones y «Semifinal 1 · división» desde la Llave, que nombra por ronda (prueba)
+  - La lista de «Ganador» no muestra una opción vacía recortada
+  - «Editar inscrito» no ofrece una división donde ya no cabe nadie (prueba)
+  - Capturas en claro y oscuro y design-critic SHIP
+- **Tests:** elResultadoDePapelDiceQuePeleaEs, sesionesUsaElMismoDialogoConElNombreCompleto, editarNoOfreceUnaDivisionSinLugar
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.torneo.*'`
+- **Next step:** `DetallesTorneoTest`: abrir el resultado de papel y buscar «Pelea N · división»
