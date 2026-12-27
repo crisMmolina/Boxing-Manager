@@ -38,13 +38,10 @@ import javafx.geometry.Pos;
 import javafx.geometry.VPos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
-import javafx.beans.property.SimpleBooleanProperty;
 import javafx.collections.FXCollections;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
-import javafx.scene.control.RadioButton;
-import javafx.scene.control.ToggleGroup;
 import javafx.scene.text.TextAlignment;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.FlowPane;
@@ -843,74 +840,23 @@ public final class SesionesScreen {
         return fila;
     }
 
-    // ------------------------------------------------------------------ diálogo de papel (sencillo)
+    // ------------------------------------------------------------------ diálogo de papel
 
-    /**
-     * Captura de papel mínima: ganador, método, votación y round. {@link ResultadoCombate} decide si el resultado
-     * está completo; mientras no, «Guardar resultado» queda deshabilitado.
-     */
+    /** El máximo de rounds que admite un evento ({@code FuncionService}): aquí no se sabe cuántos tiene este. */
+    private static final int MAX_ROUND = 12;
+
+    /** El mismo diálogo que la Llave, con el número de la pelea y su división (v7, receta 25; DSK-145). */
     static Optional<Papel> dialogoPapel(PeleaSesion p) {
-        var ganador = new ToggleGroup();
-        var roja = new RadioButton("Roja · " + (p.roja() == null ? "" : p.roja().nombre()));
-        roja.setUserData(Ganador.ROJA);
-        var azul = new RadioButton("Azul · " + (p.azul() == null ? "" : p.azul().nombre()));
-        azul.setUserData(Ganador.AZUL);
-        var ninguno = new RadioButton("Ninguno");
-        ninguno.setUserData(Ganador.NINGUNO);
-        for (var r : List.of(roja, azul, ninguno)) {
-            r.setToggleGroup(ganador);
-        }
-        var metodo = new ComboBox<Metodo>();
-        metodo.getItems().addAll(Metodo.values());
-        metodo.setConverter(new javafx.util.StringConverter<>() {
-            @Override
-            public String toString(Metodo m) {
-                return m == null ? "" : Labels.of(m) + (Labels.of(m).equals(m.name()) ? "" : " (" + m.name() + ")");
-            }
-
-            @Override
-            public Metodo fromString(String s) {
-                return null;
-            }
-        });
-        var votos = new ComboBox<String>();
-        votos.getItems().addAll("5:0", "4:1", "3:2", "3:0", "2:1");
-        var round = new ComboBox<Integer>();
-        round.getItems().addAll(1, 2, 3, 4, 5);
-        var resumen = new Label("Elige el ganador y el método.");
-        resumen.setStyle("-fx-font-weight: bold;");
-        var listo = new SimpleBooleanProperty(false);
-        var caja = new VBox(12, Ui.body("Pelea " + p.numero() + " · " + TorneoQuery.titulo(p.division())),
-                Ui.field("Ganador", new HBox(12, roja, azul, ninguno)), Ui.field("Método", metodo),
-                Ui.field("Votación (solo con WP)", votos), Ui.field("Round", round), resumen);
-        caja.setPadding(new Insets(8));
-        Runnable validar = () -> {
-            var r = intento(ganador, metodo, votos, round);
-            listo.set(r.isPresent());
-            resumen.setText(r.map(x -> Labels.resultado(new ResultadoCombate(x.ganador(), x.metodo(), x.round(),
-                    x.votos(), ResultadoCombate.Origen.PAPEL)) + ".").orElse("Elige el ganador y el método."));
-        };
-        ganador.selectedToggleProperty().addListener((o, a, b) -> validar.run());
-        metodo.valueProperty().addListener((o, a, b) -> validar.run());
-        votos.valueProperty().addListener((o, a, b) -> validar.run());
-        round.valueProperty().addListener((o, a, b) -> validar.run());
-        validar.run();
-        var guardado = new Modal("Resultado de papel", caja, "Guardar resultado").aceptable(listo).mostrar();
-        return guardado ? intento(ganador, metodo, votos, round) : Optional.empty();
+        return ResultadoPapelDialog.mostrar("Pelea " + p.numero() + " · " + TorneoQuery.titulo(p.division()),
+                nombre(p.roja()), nombre(p.azul()), MAX_ROUND).map(SesionesScreen::papel);
     }
 
-    private static Optional<Papel> intento(ToggleGroup ganador, ComboBox<Metodo> metodo, ComboBox<String> votos,
-            ComboBox<Integer> round) {
-        if (ganador.getSelectedToggle() == null || metodo.getValue() == null) {
-            return Optional.empty();
-        }
-        var g = (Ganador) ganador.getSelectedToggle().getUserData();
-        var v = metodo.getValue() == Metodo.WP && votos.getValue() != null ? Votos.de(votos.getValue()) : null;
-        try {
-            new ResultadoCombate(g, metodo.getValue(), round.getValue(), v, ResultadoCombate.Origen.PAPEL);
-            return Optional.of(new Papel(g, metodo.getValue(), round.getValue(), v));
-        } catch (IllegalArgumentException ex) {
-            return Optional.empty();
-        }
+    private static String nombre(Esquina e) {
+        return e == null ? "Por definir" : TorneoQuery.bonito(e.nombre());
+    }
+
+    /** Lo que se guarda de un resultado de papel. */
+    static Papel papel(ResultadoCombate r) {
+        return new Papel(r.ganador(), r.metodo(), r.round(), r.votos());
     }
 }

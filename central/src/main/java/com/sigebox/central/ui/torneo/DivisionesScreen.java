@@ -809,7 +809,7 @@ public final class DivisionesScreen {
                 ? "No cambia de división: " + alQuitar.porQue() + ". Aquí se corrigen el nombre y el club."
                 : d.bloqueada() ? SIN_CAMBIO_DE_DIVISION : null;
         editor.editar(TorneoQuery.bonito(i.nombre()), TorneoQuery.bonito(i.club()), d,
-                motivo == null ? otras(d) : List.of(), motivo)
+                motivo == null ? paraEditar(d) : List.of(), motivo)
                 .ifPresent(e -> {
                     if (e.divisionId() == d.id()) {
                         act(() -> {
@@ -846,6 +846,11 @@ public final class DivisionesScreen {
     /** Las demás divisiones sin bloquear del evento (los destinos posibles). */
     private List<Division> otras(Division d) {
         return query.torneo().divisiones(evento).stream().filter(o -> o.id() != d.id() && !o.bloqueada()).toList();
+    }
+
+    /** Las divisiones que «Editar» ofrece: sin bloquear y donde todavía cabe alguien (DSK-145). */
+    private List<Division> paraEditar(Division d) {
+        return destinos(d).stream().filter(o -> !o.bloqueada()).toList();
     }
 
     /** Las demás divisiones donde cabe alguien más: sin bloquear, o bloqueadas con un descanso libre. */
