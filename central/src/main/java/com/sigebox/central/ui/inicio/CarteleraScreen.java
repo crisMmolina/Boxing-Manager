@@ -71,11 +71,12 @@ public final class CarteleraScreen {
 
     private static List<Node> view(Snapshot s) {
         var f = s.funcion();
-        var resumen = new Label(FuncionView.resumen(s.rows()));
+        var resumen = new Label(FuncionView.resumen(s.rows()).toUpperCase(Locale.ROOT));
         resumen.getStyleClass().add("cartelera-resumen");
         var numero = new Label("N.º");
         numero.getStyleClass().add("cartelera-columna-numero");
-        var columnas = new HBox(12, numero, new Label("Pelea"), Ui.grow(), new Label("Estado"));
+        var columnas = new HBox(12, numero, new Label("Pelea".toUpperCase(Locale.ROOT)), Ui.grow(),
+                new Label("Estado".toUpperCase(Locale.ROOT)));
         columnas.getStyleClass().add("cartelera-columnas");
         var tabla = Ui.card(resumen, columnas);
         for (var fila : s.rows()) {

@@ -55,7 +55,7 @@ public final class NuevoEventoScreen {
                 status.setText("No se pudo crear el evento. Revisa la fecha, los rounds y los jueces.");
             }
         });
-        var card = Ui.card(Ui.cardTitle("Datos del evento"),
+        var card = Ui.card(Ui.cardTitle("DATOS DEL EVENTO"),
                 Ui.field("Nombre (opcional)", name),
                 Ui.field("Fecha", date),
                 new HBox(24, limited("Rounds por pelea", rounds, 1, 12), limited("Jueces", judges, 1, 5)),
