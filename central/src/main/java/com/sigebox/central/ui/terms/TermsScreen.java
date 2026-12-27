@@ -8,11 +8,13 @@ import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
-import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 
-/** Términos de uso, aviso de privacidad y prohibición de apuestas. Sin aceptar no se continúa. */
+/**
+ * Términos de uso, aviso de privacidad y prohibición de apuestas. Sin aceptar no se continúa. DSK-136: receta 18 de
+ * docs/design/v7.md §8.4; el texto completo y los botones caben sin desplazarse en la ventana mínima.
+ */
 public final class TermsScreen {
 
     public static final String ID = "terminos";
@@ -38,6 +40,9 @@ public final class TermsScreen {
             tipo. Los totales no se muestran durante la pelea.
             """;
 
+    /** Título, aviso y tarjeta en una misma columna, para que las líneas no queden largas de leer. */
+    private static final double COLUMNA = 800;
+
     private TermsScreen() {
     }
 
@@ -47,12 +52,13 @@ public final class TermsScreen {
     }
 
     static Node build(TermsGate gate, Runnable onAccepted, Runnable onDeclined) {
-        var text = Ui.body(TEXT);
-        text.setWrapText(true);
-        text.setMaxWidth(720);
-        var scroll = new ScrollPane(text);
-        scroll.setFitToWidth(true);
-        scroll.setPrefViewportHeight(420);
+        var secciones = new VBox(16);
+        var parrafos = TEXT.strip().split("\n\n");
+        for (int i = 0; i + 1 < parrafos.length; i += 2) { // cada título con su párrafo
+            var titulo = Ui.cardTitle(parrafos[i]);
+            titulo.getStyleClass().add("terminos-seccion");
+            secciones.getChildren().add(new VBox(4, titulo, Ui.body(parrafos[i + 1])));
+        }
 
         var agree = new CheckBox("Leí y acepto los términos, el aviso de privacidad y la prohibición de apuestas");
         var accept = Ui.primary("Aceptar y continuar");
@@ -68,10 +74,19 @@ public final class TermsScreen {
             onDeclined.run();
         });
 
-        var card = Ui.card(scroll, agree, new HBox(12, accept, decline), Ui.why("Marca la casilla para continuar.", accept));
-        card.setMaxWidth(800);
-        var root = new VBox(16, new com.sigebox.central.ui.theme.PageHeader("Antes de empezar") /* DESIGN v5 §5.12 */,
-                Ui.next("Lee los términos y marca la casilla para continuar."), card);
+        var botones = new HBox(12, accept, decline);
+        var card = Ui.card(secciones, agree, botones, Ui.why("Marca la casilla para continuar.", accept));
+        card.getStyleClass().add("terminos-tarjeta");
+        card.setMaxWidth(COLUMNA);
+        // v7 §5.3 sin eyebrow: esta pantalla no pertenece a un evento (receta 18).
+        var titulo = Ui.screenTitle("ANTES DE EMPEZAR");
+        titulo.getStyleClass().add("page-title-v7");
+        var encabezado = new HBox(titulo);
+        encabezado.setMaxWidth(COLUMNA);
+        var sigue = Ui.next("Lee los términos y marca la casilla para continuar.");
+        sigue.setMaxWidth(COLUMNA);
+        var root = new VBox(16, encabezado, sigue, card);
+        root.getStyleClass().add("terminos-v7");
         return root;
     }
 }
