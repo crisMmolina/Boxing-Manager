@@ -178,6 +178,20 @@ class DetallesTorneoTest {
     }
 
     @Test
+    void unNocautEnUnRoundTardioSeCapturaDesdeSesiones() throws Exception {
+        var pelea = pelea();
+        ModalTest.abrirYActuar(() -> SesionesScreen.dialogoPapel(pelea), () -> {
+            ganador(raiz()).setValue(Ganador.ROJA);
+            elegirMetodo(Metodo.KO);
+            var rounds = all(raiz()).stream().filter(n -> n instanceof ComboBox<?> c && c.getItems().contains(1))
+                    .map(n -> (ComboBox<?>) n).findFirst().orElseThrow();
+            assertEquals(12, rounds.getItems().size(), "un evento admite hasta 12 rounds");
+            rounds.getSelectionModel().selectLast();
+            assertTrue(!boton(raiz(), "Guardar resultado").orElseThrow().isDisable());
+        });
+    }
+
+    @Test
     void sesionesGuardaLoQueSeCapturo() throws Exception {
         var pelea = pelea();
         var papel = SesionesScreen.papel(new ResultadoCombate(Ganador.AZUL, Metodo.WP, null,

@@ -842,8 +842,8 @@ public final class SesionesScreen {
 
     // ------------------------------------------------------------------ diálogo de papel
 
-    /** Más rounds que estos no tiene ningún evento. */
-    private static final int MAX_ROUND = 5;
+    /** El máximo de rounds que admite un evento ({@code FuncionService}): aquí no se sabe cuántos tiene este. */
+    private static final int MAX_ROUND = 12;
 
     /** El mismo diálogo que la Llave, con el número de la pelea y su división (v7, receta 25; DSK-145). */
     static Optional<Papel> dialogoPapel(PeleaSesion p) {
