@@ -320,9 +320,8 @@ public final class TorneoService {
             return new Regla(Paso.CON_MOTIVO, "entra en un descanso de la llave y pelea contra quien descansaba", false);
         }
         boolean desbloqueable = desbloqueable(d);
-        return new Regla(Paso.NO, "no hay lugar libre en la llave: " + (desbloqueable
-                ? "desbloquéala para volver a sortear"
-                : "ya hay combates con resultado o una pelea en vivo, así que tampoco se vuelve a sortear"),
+        return new Regla(Paso.NO, "no hay lugar libre en la llave" + (desbloqueable
+                ? ": desbloquéala para volver a sortear" : " y ya hay resultados o una pelea en vivo"),
                 desbloqueable);
     }
 

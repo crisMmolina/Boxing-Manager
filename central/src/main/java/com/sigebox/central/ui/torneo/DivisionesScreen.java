@@ -66,7 +66,9 @@ public final class DivisionesScreen {
     static final String DONDE_DESBLOQUEAR = "Ábrela y usa ⋯ › Desbloquear sorteo";
     static final String BLOQUEADA = "La llave ya está bloqueada: desbloquéala para cambiar sus inscritos.";
     /** Sorteada y bloqueada: agregar y quitar siguen, con motivo (spec 011 §C). */
-    static final String BLOQUEADA_CON_MOTIVO = "La llave ya está bloqueada: agregar o quitar a alguien pide un motivo.";
+    static final String BLOQUEADA_CON_MOTIVO = "Llave bloqueada: agregar o quitar pide un motivo.";
+    /** Desbloquear solo hace falta para otro sorteo, no para agregar o quitar. */
+    static final String PARA_VOLVER_A_SORTEAR = "Para volver a sortear: ⋯ › Desbloquear sorteo.";
     /** Por qué «Editar» no deja elegir otra división (DSK-129). */
     static final String SIN_CAMBIO_DE_DIVISION =
             "La llave ya está bloqueada: aquí se corrigen el nombre y el club. Para cambiar de división usa ⋯.";
@@ -567,9 +569,9 @@ public final class DivisionesScreen {
             }
         });
         if (bloqueada && v.estado() != TorneoQuery.EstadoDivision.EN_CURSO) {
-            var aviso = new HBox(8, aviso(query.torneo().llave(evento, d.id())
-                    .filter(l -> l.semilla() != null).isPresent() ? BLOQUEADA_CON_MOTIVO : BLOQUEADA),
-                    aviso(DONDE_DESBLOQUEAR));
+            boolean sorteada = query.torneo().llave(evento, d.id()).filter(l -> l.semilla() != null).isPresent();
+            var aviso = new HBox(8, aviso(sorteada ? BLOQUEADA_CON_MOTIVO : BLOQUEADA),
+                    aviso(sorteada ? PARA_VOLVER_A_SORTEAR : DONDE_DESBLOQUEAR));
             box.getChildren().add(aviso);
         }
         // Al buscar a alguien por su nombre, su división muestra a quien coincide, aunque esté cerrada (DSK-129).
@@ -960,7 +962,7 @@ public final class DivisionesScreen {
 
     /** El nombre de la esquina; en un WO del avance, la que falta no está «por definir»: no tiene rival. */
     private static String esquina(CombateService.Vista x, Long id, VistaDivision v) {
-        return id == null && x.combate().estado() == Avance.Estado.WO ? "Sin rival" : nombre(id, v);
+        return id == null && x.combate().estado() == Avance.Estado.WO ? LlaveView.SIN_RIVAL : nombre(id, v);
     }
 
     /** «Gana Roja · WP 3:2», «Sin ganador · DWO», «Por pelear», «Por definir» o «Descanso», como en la llave. */

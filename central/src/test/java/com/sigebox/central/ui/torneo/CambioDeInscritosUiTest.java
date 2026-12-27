@@ -262,7 +262,8 @@ class CambioDeInscritosUiTest {
         FxTest.onFx(() -> {
             var t = textos(fin);
             assertTrue(t.stream().filter(gana::equalsIgnoreCase).count() >= 3, "cruce, final y campeón: " + t);
-            assertEquals(3, t.stream().filter(LlaveView.LIBRE::equals).count(), t.toString());
+            assertEquals(2, t.stream().filter(LlaveView.LIBRE::equals).count(), t.toString());
+            assertTrue(t.contains(LlaveView.SIN_RIVAL), t.toString());
             return null;
         });
     }
@@ -292,6 +293,8 @@ class CambioDeInscritosUiTest {
             assertTrue(entrada(antes, m, "Agregar inscrito").isDisable());
             entrada(antes, m, "No hay lugar libre en la llave: desbloquéala para volver a sortear.");
             assertFalse(entrada(antes, m, "Desbloquear sorteo").isDisable(), "la salida está en el mismo menú");
+            assertTrue(textos(antes).contains("Para volver a sortear: ⋯ › Desbloquear sorteo."),
+                    "desbloquear es para otro sorteo, no para agregar o quitar: " + textos(antes));
             return null;
         });
         var c = combate(1, 1);
@@ -390,10 +393,47 @@ class CambioDeInscritosUiTest {
                 com.sigebox.core.torneo.Metodo.WP, null, new com.sigebox.core.torneo.ResultadoCombate.Votos(5, 0), null,
                 null);
         capturar(out, screens, List.of(new Caso("llave-pasa-por-wo", LlaveScreen.ID, n -> { }, null)));
+        capturarMenu(out.resolve("menu-sin-quitar.png"), screens, ver, "Más acciones de "
+                + nombre(uno.combate().azul()));
+        torneo.agregarInscrito(EVENTO, division, "Otro Ficticio", "Club Nuevo", "llegó tarde");
+        torneo.agregarInscrito(EVENTO, division, "Otra Ficticia", "Club Nuevo", "llegó tarde");
+        capturarMenu(out.resolve("menu-sin-lugar.png"), screens, ver, "Más acciones de la división " + TITULO);
         // El PDF de la misma llave: sin «Por definir» donde ya no hay nadie.
         var v = query.divisiones(EVENTO).get(0);
         Files.write(out.resolve("llave.pdf"), DivisionesScreen.llaveDe("Copa Inventada", "20/12/2026", v,
                 combates.llave(EVENTO, division)).pdf(java.time.Clock.systemDefaultZone()));
+    }
+
+    /** El menú ⋯ abierto: vive en su propia ventana, así que se fotografía aparte. */
+    private void capturarMenu(Path archivo, Screens<Node> screens, Consumer<Node> antes, String accesible)
+            throws Exception {
+        FxTest.onFx(() -> {
+            if (Theme.mode() != Theme.Mode.LIGHT) {
+                Theme.toggle();
+            }
+            var stage = new Stage();
+            stage.setScene(((Node) poner(screens.show(DivisionesScreen.ID))).getScene());
+            stage.show();
+            var raiz = stage.getScene().getRoot();
+            antes.accept(raiz);
+            raiz.applyCss();
+            raiz.layout();
+            var menu = menu(raiz, accesible);
+            menu.show();
+            var popup = menu.getItems().get(0).getParentPopup().getScene();
+            popup.getRoot().applyCss();
+            popup.getRoot().layout();
+            var img = popup.snapshot(null);
+            var buf = new BufferedImage((int) img.getWidth(), (int) img.getHeight(), BufferedImage.TYPE_INT_ARGB);
+            for (int y = 0; y < buf.getHeight(); y++) {
+                for (int x = 0; x < buf.getWidth(); x++) {
+                    buf.setRGB(x, y, img.getPixelReader().getArgb(x, y));
+                }
+            }
+            ImageIO.write(buf, "png", archivo.toFile());
+            stage.close();
+            return null;
+        });
     }
 
     private void capturar(Path out, Screens<Node> screens, List<Caso> casos) throws Exception {
