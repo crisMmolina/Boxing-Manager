@@ -4470,7 +4470,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 0.5 d
 - **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §E · puntos 7 y 11 · elección de DSN-012
 - **Depends on:** DSN-012
-- **Paths:** android/app/src/main/res/drawable/logo.xml, android/app/src/main/res/drawable/logo_v7.xml, android/app/src/main/res/drawable/splash.xml, android/app/src/main/res/drawable/ic_launcher_foreground.xml, android/app/src/main/res/drawable/ic_launcher_background.xml, android/app/src/main/res/mipmap-anydpi/, android/app/src/main/res/layout/view_top_bar.xml, android/app/src/main/res/layout/view_top_bar_brand.xml, android/app/src/test/java/com/sigebox/juez/ui/MarcaNuevaJuezTest.java
+- **Paths:** android/app/src/main/res/drawable/logo.xml, android/app/src/main/res/drawable/logo_v7.xml, android/app/src/main/res/drawable/splash.xml, android/app/src/main/res/drawable/ic_launcher_foreground.xml, android/app/src/main/res/drawable/ic_launcher_background.xml, android/app/src/main/res/mipmap-anydpi/, android/app/src/main/res/layout/view_top_bar.xml, android/app/src/main/res/layout/view_top_bar_brand.xml, android/app/src/test/java/com/sigebox/juez/ui/MarcaNuevaJuezTest.java, android/app/src/main/res/values/colors_logo.xml, android/app/src/test/java/com/sigebox/juez/ui/LogoTest.java, android/app/src/test/java/com/sigebox/juez/ui/TopBarV7Test.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
   - El dibujo sale de `docs/design/logo/opciones/elegido.svg` (DSN-012)
