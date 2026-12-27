@@ -178,6 +178,61 @@ class LlaveDibujadaPdfTest {
         }
     }
 
+    /** DSK-142: en la hoja de 32 el club va a la derecha del nombre y, en las rondas siguientes, debajo. */
+    @Test
+    void laLlaveDe32DiceElClubDeCadaPeleador() throws Exception {
+        for (int n : new int[] {17, 18, 32, 64}) {
+            var hojas = paginas(sorteada(n, 1).pdf(RELOJ));
+            assertEquals(n == 64 ? 2 : 1, hojas.size(), "el club no agrega hojas: " + n);
+            var t = String.join("\n", hojas);
+            for (var cruce : Llave.para(n).primeraRonda()) {
+                boolean descansa = cruce.segundo() == null;
+                assertEquals(descansa ? 2 : 1, vecesClub(t, cruce.primero()),
+                        n + " inscritos, lugar " + cruce.primero() + (descansa ? ": en su descanso y donde pasa" : ""));
+                if (!descansa) {
+                    assertEquals(1, vecesClub(t, cruce.segundo()), n + " inscritos, lugar " + cruce.segundo());
+                }
+            }
+        }
+    }
+
+    private static int vecesClub(String texto, int lugar) {
+        return (int) java.util.regex.Pattern.compile("CLUB FICTICIO " + lugar + "(?!\\d)").matcher(texto).results()
+                .count();
+    }
+
+    /** La final de una llave de 64 va en las dos hojas: también ahí el nombre sale completo, con su club debajo. */
+    @Test
+    void laFinalDeUnaLlaveDe64DiceNombresYClubesCompletos() throws Exception {
+        var r = sorteada(64, 9);
+        var hojas = paginas(r.pdf(RELOJ));
+        var ultima = r.combates().get(r.combates().size() - 1);
+        assertEquals(6, ultima.ronda(), "la final");
+        // Cada finalista jugó en una hoja: en la otra solo sale en la final.
+        assertTrue(hojas.get(0).contains(ultima.azul()), "«" + ultima.azul() + "» en la final: " + hojas.get(0));
+        assertTrue(hojas.get(0).contains(ultima.azulClub()), ultima.azulClub() + ": " + hojas.get(0));
+        assertTrue(hojas.get(1).contains(ultima.roja()), "«" + ultima.roja() + "» en la final: " + hojas.get(1));
+        assertTrue(hojas.get(1).contains(ultima.rojaClub()), ultima.rojaClub() + ": " + hojas.get(1));
+    }
+
+    @Test
+    void elClubNoSeEncimaConElNombre() {
+        var largo = "MARÍA GUADALUPE FERNANDA MONTSERRAT DE LOS ÁNGELES SANTILLÁN";
+        for (var fuente : List.of(HojaMembretada.MONTSERRAT_EXTRABOLD, HojaMembretada.MONTSERRAT_MEDIUM)) {
+            for (var nombre : List.of("ANA FICTICIA", largo)) {
+                for (var club : List.of("CLUB UNO", "ASOCIACIÓN DEPORTIVA INVENTADA DEL SUR ORIENTE")) {
+                    var r = DibujoLlave.enRenglon(nombre, club, fuente, 6.5f, 5.2f, 160);
+                    float usa = fuente.getWidthPoint(r.nombre().texto(), r.nombre().tamano()) * r.nombre().angosto()
+                            + HojaMembretada.MONTSERRAT_MEDIUM.getWidthPoint(r.club().texto(), r.club().tamano())
+                                    * r.club().angosto();
+                    assertTrue(usa <= 157, "queda aire entre los dos: " + usa + " de 160: " + r);
+                    assertTrue(r.nombre().texto().startsWith(nombre.substring(0, 12)), "el nombre se lee: " + r);
+                    assertTrue(r.club().texto().startsWith(club.substring(0, 8)), "el club se lee: " + r);
+                }
+            }
+        }
+    }
+
     /** Lo que descarga Divisiones: con los clubes de cada esquina y, sin sorteo, sin lugar para las bajas. */
     @Test
     void laDescargaDeDivisionesLlevaLosClubesYNoCuentaLasBajas(@TempDir Path carpeta) throws Exception {
@@ -228,9 +283,10 @@ class LlaveDibujadaPdfTest {
     @EnabledIfEnvironmentVariable(named = "SIGEBOX_SCREENSHOTS", matches = ".+")
     void capturasDeLaLlave() throws Exception {
         var dir = Files.createDirectories(Path.of(System.getenv("SIGEBOX_SCREENSHOTS")));
-        for (int n : new int[] {2, 4, 6, 16, 32, 64, 128}) {
+        for (int n : new int[] {2, 4, 6, 16, 18, 32, 64, 128}) {
             Files.write(dir.resolve("llave-" + n + ".pdf"), sorteada(n, n == 6 ? 2 : n == 4 ? 9 : 3).pdf(RELOJ));
         }
+        Files.write(dir.resolve("llave-64-con-final.pdf"), sorteada(64, 9).pdf(RELOJ));
         Files.write(dir.resolve("llave-sin-sortear.pdf"), new ReporteLlave("Copa Inventada",
                 "Femenil · Sub 17 · 54 kg", "22/12/2026", 13, List.of(), null).pdf(RELOJ));
     }
