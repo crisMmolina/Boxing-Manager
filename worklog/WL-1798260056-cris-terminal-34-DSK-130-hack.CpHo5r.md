@@ -1,13 +1,14 @@
 # worklog/WL-1798260056-cris-terminal-34-DSK-130-hack.CpHo5r.md · DSK-130
 
 ## Live summary
-- Done: Claim created; implementation pending
+- Done: Suite completa en f70dd7db: 1124 pruebas, 0 fallas, 64 omitidas; core build OK; Verify (service.* y ui.torneo.*) incluido; design-critic SHIP f70dd7d · red at 3e481a4:     org.opentest4j.AssertionFailedError at CambioDeInscritosTest.java:212
 - Decision: Own branch and worktree
 - Why: Parallel work without touching the main checkout
 - Failing: No validation run yet
 - Commands: `central/gradlew -p central test --tests 'com.sigebox.central.service.*' --tests 'com.sigebox.central.ui.torneo.*'`
-- Next: CambioDeInscritosTest: bloquear una llave de 3, dar de baja y leer llave y sesiones
+- Next: Another agent reviews branch feat/dsk-130 (no PR); run .uak/bin/smoke
 
 ## History
 - 1798260056 | CLAIMED | cris-terminal-34 | claim; next: CambioDeInscritosTest: bloquear una llave de 3, dar de baja y leer llave y sesiones; lessons shown #23,#22,#20,#19,#13 | Harness: unknown | Model: unknown
 - 1798405760 | CLAIMED | cris-terminal-34 | heartbeat; lease until 1798420160 | Harness: unknown | Model: unknown
+- 1798407036 | REVIEW | cris-terminal-34 | done; PR none; evidence: Suite completa en f70dd7db: 1124 pruebas, 0 fallas, 64 omitidas; core build OK; Verify (service.* y ui.torneo.*) incluido; design-critic SHIP f70dd7d · red at 3e481a4:     org.opentest4j.AssertionFailedError at CambioDeInscritosTest.java:212; reviewer: - | Harness: unknown | Model: unknown
