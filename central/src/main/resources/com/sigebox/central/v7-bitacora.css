@@ -172,6 +172,20 @@
     -fx-border-color: transparent;
 }
 
+/* La barra de la tabla: solo el pulgar, como en el panel de ayuda. */
+.bitacora-v7 .bitacora-tabla .scroll-bar:vertical { -fx-background-color: transparent; -fx-pref-width: 10px; -fx-padding: 2px 0 2px 2px; }
+.bitacora-v7 .bitacora-tabla .scroll-bar:vertical > .track,
+.bitacora-v7 .bitacora-tabla .scroll-bar:vertical > .track-background { -fx-background-color: transparent; }
+.bitacora-v7 .bitacora-tabla .scroll-bar:vertical > .thumb {
+    -fx-background-color: -sg7-campo;
+    -fx-background-insets: 0;
+    -fx-background-radius: 4px;
+}
+.bitacora-v7 .bitacora-tabla .scroll-bar:vertical > .increment-button,
+.bitacora-v7 .bitacora-tabla .scroll-bar:vertical > .decrement-button { -fx-padding: 0; }
+.bitacora-v7 .bitacora-tabla .scroll-bar:vertical > .increment-button > .increment-arrow,
+.bitacora-v7 .bitacora-tabla .scroll-bar:vertical > .decrement-button > .decrement-arrow { -fx-padding: 0; -fx-shape: null; }
+
 /* §5.6 El tipo: punto de 8 px y texto. */
 .bitacora-v7 .bitacora-tabla .label.chip {
     -fx-background-color: transparent;
