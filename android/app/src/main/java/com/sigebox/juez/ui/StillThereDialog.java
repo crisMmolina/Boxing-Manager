@@ -2,11 +2,16 @@ package com.sigebox.juez.ui;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.LinearLayout;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.content.ContextCompat;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.sigebox.juez.R;
@@ -116,8 +121,13 @@ public final class StillThereDialog {
         CharSequence message = cards > 0
                 ? activity.getResources().getQuantityString(R.plurals.still_there_message_pending, cards, cards)
                 : activity.getString(R.string.still_there_message);
+        // Diálogo v7 (v7.md §8.4, receta 34): superficie con radio 16.
+        GradientDrawable surface = new GradientDrawable();
+        surface.setColor(ContextCompat.getColor(activity, R.color.v7_superficie));
+        surface.setCornerRadius(16 * activity.getResources().getDisplayMetrics().density);
         // «Seguir esperando» es la acción principal (rellena); «Salir de la pelea», la secundaria (contorno).
-        dialog = new MaterialAlertDialogBuilder(activity, R.style.ThemeOverlay_Sigebox_StillThere)
+        dialog = new MaterialAlertDialogBuilder(activity, R.style.ThemeOverlay_Sigebox_V7_Dialogo)
+                .setBackground(surface)
                 .setTitle(R.string.still_there_title)
                 .setMessage(message)
                 .setCancelable(false)
@@ -130,6 +140,22 @@ public final class StillThereDialog {
                     leave();
                 })
                 .show();
+        stack(dialog.getButton(AlertDialog.BUTTON_POSITIVE), dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+    }
+
+    /** Los dos botones apilados al mismo ancho, con la acción segura arriba. */
+    private static void stack(Button keep, Button leave) {
+        LinearLayout bar = (LinearLayout) keep.getParent();
+        bar.setOrientation(LinearLayout.VERTICAL);
+        bar.removeView(leave);
+        bar.addView(leave);
+        int gap = Math.round(12 * bar.getResources().getDisplayMetrics().density);
+        for (Button button : new Button[] {keep, leave}) {
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            params.topMargin = button == leave ? gap : 0;
+            button.setLayoutParams(params);
+        }
     }
 
     private void leave() {

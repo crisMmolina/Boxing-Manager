@@ -11,10 +11,14 @@ import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
 import android.content.DialogInterface;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -28,6 +32,7 @@ import com.sigebox.juez.R;
 import com.sigebox.juez.help.ConnectionHelp;
 import com.sigebox.juez.join.ScanActivity;
 import com.sigebox.juez.net.CentralSilence;
+import com.sigebox.juez.terms.TermsActivity;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -35,9 +40,14 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.shadows.ShadowDialog;
 import org.robolectric.shadows.ShadowLooper;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -47,11 +57,12 @@ import java.util.concurrent.atomic.AtomicLong;
  * prueba y no de compilación.
  */
 @RunWith(RobolectricTestRunner.class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = 36, qualifiers = "w390dp-h844dp-port-xhdpi")
 public class PantallasRestantesV7Test {
 
     private static Activity activity() {
-        var controller = Robolectric.buildActivity(Activity.class);
+        var controller = Robolectric.buildActivity(androidx.appcompat.app.AppCompatActivity.class);
         controller.get().setTheme(R.style.Theme_Sigebox);
         return controller.setup().get();
     }
@@ -195,6 +206,7 @@ public class PantallasRestantesV7Test {
         assertTrue("medidos", keep.getWidth() > 0);
         assertEquals("mismo ancho", keep.getWidth(), leave.getWidth());
         assertTrue("no se enciman", keep.getBottom() < leave.getTop());
+        assertEquals("alineados con el texto", left(message) + message.getPaddingLeft(), left(keep), 1);
         dialog.dismiss();
     }
 
@@ -213,6 +225,61 @@ public class PantallasRestantesV7Test {
         assertEquals("#F3F5F9",
                 hex(((TextView) dialog.findViewById(androidx.appcompat.R.id.alertTitle)).getCurrentTextColor()));
         dialog.dismiss();
+    }
+
+    private static int left(View view) {
+        int[] at = new int[2];
+        view.getLocationInWindow(at);
+        return at[0];
+    }
+
+    /** Receta 35: con la letra al 200 % los términos completos se desplazan y «Cerrar» sigue a la vista. */
+    @Test
+    public void conLetraAl200SeLeeTodoYLasAccionesSiguenALaVista() {
+        RuntimeEnvironment.setFontScale(2f);
+        Activity terms = Robolectric.buildActivity(TermsActivity.class).setup().get();
+        terms.findViewById(R.id.terms_full_link).performClick();
+        ShadowLooper.idleMainLooper();
+        AlertDialog full = (AlertDialog) ShadowDialog.getLatestDialog();
+        assertTrue("los términos se desplazan", full.findViewById(R.id.terms_full_scroll).canScrollVertically(1));
+        assertALaVista(full, full.getButton(DialogInterface.BUTTON_POSITIVE));
+        captura("terminos-completos-200-claro", terms, full);
+        full.dismiss();
+
+        Activity activity = activity();
+        AlertDialog dialog = pregunta(activity);
+        assertALaVista(dialog, dialog.getButton(DialogInterface.BUTTON_POSITIVE));
+        assertALaVista(dialog, dialog.getButton(DialogInterface.BUTTON_NEGATIVE));
+        captura("sigue-200-claro", activity, dialog);
+        dialog.dismiss();
+    }
+
+    private static void assertALaVista(AlertDialog dialog, Button button) {
+        View decor = dialog.getWindow().getDecorView();
+        int[] at = new int[2];
+        button.getLocationInWindow(at);
+        assertTrue("«" + button.getText() + "» se ve entero", button.getHeight() > 0
+                && at[1] + button.getHeight() <= decor.getHeight()
+                && button.getGlobalVisibleRect(new Rect()));
+        assertTrue("sin cortar el texto", button.getLayout().getHeight() <= button.getHeight());
+    }
+
+    /** Solo con {@code SIGEBOX_SCREENSHOTS}: el diálogo tal como quedó medido. */
+    private static void captura(String name, Activity activity, AlertDialog dialog) {
+        String dir = System.getenv("SIGEBOX_SCREENSHOTS");
+        if (dir == null || dir.isEmpty()) {
+            return;
+        }
+        View decor = dialog.getWindow().getDecorView();
+        Bitmap bitmap = Bitmap.createBitmap(decor.getWidth(), decor.getHeight(), Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bitmap);
+        canvas.drawColor(color(activity, R.color.v7_gris));
+        decor.draw(canvas);
+        try (FileOutputStream out = new FileOutputStream(new File(dir, name + ".png"))) {
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     private static String hex(int color) {
