@@ -306,9 +306,9 @@ class LiveRefreshTest {
     @Test
     void noScreenHasARefreshButton() throws Exception {
         var ref = ResultServiceTest.Reference.load();
+        var id = funcion();
         ref.into(db, EstadoPelea.EN_CURSO);
         var fight = ref.pelea().id();
-        var id = funcion();
         var routes = InicioScreen.register(screens, new InicioQuery(db, funciones), funciones, x -> { });
         routes.open(id);
         FuncionScreen.register(screens, new FuncionFlow(funciones, new FuncionQuery(db)), () -> { });

@@ -51,6 +51,8 @@ public final class NuevoEventoScreen {
                 var f = funciones.crear(name.getText(), date.getValue(), rounds.getValue(), judges.getValue(),
                         List.of());
                 onCreated.accept(f.id());
+            } catch (FuncionService.PeleaSinCerrarException ex) {
+                status.setText(InicioScreen.PELEA_SIN_CERRAR); // DSK-143: el mismo motivo que Inicio; lo escrito sigue
             } catch (IllegalArgumentException | IllegalStateException ex) {
                 status.setText("No se pudo crear el evento. Revisa la fecha, los rounds y los jueces.");
             }
