@@ -1,17 +1,17 @@
 # STATE
 
 Phase: execution
-Updated: 1798485018
+Updated: 1798485080
 AVAILABLE: -
-CLAIMED: DSK-152 
+CLAIMED: -
 BLOCKED: -
-REVIEW: DSK-150 
+REVIEW: DSK-150 DSK-152 
 INTEGRATED: (257; last 12) ... QA-006 QA-007 QA-008 QA-009 QA-010 QA-011 QA-012 QA-013 QA-014 QA-015 QA-016 QA-017 
 CANCELLED: -
 
 Claims (first 24; status --task ID shows detail):
 DSK-150 | REVIEW | cris-terminal-46 | until 1798570178
-DSK-152 | CLAIMED | cris-terminal-47 | until 1798499418
+DSK-152 | REVIEW | cris-terminal-47 | until 1798571480
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
