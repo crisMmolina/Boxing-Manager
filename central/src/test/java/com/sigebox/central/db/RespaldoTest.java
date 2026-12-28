@@ -6,11 +6,13 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.sigebox.central.db.FuncionRepository.FuncionRow;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AccessDeniedException;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.SQLException;
@@ -200,6 +202,80 @@ class RespaldoTest {
                 assertTrue(new FuncionRepository(respaldo).find("f-19999").isPresent());
             }
         }
+    }
+
+    /** Un origen inexistente o vacío falla y no se crea: el respaldo no inventa una base. */
+    @Test
+    void unOrigenInexistenteOVacioFallaYNoSeCrea() throws Exception {
+        var destino = dir.resolve("a.db");
+        var inexistente = dir.resolve("no-existe.db");
+        assertThrows(DbException.class, () -> Respaldo.guardar(inexistente, destino));
+        assertFalse(Files.exists(inexistente), "el origen no debe crearse");
+
+        var vacio = dir.resolve("vacio.db");
+        Files.write(vacio, new byte[0]);
+        assertThrows(DbException.class, () -> Respaldo.guardar(vacio, destino));
+        assertEquals(0, Files.size(vacio));
+        assertFalse(Files.exists(destino));
+        assertSinTemporales();
+    }
+
+    /**
+     * Los archivos de SQLite no son destino, ni por su nombre de {@code -journal} ni por una unión de carpeta que
+     * apunte a la carpeta de la base. Sin ningún cambio en la base.
+     */
+    @Test
+    void elJournalYUnaUnionHaciaLaBaseSeRechazan() throws Exception {
+        var base = dir.resolve("sigebox.db");
+        try (var db = Database.open(base)) {
+            new FuncionRepository(db).save(new FuncionRow("ev-1", "Velada de prueba", "2026-05-01", 6, 3));
+            var antes = Files.readAllBytes(base);
+            assertThrows(DbException.class, () -> Respaldo.guardar(base, dir.resolve("sigebox.db-journal")));
+
+            var union = dir.resolve("union");
+            var creada = new ProcessBuilder("cmd", "/c", "mklink", "/J", union.toString(), dir.toString())
+                    .inheritIO().start().waitFor() == 0;
+            assumeTrue(creada, "sin permiso para crear una unión de carpeta en esta máquina");
+            try {
+                assertThrows(DbException.class, () -> Respaldo.guardar(base, union.resolve("sigebox.db")));
+                assertThrows(DbException.class, () -> Respaldo.guardar(base, union.resolve("sigebox.db-journal")));
+                assertArrayEquals(antes, Files.readAllBytes(base), "la base no debe cambiar");
+            } finally {
+                // rmdir quita solo la unión; la carpeta real y la base quedan.
+                new ProcessBuilder("cmd", "/c", "rmdir", union.toString()).inheritIO().start().waitFor();
+            }
+            assertTrue(new FuncionRepository(db).find("ev-1").isPresent());
+        }
+    }
+
+    /**
+     * Un destino que no se puede reemplazar (aquí, de solo lectura) falla, conserva el respaldo anterior y no deja el
+     * temporal: no hay movimiento no atómico de respaldo.
+     */
+    @Test
+    void sobreUnRespaldoAnteriorQueNoSePuedeReemplazarNoPasaNada() throws Exception {
+        var base = dir.resolve("sigebox.db");
+        try (var db = Database.open(base)) {
+            new FuncionRepository(db).save(new FuncionRow("ev-1", "Velada de prueba", "2026-05-01", 6, 3));
+            var anterior = dir.resolve("anterior.db");
+            Files.writeString(anterior, "respaldo anterior", StandardCharsets.UTF_8);
+            Files.setAttribute(anterior, "dos:readonly", true);
+            try {
+                assertThrows(DbException.class, () -> Respaldo.guardar(db.file(), anterior));
+                assertEquals("respaldo anterior", Files.readString(anterior, StandardCharsets.UTF_8));
+                assertSinTemporales();
+            } finally {
+                Files.setAttribute(anterior, "dos:readonly", false);
+            }
+        }
+    }
+
+    /** Sin movimiento atómico no hay respaldo: el mensaje lo dice y no lleva rutas. */
+    @Test
+    void elMovimientoNoAtomicoSeRechazaConUnMensaje() {
+        var sinAtomico = Respaldo.traducir(new AtomicMoveNotSupportedException("a", "b", "x"));
+        assertTrue(sinAtomico.getMessage().contains("de forma segura"), sinAtomico.getMessage());
+        assertFalse(sinAtomico.getMessage().contains(dir.toString()));
     }
 
     /** Ningún temporal de {@link Respaldo} queda en la carpeta de la prueba. */
