@@ -25,17 +25,25 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Supplier;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.Labeled;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.BackgroundFill;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.scene.paint.Paint;
+import javafx.scene.shape.Shape;
+import javafx.scene.text.Text;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -148,6 +156,102 @@ class EventoNuevoConPeleaTest {
         }
     }
 
+    /** Crear desde «Nuevo evento» ya abierta: el motivo se ve en su aviso y lo escrito no se pierde. */
+    @Test
+    void alCrearConPeleaSinCerrarElAvisoDiceElMotivoYNoSePierdeLoEscrito() throws Exception {
+        crear("Velada");
+        var actual = crear("Función nueva");
+        funciones.siguiente(actual);
+        FxTest.onFx(() -> {
+            var raiz = new NuevoEventoScreen(funciones, id -> { }).build();
+            var nombre = nodo(raiz, TextField.class);
+            nombre.setText("Gala de otoño");
+            boton(raiz, "Crear evento").fire();
+            assertEquals(InicioScreen.PELEA_SIN_CERRAR, aviso(raiz).getText(), "el aviso dice por qué no se creó");
+            assertEquals("Gala de otoño", nombre.getText(), "lo escrito sigue en el campo");
+            assertEquals(Optional.of(actual), new FuncionQuery(db).latest(), "el evento abierto no cambió");
+            return null;
+        });
+    }
+
+    /** Un dato malo sigue diciendo lo de antes: no se confunde con la pelea sin cerrar. */
+    @Test
+    void unDatoMalNoDiceQueHayUnaPeleaSinCerrar() throws Exception {
+        crear("Velada");
+        var actual = crear("Función nueva");
+        funciones.siguiente(actual);
+        FxTest.onFx(() -> {
+            var raiz = new NuevoEventoScreen(funciones, id -> { }).build();
+            nodo(raiz, DatePicker.class).setValue(null);
+            boton(raiz, "Crear evento").fire();
+            assertEquals("No se pudo crear el evento. Revisa la fecha, los rounds y los jueces.", aviso(raiz).getText());
+            return null;
+        });
+    }
+
+    /** «+ Nuevo evento» apagado: sin opacidad y con texto e icono legibles, en claro y en oscuro (v7 §5.15). */
+    @Test
+    void nuevoEventoApagadoSeLeeEnAmbosTemas() throws Exception {
+        crear("Velada");
+        var actual = crear("Función nueva");
+        funciones.siguiente(actual);
+        for (var modo : Theme.Mode.values()) {
+            FxTest.onFx(() -> {
+                if (Theme.mode() != modo) {
+                    Theme.toggle();
+                }
+                return null;
+            });
+            FxTest.onFx(() -> {
+                var raiz = pantalla().build();
+                var escena = new Scene(new VBox(raiz), 1280, 800);
+                Theme.apply(escena);
+                escena.getRoot().applyCss();
+                escena.getRoot().layout();
+                var nuevo = boton(raiz, "Nuevo evento");
+                assertTrue(nuevo.isDisabled());
+                assertEquals(1.0, nuevo.getOpacity(), 0.001, modo + ": el apagado no usa opacidad");
+                List<BackgroundFill> fills = nuevo.getBackground() == null ? List.of()
+                        : nuevo.getBackground().getFills();
+                assertFalse(fills.isEmpty(), modo + ": sin fondo pintado");
+                var fondo = fills.get(0).getFill();
+                var texto = nuevo.lookup(".text");
+                assertTrue(texto instanceof Text, modo + ": sin texto");
+                var icono = (Shape) nuevo.getGraphic().lookup(".icon-shape");
+                var contrasteTexto = contraste(((Text) texto).getFill(), fondo);
+                var contrasteIcono = contraste(icono.getStroke(), fondo);
+                assertTrue(contrasteTexto >= 4.5, modo + ": texto del apagado con contraste " + contrasteTexto);
+                assertTrue(contrasteIcono >= 3.0, modo + ": icono del apagado con contraste " + contrasteIcono);
+                return null;
+            });
+        }
+    }
+
+    private static double contraste(Paint a, Paint b) {
+        var l1 = luminancia((Color) a);
+        var l2 = luminancia((Color) b);
+        return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    }
+
+    private static double luminancia(Color c) {
+        return 0.2126 * lineal(c.getRed()) + 0.7152 * lineal(c.getGreen()) + 0.0722 * lineal(c.getBlue());
+    }
+
+    private static double lineal(double canal) {
+        return canal <= 0.03928 ? canal / 12.92 : Math.pow((canal + 0.055) / 1.055, 2.4);
+    }
+
+    private static <T> T nodo(Node raiz, Class<T> tipo) {
+        return all(raiz).stream().filter(tipo::isInstance).map(tipo::cast).findFirst()
+                .orElseThrow(() -> new AssertionError("sin " + tipo.getSimpleName()));
+    }
+
+    /** El aviso de «Nuevo evento» (su clase v7 de error). */
+    private static Label aviso(Node raiz) {
+        return all(raiz).stream().filter(n -> n instanceof Label && n.getStyleClass().contains("evento-nuevo-error"))
+                .map(Label.class::cast).findFirst().orElseThrow(() -> new AssertionError("sin aviso"));
+    }
+
     /** Capturas (SIGEBOX_SCREENSHOTS): Inicio con la pelea sin cerrar y después de cerrarla, en claro y oscuro. */
     @Test
     @EnabledIfEnvironmentVariable(named = "SIGEBOX_SCREENSHOTS", matches = ".+")
@@ -162,15 +266,32 @@ class EventoNuevoConPeleaTest {
         new PeleaRepository(db).updateEstado(pelea.id(), EstadoPelea.CERRADA);
         capturar(out, "inicio-pelea-cerrada", 1280, 800);
         capturar(out, "inicio-pelea-cerrada-1100", 1100, 700);
+        // «Nuevo evento» con el aviso del motivo: se crea desde la pantalla ya abierta con la pelea activa.
+        var actual2 = crear("Función de otoño");
+        funciones.siguiente(actual2);
+        capturar(out, "nuevo-evento-aviso", 1280, 800, () -> nuevoConAviso());
+        capturar(out, "nuevo-evento-aviso-1100", 1100, 700, () -> nuevoConAviso());
+    }
+
+    /** «Nuevo evento» con un nombre escrito y el intento de crear con una pelea sin cerrar. */
+    private Node nuevoConAviso() {
+        var raiz = new NuevoEventoScreen(funciones, id -> { }).build();
+        nodo(raiz, TextField.class).setText("Gala de otoño");
+        boton(raiz, "Crear evento").fire();
+        return raiz;
     }
 
     private void capturar(Path out, String nombre, double ancho, double alto) throws Exception {
+        capturar(out, nombre, ancho, alto, () -> pantalla().build());
+    }
+
+    private void capturar(Path out, String nombre, double ancho, double alto, Supplier<Node> pantalla) throws Exception {
         for (var modo : Theme.Mode.values()) {
             var img = FxTest.onFx(() -> {
                 if (Theme.mode() != modo) {
                     Theme.toggle();
                 }
-                var nodo = pantalla().build();
+                var nodo = pantalla.get();
                 nodo.getStyleClass().add("screen");
                 var columna = new VBox(nodo);
                 columna.getStyleClass().add("content");
