@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.sigebox.central.db.FuncionRepository.FuncionRow;
 import com.sigebox.central.server.SeatTokens;
 import com.sigebox.central.service.FightService;
+import com.sigebox.core.model.MotivoTerminacion;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -21,6 +22,8 @@ import java.util.TreeMap;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
@@ -619,6 +622,198 @@ class RestaurarTest {
         assertFalse(Files.exists(vieja), "la carpeta vieja de restauración se borra");
         assertTrue(Files.exists(reciente), "una carpeta reciente se deja: otra central podría estar restaurando");
         assertTrue(Files.exists(otra), "una carpeta de otro nombre no se toca");
+    }
+
+    /** N1: una carpeta abandonada pierde solo lo que creó la restauración; un archivo ajeno dentro se queda. */
+    @Test
+    void laCarpetaAbandonadaSoloPierdeLoQueCreoLaRestauracion() throws Exception {
+        var tmp = Files.createDirectories(dir.resolve("tmp"));
+        var restos = Files.createDirectories(tmp.resolve("sigebox-restaurar-333"));
+        Files.writeString(restos.resolve("respaldo.db"), "copia");
+        Files.writeString(restos.resolve("respaldo.db-wal"), "wal");
+        Files.writeString(restos.resolve("referencia-1.db"), "referencia");
+        Files.writeString(restos.resolve("notas.txt"), "no la creó la restauración");
+        var ahora = java.time.Instant.now().plus(java.time.Duration.ofHours(4));
+        assertEquals(0, Respaldo.barrerRestosTemporales(tmp, ahora));
+        assertFalse(Files.exists(restos.resolve("respaldo.db")), "la copia de trabajo se borra");
+        assertFalse(Files.exists(restos.resolve("respaldo.db-wal")), "su WAL se borra");
+        assertFalse(Files.exists(restos.resolve("referencia-1.db")), "la referencia de esquema se borra");
+        assertTrue(Files.exists(restos.resolve("notas.txt")), "un archivo que no creó la restauración se queda");
+        assertTrue(Files.isDirectory(restos), "la carpeta no se borra mientras tenga algo dentro");
+    }
+
+    /**
+     * N1 (revisión de seguridad): una unión de carpetas en el primer nivel no se sigue. Lo que hay detrás no se toca,
+     * aunque la unión sea «vieja».
+     */
+    @Test
+    @EnabledOnOs(OS.WINDOWS)
+    void elBarridoNoEntraNiBorraPorUnaUnionDeCarpetasDePrimerNivel() throws Exception {
+        var tmp = Files.createDirectories(dir.resolve("tmp"));
+        var ajeno = Files.createDirectories(dir.resolve("ajeno-primer-nivel"));
+        Files.writeString(ajeno.resolve("datos-de-otra-app.txt"), "no es de la restauración");
+        junction(tmp.resolve("sigebox-restaurar-111"), ajeno);
+        var ahora = java.time.Instant.now().plus(java.time.Duration.ofHours(4));
+        assertEquals(0, Respaldo.barrerRestosTemporales(tmp, ahora));
+        assertTrue(Files.exists(ajeno.resolve("datos-de-otra-app.txt")),
+                "el barrido no sigue la unión: el archivo de detrás sobrevive");
+        assertTrue(Files.isDirectory(ajeno), "la carpeta de detrás sigue en su sitio");
+    }
+
+    /**
+     * N1: una unión dentro de la carpeta temporal no lleva a borrar lo de su destino. Se borra lo que creó la
+     * restauración; la unión y lo ajeno se quedan.
+     */
+    @Test
+    @EnabledOnOs(OS.WINDOWS)
+    void unaUnionDentroDeLaCarpetaTemporalNoLlevaAlDestino() throws Exception {
+        var tmp = Files.createDirectories(dir.resolve("tmp"));
+        var restos = Files.createDirectories(tmp.resolve("sigebox-restaurar-222"));
+        Files.writeString(restos.resolve("respaldo.db"), "copia de trabajo");
+        Files.writeString(restos.resolve("referencia-1.db"), "referencia");
+        Files.writeString(restos.resolve("notas.txt"), "no la creó la restauración");
+        var ajeno = Files.createDirectories(dir.resolve("ajeno-interior"));
+        Files.writeString(ajeno.resolve("datos.txt"), "fuera de la carpeta temporal");
+        junction(restos.resolve("enlace"), ajeno);
+        var ahora = java.time.Instant.now().plus(java.time.Duration.ofHours(4));
+        assertEquals(0, Respaldo.barrerRestosTemporales(tmp, ahora));
+        assertTrue(Files.exists(ajeno.resolve("datos.txt")), "lo que hay detrás de la unión sobrevive");
+        assertFalse(Files.exists(restos.resolve("respaldo.db")), "lo que creó la restauración se borra");
+        assertFalse(Files.exists(restos.resolve("referencia-1.db")), "la referencia de esquema se borra");
+        assertTrue(Files.exists(restos.resolve("notas.txt")), "un archivo ajeno dentro se queda");
+        assertTrue(Files.exists(restos.resolve("enlace"), java.nio.file.LinkOption.NOFOLLOW_LINKS),
+                "la unión se queda: no se sigue ni se borra");
+    }
+
+    /** Crea una unión de carpetas con {@code mklink /J}: no necesita permisos de administrador. */
+    private static void junction(Path enlace, Path destino) throws Exception {
+        var proceso = new ProcessBuilder("cmd", "/c", "mklink", "/J", enlace.toString(), destino.toString())
+                .redirectErrorStream(true).start();
+        var salida = new String(proceso.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        assertEquals(0, proceso.waitFor(), salida);
+    }
+
+    /** Respaldo y base en el mismo disco: hacen falta los dos tamaños y el WAL de la base. */
+    @Test
+    void conElMismoDiscoCuentaLaBaseYSuWal() throws Exception {
+        var respaldo = respaldoCon(dir.resolve("respaldo-disco.db"), "ev-1");
+        var carpeta = Files.createDirectories(dir.resolve("base-disco"));
+        var base = carpeta.resolve("sigebox.db");
+        var wal = carpeta.resolve("sigebox.db-wal");
+        Files.write(base, new byte[1024 * 1024]);
+        Files.write(wal, new byte[1024 * 1024]);
+        long margen = 64L * 1024 * 1024;
+        long necesario = Files.size(respaldo) + Files.size(base) + Files.size(wal) + margen;
+        var original = Respaldo.espacioLibre;
+        try {
+            Respaldo.espacioLibre = new Respaldo.EspacioLibre() {
+                @Override
+                public long de(Path ruta) {
+                    return necesario - 1;
+                }
+
+                @Override
+                public boolean mismoDisco(Path a, Path b) {
+                    return true;
+                }
+            };
+            assertThrows(DbException.class, () -> Respaldo.preparar(respaldo, base).close(),
+                    "sin el WAL de la base no alcanza");
+            Respaldo.espacioLibre = new Respaldo.EspacioLibre() {
+                @Override
+                public long de(Path ruta) {
+                    return necesario;
+                }
+
+                @Override
+                public boolean mismoDisco(Path a, Path b) {
+                    return true;
+                }
+            };
+            try (var r = Respaldo.preparar(respaldo, base)) {
+                assertEquals(1, r.eventos());
+            }
+        } finally {
+            Respaldo.espacioLibre = original;
+        }
+    }
+
+    /** Lo que la central muestra del respaldo y de la bitácora usa «1 evento», no «1 eventos». */
+    @Test
+    void elTextoDeEventosVaEnSingularConUno() {
+        assertEquals("1 evento", Respaldo.cuantosEventos(1));
+        assertEquals("2 eventos", Respaldo.cuantosEventos(2));
+        assertEquals("0 eventos", Respaldo.cuantosEventos(0));
+    }
+
+    /** La bitácora de una restauración de un solo evento dice «1 evento». */
+    @Test
+    void laBitacoraDeUnaRestauracionDeUnEventoDiceEventoEnSingular() throws Exception {
+        var respaldo = respaldoCon(dir.resolve("respaldo-uno.db"), "ev-x");
+        var viva = respaldoCon(dir.resolve("viva-uno.db"), "ev-1", "ev-2");
+        try (var db = Database.open(viva)) {
+            try (var r = Respaldo.preparar(respaldo, db.file())) {
+                Respaldo.restaurar(r, db, Runnable::run);
+            }
+            var detalle = db.inTransaction(c -> {
+                try (var st = c.createStatement();
+                        var rs = st.executeQuery("SELECT detail FROM funcion_log WHERE type = 'BASE_RESTAURADA'")) {
+                    return rs.next() ? rs.getString(1) : null;
+                }
+            });
+            assertEquals("Base restaurada desde un respaldo de 1 evento.", detalle);
+        }
+    }
+
+    /**
+     * Revisión de contenido (no bloqueante): valores inventados en la bitácora de pelea y en los resultados se rechazan,
+     * igual que los de estado.
+     */
+    @Test
+    void unValorInventadoEnTerminacionResultadoOTarjetaSeRechaza() throws Exception {
+        String[] sentencias = {
+            "INSERT INTO termination (fight_id, reason, other_text, winner_corner, round, time, notes) "
+                    + "SELECT id, 'XXX', NULL, NULL, 1, NULL, NULL FROM fight",
+            "INSERT INTO termination (fight_id, reason, other_text, winner_corner, round, time, notes) "
+                    + "SELECT id, '" + MotivoTerminacion.values()[0].name() + "', NULL, 'XXX', 1, NULL, NULL FROM fight",
+            "INSERT INTO result (fight_id, winner, decision_type, reason, totals_json, count_json, computed_ms) "
+                    + "SELECT id, 'XXX', NULL, NULL, '{}', '{}', 1 FROM fight",
+            "INSERT INTO card_version (fight_id, judge, round, red_before, blue_before, red_after, blue_after, who, "
+                    + "reason, time_ms) SELECT id, 1, 1, NULL, NULL, 10, 9, 'XXX', NULL, 1 FROM fight",
+        };
+        for (int i = 0; i < sentencias.length; i++) {
+            var sql = sentencias[i];
+            var respaldo = dir.resolve("valor-" + i + ".db");
+            try (var db = Database.open(respaldo)) {
+                new FuncionRepository(db).save(new FuncionRow("ev-1", "Velada uno", "2026-05-01", 6, 3));
+                new FightService(db, new SeatTokens()).create("Rojo de prueba", "Azul de prueba", 3, 3);
+                db.inTransaction(c -> {
+                    try (var st = c.createStatement()) {
+                        assertTrue(st.executeUpdate(sql) > 0, "la sentencia toca una fila: " + sql);
+                    }
+                    return null;
+                });
+            }
+            var base = respaldoCon(dir.resolve("sigebox-valor-" + i + ".db"), "ev-1");
+            assertThrows(DbException.class, () -> Respaldo.preparar(respaldo, base).close(), sql);
+        }
+    }
+
+    /** Una fecha de evento que no existe (31 de febrero) hace que el respaldo se rechace. */
+    @Test
+    void unaFechaDeEventoQueNoExisteSeRechaza() throws Exception {
+        var respaldo = dir.resolve("fecha-mala.db");
+        try (var db = Database.open(respaldo)) {
+            new FuncionRepository(db).save(new FuncionRow("ev-1", "Velada uno", "2026-05-01", 6, 3));
+            db.inTransaction(c -> {
+                try (var st = c.createStatement()) {
+                    st.executeUpdate("UPDATE funcion SET date = '2026-02-31'");
+                }
+                return null;
+            });
+        }
+        var base = respaldoCon(dir.resolve("sigebox-fecha.db"), "ev-1");
+        assertThrows(DbException.class, () -> Respaldo.preparar(respaldo, base).close());
     }
 
     private static String migracion(int i) throws IOException {

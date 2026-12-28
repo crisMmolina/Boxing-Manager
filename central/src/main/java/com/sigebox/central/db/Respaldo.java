@@ -7,29 +7,37 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.AccessDeniedException;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.function.BiConsumer;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import com.sigebox.core.model.EstadoConexion;
 import com.sigebox.core.model.EstadoPelea;
 import com.sigebox.core.model.EstadoRound;
 import com.sigebox.core.model.EstadoTarjeta;
+import com.sigebox.core.model.Esquina;
+import com.sigebox.core.model.Ganador;
+import com.sigebox.core.model.MotivoTerminacion;
 import com.sigebox.core.model.OrigenTarjeta;
 import org.sqlite.SQLiteConfig;
 import org.sqlite.SQLiteConnection;
@@ -64,6 +72,11 @@ public final class Respaldo {
     /** El nombre que se sugiere al guardar, con la fecha y la hora de {@code ahora}. */
     public static String nombreSugerido(LocalDateTime ahora) {
         return PREFIJO + ahora.format(FECHA) + ".db";
+    }
+
+    /** «1 evento», «2 eventos»: el número y la palabra en singular solo con uno. */
+    public static String cuantosEventos(int eventos) {
+        return eventos + (eventos == 1 ? " evento" : " eventos");
     }
 
     /**
@@ -160,9 +173,24 @@ public final class Respaldo {
     /** Cuánto espacio libre tiene el disco de una ruta. Las pruebas lo cambian; en la central es el disco real. */
     interface EspacioLibre {
         long de(Path ruta) throws IOException;
+
+        /** Si las dos rutas están en el mismo disco. Por defecto no: así cada disco se comprueba por separado. */
+        default boolean mismoDisco(Path a, Path b) throws IOException {
+            return false;
+        }
     }
 
-    static EspacioLibre espacioLibre = ruta -> Files.getFileStore(ruta).getUsableSpace();
+    static EspacioLibre espacioLibre = new EspacioLibre() {
+        @Override
+        public long de(Path ruta) throws IOException {
+            return Files.getFileStore(ruta).getUsableSpace();
+        }
+
+        @Override
+        public boolean mismoDisco(Path a, Path b) throws IOException {
+            return Files.getFileStore(a).equals(Files.getFileStore(b));
+        }
+    };
 
     /** Prefijo de la carpeta temporal de cada restauración (la crea {@link #preparar}). */
     static final String PREFIJO_TEMPORAL = "sigebox-restaurar-";
@@ -172,9 +200,10 @@ public final class Respaldo {
 
     /**
      * Barrido de arranque: borra las carpetas {@code sigebox-restaurar-*} de {@code tmp} que llevan más de
-     * {@link #EDAD_RESTO} sin tocarse. Solo nombres que empiezan por el prefijo y carpetas reales (no enlaces). Las
-     * recientes se dejan, porque otra central podría estar restaurando. Lo que no se pueda borrar se deja, y nada de
-     * esto impide abrir la central. Devuelve cuántas carpetas quitó.
+     * {@link #EDAD_RESTO} sin tocarse. Solo nombres que empiezan por el prefijo y carpetas reales: ni enlaces
+     * simbólicos ni uniones de carpetas (en Windows, un «other»), que no se siguen. Las recientes se dejan, porque otra
+     * central podría estar restaurando. Lo que no se pueda borrar se deja, y nada de esto impide abrir la central.
+     * Devuelve cuántas carpetas quitó.
      */
     public static int barrerRestosTemporales(Path tmp, java.time.Instant ahora) {
         int quitadas = 0;
@@ -182,16 +211,15 @@ public final class Respaldo {
             for (var p : entradas) {
                 try {
                     var nombre = p.getFileName().toString();
-                    if (!nombre.startsWith(PREFIJO_TEMPORAL)
-                            || !Files.isDirectory(p, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+                    if (!nombre.startsWith(PREFIJO_TEMPORAL) || !esCarpetaReal(p)) {
                         continue;
                     }
-                    var modificada = Files.getLastModifiedTime(p, java.nio.file.LinkOption.NOFOLLOW_LINKS).toInstant();
+                    var modificada = Files.getLastModifiedTime(p, LinkOption.NOFOLLOW_LINKS).toInstant();
                     if (modificada.isAfter(ahora.minus(EDAD_RESTO))) {
                         continue;
                     }
                     borrarCarpeta(p);
-                    if (!Files.exists(p, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+                    if (!Files.exists(p, LinkOption.NOFOLLOW_LINKS)) {
                         quitadas++;
                     }
                 } catch (IOException | RuntimeException e) {
@@ -214,10 +242,21 @@ public final class Respaldo {
     private static void comprobarEspacio(Path respaldo, Path base) throws IOException {
         long tamanoRespaldo = Files.size(respaldo);
         long tamanoBase = Files.isRegularFile(base) ? Files.size(base) : 0;
-        long libreTemporal = espacioLibre.de(Path.of(System.getProperty("java.io.tmpdir")));
-        long libreBase = espacioLibre.de(base.getParent());
-        if (libreTemporal < tamanoRespaldo + MARGEN_DISCO || libreBase < tamanoBase + MARGEN_DISCO) {
-            long hacenFalta = (tamanoRespaldo + tamanoBase) / (1024 * 1024) + 64;
+        // El WAL de la base cuenta: el reemplazo escribe en la base con su journal, y la copia previa es del tamaño de la base.
+        var wal = base.resolveSibling(base.getFileName() + "-wal");
+        long tamanoWal = Files.isRegularFile(wal) ? Files.size(wal) : 0;
+        var temporal = Path.of(System.getProperty("java.io.tmpdir"));
+        boolean faltan;
+        if (espacioLibre.mismoDisco(temporal, base.getParent())) {
+            // Mismo disco: la copia de trabajo, la copia previa y el WAL caben todos juntos en el mismo espacio libre.
+            faltan = espacioLibre.de(base.getParent())
+                    < tamanoRespaldo + tamanoBase + tamanoWal + MARGEN_DISCO;
+        } else {
+            faltan = espacioLibre.de(temporal) < tamanoRespaldo + MARGEN_DISCO
+                    || espacioLibre.de(base.getParent()) < tamanoBase + tamanoWal + MARGEN_DISCO;
+        }
+        if (faltan) {
+            long hacenFalta = (tamanoRespaldo + tamanoBase + tamanoWal) / (1024 * 1024) + 64;
             throw new DbException("No hay espacio libre en el disco para restaurar: hacen falta unos "
                     + hacenFalta + " MB libres (respaldo, copia de trabajo y copia previa). No se restauró nada.", null);
         }
@@ -345,6 +384,26 @@ public final class Respaldo {
      *
      * @throws DbException con un mensaje en español; {@link Resultado#copiaPrevia()} dice dónde quedó la base anterior
      */
+    /**
+     * El error de una vuelta atrás que no se pudo comprobar: no se sabe qué base quedó, así que la app suelta teléfonos y
+     * códigos de la base anterior. Cualquier otro rechazo de la restauración no toca la base y no suelta nada.
+     */
+    public static DbException vueltaSinComprobar(String mensaje, Throwable causa) {
+        return new DbException(mensaje, new VueltaSinComprobar(causa));
+    }
+
+    /** Verdadero si el error es de una vuelta atrás que no se pudo comprobar (ver {@link #vueltaSinComprobar}). */
+    public static boolean esVueltaSinComprobar(Throwable error) {
+        return error != null && error.getCause() instanceof VueltaSinComprobar;
+    }
+
+    /** Marca interna de {@link #vueltaSinComprobar}: solo sirve para reconocer el caso. */
+    private static final class VueltaSinComprobar extends RuntimeException {
+        VueltaSinComprobar(Throwable causa) {
+            super(causa);
+        }
+    }
+
     public static Resultado restaurar(Restauracion r, Database db, Candado candado) {
         var resultado = new Resultado[1];
         candado.exclusivo(() -> resultado[0] = restaurarBajoCandado(r, db));
@@ -382,7 +441,7 @@ public final class Respaldo {
                 }
             } catch (RuntimeException e) {
                 if (!revertir(previa, viva, db, antes)) {
-                    throw new DbException("No se pudo comprobar la vuelta atrás. La base puede haber quedado con el "
+                    throw vueltaSinComprobar("No se pudo comprobar la vuelta atrás. La base puede haber quedado con el "
                             + "respaldo elegido. No borres «" + previa.getFileName() + "»: es la base anterior.", e);
                 }
                 throw new DbException("No se restauró: la base anterior sigue igual. La copia previa es «"
@@ -453,13 +512,17 @@ public final class Respaldo {
                 st.execute("PRAGMA journal_mode = WAL");
                 st.executeUpdate("UPDATE judge_seat SET public_key = NULL, approved_ms = NULL, approved_by = NULL, "
                         + "connection = 'RECHAZADO' WHERE fight_id IN (SELECT id FROM fight WHERE state <> 'CERRADA')");
+                // En una pelea cerrada la aprobación tampoco vale: si no, la siguiente pelea copiaría al teléfono
+                // aprobado. Su clave pública se conserva, pero ya no entra sin un código nuevo.
+                st.executeUpdate("UPDATE judge_seat SET approved_ms = NULL, approved_by = NULL "
+                        + "WHERE fight_id IN (SELECT id FROM fight WHERE state = 'CERRADA')");
             }
             long id;
             try (var ps = c.prepareStatement("INSERT INTO funcion_log (funcion_id, type, detail, time_ms) "
                     + "VALUES (COALESCE((SELECT funcion_id FROM evento_abierto), "
                     + "(SELECT id FROM funcion ORDER BY created_ms DESC, id DESC LIMIT 1)), ?, ?, ?)")) {
                 ps.setString(1, BITACORA_RESTAURADA);
-                ps.setString(2, "Base restaurada desde un respaldo de " + r.eventos + " eventos.");
+                ps.setString(2, "Base restaurada desde un respaldo de " + cuantosEventos(r.eventos) + ".");
                 ps.setLong(3, tiempo);
                 ps.executeUpdate();
             }
@@ -557,7 +620,12 @@ public final class Respaldo {
             new ColumnaEnum("round", "state", EstadoRound.class),
             new ColumnaEnum("judge_seat", "connection", EstadoConexion.class),
             new ColumnaEnum("round_card", "state", EstadoTarjeta.class),
-            new ColumnaEnum("round_card", "origin", OrigenTarjeta.class));
+            new ColumnaEnum("round_card", "origin", OrigenTarjeta.class),
+            new ColumnaEnum("termination", "reason", MotivoTerminacion.class),
+            new ColumnaEnum("termination", "winner_corner", Esquina.class),
+            new ColumnaEnum("result", "winner", Ganador.class),
+            new ColumnaEnum("result", "reason", MotivoTerminacion.class),
+            new ColumnaEnum("card_version", "who", OrigenTarjeta.class));
 
     /**
      * Revisión de seguridad (B4): sobre la copia ya migrada, cada valor de enum tiene que estar en su lista y la central
@@ -576,12 +644,31 @@ public final class Respaldo {
                             + col.tabla() + "." + col.columna() + ". No se restauró nada.", null);
                 }
             }
+            int fechasMalas = db.inTransaction(c -> fechasNoValidas(c));
+            if (fechasMalas > 0) {
+                throw new DbException("El respaldo tiene una fecha de evento que no existe. No se restauró nada.", null);
+            }
             new RecoveryService(db).load();
         } catch (DbException e) {
             throw e;
         } catch (RuntimeException e) {
             throw new DbException("El respaldo tiene datos que SIGEBOX no puede leer. No se restauró nada.", e);
         }
+    }
+
+    /** Cuántas fechas de evento no son una fecha real (ISO aaaa-mm-dd, con día y mes que existan). */
+    private static int fechasNoValidas(Connection c) throws SQLException {
+        int malas = 0;
+        try (var st = c.createStatement(); var rs = st.executeQuery("SELECT date FROM funcion")) {
+            while (rs.next()) {
+                try {
+                    LocalDate.parse(rs.getString(1));
+                } catch (DateTimeParseException e) {
+                    malas++;
+                }
+            }
+        }
+        return malas;
     }
 
     private static MessageDigest sha256() {
@@ -657,11 +744,12 @@ public final class Respaldo {
     }
 
     /**
-     * Rechazo de un archivo cuya estructura no es la de ninguna versión conocida. Solo si {@code schema_version} es una
-     * tabla normal se lee su versión, para decir que es de una versión más nueva; una tabla generada o virtual no se lee.
+     * Rechazo de un archivo cuya estructura no es la de ninguna versión conocida. Solo si {@code schema_version} tiene
+     * exactamente el DDL de la app se lee su versión, para decir que es de una versión más nueva; cualquier otra
+     * definición (generada, virtual, con otro texto) no se lee.
      */
     private static DbException rechazoPorEstructura(Connection c) throws SQLException {
-        if (tablaNormal(c, "schema_version")) {
+        if (tablaDeVersiones(c)) {
             int version = entero(c, "SELECT COALESCE(MAX(version), 0) FROM schema_version");
             if (version > Database.MIGRATIONS.size()) {
                 return new DbException("Este respaldo es de una versión más nueva de SIGEBOX. "
@@ -672,15 +760,29 @@ public final class Respaldo {
                 + "No se restauró nada.", null);
     }
 
-    /** Verdadero si {@code tabla} existe y su definición es una tabla normal: sin columnas generadas ni virtual. */
-    private static boolean tablaNormal(Connection c, String tabla) throws SQLException {
+    /**
+     * Verdadero si {@code schema_version} tiene exactamente el SQL que crea {@link #DDL_VERSIONES}. SQLite guarda el texto
+     * de la definición tal cual, así que cualquier cambio (una columna generada, otro espacio) da falso.
+     */
+    private static boolean tablaDeVersiones(Connection c) throws SQLException {
         try (var st = c.createStatement();
-                var rs = st.executeQuery("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = '" + tabla + "'")) {
-            if (!rs.next() || rs.getString(1) == null) {
+                var rs = st.executeQuery("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'schema_version'")) {
+            if (!rs.next()) {
                 return false;
             }
-            var sql = rs.getString(1).trim().toLowerCase(Locale.ROOT);
-            return sql.startsWith("create table") && !sql.contains(" as (") && !sql.contains("generated");
+            return Objects.equals(rs.getString(1), sqlDeVersiones());
+        }
+    }
+
+    /** El SQL que SQLite guarda para {@link #DDL_VERSIONES}, creado en una base en memoria. */
+    private static String sqlDeVersiones() throws SQLException {
+        try (Connection m = DriverManager.getConnection("jdbc:sqlite::memory:");
+                var st = m.createStatement()) {
+            st.execute(DDL_VERSIONES);
+            try (var rs = st.executeQuery("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'schema_version'")) {
+                rs.next();
+                return rs.getString(1);
+            }
         }
     }
 
@@ -744,15 +846,50 @@ public final class Respaldo {
         }
     }
 
-    /** Borra la carpeta temporal de una restauración: solo lo que esta copia creó. */
+    /** Lo que crea una restauración en su carpeta temporal: la copia de trabajo, la referencia de esquema y sus archivos. */
+    private static final Pattern ARCHIVOS_DE_RESTAURACION =
+            Pattern.compile("(respaldo|referencia-\\d+)\\.db(-wal|-shm|-journal)?");
+
+    /** Carpeta de verdad: ni un enlace simbólico ni una unión de carpetas (en Windows, un «other»), ni un archivo. */
+    private static boolean esCarpetaReal(Path p) {
+        try {
+            var atributos = Files.readAttributes(p, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+            return atributos.isDirectory() && !atributos.isSymbolicLink() && !atributos.isOther();
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    /**
+     * Borra la carpeta temporal de una restauración: solo los archivos que creó la restauración y la carpeta si se queda
+     * vacía. No recorre el árbol: una unión o un enlace dentro no se sigue, y lo que haya detrás no se toca. Un archivo
+     * ajeno se queda, y la carpeta con él; el barrido de arranque lo vuelve a intentar.
+     */
     private static void borrarCarpeta(Path carpeta) {
-        if (carpeta == null) {
+        if (carpeta == null || !esCarpetaReal(carpeta)) {
             return;
         }
-        try (var arbol = Files.walk(carpeta)) {
-            arbol.sorted(Comparator.reverseOrder()).forEach(Respaldo::borrarArchivo);
+        try (var entradas = Files.newDirectoryStream(carpeta)) {
+            for (var p : entradas) {
+                if (ARCHIVOS_DE_RESTAURACION.matcher(p.getFileName().toString()).matches() && esArchivoRegular(p)) {
+                    borrarArchivo(p);
+                }
+            }
         } catch (IOException e) {
-            // Si queda algo, lo quita el barrido de arranque (barrerRestosTemporales) en el siguiente arranque.
+            return;
+        }
+        try {
+            Files.delete(carpeta); // solo si está vacía; si no, la deja
+        } catch (IOException e) {
+            // Queda algo que no creó la restauración: se deja.
+        }
+    }
+
+    private static boolean esArchivoRegular(Path p) {
+        try {
+            return Files.readAttributes(p, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS).isRegularFile();
+        } catch (IOException e) {
+            return false;
         }
     }
 

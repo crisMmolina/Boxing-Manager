@@ -249,6 +249,9 @@ public final class InicioScreen {
             List<Node> motivoAhora = leido.bloqueada() ? List.of(motivo) : List.of();
             LiveRefresh.swap(aviso, motivoAhora);
             pintarNuevo(nuevo, bloqueoNuevo, leido.bloqueada());
+            if (respaldo != null) {
+                respaldo.peleaSinCerrar(leido.bloqueada()); // mismo dato que apaga «Nuevo evento»
+            }
             LiveRefresh.swap(lista, secciones(leido));
         });
         return root;

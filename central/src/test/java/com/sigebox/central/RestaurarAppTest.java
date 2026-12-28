@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.fail;
 import com.sigebox.central.db.Database;
 import com.sigebox.central.db.DbException;
 import com.sigebox.central.db.FuncionRepository;
+import com.sigebox.central.db.PeleaRepository;
 import com.sigebox.central.db.Respaldo;
 import com.sigebox.central.db.TarjetaRoundRepository;
 import com.sigebox.central.server.Conn;
@@ -22,6 +23,7 @@ import com.sigebox.central.service.FuncionService;
 import com.sigebox.central.service.ResultService;
 import com.sigebox.central.service.RoundService;
 import com.sigebox.central.service.TorneoService;
+import com.sigebox.central.ui.Screens;
 import com.sigebox.central.ui.inicio.InicioQuery;
 import com.sigebox.central.ui.inicio.InicioScreen;
 import com.sigebox.central.ui.inicio.Nav;
@@ -70,6 +72,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 import javafx.application.Platform;
 import javafx.event.Event;
 import javafx.geometry.Bounds;
@@ -463,7 +466,7 @@ class RestaurarAppTest {
                 }
             }
         }, "No se restauró nada.");
-        assertEquals(List.of("Restaurar"), rojos, "una sola acción roja: " + colores);
+        assertEquals(List.of("Restaurar respaldo"), rojos, "una sola acción roja: " + colores);
     }
 
     // --- Mensajes, doble clic y pantalla --------------------------------------------------------------------
@@ -601,7 +604,7 @@ class RestaurarAppTest {
         try (var base = baseNueva("cap-exito-" + sufijo + ".db", true, false)) {
             var respaldo = respaldoCon(dir.resolve("cap-exito-r-" + sufijo + ".db"), "ev-1", "ev-2");
             var suelta = new CountDownLatch(1);
-            var dialogo = new Dialogo(respaldo, false, () -> botonDelModal("Restaurar").fire());
+            var dialogo = new Dialogo(respaldo, false, () -> botonDelModal("Restaurar respaldo").fire());
             Respaldo.Candado candado = trabajo -> {
                 esperar(suelta);
                 trabajo.run();
@@ -642,7 +645,7 @@ class RestaurarAppTest {
     private void capturarPeleaAbierta(Path out, String sufijo, int[] medida) throws Throwable {
         try (var base = baseNueva("cap-abierta-" + sufijo + ".db", true, true)) {
             var respaldo = respaldoCon(dir.resolve("cap-abierta-r-" + sufijo + ".db"), "ev-1", "ev-2");
-            var dialogo = new Dialogo(respaldo, false, () -> botonDelModal("Restaurar").fire());
+            var dialogo = new Dialogo(respaldo, false, () -> botonDelModal("Restaurar respaldo").fire());
             var accion = new RespaldoAccion(base.file(), dialogo).restaurando(base, trabajo -> trabajo.run(), () -> { });
             var ventana = ventana(consulta(base), accion, medida);
             try {
@@ -729,12 +732,17 @@ class RestaurarAppTest {
 
     /** Marco de la app (barra lateral, Inicio) con el botón de restaurar y su acción, como en la app. */
     private static Stage ventana(InicioQuery query, RespaldoAccion accion, int[] medida) throws Exception {
+        return ventanaDeInicio(() -> new InicioScreen(query, id -> { }, () -> { }).conRespaldo(accion).build(), medida);
+    }
+
+    /** Como {@link #ventana}, con la pantalla de Inicio que arma {@code inicio}, en el hilo de JavaFX. */
+    private static Stage ventanaDeInicio(Supplier<Node> inicio, int[] medida) throws Exception {
         return FxTest.onFx(() -> {
-            var inicio = new InicioScreen(query, id -> { }, () -> { }).conRespaldo(accion).build();
+            var nodo = inicio.get();
             var bar = new SideNav(Nav.STEPS, Nav.LINKS, com.sigebox.central.ui.rounds.RoundsScreen.ID, x -> { });
             Nav.apply(bar, InicioScreen.ID);
-            inicio.getStyleClass().add("screen");
-            var page = new VBox(inicio);
+            nodo.getStyleClass().add("screen");
+            var page = new VBox(nodo);
             page.getStyleClass().add("content");
             page.setAlignment(Pos.TOP_CENTER);
             var scroll = new ScrollPane(page);
@@ -806,8 +814,46 @@ class RestaurarAppTest {
      * Revisión de seguridad (B2): si la restauración falla, los teléfonos y los códigos de la base anterior se sueltan
      * igual, porque no se sabe con certeza qué base quedó.
      */
+    /**
+     * N2 (revisión de seguridad): un rechazo antes de copiar («hay una pelea sin cerrar») no toca la base. Los dos
+     * teléfonos conectados siguen conectados, ninguna conexión se corta y un código que nadie usó sigue valiendo.
+     */
     @Test
-    void siFallaLaRestauracionLosTelefonosYCodigosSeSuelten() throws Exception {
+    void unRechazoAntesDeCopiarNoSueltaTelefonosNiCodigos() throws Exception {
+        var pelea = fights.create("Rojo de prueba", "Azul de prueba", 3, 3).id();
+        var conectados = new ArrayList<ConexionFalsa>();
+        for (int asiento = 1; asiento <= 2; asiento++) {
+            var c = new ConexionFalsa();
+            hub.onOpen(c);
+            var telefono = Telefono.nuevo("telefono-" + asiento);
+            hub.onMessage(c.id(), Messages.encode(telefono.join(pelea, asiento, tokens.issue(pelea, asiento), c.nonce())));
+            await(() -> c.recibio(JoinApproved.class), "el teléfono del lugar " + asiento + " entra");
+            conectados.add(c);
+        }
+        setEstado(pelea, "EN_CURSO");
+        var libre = tokens.issueInvitation(pelea, 3).token();
+        var respaldo = dir.resolve("respaldo-rechazo.db");
+        Respaldo.guardar(db.file(), respaldo);
+        var candado = App.candadoRestauracion(db, hub, combates, fights, torneo, tokens);
+        assertThrows(DbException.class, () -> {
+            try (var r = Respaldo.preparar(respaldo, db.file())) {
+                Respaldo.restaurar(r, db, candado);
+            }
+        });
+        assertEquals(List.of(1, 2), hub.connectedSeats(pelea), "los dos teléfonos siguen conectados");
+        assertTrue(conectados.stream().allMatch(c -> c.cerrada == null), "ninguna conexión se corta");
+        var nuevo = new ConexionFalsa();
+        hub.onOpen(nuevo);
+        hub.onMessage(nuevo.id(), Messages.encode(Telefono.nuevo("telefono-3").join(pelea, 3, libre, nuevo.nonce())));
+        await(() -> nuevo.recibio(JoinApproved.class), "el código sin usar sigue valiendo tras el rechazo");
+    }
+
+    /**
+     * N2: si la vuelta atrás no se pudo comprobar, no se sabe qué base quedó: los teléfonos y códigos de la base anterior
+     * se sueltan igual.
+     */
+    @Test
+    void unaVueltaAtrasNoComprobadaSueltaTelefonosYCodigos() throws Exception {
         // Pelea en curso con los tres teléfonos aprobados: sin cerrarla, los jueces no se desconectan solos.
         var pelea = combates.pelearEnVivo(EVENTO, combate(4, 1));
         unir(pelea.id());
@@ -815,10 +861,67 @@ class RestaurarAppTest {
         var candado = App.candadoRestauracion(db, hub, combates, fights, torneo, tokens);
         assertThrows(DbException.class,
                 () -> candado.exclusivo(() -> {
-                    throw new DbException("fallo inyectado tras la copia", null);
+                    throw Respaldo.vueltaSinComprobar("No se pudo comprobar la vuelta atrás.", null);
                 }));
-        await(() -> hub.connectedSeats(pelea.id()).isEmpty(), "los teléfonos se sueltan aunque la restauración falle");
+        await(() -> hub.connectedSeats(pelea.id()).isEmpty(),
+                "los teléfonos se sueltan si la vuelta atrás no se pudo comprobar");
         assertCodigoViejoRechazado();
+    }
+
+    /**
+     * N3 (revisión de seguridad): un teléfono de la pelea anterior, ya CERRADA en el respaldo, no vuelve aprobado a la
+     * pelea siguiente al restaurar. Su HELLO sobre la pelea cerrada se corta, su tarjeta no se guarda, y con un código
+     * nuevo sí entra. La clave pública se conserva.
+     */
+    @Test
+    void unTelefonoDeUnaPeleaCerradaNoVuelveAprobadoPorUnRespaldo() throws Exception {
+        var funciones = App.funciones(db, fights, hub);
+        var evento = funciones.crear("Velada de prueba", java.time.LocalDate.of(2026, 5, 1), 2, 1,
+                List.of(new FuncionService.Esquinas("R1", "A1"), new FuncionService.Esquinas("R2", "A2")));
+        var f1 = funciones.siguiente(evento.id()).id();
+        var a = Telefono.nuevo("telefono-A");
+        var c1 = new ConexionFalsa();
+        hub.onOpen(c1);
+        hub.onMessage(c1.id(), Messages.encode(a.join(f1, 1, tokens.issue(f1, 1), c1.nonce())));
+        await(() -> c1.recibio(JoinApproved.class), "el teléfono A entra a la primera pelea");
+        setEstado(f1, "CERRADA");
+        var respaldo = dir.resolve("respaldo-entre-peleas.db");
+        Respaldo.guardar(db.file(), respaldo);
+        try (var r = Respaldo.preparar(respaldo, db.file())) {
+            Respaldo.restaurar(r, db, App.candadoRestauracion(db, hub, combates, fights, torneo, tokens));
+        }
+        await(() -> c1.cerrada != null, "la conexión del teléfono A sobre la pelea cerrada se corta al restaurar");
+
+        var f2 = App.funciones(db, fights, hub).siguiente(evento.id()).id();
+        assertEquals(0, q("SELECT COUNT(*) FROM judge_seat WHERE fight_id = '" + f2 + "' AND approved_ms IS NOT NULL"),
+                "el teléfono A no nace aprobado en la pelea siguiente");
+        assertEquals(1, q("SELECT COUNT(*) FROM judge_seat WHERE fight_id = '" + f1 + "' AND public_key IS NOT NULL"),
+                "la clave pública de la pelea cerrada se conserva");
+
+        var c2 = new ConexionFalsa();
+        hub.onOpen(c2);
+        hub.onMessage(c2.id(), Messages.encode(a.hello(f1, 1, c2.nonce())));
+        assertTrue(c2.cerrada != null, "el HELLO del teléfono A sobre la pelea cerrada se cierra");
+        var c3 = new ConexionFalsa();
+        hub.onOpen(c3);
+        hub.onMessage(c3.id(), Messages.encode(a.hello(f2, 1, c3.nonce())));
+        hub.onMessage(c3.id(), Messages.encode(new SubmitRound(f2, 1, 1, 10, 9)));
+        assertTrue(new TarjetaRoundRepository(db).byPelea(f2).isEmpty(), "su tarjeta no se guarda");
+
+        var nuevo = new ConexionFalsa();
+        hub.onOpen(nuevo);
+        hub.onMessage(nuevo.id(), Messages.encode(a.join(f2, 1, tokens.issue(f2, 1), nuevo.nonce())));
+        await(() -> nuevo.recibio(JoinApproved.class), "el mismo teléfono con un código nuevo sí entra");
+    }
+
+    /** Un número de una consulta de una columna (para comprobar la base viva en las pruebas). */
+    private long q(String sql) {
+        return db.inTransaction(c -> {
+            try (var st = c.createStatement(); var rs = st.executeQuery(sql)) {
+                rs.next();
+                return rs.getLong(1);
+            }
+        });
     }
 
     /**
@@ -912,6 +1015,40 @@ class RestaurarAppTest {
                 assertFalse(FxTest.onFx(() -> nuevo.isDisable()), "«Nuevo evento» vuelve a encenderse al terminar");
             } finally {
                 suelta.countDown();
+                cerrarStage(ventana);
+            }
+        }
+    }
+
+    /**
+     * Revisión (N2): con una pelea sin cerrar, «Restaurar respaldo» se apaga junto con «Nuevo evento», con el mismo dato
+     * de Inicio. El servicio sigue rechazando la restauración por su cuenta.
+     */
+    @Test
+    void conUnaPeleaAbiertaRestaurarRespaldoTambienEstaApagado() throws Throwable {
+        try (var base = baseNueva("restaurar-apagado.db", true, true)) {
+            var respaldo = respaldoCon(dir.resolve("restaurar-apagado-r.db"), "ev-1");
+            var accion = new RespaldoAccion(base.file(), new Dialogo(respaldo, true))
+                    .restaurando(base, Runnable::run, () -> { });
+            // Inicio como la app: register con el mismo dato de «pelea sin cerrar» que el arranque real.
+            var pantallas = new Screens<Node>();
+            var funciones = new FuncionService(base, new FightService(base, new SeatTokens()));
+            InicioScreen.register(pantallas, consulta(base), funciones, id -> { },
+                    () -> new PeleaRepository(base).findActive().isPresent(), accion);
+            var ventana = ventanaDeInicio(() -> pantallas.show(InicioScreen.ID), new int[] {1100, 700});
+            try {
+                var restaurar = FxTest.onFx(() -> (Button) ventana.getScene().lookup("#inicio-restaurar"));
+                var nuevo = FxTest.onFx(() -> (Button) ventana.getScene().lookup("#inicio-nuevo"));
+                await(() -> {
+                    try {
+                        return FxTest.onFx(nuevo::isDisable);
+                    } catch (Exception e) {
+                        throw new IllegalStateException(e);
+                    }
+                }, "«Nuevo evento» se apaga con una pelea sin cerrar");
+                assertTrue(FxTest.onFx(restaurar::isDisable),
+                        "«Restaurar respaldo» se apaga con una pelea sin cerrar, igual que «Nuevo evento»");
+            } finally {
                 cerrarStage(ventana);
             }
         }

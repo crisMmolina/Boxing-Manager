@@ -274,6 +274,8 @@
 /* DSK-134: la tarjeta «Aún no hay eventos» usa la superficie v7 también en oscuro (no el fondo viejo de .card). */
 .inicio .card.empty-state {
     -fx-background-color: -sg7-superficie;
+    /* El icono y el texto de la tarjeta usan la tinta de la app; en oscuro, la tinta v7 (claro sobre la superficie). */
+    -sg-ink: -sg7-texto;
 }
 .inicio .card.empty-state .empty-badge {
     -fx-background-color: -sg7-gris-suave;

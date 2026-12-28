@@ -88,7 +88,9 @@ public final class App {
      * Candado de «Restaurar respaldo» (DSK-134). Orden vigente (DSK-132, {@code CombateService.cambiarPelea}):
      * combates → hub (la puerta de {@link FightService}) → FightService → TorneoService → base. Después de reemplazar, las
      * peleas de la base anterior se sueltan aquí, con el hub tomado: ningún teléfono queda aprobado contra una pelea que
-     * ya no existe. Si la restauración falla, no se suelta nada.
+     * ya no existe. Se sueltan teléfonos y códigos solo si la base cambió (la restauración salió bien) o si la vuelta atrás
+     * no se pudo comprobar, porque entonces no se sabe qué base quedó. Un rechazo antes de copiar (pelea abierta, base
+     * ocupada, copia previa fallida) o una vuelta atrás comprobada no toca teléfonos ni códigos.
      */
     static Respaldo.Candado candadoRestauracion(Database db, JudgeHub hub, CombateService combates,
             FightService fights, TorneoService torneo, SeatTokens tokens) {
@@ -98,21 +100,24 @@ public final class App {
                     synchronized (fights) {
                         synchronized (torneo) {
                             var anteriores = idsDePeleas(db);
-                            // Se sueltan los teléfonos y los códigos aunque la restauración falle: si la vuelta atrás
-                            // no se pudo comprobar, no se sabe qué base quedó, así que ningún código de antes sirve.
                             RuntimeException error = null;
+                            boolean soltar;
                             try {
                                 trabajo.run();
+                                soltar = true;
                             } catch (RuntimeException e) {
                                 error = e;
+                                soltar = Respaldo.esVueltaSinComprobar(e);
                             }
-                            try {
-                                soltarPeleas(anteriores, tokens, hub);
-                            } catch (RuntimeException e) {
-                                if (error == null) {
-                                    error = e;
-                                } else {
-                                    error.addSuppressed(e);
+                            if (soltar) {
+                                try {
+                                    soltarPeleas(anteriores, tokens, hub);
+                                } catch (RuntimeException e) {
+                                    if (error == null) {
+                                        error = e;
+                                    } else {
+                                        error.addSuppressed(e);
+                                    }
                                 }
                             }
                             if (error != null) {

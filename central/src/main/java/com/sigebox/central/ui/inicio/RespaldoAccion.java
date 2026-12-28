@@ -100,12 +100,22 @@ public final class RespaldoAccion {
 
     static final String TITULO_RESTAURAR = "Restaurar respaldo";
 
-    /** Lo que dice el diálogo antes de restaurar: cuántos eventos trae, que reemplaza todo y qué se guarda antes. */
+    /** Título del diálogo de confirmación (recibo 28). */
+    static final String TITULO_DIALOGO = "¿Restaurar este respaldo?";
+
+    /** La acción roja del diálogo de confirmación (recibo 28). */
+    static final String ACCION_DIALOGO = "Restaurar respaldo";
+
+    /**
+     * Lo que dice el diálogo antes de restaurar, en tres párrafos cortos: qué reemplaza, qué se guarda antes y qué datos
+     * personales trae.
+     */
     static String avisoRestaurar(int eventos) {
-        return "Este respaldo trae " + eventos + (eventos == 1 ? " evento" : " eventos") + ". Reemplaza todo lo que hay "
-                + "ahora en la central (todos los eventos, peleas y resultados) por lo que trae. Antes se guarda una copia "
-                + "de la base actual junto a la base, con la fecha y la hora. El respaldo contiene datos de los peleadores "
-                + "(nombre, club, categoría, peso y resultados, también de menores) y de los jueces.";
+        return "Reemplaza todo lo que hay ahora en la central (eventos, peleas y resultados) por este respaldo, "
+                + "que trae " + Respaldo.cuantosEventos(eventos) + ".\n\n"
+                + "Antes se guarda una copia de la base actual junto a la base, con la fecha y la hora.\n\n"
+                + "El respaldo tiene datos personales de los peleadores (nombre, club, categoría, peso y resultados, "
+                + "también de menores) y de los jueces.";
     }
 
     /** Un solo hilo de fondo para las copias: no bloquea JavaFX ni a los jueces. */
@@ -121,6 +131,17 @@ public final class RespaldoAccion {
     private final Supplier<LocalDateTime> ahora;
     /** Compartido por todas las construcciones de Inicio: una copia en curso deshabilita el botón en cada una. */
     private final BooleanProperty ocupado = new SimpleBooleanProperty(false);
+
+    /** Verdadero mientras Inicio ve una pelea sin cerrar: «Restaurar respaldo» se apaga, igual que «Nuevo evento». */
+    private final BooleanProperty peleaSinCerrar = new SimpleBooleanProperty(false);
+
+    /**
+     * Lo fija Inicio con el mismo dato que apaga «Nuevo evento». Solo es el apagado de la pantalla: el servicio sigue
+     * rechazando la restauración si hay una pelea abierta.
+     */
+    public void peleaSinCerrar(boolean hay) {
+        peleaSinCerrar.set(hay);
+    }
 
     /** Verdadero mientras se revisa, confirma o restaura un respaldo: Inicio apaga con él «Nuevo evento». */
     public BooleanProperty ocupadoProperty() {
@@ -185,7 +206,7 @@ public final class RespaldoAccion {
         boton.setGraphic(Icons.icon("arrow-up", 16));
         boton.setAccessibleText("Restaurar un respaldo: reemplaza toda la base");
         boton.setMinWidth(Region.USE_PREF_SIZE);
-        boton.disableProperty().bind(ocupado);
+        boton.disableProperty().bind(ocupado.or(peleaSinCerrar));
         boton.setOnAction(e -> iniciarRestauracion(boton));
         return boton;
     }
@@ -213,8 +234,8 @@ public final class RespaldoAccion {
             mostrarFallo("No se restauró nada. ", error);
             return;
         }
-        boolean confirmada = dialogos.confirmarPeligroso(TITULO_RESTAURAR, avisoRestaurar(copia.eventos()),
-                "Restaurar", "Cancelar");
+        boolean confirmada = dialogos.confirmarPeligroso(TITULO_DIALOGO, avisoRestaurar(copia.eventos()),
+                ACCION_DIALOGO, "Cancelar");
         if (!confirmada) {
             copia.close();
             ocupado.set(false);
@@ -237,7 +258,7 @@ public final class RespaldoAccion {
             mostrarFallo("", error);
             return;
         }
-        var texto = "Base restaurada: " + resultado.eventos() + " eventos. La base anterior quedó en "
+        var texto = "Base restaurada: " + Respaldo.cuantosEventos(resultado.eventos()) + ". La base anterior quedó en "
                 + "«" + resultado.copiaPrevia().getFileName() + "», junto a la base.";
         try {
             alRestaurar.run();
