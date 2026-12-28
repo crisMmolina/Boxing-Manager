@@ -1,15 +1,16 @@
 # worklog/WL-1798410298-cris-terminal-37-DSK-137-hack.CoNdJM.md · DSK-137
 
 ## Live summary
-- Done: Claim created; implementation pending
+- Done: Verify inicio.* 57/0 y theme.* 107/0 sobre dc537a7; 20 capturas claro/oscuro; design-critic SHIP dc537a7
 - Decision: Own branch and worktree
 - Why: Parallel work without touching the main checkout
 - Failing: No validation run yet
 - Commands: `central/gradlew -p central test --tests 'com.sigebox.central.ui.inicio.*'`
-- Next: NuevoEventoV7Test en rojo
+- Next: Another agent reviews https://github.com/crisMmolina/Boxing-Manager/pull/352; run .uak/bin/smoke
 
 ## History
 - 1798410298 | CLAIMED | cris-terminal-37 | claim; next: NuevoEventoV7Test en rojo; lessons shown #28,#23,#20,#19,#13 | Harness: unknown | Model: unknown
 - 1798414352 | CLAIMED | cris-terminal-37 | heartbeat; lease until 1798428752 | Harness: unknown | Model: unknown
 - 1798417997 | CLAIMED | cris-terminal-37 | heartbeat; lease until 1798432397 | Harness: claude-code | Model: claude-sonnet-5-6
 - 1798420430 | CLAIMED | zoe | handover; cris-terminal-37 → zoe-6 by zoe | Harness: claude-code | Model: claude-opus-5-6
+- 1798422150 | REVIEW | zoe-6 | done; PR https://github.com/crisMmolina/Boxing-Manager/pull/352; evidence: Verify inicio.* 57/0 y theme.* 107/0 sobre dc537a7; 20 capturas claro/oscuro; design-critic SHIP dc537a7; reviewer: - | Harness: unknown | Model: unknown
