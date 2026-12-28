@@ -7,6 +7,7 @@ import com.sigebox.central.service.PeleasDelEvento;
 import com.sigebox.central.service.RoundService;
 import com.sigebox.central.ui.LiveRefresh;
 import com.sigebox.central.ui.Screens;
+import com.sigebox.central.ui.funcion.ElegirPelea;
 import com.sigebox.central.ui.help.HelpButton;
 import com.sigebox.central.ui.termination.TerminarEnVivo;
 import com.sigebox.central.ui.theme.Cifra;
@@ -127,10 +128,17 @@ public final class RoundsScreen {
 
     /**
      * DSK-131: En vivo sin pelea activa ofrece la siguiente en orden («Iniciar pelea N») junto a «Escoger otra pelea»
-     * (spec 014 §C). {@code iniciar} y {@code escoger} reciben dónde escribir un error.
+     * (spec 014 §C). {@code iniciar} y {@code escoger} reciben dónde escribir un error. Con {@code cambio} (DSK-132), la
+     * pelea activa que no ha abierto ningún round ofrece «Cambiar pelea»; {@code null} si no.
      */
     public record Proxima(Supplier<Optional<PeleasDelEvento.PeleaDelEvento>> siguiente,
-            Consumer<Consumer<String>> iniciar, Consumer<Consumer<String>> escoger) {}
+            Consumer<Consumer<String>> iniciar, Consumer<Consumer<String>> escoger, ElegirPelea.Cambio cambio) {
+
+        public Proxima(Supplier<Optional<PeleasDelEvento.PeleaDelEvento>> siguiente,
+                Consumer<Consumer<String>> iniciar, Consumer<Consumer<String>> escoger) {
+            this(siguiente, iniciar, escoger, null);
+        }
+    }
 
     /** DSK-131: En vivo con «Iniciar pelea N» y «Escoger otra pelea» cuando no hay pelea activa. */
     public static void register(Screens<Node> screens, RoundService service, Supplier<String> fightId,
@@ -256,9 +264,19 @@ public final class RoundsScreen {
         end.setId(END_ID);
         end.getStyleClass().add("terminar"); // §5.15: contorno `campo`, sin rojo
         end.setDisable(true);
+        // DSK-132: «Cambiar pelea» se agrega aquí, antes de «Terminar pelea», mientras no se abra el primer round.
+        var cambiarPelea = proxima == null ? null : proxima.cambio();
+        var acciones = new HBox(8);
+        acciones.setAlignment(Pos.CENTER_RIGHT);
         if (terminar != null) {
-            header.action(end);
+            if (cambiarPelea == null) {
+                header.action(end);
+            } else {
+                acciones.getChildren().add(end);
+                header.action(acciones);
+            }
         }
+        var cambiable = new String[1];
         var panel = descuentos == null ? null : new DescuentosPanel(descuentos, fightId, ask);
         // El error de las acciones y el de los descuentos comparten un aviso: va en la tarjeta de acciones.
         var status = panel == null ? Ui.support("") : panel.estado();
@@ -384,6 +402,8 @@ public final class RoundsScreen {
                 ultimos.clear();
                 pintado[0] = null;
                 aviso.setText("");
+                acciones.getChildren().removeIf(n -> "cambiar-pelea".equals(n.getId()));
+                cambiable[0] = null;
                 segments.getChildren().clear();
                 recibidas.setVisible(false);
                 action.setDisable(true);
@@ -404,6 +424,21 @@ public final class RoundsScreen {
                     panel.clear();
                 }
                 return;
+            }
+            if (cambiarPelea != null) {
+                var deEsta = cambiarPelea.sePuede().test(f) ? f : null;
+                if (!java.util.Objects.equals(deEsta, cambiable[0])) { // solo al cambiar: redibujarlo le quitaría el foco
+                    cambiable[0] = deEsta;
+                    acciones.getChildren().removeIf(n -> "cambiar-pelea".equals(n.getId()));
+                    if (deEsta != null) {
+                        var boton = cambiarPelea.boton(f, status::setText);
+                        boton.getStyleClass().add("terminar"); // mismo contorno que «Terminar pelea»
+                        acciones.getChildren().add(0, boton);
+                    }
+                    if (terminar == null) {
+                        header.action(acciones);
+                    }
+                }
             }
             if (proxima != null) {
                 action.setVisible(true);

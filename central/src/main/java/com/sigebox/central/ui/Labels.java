@@ -64,6 +64,7 @@ public final class Labels {
             Map.entry("NEXT_FIGHT_REJECTED", "Siguiente pelea rechazada"),
             Map.entry("NEXT_FIGHT_SENT", "Siguiente pelea enviada"),
             Map.entry("PARTIAL_SUMMARY_VIEWED", "Resumen parcial consultado"),
+            Map.entry("PELEA_CAMBIADA", "Pelea cambiada por otra"),
             Map.entry("PELEA_SALTADA", "Pelea saltada"),
             Map.entry("RESULTADO_ANULADO", "Resultado anulado"),
             Map.entry("RESULTADO_PAPEL", "Resultado capturado desde papel"),
@@ -240,7 +241,8 @@ public final class Labels {
             case "SUBMIT_ROUND" -> t -> lower(enumLabel(EstadoTarjeta.class, t, Labels::of));
             case "FIGHT_TERMINATED" -> t -> enumLabel(MotivoTerminacion.class, t, Labels::of);
             case "DESCUENTO", "DESCUENTO_ANULADO" -> t -> lower(enumLabel(Esquina.class, t, Labels::of));
-            case "FIGHT_CLOSED", "SIGUIENTE_PELEA", "FUNCION_CREADA", "CARTELERA_CAMBIADA", "PELEA_SALTADA",
+            case "FIGHT_CLOSED", "SIGUIENTE_PELEA", "FUNCION_CREADA", "CARTELERA_CAMBIADA", "PELEA_CAMBIADA",
+                    "PELEA_SALTADA",
                     "TIEBREAK_REQUESTED", "TIEBREAK_DECIDED", "SORTEO", "SORTEO_BLOQUEADO", "SORTEO_DESBLOQUEADO",
                     "LUGAR_MOVIDO", "SESION_ORDEN", "SESION_MOVIDA" -> null;
             default -> t -> null;

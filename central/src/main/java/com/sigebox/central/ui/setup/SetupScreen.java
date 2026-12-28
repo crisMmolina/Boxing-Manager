@@ -5,6 +5,7 @@ import com.sigebox.central.server.JudgeHub.Enlace;
 import com.sigebox.central.service.FightService;
 import com.sigebox.central.ui.LiveRefresh;
 import com.sigebox.central.ui.Screens;
+import com.sigebox.central.ui.funcion.ElegirPelea;
 import com.sigebox.central.ui.help.HelpButton;
 import com.sigebox.central.ui.rounds.EnlaceVista;
 import com.sigebox.central.ui.theme.Icons;
@@ -72,13 +73,15 @@ public final class SetupScreen {
     private volatile Runnable toEvento;
     /** Número de pelea del evento (spec 012); por defecto, ninguno. Ver {@link #alNumeroDePelea}. */
     private volatile Function<String, Optional<Integer>> numeroDePelea = id -> Optional.empty();
+    private volatile ElegirPelea.Cambio cambio;
 
     /** Lo que la pantalla dibuja; con otro valor se redibuja, con el mismo no se pierde el foco. */
     private record Snapshot(Pelea pelea, List<Integer> connected, List<FightService.Seat> seats,
             List<FightService.Invitation> invitations, String host, List<FightService.Invitation> rejoins,
-            Map<Integer, String> replacements, Map<Integer, Enlace> enlaces, Map<Integer, String> huellas) {
+            Map<Integer, String> replacements, Map<Integer, Enlace> enlaces, Map<Integer, String> huellas,
+            boolean cambiable) {
         static final Snapshot NO_FIGHT = new Snapshot(null, List.of(), List.of(), List.of(), null, List.of(), Map.of(),
-                Map.of(), Map.of());
+                Map.of(), Map.of(), false);
     }
 
     public SetupScreen(FightService fights, JudgeHub hub, int port, Runnable onStart) {
@@ -105,6 +108,11 @@ public final class SetupScreen {
      */
     public void alNumeroDePelea(Function<String, Optional<Integer>> numero) {
         this.numeroDePelea = numero;
+    }
+
+    /** DSK-132: «Cambiar pelea» junto a «Iniciar pelea →» mientras no se abra el primer round. */
+    public void alCambiarPelea(ElegirPelea.Cambio cambio) {
+        this.cambio = cambio;
     }
 
     /** Registra la pantalla bajo {@code id} (los pasos "Pelea" y "Jueces" pueden compartirla). */
@@ -179,7 +187,14 @@ public final class SetupScreen {
             vistos(id, estados);
             var aviso = aviso(s.seats());
             footer.getChildren().setAll(aviso);
-            header.action(iniciar(id, s.connected(), aviso));
+            var iniciar = iniciar(id, s.connected(), aviso);
+            if (s.cambiable()) {
+                var acciones = new HBox(8, cambio.boton(id, status::setText), iniciar);
+                acciones.setAlignment(Pos.CENTER_RIGHT);
+                header.action(acciones);
+            } else {
+                header.action(iniciar);
+            }
         });
         return root;
     }
@@ -217,8 +232,10 @@ public final class SetupScreen {
         for (var seat : seats) {
             hub.huellaDelLugar(id, seat.seat()).ifPresent(h -> huellas.put(seat.seat(), h));
         }
+        var cambioActual = cambio;
         return new Snapshot(active.get(), connected, seats, List.copyOf(invitations.values()), host,
-                List.copyOf(rejoins.values()), Map.copyOf(replacements), Map.copyOf(enlaces), Map.copyOf(huellas));
+                List.copyOf(rejoins.values()), Map.copyOf(replacements), Map.copyOf(enlaces), Map.copyOf(huellas),
+                cambioActual != null && cambioActual.sePuede().test(id));
     }
 
     /** Escribe en cada etiqueta de estado su texto y hace cuánto se vio al juez (DSK-059, DSK-103). */
@@ -493,6 +510,7 @@ public final class SetupScreen {
         int pending = fights.pendingSeats(fightId, connected);
         var start = Ui.primary("Iniciar pelea →");
         start.getStyleClass().add("accion-principal");
+        start.setMinWidth(Region.USE_PREF_SIZE); // junto a «Cambiar pelea» no se corta en la ventana mínima
         start.setDisable(pending > 0);
         start.setOnAction(e -> onStart.run());
         start.getProperties().put(Ui.WHY, aviso);

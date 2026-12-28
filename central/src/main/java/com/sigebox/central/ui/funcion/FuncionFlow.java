@@ -94,11 +94,34 @@ public final class FuncionFlow {
         if (peleas.hayPeleaSinCerrar()) {
             throw new IllegalStateException("Hay una pelea sin cerrar: ciérrala antes de escoger otra");
         }
-        var vigente = peleas.porPelear(id).stream()
+        return combates.pelearEnVivo(id, vigente(id, escogida).combateId());
+    }
+
+    /** {@code true} si la pelea en vivo {@code peleaId} se puede cambiar por otra: sin rounds abiertos (DSK-132). */
+    public boolean puedeCambiar(String peleaId) {
+        return combates != null && combates.sePuedeCambiar(peleaId);
+    }
+
+    /**
+     * Cambia la pelea en vivo {@code peleaId} por {@code escogida} antes de su primer round (DSK-132, ver
+     * {@link CombateService#cambiarPelea}).
+     *
+     * @throws IllegalStateException si la pelea ya empezó o si la escogida ya no está por pelear; no cambia nada
+     */
+    public Pelea cambiar(String peleaId, PeleaDelEvento escogida) {
+        var id = funcionId().orElseThrow(() -> new IllegalStateException("no hay un evento"));
+        if (peleas == null || combates == null) {
+            throw new IllegalStateException("el evento no tiene peleas del torneo");
+        }
+        return combates.cambiarPelea(id, peleaId, vigente(id, escogida).combateId());
+    }
+
+    /** La pelea escogida, leída otra vez: pudo cambiar desde que se mostró. */
+    private PeleaDelEvento vigente(String id, PeleaDelEvento escogida) {
+        return peleas.porPelear(id).stream()
                 .filter(p -> p.combateId().equals(escogida.combateId()) && mismaEleccion(p, escogida))
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException("esa pelea ya no está por pelear: escoge otra"));
-        return combates.pelearEnVivo(id, vigente.combateId());
     }
 
     /** Las mismas esquinas y la misma división: lo que la mesa vio es lo que se pelea. */
