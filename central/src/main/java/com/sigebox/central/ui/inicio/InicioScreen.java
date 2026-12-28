@@ -192,6 +192,7 @@ public final class InicioScreen {
      */
     public Node build() {
         var nuevo = Ui.primary("Nuevo evento");
+        nuevo.setId("inicio-nuevo"); // DSK-143: su apagado tiene reglas propias en v7-inicio.css
         nuevo.getStyleClass().add("accion-principal"); // v7 §5.3: la única acción roja de la pantalla
         nuevo.setGraphic(Icons.icon("plus", 16));
         nuevo.setOnAction(e -> onNuevo.run());
