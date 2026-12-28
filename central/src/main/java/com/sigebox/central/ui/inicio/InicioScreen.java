@@ -200,13 +200,18 @@ public final class InicioScreen {
         titulo.getStyleClass().add("inicio-titulo");
         var subtitulo = new Label("Abre un evento o crea uno nuevo.");
         subtitulo.getStyleClass().add("inicio-subtitulo");
+        subtitulo.setWrapText(true); // DSK-134: con tres botones, el subtítulo baja de línea en vez de cortarse
         var textos = new VBox(2, titulo, subtitulo);
         // DSK-133: «Guardar respaldo» va junto a «Nuevo evento»; su resultado aparece bajo el encabezado.
+        // DSK-134: «Restaurar respaldo» va al lado; visible también con la lista vacía (la laptop nueva lo necesita).
         Node acciones = nuevo;
         Label resultado = null;
         if (respaldo != null) {
-            var grupo = new HBox(12, respaldo.boton(), nuevo);
+            var grupo = new HBox(12, respaldo.boton(), respaldo.restaurarBoton(), nuevo);
             grupo.setAlignment(Pos.CENTER_LEFT);
+            // Los tres botones conservan su texto completo; lo que se comprime es el título, no las etiquetas.
+            grupo.setMinWidth(Region.USE_PREF_SIZE);
+            nuevo.setMinWidth(Region.USE_PREF_SIZE);
             acciones = grupo;
             resultado = respaldo.estado();
             resultado.managedProperty().bind(resultado.visibleProperty());

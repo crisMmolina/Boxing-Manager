@@ -25,6 +25,7 @@ import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.layout.Region;
 import javafx.scene.control.Label;
 import javafx.stage.FileChooser;
 import javafx.stage.Window;
@@ -144,6 +145,7 @@ public final class RespaldoAccion {
         boton.setId("inicio-respaldo");
         boton.setGraphic(Icons.icon("arrow-down", 16));
         boton.setAccessibleText("Guardar respaldo de la base");
+        boton.setMinWidth(Region.USE_PREF_SIZE);
         boton.disableProperty().bind(ocupado);
         boton.setOnAction(e -> iniciar(boton));
         return boton;
@@ -177,6 +179,7 @@ public final class RespaldoAccion {
         boton.setId("inicio-restaurar");
         boton.setGraphic(Icons.icon("arrow-up", 16));
         boton.setAccessibleText("Restaurar un respaldo: reemplaza toda la base");
+        boton.setMinWidth(Region.USE_PREF_SIZE);
         boton.disableProperty().bind(ocupado);
         boton.setOnAction(e -> iniciarRestauracion(boton));
         return boton;

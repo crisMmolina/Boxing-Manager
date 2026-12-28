@@ -150,7 +150,11 @@ Restaurar **reemplaza toda la base** (todos los eventos, peleas y resultados). A
 2. En **Inicio**, pulsa **Restaurar respaldo** y elige el archivo `.db`.
 3. La central lo revisa primero, sin tocar nada. Si está dañado, no es de SIGEBOX o es de una versión más nueva, lo dice y no cambia nada.
 4. El diálogo dice cuántos eventos trae y que reemplaza lo actual. El foco empieza en **Cancelar**: para confirmar, elige **Restaurar**.
-5. Al terminar, la central usa la base restaurada. Los teléfonos de los jueces se vuelven a unir y la mesa los aprueba de nuevo.
+5. Al terminar, la central usa la base restaurada. Los códigos de la base anterior ya no sirven: los teléfonos de los jueces se vuelven a unir con códigos nuevos y la mesa los aprueba de nuevo.
+
+Si el respaldo tiene una pelea abierta, la central la trae como activa, igual que tras reiniciarse en mitad de una pelea. Para esa pelea hay que invitar a los jueces otra vez.
+
+Si otra parte de la central está usando la base en ese momento (por ejemplo, una escritura en curso), la restauración espera unos segundos y, si no puede, dice que la base está ocupada y no cambia nada. Vuelve a intentarlo.
 
 **Volver atrás:** antes de reemplazar, la central guarda la base anterior junto a `sigebox.db`, con el nombre `sigebox-respaldo-antes-de-restaurar-AAAA-MM-DD-HHmm.db`. El mensaje final dice cómo se llama. Para volver, repite los pasos 2 a 4 con ese archivo.
 

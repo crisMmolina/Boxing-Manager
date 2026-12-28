@@ -1,5 +1,6 @@
 package com.sigebox.central;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sigebox.central.db.Database;
@@ -11,18 +12,47 @@ import com.sigebox.central.server.SeatTokens;
 import com.sigebox.central.server.ServerEvents;
 import com.sigebox.central.service.CombateService;
 import com.sigebox.central.service.FightService;
+import com.sigebox.central.service.FuncionService;
 import com.sigebox.central.service.ResultService;
 import com.sigebox.central.service.TorneoService;
+import com.sigebox.central.ui.inicio.InicioQuery;
+import com.sigebox.central.ui.inicio.InicioScreen;
+import com.sigebox.central.ui.inicio.RespaldoAccion;
+import com.sigebox.central.ui.inicio.Nav;
+import com.sigebox.central.ui.theme.FxTest;
+import com.sigebox.central.ui.theme.SideNav;
+import com.sigebox.central.ui.theme.Theme;
 import com.sigebox.core.torneo.Avance;
 import com.sigebox.core.torneo.FilaConcentrado;
+import java.awt.image.BufferedImage;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.image.WritableImage;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.geometry.Pos;
+import javafx.stage.Stage;
+import javafx.stage.Window;
+import javax.imageio.ImageIO;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
@@ -143,6 +173,269 @@ class RestaurarAppTest {
         assertTrue(funciones.find("ev-1").isPresent() && funciones.find("ev-2").isPresent(),
                 "la base restaurada trae los eventos del respaldo");
         assertTrue(funciones.find(EVENTO).isEmpty(), "el evento de la base anterior ya no está");
+    }
+
+    @BeforeAll
+    static void arrancarFx() throws Exception {
+        FxTest.start();
+    }
+
+    /** Un diálogo de prueba: responde lo que se le diga y guarda los textos que la app le pasa. */
+    private static final class Dialogo implements RespaldoAccion.Dialogos {
+        private final Path elegido;
+        private final boolean confirma;
+        final List<String> textos = new ArrayList<>();
+        final CountDownLatch preguntado = new CountDownLatch(1);
+        final java.util.concurrent.atomic.AtomicInteger preguntas = new java.util.concurrent.atomic.AtomicInteger();
+
+        Dialogo(Path elegido, boolean confirma) {
+            this.elegido = elegido;
+            this.confirma = confirma;
+        }
+
+        @Override
+        public boolean confirmar(String titulo, String texto, String accion) {
+            return false;
+        }
+
+        @Override
+        public Optional<Path> destino(Window owner, String nombre) {
+            return Optional.empty();
+        }
+
+        @Override
+        public Optional<Path> origen(Window owner) {
+            return Optional.of(elegido);
+        }
+
+        @Override
+        public boolean confirmarPeligroso(String titulo, String texto, String accion, String cancelar) {
+            textos.addAll(List.of(titulo, texto, accion, cancelar));
+            preguntas.incrementAndGet();
+            preguntado.countDown();
+            return confirma;
+        }
+    }
+
+    /** Ciclo de restauración desde la pantalla: elegir, confirmar o no, y esperar el mensaje final en JavaFX. */
+    private Button botonDeRestaurar(RespaldoAccion accion, Runnable alTerminar) throws Exception {
+        return FxTest.onFx(() -> {
+            var boton = accion.restaurarBoton();
+            accion.restaurando(db, trabajo -> trabajo.run(), alTerminar);
+            return boton;
+        });
+    }
+
+    private static String textoDe(Label etiqueta) throws Exception {
+        var holder = new AtomicReference<String>();
+        FxTest.onFx(() -> {
+            holder.set(etiqueta.getText());
+            return null;
+        });
+        return holder.get();
+    }
+
+    /** Espera a que la etiqueta muestre el fragmento; un tope de tiempo, sin dormir a ciegas. */
+    private static void esperarTexto(Label etiqueta, String fragmento) throws Exception {
+        var listo = new CountDownLatch(1);
+        FxTest.onFx(() -> {
+            if (etiqueta.getText() != null && etiqueta.getText().contains(fragmento)) {
+                listo.countDown();
+            }
+            etiqueta.textProperty().addListener((obs, viejo, nuevo) -> {
+                if (nuevo != null && nuevo.contains(fragmento)) {
+                    listo.countDown();
+                }
+            });
+            return null;
+        });
+        assertTrue(listo.await(ESPERA_S, TimeUnit.SECONDS), "esperaba «" + fragmento + "» y quedó: " + textoDe(etiqueta));
+    }
+
+    private long eventos(Database base) {
+        return base.inTransaction(c -> {
+            try (var st = c.createStatement(); var rs = st.executeQuery("SELECT count(*) FROM funcion")) {
+                rs.next();
+                return rs.getLong(1);
+            }
+        });
+    }
+
+    /** Inicio con «Restaurar respaldo» junto a «Guardar respaldo», aunque no haya ningún evento. */
+    @Test
+    void elBotonDeRestaurarVaJuntoAGuardarConLaListaVacia() throws Exception {
+        try (var vacia = Database.open(dir.resolve("vacia.db"))) {
+            var query = new InicioQuery(vacia, new FuncionService(vacia, fights));
+            var accion = new RespaldoAccion(vacia.file(), new Dialogo(null, false));
+            var inicio = FxTest.onFx(() -> new InicioScreen(query, id -> { }, () -> { }).conRespaldo(accion).build());
+            var restaurar = FxTest.onFx(() -> inicio.lookup("#inicio-restaurar"));
+            assertTrue(restaurar instanceof Button, "el botón existe aunque no haya eventos");
+            assertTrue(FxTest.onFx(restaurar::isVisible), "el botón se ve");
+        }
+    }
+
+    /** Cancelar en el diálogo no cambia la base ni la lista de eventos; el mensaje lo dice. */
+    @Test
+    void cancelarNoCambiaNada() throws Exception {
+        var respaldo = respaldoCon(dir.resolve("respaldo.db"), "ev-1", "ev-2");
+        var dialogo = new Dialogo(respaldo, false);
+        var accion = new RespaldoAccion(db.file(), dialogo);
+        var alTerminar = new java.util.concurrent.atomic.AtomicInteger();
+        var boton = botonDeRestaurar(accion, alTerminar::incrementAndGet);
+        FxTest.onFx(() -> {
+            boton.fire();
+            return null;
+        });
+        assertTrue(dialogo.preguntado.await(ESPERA_S, TimeUnit.SECONDS), "el diálogo se pregunta");
+        esperarTexto(accion.estado(), "No se restauró nada.");
+        assertEquals(1, eventos(db), "cancelar deja la base como estaba");
+        assertEquals(0, alTerminar.get(), "cancelar no lleva la app a ninguna base");
+        var texto = dialogo.textos.get(1);
+        assertTrue(texto.contains("trae 2 eventos"), texto);
+        assertTrue(texto.contains("Reemplaza todo"), texto);
+        assertTrue(texto.contains("datos de los peleadores"), texto);
+        assertEquals("Cancelar", dialogo.textos.get(3), "la opción segura se llama Cancelar");
+    }
+
+    /** Confirmar restaura y el mensaje dice dónde quedó la base anterior; un segundo clic no pregunta otra vez. */
+    @Test
+    void confirmarRestauraYDiceDondeQuedaLaAnterior() throws Exception {
+        var respaldo = respaldoCon(dir.resolve("respaldo.db"), "ev-1", "ev-2");
+        var dialogo = new Dialogo(respaldo, true);
+        var accion = new RespaldoAccion(db.file(), dialogo);
+        var alTerminar = new java.util.concurrent.atomic.AtomicInteger();
+        var boton = botonDeRestaurar(accion, alTerminar::incrementAndGet);
+        FxTest.onFx(() -> {
+            boton.fire();
+            boton.fire();
+            return null;
+        });
+        assertTrue(dialogo.preguntado.await(ESPERA_S, TimeUnit.SECONDS), "el diálogo se pregunta");
+        esperarTexto(accion.estado(), "Base restaurada: 2 eventos");
+        assertEquals(1, dialogo.preguntas.get(), "con un doble clic se pregunta una sola vez");
+        assertEquals(1, alTerminar.get(), "la app va a la base restaurada una vez");
+        var mensaje = textoDe(accion.estado());
+        assertTrue(mensaje.contains("antes-de-restaurar"), mensaje);
+        assertTrue(mensaje.contains("junto a la base"), mensaje);
+        assertEquals(2, eventos(db), "la base trae los eventos del respaldo");
+    }
+
+    /** Un respaldo que no sirve se muestra en pantalla con su motivo, y la base no cambia. */
+    @Test
+    void unRechazoSeMuestraEnPantallaYNoCambiaLaBase() throws Exception {
+        var danado = dir.resolve("danado.db");
+        Files.writeString(danado, "esto no es una base");
+        var dialogo = new Dialogo(danado, true);
+        var accion = new RespaldoAccion(db.file(), dialogo);
+        var boton = botonDeRestaurar(accion, () -> { });
+        FxTest.onFx(() -> {
+            boton.fire();
+            return null;
+        });
+        esperarTexto(accion.estado(), "No se restauró nada.");
+        assertEquals(0, dialogo.preguntas.get(), "un respaldo dañado no llega a preguntar");
+        assertEquals(1, eventos(db), "la base no cambió");
+    }
+
+    /**
+     * Captura de Inicio con los tres botones, claro y oscuro, 1100×700 y 1280×800, en {@code SIGEBOX_SCREENSHOTS}.
+     * Mira las fotos: la prueba solo las escribe.
+     */
+    @Test
+    @EnabledIfEnvironmentVariable(named = "SIGEBOX_SCREENSHOTS", matches = ".+")
+    void capturasDeInicioConRestaurar() throws Exception {
+        var out = Path.of(System.getenv("SIGEBOX_SCREENSHOTS"));
+        Files.createDirectories(out);
+        var respaldo = respaldoCon(dir.resolve("respaldo-captura.db"), "ev-1", "ev-2");
+        FxTest.onFx(() -> {
+            Theme.loadFonts();
+            Theme.setReducedMotion(true);
+            return null;
+        });
+        try {
+            for (var tema : List.of(Theme.Mode.LIGHT, Theme.Mode.DARK)) {
+                var sufijoTema = tema == Theme.Mode.LIGHT ? "claro" : "oscuro";
+                FxTest.onFx(() -> {
+                    if (Theme.mode() != tema) {
+                        Theme.toggle();
+                    }
+                    return null;
+                });
+                for (var medida : List.of(new int[] {1100, 700}, new int[] {1280, 800})) {
+                    var accion = new RespaldoAccion(db.file(), new Dialogo(respaldo, false));
+                    accion.restaurando(db, trabajo -> trabajo.run(), () -> { });
+                    var query = new InicioQuery(db, new FuncionService(db, fights));
+                    var stage = ventana(query, accion, medida);
+                    try {
+                        write(out.resolve("restaurar-inicio-" + sufijoTema + "-" + medida[0] + "x" + medida[1] + ".png"),
+                                foto(stage));
+                    } finally {
+                        FxTest.onFx(() -> {
+                            stage.close();
+                            return null;
+                        });
+                    }
+                }
+            }
+        } finally {
+            FxTest.onFx(() -> {
+                Theme.setReducedMotion(null);
+                if (Theme.mode() != Theme.Mode.LIGHT) {
+                    Theme.toggle();
+                }
+                return null;
+            });
+        }
+    }
+
+    private static Stage ventana(InicioQuery query, RespaldoAccion accion, int[] medida) throws Exception {
+        return FxTest.onFx(() -> {
+            var inicio = new InicioScreen(query, id -> { }, () -> { }).conRespaldo(accion).build();
+            var bar = new SideNav(Nav.STEPS, Nav.LINKS, com.sigebox.central.ui.rounds.RoundsScreen.ID, x -> { });
+            Nav.apply(bar, InicioScreen.ID);
+            inicio.getStyleClass().add("screen");
+            var page = new VBox(inicio);
+            page.getStyleClass().add("content");
+            page.setAlignment(Pos.TOP_CENTER);
+            var scroll = new ScrollPane(page);
+            scroll.setFitToWidth(true);
+            var root = new BorderPane();
+            root.getStyleClass().add("app-root");
+            root.setLeft(bar);
+            root.setCenter(new StackPane(scroll));
+            var st = new Stage();
+            var escena = new Scene(root, medida[0], medida[1]);
+            Theme.apply(escena);
+            st.setScene(escena);
+            st.show();
+            return st;
+        });
+    }
+
+    private static WritableImage foto(Stage stage) throws Exception {
+        var holder = new AtomicReference<WritableImage>();
+        FxTest.onFx(() -> {
+            var escena = stage.getScene();
+            escena.getRoot().applyCss();
+            escena.getRoot().layout();
+            escena.snapshot(null);
+            holder.set(escena.snapshot(null));
+            return null;
+        });
+        return holder.get();
+    }
+
+    private static void write(Path file, WritableImage img) throws Exception {
+        int w = (int) img.getWidth();
+        int h = (int) img.getHeight();
+        var buf = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+        var px = img.getPixelReader();
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                buf.setRGB(x, y, px.getArgb(x, y));
+            }
+        }
+        ImageIO.write(buf, "png", file.toFile());
     }
 
     private long combate(int inscritos, int posicion) {

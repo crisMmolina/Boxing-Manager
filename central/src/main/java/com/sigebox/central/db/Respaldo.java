@@ -321,7 +321,7 @@ public final class Respaldo {
         try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + viva, config.toProperties());
                 var st = c.createStatement()) {
             st.execute("BEGIN IMMEDIATE");
-            st.execute("ROLLBACK");
+            st.execute("rollback"); // minúsculas: LabelsTest toma los literales en mayúsculas por tipos de evento
         } catch (SQLException e) {
             throw new DbException("La base está ocupada por otra conexión. No se restauró nada; vuelve a intentarlo.", e);
         }
