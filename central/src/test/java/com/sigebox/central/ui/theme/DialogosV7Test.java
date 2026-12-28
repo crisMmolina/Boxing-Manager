@@ -262,6 +262,34 @@ class DialogosV7Test {
         }
     }
 
+    /** §8.4 y receta 26: el valor de una lista y el ejemplo de un campo usan los tokens v7, no la tinta v5. */
+    @Test
+    void valoresYEjemplosDelModalEnTintaV7() throws Exception {
+        for (var mode : Theme.Mode.values()) {
+            var st = ventana(mode);
+            try {
+                ModalTest.abrirYActuar(() -> TerminarEnVivo.DIALOGS.ask(st, new TerminationService.Punto(3, "2:10")), () -> {
+                    var raiz = raiz(st);
+                    var motivo = combo(modal(raiz), MotivoTerminacion.class);
+                    motivo.setValue(MotivoTerminacion.KO);
+                    raiz.applyCss();
+                    raiz.layout();
+                    assertEquals(hex(token(mode, "-sg7-texto")), hex(texto(motivo.lookup(".list-cell"))), "valor " + mode);
+                    var razon = modal(raiz).lookup(".text-field");
+                    assertTrue(razon.isDisabled(), "con KO la razón no se escribe");
+                    assertEquals(hex(token(mode, "-sg7-gris")), hex(estilo(razon, "-fx-prompt-text-fill")),
+                            "ejemplo deshabilitado " + mode);
+                    motivo.setValue(MotivoTerminacion.OTRO);
+                    raiz.applyCss();
+                    assertEquals(hex(token(mode, "-sg7-campo")), hex(estilo(razon, "-fx-prompt-text-fill")),
+                            "ejemplo " + mode);
+                });
+            } finally {
+                cerrar(st);
+            }
+        }
+    }
+
     /** El color que el CSS le puso a una propiedad de {@code n} que no tiene getter público. */
     private static Color estilo(Node n, String propiedad) {
         for (var meta : n.getCssMetaData()) {

@@ -84,6 +84,23 @@
     -fx-opacity: 1;
 }
 
+/* El valor de una lista lo pinta su celda, y el ejemplo de un campo tiene su propio color: sin esto salen en tinta v5. */
+.modal .combo-box .list-cell {
+    -fx-text-fill: -sg7-texto;
+}
+
+.modal .combo-box:disabled .list-cell {
+    -fx-text-fill: -sg7-gris;
+}
+
+.modal .text-field {
+    -fx-prompt-text-fill: -sg7-campo;
+}
+
+.modal .text-field:disabled {
+    -fx-prompt-text-fill: -sg7-gris;
+}
+
 /* Cuerpo del modal en la tinta v7 (§2.1, §8.4), no la tinta v5 de la hoja base: texto en «texto», las etiquetas de
    campo y los avisos de apoyo en «texto-2». Las etiquetas no tocan el texto de los botones (no son .label). */
 .modal .label {
@@ -163,6 +180,7 @@
     -fx-border-width: 2px, 1.5px;
     -fx-border-insets: 0, 2px;
     -fx-border-radius: 14px, 12px;
+    -fx-padding: 0px 17.5px 0px 17.5px; /* el doble contorno ocupa 2,5 px más por lado */
 }
 
 .button.secondary.corner-blue:focused {
@@ -170,6 +188,7 @@
     -fx-border-width: 2px, 1.5px;
     -fx-border-insets: 0, 2px;
     -fx-border-radius: 14px, 12px;
+    -fx-padding: 0px 17.5px 0px 17.5px; /* el doble contorno ocupa 2,5 px más por lado */
 }
 
 /* ---------- 30. Menú ⋯ y listas de acciones (popup de ActionMenu y ContextMenu) ---------- */
