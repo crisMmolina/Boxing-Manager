@@ -393,6 +393,7 @@ public final class App {
             // del candado; al hilo de JavaFX solo le toca redibujar, sin candados tomados.
             Runnable alRestaurar = () -> {
                 setup.olvidarCodigos(); // DSK-151: los de la base anterior ya no sirven
+                ultima.olvidar(); // ni la última pelea cerrada, que puede no estar en el respaldo
                 show(screens, root, content, InicioScreen.ID);
             };
             InicioScreen.register(screens, new InicioQuery(db, service, delEvento), service,

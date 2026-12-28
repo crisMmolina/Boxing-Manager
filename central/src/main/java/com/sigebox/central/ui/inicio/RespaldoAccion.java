@@ -193,7 +193,8 @@ public final class RespaldoAccion {
 
     /**
      * Activa «Restaurar respaldo» contra la base viva. {@code candado} corre la restauración con los candados de servicios
-     * y hub; {@code alRestaurar} lleva la app a la base restaurada (en el hilo de JavaFX).
+     * y hub; {@code alRestaurar} lleva la app a la base restaurada (en el hilo de JavaFX); también corre si la vuelta atrás no
+     * se pudo comprobar, porque entonces no se sabe qué base quedó.
      */
     public RespaldoAccion restaurando(Database db, Respaldo.Candado candado, Runnable alRestaurar) {
         this.db = db;
@@ -258,6 +259,15 @@ public final class RespaldoAccion {
     private void restaurado(Respaldo.Resultado resultado, Throwable error) {
         ocupado.set(false);
         if (error != null) {
+            var causa = error instanceof CompletionException && error.getCause() != null ? error.getCause() : error;
+            if (Respaldo.esVueltaSinComprobar(causa)) {
+                // No se sabe qué base quedó: la app olvida lo de la anterior, igual que al restaurar (DSK-151).
+                try {
+                    alRestaurar.run();
+                } catch (RuntimeException e) {
+                    causa.addSuppressed(e);
+                }
+            }
             mostrarFallo("", error);
             return;
         }
