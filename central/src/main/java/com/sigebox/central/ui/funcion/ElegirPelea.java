@@ -12,7 +12,11 @@ import java.util.Optional;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
+import javafx.beans.binding.DoubleBinding;
 import javafx.geometry.Pos;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
@@ -165,6 +169,13 @@ public final class ElegirPelea {
         vista.getStyleClass().add("elegir-pelea-lista");
         vista.setCellFactory(l -> new Fila());
         vista.setPrefHeight(320);
+        // Desde el buscador, la flecha abajo lleva el foco a la lista; Enter y Esc los atiende el diálogo.
+        buscar.setOnKeyPressed(e -> {
+            if (e.getCode() == KeyCode.DOWN && !vista.getItems().isEmpty()) {
+                vista.requestFocus();
+                e.consume();
+            }
+        });
         var estado = Ui.support(lista.isEmpty() ? "No hay combates por pelear en las divisiones sorteadas." : "");
         vista.getItems().setAll(lista);
         if (!lista.isEmpty()) {
@@ -182,6 +193,25 @@ public final class ElegirPelea {
         return new Vista(new VBox(12, buscar, vista, estado), buscar, vista, estado);
     }
 
+    /**
+     * Enter sobre la lista acepta el diálogo. La lista consume Enter antes que el modal, así que el filtro pulsa el
+     * botón de aceptar del modal (que respeta si está habilitado). Sin modal en la escena, no hace nada.
+     */
+    static void enterAcepta(ListView<?> lista, String aceptar) {
+        lista.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
+            if (e.getCode() != KeyCode.ENTER || lista.getScene() == null) {
+                return;
+            }
+            lista.getScene().getRoot().lookupAll(".button").stream()
+                    .filter(n -> n instanceof Button b && aceptar.equals(b.getText()))
+                    .findFirst()
+                    .ifPresent(n -> {
+                        ((Button) n).fire();
+                        e.consume();
+                    });
+        });
+    }
+
     /** El aviso de cambio de división: qué pasa con los jueces, antes de confirmar. */
     static VBox avisoDeDivision(String anterior, String nueva) {
         return new VBox(12,
@@ -195,6 +225,7 @@ public final class ElegirPelea {
         @Override
         public Optional<PeleaDelEvento> elegir(List<PeleaDelEvento> lista) {
             var v = vista(lista);
+            enterAcepta(v.lista(), "Pelear en vivo");
             var modal = new Modal("Escoger otra pelea", v.nodo(), "Pelear en vivo")
                     .aceptable(v.lista().getSelectionModel().selectedItemProperty().isNotNull());
             var aceptado = modal.mostrar();
@@ -210,6 +241,12 @@ public final class ElegirPelea {
 
     /** Una pelea de la lista: número, división y las dos esquinas con su club (el texto dice cuál es cada una). */
     private static final class Fila extends ListCell<PeleaDelEvento> {
+        /**
+         * El ancho útil de la fila. Un texto con ajuste de línea pide su ancho sin cortar y empujaría la lista a un
+         * desplazamiento horizontal: cada texto se limita a este ancho para que se ajuste dentro de la fila.
+         */
+        private final DoubleBinding ancho = widthProperty().subtract(44);
+
         @Override
         protected void updateItem(PeleaDelEvento p, boolean vacia) {
             super.updateItem(p, vacia);
@@ -220,7 +257,9 @@ public final class ElegirPelea {
             }
             var numero = Ui.cardTitle("Pelea " + p.numero());
             numero.getStyleClass().add("elegir-numero");
-            var cabecera = new HBox(12, numero, Ui.support(TorneoQuery.titulo(p.division())));
+            var division = Ui.support(TorneoQuery.titulo(p.division()));
+            division.maxWidthProperty().bind(ancho.subtract(120));
+            var cabecera = new HBox(12, numero, division);
             cabecera.setAlignment(Pos.CENTER_LEFT);
             setGraphic(new VBox(4, cabecera, esquina(p.roja().nombre(), p.roja().club(), true),
                     esquina(p.azul().nombre(), p.azul().club(), false)));
@@ -229,9 +268,11 @@ public final class ElegirPelea {
                     + p.roja().nombre() + ", esquina azul " + p.azul().nombre());
         }
 
-        private static HBox esquina(String nombre, String club, boolean roja) {
+        private HBox esquina(String nombre, String club, boolean roja) {
             var texto = (roja ? "Roja: " : "Azul: ") + nombre + (club == null || club.isBlank() ? "" : " · " + club);
-            var fila = new HBox(8, Ui.cornerDot(roja), Ui.body(texto));
+            var etiqueta = Ui.body(texto);
+            etiqueta.maxWidthProperty().bind(ancho.subtract(24));
+            var fila = new HBox(8, Ui.cornerDot(roja), etiqueta);
             fila.setAlignment(Pos.CENTER_LEFT);
             return fila;
         }

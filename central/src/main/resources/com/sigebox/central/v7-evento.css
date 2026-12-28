@@ -243,8 +243,8 @@
     -fx-border-color: -sg7-linea;
 }
 .elegir-pelea-lista:focused {
-    -fx-border-color: -sg7-marino;
-    -fx-border-width: 2;
+    -fx-border-color: -sg7-texto;
+    -fx-border-width: 2px;
 }
 .elegir-pelea-lista .list-cell {
     -fx-background-color: -sg7-superficie;
@@ -257,6 +257,10 @@
 .elegir-pelea-lista .list-cell:filled:selected,
 .elegir-pelea-lista .list-cell:filled:selected:hover {
     -fx-background-color: -sg7-marino;
+    -fx-text-fill: -sg7-sobre;
+}
+/* Los textos de la fila (Ui.cardTitle, Ui.support, Ui.body) traen su propio color: en la fila elegida van en sobre. */
+.elegir-pelea-lista .list-cell:filled:selected .label {
     -fx-text-fill: -sg7-sobre;
 }
 .elegir-pelea-lista .elegir-numero {
@@ -281,6 +285,12 @@
     -fx-min-height: 44px;
 }
 .text-field.elegir-pelea-buscar:focused {
-    -fx-border-color: -sg7-marino;
+    -fx-border-color: -sg7-texto;
     -fx-border-width: 2px;
+}
+
+/* «Escoger otra pelea» en En vivo: la tarjeta de la pantalla pone -sg-surface-2 en gris-suave y el botón secundario
+   lo toma de fondo. Aquí va en contorno, como en Evento y Resultado. */
+#en-vivo-escoger-otra {
+    -fx-background-color: -sg7-superficie;
 }
