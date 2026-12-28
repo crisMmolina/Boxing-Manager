@@ -23,6 +23,18 @@ import java.util.regex.Pattern;
  */
 public final class FuncionService {
 
+    /**
+     * Crear o abrir con una pelea sin cerrar (DSK-128, DSK-143). Es un {@link IllegalStateException} con su texto de
+     * siempre; quien muestra el motivo lo reconoce por el tipo, sin mirar el texto.
+     */
+    public static final class PeleaSinCerrarException extends IllegalStateException {
+        private static final long serialVersionUID = 1L;
+
+        public PeleaSinCerrarException() {
+            super("hay una pelea sin cerrar: ciérrala antes de abrir otro evento");
+        }
+    }
+
     /** Estado de una pelea de la cartelera; se deriva de lo guardado, no se guarda aparte. */
     public enum Estado { PROGRAMADA, EN_CURSO, CERRADA, SALTADA }
 
@@ -160,7 +172,7 @@ public final class FuncionService {
      */
     private void sinPeleaSinCerrar() {
         if (peleas.findActive().isPresent()) {
-            throw new IllegalStateException("hay una pelea sin cerrar: ciérrala antes de abrir otro evento");
+            throw new PeleaSinCerrarException();
         }
     }
 
