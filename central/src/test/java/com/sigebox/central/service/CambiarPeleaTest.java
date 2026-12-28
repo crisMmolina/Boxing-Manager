@@ -12,24 +12,29 @@ import com.sigebox.central.db.EventLog;
 import com.sigebox.central.db.FuncionRepository;
 import com.sigebox.central.db.LugarJuezRepository;
 import com.sigebox.central.db.PeleaRepository;
+import com.sigebox.central.db.TarjetaFinalRepository;
 import com.sigebox.central.server.Conn;
 import com.sigebox.central.server.JudgeHub;
 import com.sigebox.central.server.SeatTokens;
 import com.sigebox.central.server.ServerEvents;
 import com.sigebox.core.model.EstadoPelea;
 import com.sigebox.core.model.MotivoTerminacion;
+import com.sigebox.core.protocol.Ack;
 import com.sigebox.core.protocol.Challenge;
 import com.sigebox.core.protocol.DeviceProof;
 import com.sigebox.core.protocol.DivisionEnded;
 import com.sigebox.core.protocol.EventEnded;
 import com.sigebox.core.protocol.FightClosed;
+import com.sigebox.core.protocol.FinalCardHash;
 import com.sigebox.core.protocol.Hello;
 import com.sigebox.core.protocol.Join;
+import com.sigebox.core.protocol.JoinApproved;
 import com.sigebox.core.protocol.JoinRejected;
 import com.sigebox.core.protocol.Message;
 import com.sigebox.core.protocol.Messages;
 import com.sigebox.core.protocol.NextFight;
 import com.sigebox.core.protocol.State;
+import com.sigebox.core.protocol.SubmitFinalCard;
 import com.sigebox.core.torneo.Avance;
 import com.sigebox.core.torneo.FilaConcentrado;
 import java.nio.file.Path;
@@ -40,6 +45,9 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.locks.LockSupport;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -73,6 +81,7 @@ class CambiarPeleaTest {
     private JudgeHub hub;
     private long divisionA;
     private long divisionB;
+    private boolean trabado;
 
     /** Un teléfono: su llave, su lugar y lo que le llega por la conexión abierta. */
     private final class Telefono implements Conn {
@@ -82,6 +91,7 @@ class CambiarPeleaTest {
         private String id;
         private List<Message> recibidos = new ArrayList<>();
         private boolean cerrada;
+        private boolean roto;
 
         Telefono(int lugar) throws Exception {
             var gen = KeyPairGenerator.getInstance("EC");
@@ -95,6 +105,7 @@ class CambiarPeleaTest {
             id = nombre + "-" + System.nanoTime();
             recibidos = new ArrayList<>();
             cerrada = false;
+            roto = false;
             hub.onOpen(this);
             return ((Challenge) recibidos.get(0)).nonce();
         }
@@ -129,6 +140,9 @@ class CambiarPeleaTest {
 
         @Override
         public void send(String text) {
+            if (roto) {
+                throw new IllegalStateException("se cayó la conexión");
+            }
             recibidos.add(Messages.decode(text));
         }
 
@@ -183,6 +197,9 @@ class CambiarPeleaTest {
 
     @AfterEach
     void cerrar() {
+        if (trabado) {
+            return; // cerrar pediría los mismos cerrojos y la prueba no terminaría nunca
+        }
         hub.close();
         db.close();
     }
@@ -382,5 +399,124 @@ class CambiarPeleaTest {
         assertFalse(hub.approve(vieja.id(), 1), "ya no se puede aprobar en la pelea que se dejó");
         var tarde = new Telefono(2).unirse(vieja.id(), codigoViejo);
         assertEquals(JoinRejected.Reason.TOKEN_INVALID, tarde.de(JoinRejected.class).get(0).reason());
+    }
+
+    /** Un juez que falla al recibir el aviso no deja sin él a los demás, y se entera al volver a conectarse. */
+    @Test
+    void unTelefonoQueFallaNoDejaSinAvisoALosDemas() throws Exception {
+        var vieja = combates.pelearEnVivo(EVENTO, combate(divisionA, 1, 1));
+        var uno = aprobado(vieja.id(), 1);
+        var dos = aprobado(vieja.id(), 2);
+        var pendiente = new Telefono(3).unirse(vieja.id(), codigo(vieja.id(), 3));
+        uno.roto = true;
+
+        var nueva = combates.cambiarPelea(EVENTO, vieja.id(), combate(divisionA, 1, 2));
+
+        assertEquals(1, dos.de(NextFight.class).size());
+        assertEquals(1, pendiente.de(JoinRejected.class).size());
+        assertTrue(uno.cerrada, "se cierra para que el teléfono vuelva");
+        assertEquals(nueva.id(), uno.saludar(vieja.id()).de(NextFight.class).get(0).nextFightId());
+    }
+
+    /** Pidió su lugar, se cayó, la mesa lo aprobó y luego se cambió la pelea: vuelve con el mismo JOIN. */
+    @Test
+    void elAprobadoQueNoLoSupoTambienPasaALaPeleaNueva() throws Exception {
+        var vieja = combates.pelearEnVivo(EVENTO, combate(divisionA, 1, 1));
+        var codigo = codigo(vieja.id(), 1);
+        var uno = new Telefono(1).unirse(vieja.id(), codigo);
+        uno.apagar();
+        assertTrue(hub.approve(vieja.id(), 1));
+        var nueva = combates.cambiarPelea(EVENTO, vieja.id(), combate(divisionA, 1, 2));
+
+        uno.unirse(vieja.id(), codigo);
+
+        assertEquals(List.of(), uno.de(JoinRejected.class));
+        assertEquals(1, uno.de(JoinApproved.class).size());
+        assertEquals(nueva.id(), uno.de(NextFight.class).get(0).nextFightId());
+        // Otro teléfono con ese mismo código no entra: el lugar es de la llave aprobada.
+        var ajeno = new Telefono(1).unirse(vieja.id(), codigo);
+        assertEquals(JoinRejected.Reason.TOKEN_INVALID, ajeno.de(JoinRejected.class).get(0).reason());
+        assertEquals(List.of(), ajeno.de(NextFight.class));
+    }
+
+    @Test
+    void laBitacoraDiceQueSeRechazoAlQueEsperaba() throws Exception {
+        var vieja = combates.pelearEnVivo(EVENTO, combate(divisionA, 1, 1));
+        new Telefono(1).unirse(vieja.id(), codigo(vieja.id(), 1));
+
+        combates.cambiarPelea(EVENTO, vieja.id(), combate(divisionA, 1, 2));
+
+        assertEquals(List.of("lugar 1 · la pelea se cambió"), new EventLog(db).byPelea(vieja.id()).stream()
+                .filter(e -> e.tipo().equals("JOIN_REJECTED")).map(e -> e.detalle()).toList());
+    }
+
+    @Test
+    void enUnaPeleaCambiadaNoSeApruebaNiSeFirma() throws Exception {
+        var vieja = combates.pelearEnVivo(EVENTO, combate(divisionA, 1, 1));
+        var uno = aprobado(vieja.id(), 1);
+        uno.apagar();
+        combates.cambiarPelea(EVENTO, vieja.id(), combate(divisionA, 1, 2));
+        uno.saludar(vieja.id());
+        var hash = FinalCardHash.of(vieja.id(), 1, List.of());
+        var firma = DeviceProof.sign(uno.llaves.getPrivate(), DeviceProof.finalCardText(vieja.id(), 1, List.of()));
+
+        hub.onMessage(uno.id, Messages.encode(new SubmitFinalCard(vieja.id(), 1, hash, firma)));
+
+        assertEquals(Ack.Error.FIGHT_NOT_ACTIVE, uno.de(Ack.class).get(0).error());
+        assertEquals(List.of(), new TarjetaFinalRepository(db).byPelea(vieja.id()));
+    }
+
+    @Test
+    void unNombreDeDivisionLargoNoDejaSinAviso() throws Exception {
+        db.inTransaction(c -> {
+            try (var st = c.createStatement()) {
+                return st.executeUpdate("UPDATE division SET nombre = '" + "D".repeat(200) + "' WHERE id = " + divisionA);
+            }
+        });
+        var vieja = combates.pelearEnVivo(EVENTO, combate(divisionA, 1, 1));
+        var uno = aprobado(vieja.id(), 1);
+        var dos = aprobado(vieja.id(), 2);
+        dos.apagar();
+
+        combates.cambiarPelea(EVENTO, vieja.id(), combate(divisionB, 1, 1));
+
+        assertEquals(120, uno.de(DivisionEnded.class).get(0).division().length());
+        assertEquals(120, dos.saludar(vieja.id()).de(DivisionEnded.class).get(0).division().length());
+    }
+
+    /** En vivo lee las divisiones en otro hilo cada segundo: cambiar la pelea a la vez no debe trabar la central. */
+    @Test
+    void cambiarMientrasOtraPantallaLeeNoSeTraba() throws Exception {
+        long primero = combate(divisionA, 1, 1);
+        long segundo = combate(divisionA, 1, 2);
+        var seguir = new AtomicBoolean(true);
+        var lector = new Thread(() -> {
+            while (seguir.get()) {
+                torneo.divisiones(EVENTO);
+                LockSupport.parkNanos(200_000); // la app lee cada segundo; sin pausa acapararía el cerrojo
+            }
+        });
+        var fallo = new AtomicReference<Throwable>();
+        var mesa = new Thread(() -> {
+            try {
+                var actual = combates.pelearEnVivo(EVENTO, primero);
+                for (int i = 0; i < 40; i++) {
+                    actual = combates.cambiarPelea(EVENTO, actual.id(), i % 2 == 0 ? segundo : primero);
+                }
+            } catch (Throwable e) {
+                fallo.set(e);
+            }
+        });
+        for (var h : List.of(lector, mesa)) {
+            h.setDaemon(true);
+            h.start();
+        }
+        mesa.join(30_000);
+        trabado = mesa.isAlive();
+        var donde = "mesa: " + List.of(mesa.getStackTrace()) + "\nlector: " + List.of(lector.getStackTrace());
+        seguir.set(false);
+        assertFalse(trabado, "los dos hilos se quedaron esperándose\n" + donde);
+        lector.join(5_000);
+        assertNull(fallo.get());
     }
 }
