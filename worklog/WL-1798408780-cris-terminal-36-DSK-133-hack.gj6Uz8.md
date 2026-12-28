@@ -13,3 +13,4 @@
 - 1798409017 | CLAIMED | cris-terminal-36 | checkpoint; next: SHIP 20d4267, plan PR 344, security-reviewer, uak done | Harness: unknown | Model: unknown
 - 1798414345 | CLAIMED | cris-terminal-36 | heartbeat; lease until 1798428745 | Harness: unknown | Model: unknown
 - 1798417984 | CLAIMED | cris-terminal-36 | heartbeat; lease until 1798432384 | Harness: claude-code | Model: claude-sonnet-5-6
+- 1798420367 | CLAIMED | zoe | handover; cris-terminal-36 → zoe-7 by zoe | Harness: claude-code | Model: claude-opus-5-6
