@@ -247,6 +247,25 @@ class DetallesBarridoV7Test {
         }
     }
 
+    /** A 1100 una llave de ocho no cabe a lo ancho: su barra horizontal no puede taparle el último lugar. */
+    @Test
+    void laLlaveDeOchoNoPierdeSuUltimoLugar() throws Exception {
+        long division = division("Ana F", "Bea F", "Carla F", "Dora F", "Elena F", "Fany F", "Gina F", "Hilda F");
+        for (int vez = 0; vez < 2; vez++) { // sin sortear y sorteada
+            for (var medida : List.of(new int[] {1280, 800}, new int[] {1100, 700})) {
+                var raiz = abrir(LlaveScreen.ID, medida[0], medida[1]);
+                var caso = "llave de 8 a " + medida[0] + (vez == 0 ? " sin sortear" : " sorteada");
+                FxTest.onFx(() -> {
+                    sinBarraVertical(deTipo(conClase(raiz, "llave-lienzo").get(0), ScrollPane.class).get(0), caso);
+                    return null;
+                });
+            }
+            if (vez == 0) {
+                torneo.sortear(EVENTO, division);
+            }
+        }
+    }
+
     @Test
     void laBarraDelCombateMuestraLosDosNombres() throws Exception {
         long division = division();
@@ -376,7 +395,6 @@ class DetallesBarridoV7Test {
                         var raiz = ventana.getScene().getRoot();
                         medir(raiz);
                         var cuerpo = (ScrollPane) conClase(raiz, "modal-cuerpo").get(0);
-                        System.out.println("MODAL " + cuerpo.getWidth() + "x" + cuerpo.getHeight() + " vp " + cuerpo.getViewportBounds() + " c " + cuerpo.getContent().getLayoutBounds() + " p512 " + cuerpo.getContent().prefHeight(512) + " p510 " + cuerpo.getContent().prefHeight(510)+ " p498 " + cuerpo.getContent().prefHeight(498));
                         sinBarraVertical(cuerpo, "el aviso de restaurar");
                     });
         } finally {
@@ -391,9 +409,13 @@ class DetallesBarridoV7Test {
 
     /** Una división de cuatro con nombres largos, sin sortear. */
     private long division() throws Exception {
+        return division("Carla Ficticia", "Elena Ficticia", "Dora Ficticia", "Berta Ficticia");
+    }
+
+    private long division(String... inscritas) throws Exception {
         new FuncionRepository(db).save(new FuncionRepository.FuncionRow(EVENTO, "Copa inventada", "2026-12-20", 3, 3));
         long id = torneo.crearDivision(EVENTO, "femenil", "SUB 15", "54");
-        for (var nombre : List.of("Carla Ficticia", "Elena Ficticia", "Dora Ficticia", "Berta Ficticia")) {
+        for (var nombre : inscritas) {
             torneo.agregarInscrito(EVENTO, id, nombre, "Club Ficticio");
         }
         // La Llave se abre desde el menú ⋯ de su división, como en la app.

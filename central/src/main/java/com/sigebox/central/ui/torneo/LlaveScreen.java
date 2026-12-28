@@ -537,9 +537,7 @@ public final class LlaveScreen {
 
     /** La línea del candado y su texto, bajo el título: «Bloqueada el 18 dic, 10:42 · sorteo 3 · motivo». */
     private static Node lineaDeBloqueo(String texto) {
-        var linea = contexto(texto);
-        HBox.setHgrow(linea, Priority.ALWAYS);
-        var fila = new HBox(8, candado(null), linea);
+        var fila = new HBox(8, candado(null), contexto(texto));
         fila.getStyleClass().add("llave-bloqueo");
         fila.setAlignment(Pos.CENTER_LEFT);
         return fila;
@@ -1027,7 +1025,9 @@ public final class LlaveScreen {
                 double escala = ajuste && ancho > 0
                         ? escalaAjustada(llave.getPrefWidth(), llave.getPrefHeight(), ancho - MARGEN_BARRA, ALTO_LLAVE)
                         : llave.getScaleY();
-                return Math.min(ALTO_LLAVE, escala * llave.getPrefHeight() + AIRE_BARRA)
+                // ALTO_LLAVE es lo que se ve de la llave: si no cabe a lo ancho, su barra horizontal va aparte.
+                double barra = ancho > 0 && escala * llave.getPrefWidth() > ancho ? MARGEN_BARRA : 0;
+                return Math.min(ALTO_LLAVE, escala * llave.getPrefHeight() + AIRE_BARRA) + barra
                         + getInsets().getTop() + getInsets().getBottom();
             }
         };
