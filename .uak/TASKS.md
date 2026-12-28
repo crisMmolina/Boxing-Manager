@@ -4266,7 +4266,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 1 d
 - **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §D · punto 10 · plan.md §Modelo de amenazas
 - **Depends on:** DSK-133, DSK-140
-- **Paths:** central/src/main/java/com/sigebox/central/db/Respaldo.java, central/src/main/java/com/sigebox/central/ui/inicio/RespaldoAccion.java, central/src/main/java/com/sigebox/central/App.java, docs/runbook.md, central/src/test/java/com/sigebox/central/db/RestaurarTest.java
+- **Paths:** central/src/main/java/com/sigebox/central/db/Respaldo.java, central/src/main/java/com/sigebox/central/ui/inicio/RespaldoAccion.java, central/src/main/java/com/sigebox/central/App.java, docs/runbook.md, central/src/test/java/com/sigebox/central/db/RestaurarTest.java, central/src/main/java/com/sigebox/central/ui/inicio/InicioScreen.java, central/src/main/java/com/sigebox/central/ui/Labels.java, central/src/main/resources/com/sigebox/central/v7-inicio.css, central/src/test/java/com/sigebox/central/RestaurarAppTest.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
   - «Restaurar respaldo» pide confirmación, dice cuántos eventos trae el archivo y que reemplaza lo actual
@@ -4275,7 +4275,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
   - Con una pelea sin cerrar se rechaza; tras restaurar, la app queda usando la base restaurada
   - `security-reviewer` y design-critic
 - **Tests:** restaurarDejaLosEventosDelRespaldo, antesDeRestaurarSeGuardaLaBaseActual, unArchivoAjenoSeRechazaSinTocarNada, conPeleaSinCerrarNoSeRestaura
-- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.db.*'`
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.db.*' --tests '*RestaurarAppTest' --tests 'com.sigebox.central.ui.inicio.*' --tests '*LabelsTest'`
 - **Next step:** `RestaurarTest`: restaurar un archivo de texto y comprobar que la base sigue igual
 
 ## DSK-135 · Sesiones se explica sola: qué ronda es, qué falta y quién espera rival
@@ -4380,7 +4380,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 1 d
 - **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §E · punto 4 · docs/design/v7.md §8 (recetas de QA-016)
 - **Depends on:** QA-016
-- **Paths:** central/src/main/java/com/sigebox/central/ui/termination/TerminarEnVivo.java, central/src/main/java/com/sigebox/central/ui/termination/TerminationScreen.java, central/src/main/java/com/sigebox/central/ui/rounds/Confirmacion.java, central/src/main/java/com/sigebox/central/ui/rounds/DescuentosPanel.java, central/src/main/java/com/sigebox/central/ui/result/DesempatePanel.java, central/src/main/java/com/sigebox/central/ui/theme/Modal.java, central/src/main/java/com/sigebox/central/ui/theme/ActionMenu.java, central/src/main/resources/com/sigebox/central/v7-dialogos.css, central/src/test/java/com/sigebox/central/ui/theme/DialogosV7Test.java
+- **Paths:** central/src/main/java/com/sigebox/central/ui/termination/TerminarEnVivo.java, central/src/main/java/com/sigebox/central/ui/termination/TerminationScreen.java, central/src/main/java/com/sigebox/central/ui/rounds/Confirmacion.java, central/src/main/java/com/sigebox/central/ui/rounds/DescuentosPanel.java, central/src/main/java/com/sigebox/central/ui/result/DesempatePanel.java, central/src/main/java/com/sigebox/central/ui/theme/Modal.java, central/src/main/java/com/sigebox/central/ui/theme/ActionMenu.java, central/src/main/resources/com/sigebox/central/v7-dialogos.css, central/src/test/java/com/sigebox/central/ui/theme/DialogosV7Test.java, central/src/main/java/com/sigebox/central/ui/result/Exportar.java, central/src/test/java/com/sigebox/central/ui/result/ResultadoDesempateTest.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
   - Recipe: la de v7.md §8 para cada pantalla · Hero: el de la receta
@@ -4639,6 +4639,25 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Tests:** pasarALaSiguienteNoSeTrabaConUnaLecturaEnCurso
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.service.*'`
 - **Next step:** `SiguienteSinBloqueoTest`: un hilo dentro de `FightService` y otro en `siguiente`
+
+## DSK-149 · Un teléfono que vuelve de una pelea ya cerrada se entera de que cambió la división
+
+- **Type:** fix
+- **Priority:** P1
+- **Estimate:** 0.25 d
+- **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §C · criterio 6 de DSK-132 · observación de su revisión
+- **Depends on:** DSK-132
+- **Paths:** central/src/main/java/com/sigebox/central/server/JudgeHub.java, central/src/test/java/com/sigebox/central/server/VolverTrasCambioTest.java
+- **Reads:** core/schemas/README.md, central/src/main/java/com/sigebox/central/service/CombateService.java, central/src/main/java/com/sigebox/central/db/LugarJuezRepository.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Un juez aprobado en una pelea cerrada con resultado se queda sin conexión; su lugar se copia a la siguiente de la división y esa se cambia por una de otra división: al volver recibe `DIVISION_ENDED` y puede Unirse de nuevo (prueba)
+  - Si la pelea nueva es de la misma división, sigue recibiendo `NEXT_FIGHT`; si todavía no hay otra en vivo, no se le avisa antes de tiempo (prueba)
+  - Solo se avisa a la misma llave que tenía el lugar; ningún juez ve tarjetas de otro y ninguna calificación enviada se pierde
+  - El protocolo no cambia; revisión de `security-reviewer` porque toca `JudgeHub`
+- **Tests:** elQueVuelveDeUnaPeleaCerradaSeEnteraDelCambioDeDivision, siLaNuevaEsDeLaMismaDivisionPasaAElla
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.server.*' --tests 'com.sigebox.central.it.CambiarPeleaIT' --tests 'com.sigebox.central.service.CambiarPeleaTest'`
+- **Next step:** `VolverTrasCambioTest`: cerrar A, desconectar, poner B, cambiar a C de otra división y mandar `HELLO(A)`
 
 ## AND-058 · Box Juez: foco de teclado visible en todos los botones y «JUEZ N» completo con letra grande
 
