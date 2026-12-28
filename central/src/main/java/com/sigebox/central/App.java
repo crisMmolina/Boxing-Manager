@@ -265,7 +265,11 @@ public final class App {
             };
             setup.alNumeroDePelea(delEvento::numero); // DSK-103: «PASO 2 DE 4 · PELEA N» con el número de Sesiones
             // DSK-104: En vivo dice «En vivo · Pelea N» con el mismo número (se registra aquí, con delEvento ya creado).
-            var proxima = new RoundsScreen.Proxima(flow::siguientePelea, iniciarSiguiente, escoger);
+            // DSK-132: antes del primer round, Jueces y En vivo ofrecen «Cambiar pelea»; la nueva también lleva a Jueces.
+            var cambio = new ElegirPelea.Cambio(flow::puedeCambiar, (actual, aviso) -> eleccion.cambiar(actual, aviso,
+                    () -> show(screens, root, content, JUECES)));
+            setup.alCambiarPelea(cambio);
+            var proxima = new RoundsScreen.Proxima(flow::siguientePelea, iniciarSiguiente, escoger, cambio);
             enVivo(screens, db, hub, rounds, fightId, () -> show(screens, root, content, ResultStepScreen.ID),
                     terminar, delEvento::numero, proxima);
             // DSK-070: el reporte del evento es la exportación principal, en Evento y en Resultado.

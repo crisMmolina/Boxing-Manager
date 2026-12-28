@@ -31,6 +31,8 @@ import java.util.function.Supplier;
 public final class FightService {
 
     public static final int MAX_NAME = 80;
+    /** Tipo en la bitácora de una pelea que se cambió por otra antes de su primer round; el detalle es su división. */
+    public static final String DESCARTADA = "PELEA_CAMBIADA";
 
     /** Letras y dígitos sin ambigüedades (sin 0/O, 1/I/L) para dictar el id de la pelea. */
     static final String ID_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -69,6 +71,10 @@ public final class FightService {
 
         /** Ya guardado: cierra las conexiones de los lugares que sobran y, si cambiaron los rounds, reenvía STATE. */
         void peleaCambiada(String fightId, int jueces, boolean roundsCambiaron);
+
+        /** Ya guardado: la pelea se cambió por otra antes de empezar; quien esperaba aprobación debe unirse a la nueva. */
+        default void peleaDescartada(String fightId) {
+        }
     }
 
     private static final Puerta DIRECTA = new Puerta() {
@@ -137,6 +143,36 @@ public final class FightService {
     private boolean sinEmpezar(Pelea p) {
         return (p.estado() == EstadoPelea.CREADA || p.estado() == EstadoPelea.EN_CURSO)
                 && rounds.byPelea(p.id()).isEmpty();
+    }
+
+    /** Corre {@code trabajo} sin que entre ningún teléfono (ver {@link Puerta#exclusivo}). */
+    <T> T enLaPuerta(Supplier<T> trabajo) {
+        return puerta.exclusivo(trabajo);
+    }
+
+    /**
+     * Deja la pelea que no ha abierto ningún round, para poner otra en su lugar (DSK-132). No se borra: queda
+     * {@code CERRADA} y sin resultado, con {@value #DESCARTADA} y su división en la bitácora. Se llama dentro de la
+     * transacción que crea la nueva.
+     *
+     * @throws IllegalStateException si ya abrió un round o terminó
+     */
+    void descartar(String fightId, String division) {
+        db.inTransaction(c -> {
+            var p = peleas.find(fightId).orElseThrow(() -> new IllegalArgumentException("pelea desconocida"));
+            if (!sinEmpezar(p)) {
+                throw new IllegalStateException("la pelea ya empezó o terminó: ya no se puede cambiar por otra");
+            }
+            peleas.updateEstado(fightId, EstadoPelea.CERRADA);
+            log.append(fightId, DESCARTADA, division);
+            return null;
+        });
+    }
+
+    /** Con el cambio ya guardado: los códigos de la pelea que se dejó no sirven y quien esperaba aprobación lo sabe. */
+    void avisarDescartada(String fightId) {
+        tokens.forget(fightId);
+        puerta.peleaDescartada(fightId);
     }
 
     /** Ver {@link #cambiar(String, Integer, Integer, Runnable)}. */
