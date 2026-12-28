@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1798420400
+Updated: 1798420430
 AVAILABLE: DSK-131 DSK-132 DSK-134 DSK-139 DSK-140 DSK-141 QA-017 DSK-143 
 CLAIMED: DSK-133 DSK-136 DSK-137 
 BLOCKED: -
@@ -12,7 +12,7 @@ CANCELLED: -
 Claims (first 24; status --task ID shows detail):
 DSK-133 | CLAIMED | zoe-7 | until 1798434767
 DSK-136 | CLAIMED | zoe-5 | until 1798434800
-DSK-137 | CLAIMED | cris-terminal-37 | until 1798432397
+DSK-137 | CLAIMED | zoe-6 | until 1798434830
 DSK-147 | REVIEW | cris-terminal-42 | until 1798504238
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
