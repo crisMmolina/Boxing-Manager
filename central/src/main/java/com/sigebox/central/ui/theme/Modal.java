@@ -163,9 +163,14 @@ public final class Modal {
         encabezado.getStyleClass().add("modal-titulo");
         encabezado.setWrapText(true);
 
-        // Un texto que se ajusta al ancho mide más alto a ese ancho que sin él: el cuerpo pide su altura a 512 px
-        // (el ancho del cuadro menos el relleno), no a -1, para que el cuadro crezca con todo su contenido.
+        // Un texto que se ajusta al ancho mide más alto a ese ancho que sin él: el cuerpo pide su altura con el ancho
+        // que de verdad recibe (el del cuadro menos relleno y borde), para que el cuadro crezca con todo su contenido.
         var cuerpo = new ScrollPane(contenido) {
+            @Override
+            public javafx.geometry.Orientation getContentBias() {
+                return javafx.geometry.Orientation.HORIZONTAL;
+            }
+
             @Override
             protected double computePrefHeight(double ancho) {
                 double w = ancho > 0 ? ancho : ANCHO - 2 * RELLENO;

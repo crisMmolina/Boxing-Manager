@@ -110,7 +110,7 @@ public final class LogScreen {
         // Spec 005: la pelea se nombra por su lugar y sus esquinas; el id interno no se muestra.
         var nombres = new AtomicReference<java.util.Map<String, String>>(java.util.Map.of());
         table.getColumns().add(conTooltip(column("Pelea", e -> LogQuery.nombre(nombres.get(), e.peleaId()))));
-        // Hora y Tipo siempre completas; Pelea y Detalle se reparten el resto y ceden con «…» (receta 17).
+        // Hora y Tipo siempre completas; Pelea y Detalle se reparten el resto y bajan de renglón (receta 17).
         fija(table.getColumns().get(0), 152);
         table.getColumns().get(1).setMinWidth(130);
         table.getColumns().get(1).setPrefWidth(300);
@@ -307,9 +307,19 @@ public final class LogScreen {
         columna.setMaxWidth(ancho);
     }
 
-    /** El texto completo en un tooltip, porque la columna puede cortarlo con «…». */
+    /** El texto completo: baja de renglón si no cabe en la columna, y también va en un tooltip. */
     private static TableColumn<EventoBitacora, String> conTooltip(TableColumn<EventoBitacora, String> columna) {
         columna.setCellFactory(c -> new javafx.scene.control.TableCell<>() {
+            {
+                setWrapText(true);
+            }
+
+            /** La fila pregunta sin ancho: la celda responde con el de su columna, donde el texto se parte. */
+            @Override
+            protected double computePrefHeight(double ancho) {
+                return super.computePrefHeight(getTableColumn() == null ? ancho : getTableColumn().getWidth());
+            }
+
             @Override
             protected void updateItem(String texto, boolean empty) {
                 super.updateItem(texto, empty);

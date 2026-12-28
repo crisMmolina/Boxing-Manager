@@ -93,8 +93,14 @@ final class ResultTable {
         int fila = 2;
         for (var row : sheet.rows()) {
             var texto = "Juez " + row.seat() + (row.name() == null ? "" : " · " + row.name());
-            var nombre = Ui.body(texto);
-            nombre.getStyleClass().add("resultado-juez");
+            // Un píxel de más: en pantallas de escala 2 la tabla redondea hacia abajo y el nombre salía con «…» (DSK-150).
+            var nombre = new Label(texto) {
+                @Override
+                protected double computePrefWidth(double alto) {
+                    return Math.ceil(super.computePrefWidth(alto)) + 1;
+                }
+            };
+            nombre.getStyleClass().addAll("body", "resultado-juez");
             nombre.setWrapText(false); // el nombre va en una línea; si no cabe, se recorta con «…»
             nombre.setMaxWidth(ANCHO_JUEZ);
             nombre.setMaxHeight(Double.MAX_VALUE); // llena la altura de la fila: su línea queda con las demás

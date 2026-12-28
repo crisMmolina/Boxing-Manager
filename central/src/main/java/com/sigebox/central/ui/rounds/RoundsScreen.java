@@ -1053,7 +1053,9 @@ public final class RoundsScreen {
         var names = missing.stream().map(String::valueOf).toList();
         var who = names.size() == 1 ? "el juez " + names.get(0)
                 : "los jueces " + String.join(", ", names.subList(0, names.size() - 1)) + " y " + names.getLast();
-        return Confirmacion.of("Falta la tarjeta de " + who + ". Si cierras, se le pedirá tardía.",
+        var falta = names.size() == 1 ? "Falta la tarjeta d" + who + ". Si cierras, se le pedirá tardía."
+                : "Faltan las tarjetas de " + who + ". Si cierras, se les pedirán tardías.";
+        return Confirmacion.of(falta,
                 "Cerrar round " + n + " sin " + who, "Esperar");
     }
 
