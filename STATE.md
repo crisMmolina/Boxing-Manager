@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1798438171
+Updated: 1798438535
 AVAILABLE: DSK-134 DSK-141 QA-017 
 CLAIMED: DSK-139 DSK-140 
 BLOCKED: -
@@ -15,11 +15,11 @@ DSK-140 | CLAIMED | cris-terminal-43 | until 1798452571
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
-- 1798409017 | DSK-133 | Exito y fallo con icono y color distintos | Why: Critic P1
 - 1798420595 | deadline queue-lock/hack.duGqGF-cris-terminal-42-DSK-147/1798419779 | HUMAN | Lock lease expired; revalidate before merging
 - 1798422615 | allow | zoe | test change: DSK-137 | Why: ScreensTourTest admite 12 titulos v7 de DSK-136 y DSK-137
 - 1798425038 | allow | zoe | test change: DSK-143 | Why: Tres pruebas crean el evento antes de abrir la pelea; regla nueva de DSK-143
 - 1798425728 | deadline decision/DSK-143-1798424726/1798425626 | BLOCKED_OTHER_TASK | Option: Implementar DSK-143 en la rama: crear con una pelea sin cerrar se rechaza y Nuevo even
+- 1798438535 | allow | cris | test change: DSK-140 | Why: Las cuatro pruebas fijaban los guantes y el ring; ahora comparan el logo elegido
 
 Global next step: available P0; else review PRs, tests, demo, rehearsal.
 Why: bounded snapshot to resume without rereading history.

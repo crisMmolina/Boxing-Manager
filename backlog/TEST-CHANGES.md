@@ -52,3 +52,4 @@ Append-only. Format: - ID | epoch | human | reason. Why: a test is a spec; chang
 - DSK-128 | 1798407941 | cris | Un evento anterior ahora se abre y se continua, ya no es solo consulta
 - DSK-137 | 1798422615 | zoe | ScreensTourTest admite 12 titulos v7 de DSK-136 y DSK-137
 - DSK-143 | 1798425038 | zoe | Tres pruebas crean el evento antes de abrir la pelea; regla nueva de DSK-143
+- DSK-140 | 1798438535 | cris | Las cuatro pruebas fijaban los guantes y el ring; ahora comparan el logo elegido
