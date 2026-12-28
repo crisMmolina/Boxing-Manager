@@ -93,6 +93,8 @@ public final class InicioScreen {
     private FuncionService funciones;
     private BooleanSupplier peleaSinCerrar = () -> false;
     private RespaldoAccion respaldo;
+    /** El motivo de estar apagado «+ Nuevo evento» y «Abrir»; lo fija {@link #build}. */
+    private Label motivo;
 
     /** Un evento de la lista con su avance («1 de 3 peleas») y su estado, y si se puede abrir. */
     private record Fila(InicioQuery.Evento evento, String avance, String estado) {}
@@ -213,7 +215,16 @@ public final class InicioScreen {
         head.setAlignment(Pos.CENTER_LEFT);
         var lista = new VBox(24, Skeleton.lines(3));
         lista.getStyleClass().add("inicio-lista");
-        var root = new VBox(24, barra(), head);
+        // DSK-143: el motivo va a la vista, bajo el encabezado, mientras «Nuevo evento» está apagado (Ui.why: el
+        // mismo texto que «Abrir», que lo guarda también en sus filas apagadas).
+        motivo = Ui.why(PELEA_SIN_CERRAR, nuevo);
+        motivo.getStyleClass().add("inicio-motivo");
+        motivo.setWrapText(true);
+        motivo.setGraphic(Icons.icon("circle-alert", 18));
+        motivo.setGraphicTextGap(10);
+        motivo.setMaxWidth(Double.MAX_VALUE);
+        var aviso = new VBox();
+        var root = new VBox(24, barra(), head, aviso);
         if (resultado != null) {
             root.getChildren().add(resultado);
         }
@@ -223,9 +234,25 @@ public final class InicioScreen {
         LiveRefresh.watch(root, reads, this::leer, leido -> {
             subtitulo.setText(leido.filas().isEmpty() ? "Crea tu primer evento con Nuevo evento."
                     : "Abre un evento o crea uno nuevo.");
+            List<Node> motivoAhora = leido.bloqueada() ? List.of(motivo) : List.of();
+            LiveRefresh.swap(aviso, motivoAhora);
+            pintarNuevo(nuevo, leido.bloqueada());
             LiveRefresh.swap(lista, secciones(leido));
         });
         return root;
+    }
+
+    /**
+     * «+ Nuevo evento» se apaga con una pelea sin cerrar (DSK-143, la misma regla que «Abrir»). Apagado no es rojo: se
+     * quita la clase de la acción roja, así no queda un rojo pálido (v7 §5.15).
+     */
+    private static void pintarNuevo(Button nuevo, boolean bloqueada) {
+        nuevo.setDisable(bloqueada);
+        if (bloqueada) {
+            nuevo.getStyleClass().remove("accion-principal");
+        } else if (!nuevo.getStyleClass().contains("accion-principal")) {
+            nuevo.getStyleClass().add("accion-principal");
+        }
     }
 
     /** La barra superior: el logo, «Box Central», «Términos» y el «?» de la ayuda de conexión. */
@@ -352,14 +379,6 @@ public final class InicioScreen {
             filas.getChildren().add(fila(ev, bloqueada && !ev.evento().ultimo()));
         }
         var seccion = new VBox(10, texto(mayusculas("Anteriores"), "inicio-seccion"));
-        if (bloqueada && eventos.stream().anyMatch(f -> !f.evento().ultimo())) {
-            var motivo = texto(PELEA_SIN_CERRAR, "inicio-motivo");
-            motivo.setWrapText(true);
-            motivo.setGraphic(Icons.icon("circle-alert", 18));
-            motivo.setGraphicTextGap(10);
-            motivo.setMaxWidth(Double.MAX_VALUE);
-            seccion.getChildren().add(motivo);
-        }
         seccion.getChildren().add(filas);
         seccion.getStyleClass().add("inicio-seccion-caja");
         return seccion;
@@ -388,6 +407,9 @@ public final class InicioScreen {
         b.setStyle("-fx-background-color: transparent; -fx-padding: 0; -fx-cursor: hand;");
         contenido.prefWidthProperty().bind(b.widthProperty());
         b.setDisable(bloqueada);
+        if (bloqueada) {
+            b.getProperties().put(Ui.WHY, motivo); // la fila apagada también dice por qué (tour: todo apagado lo dice)
+        }
         b.setAccessibleText("Abrir " + ev.nombre() + ", " + ev.fecha() + ", " + fila.estado() + ", " + fila.avance()
                 + (bloqueada ? ". " + PELEA_SIN_CERRAR : ""));
         b.setOnAction(e -> onOpen.accept(ev.id()));
