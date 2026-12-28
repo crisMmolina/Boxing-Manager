@@ -44,6 +44,7 @@ import com.sigebox.central.ui.torneo.TorneoQuery;
 import com.sigebox.central.ui.termination.TerminarEnVivo;
 import com.sigebox.central.ui.terms.TermsGate;
 import com.sigebox.central.ui.terms.TermsScreen;
+import com.sigebox.central.ui.theme.Logo;
 import com.sigebox.central.ui.theme.SideNav;
 import com.sigebox.central.ui.theme.Theme;
 import com.sigebox.central.ui.theme.Ui;
@@ -167,6 +168,7 @@ public final class App {
             var scene = new Scene(new StackPane(), 1280, 800);
             Theme.apply(scene);
             stage.setTitle(TITLE);
+            stage.getIcons().setAll(Logo.iconos());
             stage.setMinWidth(1100);
             stage.setMinHeight(700);
             stage.setScene(scene);

@@ -41,17 +41,25 @@ class DarkContrastTest {
 
     @Test
     void logoOscuroSeVeSobreNegro() {
-        for (var s : Logo.forMode(Logo.shapes(Logo.svg()), Theme.Mode.DARK)) {
+        for (var tono : Logo.SOBRE_OSCURO.values()) {
             for (var bg : List.of("#0A0A09", "#0E0E0C")) {
-                double c = ThemeTest.contrast(s.fill(), bg);
-                assertTrue(c >= 3.0, s.fill() + " sobre " + bg + " = " + c);
+                double c = ThemeTest.contrast(tono, bg);
+                assertTrue(c >= 3.0, tono + " sobre " + bg + " = " + c);
             }
         }
     }
 
     @Test
-    void logoClaroNoCambia() {
-        var all = Logo.shapes(Logo.svg());
-        assertEquals(all, Logo.forMode(all, Theme.Mode.LIGHT));
+    void logoClaroNoCambia() throws Exception {
+        FxTest.onFx(() -> {
+            var logo = Logo.sigebox(28);
+            Logo.recolor(new javafx.scene.Group(logo), Theme.Mode.LIGHT);
+            for (var n : logo.lookupAll("*")) {
+                if (n instanceof javafx.scene.shape.SVGPath p) {
+                    assertEquals(javafx.scene.paint.Color.web((String) p.getUserData()), p.getFill());
+                }
+            }
+            return null;
+        });
     }
 }

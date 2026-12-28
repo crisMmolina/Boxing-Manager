@@ -1,159 +1,148 @@
 package com.sigebox.central.ui.theme;
 
-import java.io.ByteArrayInputStream;
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.regex.Pattern;
 import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.image.Image;
 import javafx.scene.paint.Color;
+import javafx.scene.shape.Rectangle;
 import javafx.scene.shape.SVGPath;
-import javax.xml.parsers.DocumentBuilderFactory;
-import org.w3c.dom.Element;
 
 /**
- * Logo de guantes rojos colgando (DESIGN v4 §3.6, CC0, créditos en {@code docs/design/CREDITOS.md}). JavaFX no
- * carga SVG, así que se leen las rutas del archivo empaquetado y se dibujan como {@link SVGPath} con sus propios
- * colores. En el tema oscuro el trazo negro pasa a marfil para que se vea sobre el fondo (DSK-050).
+ * El logo SIGEBOX (DSN-012, spec 014 §E): la careta con el pómulo rojo y el azul, sola o con la palabra SIGEBOX. JavaFX
+ * no carga SVG, así que sus rutas se dibujan como {@link SVGPath}: nunca texto ni fuente. En oscuro usa sus tonos claros.
  */
 public final class Logo {
-
-    /** Copia idéntica de {@code docs/design/logo/guantes-colgando.svg}; nada se descarga en ejecución. */
-    public static final String RESOURCE = "/com/sigebox/central/ui/theme/guantes-colgando.svg";
-
-    /** Brillos de los guantes: se quitan en la versión chica (≤ 32 px). */
-    static final String HIGHLIGHT = "#fff7f9";
-
-    /** Contorno negro del SVG y su color en el tema oscuro (≥ 3:1 sobre el fondo, DSK-050). */
-    static final String OUTLINE = "#000000";
-    static final String OUTLINE_DARK = "#E8E4DC";
-
-    private static final Pattern FILL = Pattern.compile("(?:^|;)\\s*fill:\\s*(#[0-9A-Fa-f]{6})");
 
     /** Una ruta del SVG con su relleno. */
     public record Shape(String d, String fill) {}
 
     /**
-     * El logo SIGEBOX v7 (DSN-011, spec 013): copia idéntica de {@code docs/design/logo/sigebox.svg}, un ring visto desde
-     * arriba con la esquina roja y la azul en diagonal y la palabra SIGEBOX trazada, sin fuente. Va en el código para que
-     * no haya un recurso más que cargar; {@code ShellV7Test} comprueba que siga igual al archivo de diseño.
+     * Copia idéntica de {@code docs/design/logo/sigebox.svg}: la careta de {@code opciones/elegido.svg} y la palabra
+     * trazada. Va en el código para que no haya un recurso más que cargar; {@code ShellV7Test} comprueba que siga igual
+     * al archivo de diseño.
      */
     public static final String SIGEBOX_SVG = """
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 53" width="240" height="53">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 64" width="250" height="64">
               <title>SIGEBOX</title>
-              <g id="ring">
-                <path id="cuerdas" fill="#0A1F44" d="M5 5L48 5L48 48L5 48ZM8 8L8 45L45 45L45 8Z"/>
-                <path id="cuerda-interior" fill="#0A1F44" d="M13.1 11.6L39.9 11.6C40.73 11.6 41.4 12.27 41.4 13.1L41.4 39.9C41.4 40.73 40.73 41.4 39.9 41.4L13.1 41.4C12.27 41.4 11.6 40.73 11.6 39.9L11.6 13.1C11.6 12.27 12.27 11.6 13.1 11.6ZM13.6 13.2C13.38 13.2 13.2 13.38 13.2 13.6L13.2 39.4C13.2 39.62 13.38 39.8 13.6 39.8L39.4 39.8C39.62 39.8 39.8 39.62 39.8 39.4L39.8 13.6C39.8 13.38 39.62 13.2 39.4 13.2Z"/>
-                <path id="postes" fill="#0A1F44" d="M46.5 2.5C48.71 2.5 50.5 4.29 50.5 6.5C50.5 8.71 48.71 10.5 46.5 10.5C44.29 10.5 42.5 8.71 42.5 6.5C42.5 4.29 44.29 2.5 46.5 2.5ZM6.5 42.5C8.71 42.5 10.5 44.29 10.5 46.5C10.5 48.71 8.71 50.5 6.5 50.5C4.29 50.5 2.5 48.71 2.5 46.5C2.5 44.29 4.29 42.5 6.5 42.5Z"/>
-                <path id="esquina-roja" fill="#B22234" d="M6.5 0C10.09 0 13 2.91 13 6.5C13 10.09 10.09 13 6.5 13C2.91 13 0 10.09 0 6.5C0 2.91 2.91 0 6.5 0Z"/>
-                <path id="esquina-azul" fill="#1F4FA8" d="M46.5 40C50.09 40 53 42.91 53 46.5C53 50.09 50.09 53 46.5 53C42.91 53 40 50.09 40 46.5C40 42.91 42.91 40 46.5 40Z"/>
+              <g id="careta">
+                <path id="casco" fill="#0A1F44" d="M32 5C21.5 5 14 10.2 12.2 18.4L51.8 18.4C50 10.2 42.5 5 32 5Z"/>
+                <path id="frente" fill="#0A1F44" d="M13.4 21.2L50.6 21.2C52.8 21.2 54.4 22.8 54.4 25L54.4 29.7L9.6 29.7L9.6 25C9.6 22.8 11.2 21.2 13.4 21.2Z"/>
+                <path id="pomulo-rojo" fill="#B22234" d="M7.4 32.5L17 32.5C17 35 18 36.7 19.5 37.8L24 41.1C25.9 42.5 27 44.6 27 47L27 55.6C27 57.9 25 59.4 22.8 58.6C17.5 56.6 13.5 52 11.6 46C8 45 6 42 6 37.5C6 35.6 6.5 33.8 7.4 32.5Z"/>
+                <path id="pomulo-azul" fill="#1F4FA8" d="M 56.6 32.5 L 47 32.5 C 47 35 46 36.7 44.5 37.8 L 40 41.1 C 38.1 42.5 37 44.6 37 47 L 37 55.6 C 37 57.9 39 59.4 41.2 58.6 C 46.5 56.6 50.5 52 52.4 46 C 56 45 58 42 58 37.5 C 58 35.6 57.5 33.8 56.6 32.5 Z"/>
               </g>
               <g id="palabra">
-                <path id="sige" fill="#0A1F44" d="M92.99 15.96L89.98 22.12C87.91 20.95 85.46 20.34 82.83 20.34C80.85 20.34 79.63 20.9 79.63 21.94C79.63 23.02 81.09 23.49 84.38 24.19C88.85 25.18 91.25 26.92 91.25 30.26C91.25 35.91 84.85 39.77 77.09 39.77C73.56 39.77 70.12 38.97 67.91 37.23L70.88 30.97C72.95 32.29 76.05 33.28 79.21 33.28C81.56 33.28 82.74 32.71 82.74 31.82C82.74 31.02 81.32 30.41 78.41 29.79C73.79 28.76 70.97 27.11 70.97 23.3C70.97 17.79 76.38 13.79 84.05 13.79C87.44 13.79 90.5 14.5 92.99 15.96ZM96.62 14.26L105.09 14.26L100.24 39.21L91.72 39.21ZM132.34 18.64L126.17 23.49C124.76 21.75 122.92 20.76 120.62 20.76C116.52 20.76 113.7 24.15 113.7 27.91C113.7 30.97 115.68 32.85 118.97 32.85C119.91 32.85 120.76 32.71 121.32 32.52L122.5 26.08L130.03 26.08L128.01 36.85C125.46 38.78 121.89 39.77 118.03 39.77C110.5 39.77 105.09 35.11 105.09 28.62C105.09 20.19 112.15 13.79 120.85 13.79C125.79 13.79 129.79 15.58 132.34 18.64ZM135.35 14.26L155.68 14.26L154.45 20.81L142.59 20.81L142.08 23.44L152.38 23.44L151.21 29.65L140.85 29.65L140.24 32.71L152.48 32.71L151.21 39.21L130.55 39.21Z"/>
-                <path id="box" fill="#B22234" d="M158.69 14.26L172.62 14.26C177.89 14.26 180.9 16.48 180.9 20.15C180.9 23.16 179.3 25.46 176.62 26.36C178.74 27.21 179.82 28.9 179.82 31.44C179.82 36.24 175.58 39.21 169.32 39.21L153.89 39.21ZM165.89 20.38L165.28 23.82L169.32 23.82C170.97 23.82 171.96 23.02 171.96 21.84C171.96 20.95 171.25 20.38 170.03 20.38ZM164.19 29.42L163.49 33.18L168.62 33.18C170.26 33.18 171.25 32.34 171.25 31.02C171.25 30.03 170.45 29.42 169.09 29.42ZM197.56 13.79C205.09 13.79 210.36 18.41 210.36 25.09C210.36 33.46 203.58 39.77 194.97 39.77C187.44 39.77 182.17 35.11 182.17 28.24C182.17 20.01 189.09 13.79 197.56 13.79ZM197.09 20.76C193.56 20.76 190.74 23.96 190.74 28.01C190.74 30.92 192.85 32.9 195.91 32.9C199.25 32.9 201.79 29.65 201.79 25.46C201.79 22.64 199.91 20.76 197.09 20.76ZM212.57 14.26L221.65 14.26L224.57 20.15L229.75 14.26L239.25 14.26L228.19 26.78L234.74 39.21L225.65 39.21L222.36 33.04L217.23 39.21L207.21 39.21L218.64 26.26Z"/>
+                <path id="sige" fill="#0A1F44" d="M102.99 25.96L99.98 32.12C97.91 30.95 95.46 30.34 92.83 30.34C90.85 30.34 89.63 30.9 89.63 31.94C89.63 33.02 91.09 33.49 94.38 34.19C98.85 35.18 101.25 36.92 101.25 40.26C101.25 45.91 94.85 49.77 87.09 49.77C83.56 49.77 80.12 48.97 77.91 47.23L80.88 40.97C82.95 42.29 86.05 43.28 89.21 43.28C91.56 43.28 92.74 42.71 92.74 41.82C92.74 41.02 91.32 40.41 88.41 39.79C83.79 38.76 80.97 37.11 80.97 33.3C80.97 27.79 86.38 23.79 94.05 23.79C97.44 23.79 100.5 24.5 102.99 25.96ZM106.62 24.26L115.09 24.26L110.24 49.21L101.72 49.21ZM142.34 28.64L136.17 33.49C134.76 31.75 132.92 30.76 130.62 30.76C126.52 30.76 123.7 34.15 123.7 37.91C123.7 40.97 125.68 42.85 128.97 42.85C129.91 42.85 130.76 42.71 131.32 42.52L132.5 36.08L140.03 36.08L138.01 46.85C135.46 48.78 131.89 49.77 128.03 49.77C120.5 49.77 115.09 45.11 115.09 38.62C115.09 30.19 122.15 23.79 130.85 23.79C135.79 23.79 139.79 25.58 142.34 28.64ZM145.35 24.26L165.68 24.26L164.45 30.81L152.59 30.81L152.08 33.44L162.38 33.44L161.21 39.65L150.85 39.65L150.24 42.71L162.48 42.71L161.21 49.21L140.55 49.21Z"/>
+                <path id="box" fill="#B22234" d="M168.69 24.26L182.62 24.26C187.89 24.26 190.9 26.48 190.9 30.15C190.9 33.16 189.3 35.46 186.62 36.36C188.74 37.21 189.82 38.9 189.82 41.44C189.82 46.24 185.58 49.21 179.32 49.21L163.89 49.21ZM175.89 30.38L175.28 33.82L179.32 33.82C180.97 33.82 181.96 33.02 181.96 31.84C181.96 30.95 181.25 30.38 180.03 30.38ZM174.19 39.42L173.49 43.18L178.62 43.18C180.26 43.18 181.25 42.34 181.25 41.02C181.25 40.03 180.45 39.42 179.09 39.42ZM207.56 23.79C215.09 23.79 220.36 28.41 220.36 35.09C220.36 43.46 213.58 49.77 204.97 49.77C197.44 49.77 192.17 45.11 192.17 38.24C192.17 30.01 199.09 23.79 207.56 23.79ZM207.09 30.76C203.56 30.76 200.74 33.96 200.74 38.01C200.74 40.92 202.85 42.9 205.91 42.9C209.25 42.9 211.79 39.65 211.79 35.46C211.79 32.64 209.91 30.76 207.09 30.76ZM222.57 24.26L231.65 24.26L234.57 30.15L239.75 24.26L249.25 24.26L238.19 36.78L244.74 49.21L235.65 49.21L232.36 43.04L227.23 49.21L217.21 49.21L228.64 36.26Z"/>
               </g>
             </svg>
             """;
 
-    /** Marino de la marca: sobre un fondo oscuro pasa a blanco, como {@code sigebox-sobre-marino.svg}. */
+    /** Las piezas de la careta: van primero en el dibujo; después, «SIGE» y «BOX». */
+    private static final int PIEZAS_CARETA = 4;
+
     static final String MARINO = "#0A1F44";
-    static final String BLANCO = "#FFFFFF";
+    static final String ROJO = "#B22234";
+    static final String AZUL = "#1F4FA8";
 
-    private static final Pattern FILL_ATTR = Pattern.compile("<path\\b[^>]*\\bfill=\"(#[0-9A-Fa-f]{6})\"[^>]*\\bd=\"([^\"]+)\"");
+    /** Los tonos sobre un fondo oscuro, como {@code sigebox-sobre-marino.svg} (DSN-012). */
+    static final Map<String, String> SOBRE_OSCURO = Map.of(MARINO, "#FFFFFF", ROJO, "#FF7A8A", AZUL, "#8DB4F0");
 
-    /** Rutas del logo SIGEBOX en orden de dibujo, con el relleno de su atributo {@code fill}. */
+    /** Clase del logo que va sobre la barra negra (igual en los dos temas): siempre en sus tonos claros. */
+    static final String ON_DARK = "logo-on-dark";
+
+    /** Los tamaños del ícono de la ventana y del instalador. */
+    public static final List<Integer> TAMANOS_ICONO = List.of(16, 24, 32, 48, 64, 128, 256);
+
+    private static final Pattern FILL_ATTR =
+            Pattern.compile("<path\\b[^>]*\\bfill=\"(#[0-9A-Fa-f]{6})\"[^>]*\\bd=\"([^\"]+)\"");
+
+    private Logo() {
+    }
+
+    /** Rutas del logo completo en orden de dibujo, con el relleno de su atributo {@code fill}. */
     public static List<Shape> sigeboxShapes() {
         var out = new ArrayList<Shape>();
         FILL_ATTR.matcher(SIGEBOX_SVG).results().forEach(m -> out.add(new Shape(m.group(2).trim(), m.group(1))));
         return out;
     }
 
-    /**
-     * El logo SIGEBOX (ring y palabra) escalado a {@code height} px de alto, dibujado con trazos vectoriales
-     * ({@link SVGPath}): nunca texto ni fuente. Sigue al tema: en oscuro el marino pasa a blanco; el rojo y el azul de
-     * las esquinas no cambian.
-     */
+    /** Rutas de la careta sola: las de {@code opciones/elegido.svg}. */
+    public static List<Shape> caretaShapes() {
+        return sigeboxShapes().subList(0, PIEZAS_CARETA);
+    }
+
+    /** El logo completo (careta y palabra) de {@code height} px de alto. Sigue al tema. */
     public static Group sigebox(double height) {
-        var mode = Theme.mode();
+        var logo = dibujo(sigeboxShapes(), height, Theme.mode());
+        logo.getStyleClass().add("logo-sigebox");
+        return logo;
+    }
+
+    /** La careta sola, de {@code height} px de alto; quieta. Sigue al tema. */
+    public static Group careta(double height) {
+        return careta(height, false);
+    }
+
+    /** Como {@link #careta(double)}; con {@code onDark} va en sus tonos claros en los dos temas (barra negra). */
+    public static Group careta(double height, boolean onDark) {
+        var logo = dibujo(caretaShapes(), height, onDark ? Theme.Mode.DARK : Theme.mode());
+        if (onDark) {
+            logo.getStyleClass().add(ON_DARK);
+        }
+        return logo;
+    }
+
+    /**
+     * El ícono de Box Central (v7 §4.2): la careta sobre un cuadrado blanco de esquinas redondeadas, que se distingue en
+     * una barra de tareas clara u oscura. Corre en el hilo de JavaFX.
+     */
+    public static Image icono(int px) {
+        var fondo = new Rectangle(px, px, Color.WHITE);
+        fondo.setArcWidth(px * 0.36);
+        fondo.setArcHeight(px * 0.36);
+        var careta = dibujo(caretaShapes(), px * 0.76, Theme.Mode.LIGHT);
+        var caja = careta.getBoundsInParent();
+        careta.setTranslateX((px - caja.getWidth()) / 2 - caja.getMinX());
+        careta.setTranslateY((px - caja.getHeight()) / 2 - caja.getMinY());
+        return new Scene(new Group(fondo, careta), px, px, Color.TRANSPARENT).snapshot(null);
+    }
+
+    /** El ícono en todos sus tamaños: la ventana escoge el que necesita. */
+    public static List<Image> iconos() {
+        return TAMANOS_ICONO.stream().map(Logo::icono).toList();
+    }
+
+    private static Group dibujo(List<Shape> shapes, double height, Theme.Mode mode) {
         var art = new Group();
-        for (var s : sigeboxShapes()) {
+        for (var s : shapes) {
             var p = new SVGPath();
             p.setContent(s.d());
             p.setUserData(s.fill());
             p.setFill(Color.web(fill(s.fill(), mode)));
             art.getChildren().add(p);
         }
-        var bounds = art.getLayoutBounds();
-        double scale = height / bounds.getHeight();
+        double scale = height / art.getLayoutBounds().getHeight();
         art.setScaleX(scale);
         art.setScaleY(scale);
+        // El escalado de JavaFX es desde el centro; Group externo para que el tamaño en el layout sea el escalado.
         var logo = new Group(art);
-        logo.getStyleClass().addAll("logo", "logo-sigebox");
+        logo.getStyleClass().add("logo");
         logo.setMouseTransparent(true);
         logo.setAccessibleText("Logo de SIGEBOX");
         return logo;
     }
 
-    private Logo() {
-    }
-
-    /** Texto del SVG empaquetado. */
-    public static String svg() {
-        try (var in = Logo.class.getResourceAsStream(RESOURCE)) {
-            if (in == null) {
-                throw new IllegalStateException("falta " + RESOURCE);
-            }
-            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-    }
-
-    /** Rutas en orden de dibujo, con el relleno de su {@code style}. */
-    public static List<Shape> shapes(String svg) {
-        try {
-            var factory = DocumentBuilderFactory.newInstance();
-            factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
-            var doc = factory.newDocumentBuilder().parse(new ByteArrayInputStream(svg.getBytes(StandardCharsets.UTF_8)));
-            var paths = doc.getElementsByTagName("path");
-            var out = new ArrayList<Shape>();
-            for (int i = 0; i < paths.getLength(); i++) {
-                var el = (Element) paths.item(i);
-                var m = FILL.matcher(el.getAttribute("style"));
-                out.add(new Shape(el.getAttribute("d").trim(), m.find() ? m.group(1) : "#000000"));
-            }
-            return out;
-        } catch (Exception e) {
-            throw new IllegalStateException("logo SVG inválido", e);
-        }
-    }
-
-    /** Versión chica para la barra: la silueta del par sin brillos ni trazos finos. */
-    public static List<Shape> small(List<Shape> shapes) {
-        return shapes.stream().filter(s -> !s.fill().equalsIgnoreCase(HIGHLIGHT)).toList();
-    }
-
-    /** Rutas para un tema: en oscuro el contorno negro pasa a marfil; en claro no cambia nada. */
-    public static List<Shape> forMode(List<Shape> shapes, Theme.Mode mode) {
-        if (mode != Theme.Mode.DARK) {
-            return shapes;
-        }
-        return shapes.stream().map(s -> new Shape(s.d(), fill(s.fill(), mode))).toList();
-    }
-
     private static String fill(String original, Theme.Mode mode) {
-        if (mode == Theme.Mode.DARK && original.equalsIgnoreCase(MARINO)) {
-            return BLANCO; // logo SIGEBOX sobre fondo oscuro
-        }
-        return mode == Theme.Mode.DARK && original.equalsIgnoreCase(OUTLINE) ? OUTLINE_DARK : original;
+        return mode == Theme.Mode.DARK
+                ? SOBRE_OSCURO.getOrDefault(original.toUpperCase(Locale.ROOT), original) : original;
     }
-
-    /** Clase del logo que va sobre la barra negra (igual en los dos temas): su contorno siempre es marfil. */
-    static final String ON_DARK = "logo-on-dark";
 
     /** Recolorea los logos ya dibujados bajo {@code root} al cambiar de tema (cada ruta guarda su relleno original). */
     public static void recolor(Node root, Theme.Mode mode) {
@@ -168,37 +157,5 @@ public final class Logo {
         } else if (n instanceof Parent parent) {
             parent.getChildrenUnmodifiable().forEach(c -> paint(c, mode));
         }
-    }
-
-    /** Logo escalado a {@code height} px de alto; quieto (en la barra no se mueve, §3.7). Sigue al tema. */
-    public static Group node(double height, boolean small) {
-        return node(height, small, false);
-    }
-
-    /** Como {@link #node(double, boolean)}; con {@code onDark} el contorno es marfil en los dos temas (barra negra). */
-    public static Group node(double height, boolean small, boolean onDark) {
-        var mode = onDark ? Theme.Mode.DARK : Theme.mode();
-        var all = shapes(svg());
-        var art = new Group();
-        for (var s : small ? small(all) : all) {
-            var p = new SVGPath();
-            p.setContent(s.d());
-            p.setUserData(s.fill());
-            p.setFill(Color.web(fill(s.fill(), mode)));
-            art.getChildren().add(p);
-        }
-        var bounds = art.getLayoutBounds();
-        double scale = height / bounds.getHeight();
-        art.setScaleX(scale);
-        art.setScaleY(scale);
-        // El escalado de JavaFX es desde el centro; Group externo para que el tamaño en el layout sea el escalado.
-        var logo = new Group(art);
-        logo.getStyleClass().add("logo");
-        if (onDark) {
-            logo.getStyleClass().add(ON_DARK);
-        }
-        logo.setMouseTransparent(true);
-        logo.setAccessibleText("Logo de SIGEBOX: guantes de box");
-        return logo;
     }
 }

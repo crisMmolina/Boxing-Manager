@@ -168,14 +168,14 @@ public final class Ui {
         return r;
     }
 
-    /** Marca (§3.6) para la barra negra: guantes de 28 px + SIGEBOX en Barlow Condensed dorado, separados 8 px. */
+    /** Marca para la barra negra: la careta de 28 px (DSN-012) + «Box Central», separados 8 px. */
     public static HBox brand() {
         return brand(true);
     }
 
     /** Marca; {@code onDark} = va sobre la barra negra, si no, sobre el fondo de la página y sigue al tema. */
     public static HBox brand(boolean onDark) {
-        var box = new HBox(8, Logo.node(28, true, onDark), label("Box Central", "brand-name"));
+        var box = new HBox(8, Logo.careta(28, onDark), label("Box Central", "brand-name"));
         box.getStyleClass().add("brand");
         box.setAlignment(Pos.CENTER_LEFT);
         return box;

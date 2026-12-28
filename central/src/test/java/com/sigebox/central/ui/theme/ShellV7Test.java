@@ -314,7 +314,7 @@ class ShellV7Test {
                 assertTrue(nodos.stream().noneMatch(n -> n instanceof Text || n instanceof Labeled),
                         "la marca no lleva texto ni fuente");
                 var trazos = nodos.stream().filter(n -> n instanceof SVGPath).map(n -> (SVGPath) n).toList();
-                assertEquals(7, trazos.size(), "cuerdas, cuerda interior, postes, esquinas roja y azul, SIGE y BOX");
+                assertEquals(6, trazos.size(), "casco, frente, pómulos rojo y azul, SIGE y BOX");
                 assertTrue(trazos.stream().allMatch(Shape.class::isInstance));
                 assertEquals(leer(LOGO_SVG).replaceAll("\\s+", " ").strip(),
                         Logo.SIGEBOX_SVG.replaceAll("\\s+", " ").strip(),

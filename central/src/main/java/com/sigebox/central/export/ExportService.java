@@ -253,7 +253,7 @@ public final class ExportService {
     private static final DateTimeFormatter GENERADO = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     /**
-     * PDF con membrete Box Central: logo de guantes (vector), pelea y fecha arriba; resultado con las
+     * PDF con membrete Box Central: logo SIGEBOX (vector), pelea y fecha arriba; resultado con las
      * esquinas; la tarjeta de cada juez; y al pie las firmas, la fecha de generación y la página. Todos
      * los números salen de {@link ResultSheet}; la plantilla no calcula nada.
      */

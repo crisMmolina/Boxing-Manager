@@ -89,6 +89,8 @@ val jpackage by tasks.registering(Exec::class) {
             "--name", "Box Central",
             "--app-version", project.version.toString(),
             "--vendor", "SIGEBOX",
+            // La careta (DSN-012); se rehace con MarcaNuevaTest y SIGEBOX_ICONO.
+            "--icon", layout.projectDirectory.file("packaging/box-central.ico").asFile.absolutePath,
             "--input", installDir.get().asFile.absolutePath,
             "--main-jar", mainJar.get(),
             "--main-class", "com.sigebox.central.App",
