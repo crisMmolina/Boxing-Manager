@@ -39,6 +39,7 @@ import com.sigebox.core.model.Esquina;
 import com.sigebox.core.model.Ganador;
 import com.sigebox.core.model.MotivoTerminacion;
 import com.sigebox.core.model.OrigenTarjeta;
+import com.sigebox.core.model.TipoDecision;
 import org.sqlite.SQLiteConfig;
 import org.sqlite.SQLiteConnection;
 
@@ -232,6 +233,39 @@ public final class Respaldo {
         return quitadas;
     }
 
+    /** El temporal de {@link #guardar} y su {@code -journal}, con el número que les pone Java: nada más se parece. */
+    private static final Pattern A_MEDIAS = Pattern.compile("\\.sigebox-respaldo-\\d+\\.tmp(-journal)?");
+
+    /** Tiempo sin tocarse a partir del cual un respaldo a medio guardar se da por abandonado. */
+    static final java.time.Duration EDAD_A_MEDIAS = java.time.Duration.ofDays(1);
+
+    /**
+     * Barrido de arranque (DSK-151): borra de {@code carpeta}, la de la base, los respaldos que se quedaron a medio
+     * guardar por un corte. Traen todos los datos. Solo archivos con el nombre exacto que pone {@link #guardar} y más de
+     * {@link #EDAD_A_MEDIAS}: ni carpetas ni enlaces. Nada de esto impide abrir la central. Devuelve cuántos quitó.
+     */
+    public static int barrerRespaldosAMedias(Path carpeta, java.time.Instant ahora) {
+        int quitados = 0;
+        try (var entradas = Files.newDirectoryStream(carpeta)) {
+            for (var p : entradas) {
+                try {
+                    if (A_MEDIAS.matcher(p.getFileName().toString()).matches()
+                            && Files.isRegularFile(p, LinkOption.NOFOLLOW_LINKS)
+                            && Files.getLastModifiedTime(p, LinkOption.NOFOLLOW_LINKS).toInstant()
+                                    .isBefore(ahora.minus(EDAD_A_MEDIAS))
+                            && Files.deleteIfExists(p)) {
+                        quitados++;
+                    }
+                } catch (IOException | RuntimeException e) {
+                    // Este se deja; el siguiente se intenta igual.
+                }
+            }
+        } catch (IOException | RuntimeException e) {
+            // Sin carpeta de la base legible, no hay nada que barrer.
+        }
+        return quitados;
+    }
+
     /** Margen libre que se pide además de los tamaños del respaldo y de la base: 64 MB. */
     private static final long MARGEN_DISCO = 64L * 1024 * 1024;
 
@@ -294,13 +328,15 @@ public final class Respaldo {
         private final Path copia;
         private final int version;
         private final int eventos;
+        private final List<String> avisos;
         private boolean usada;
 
-        private Restauracion(Path carpeta, Path copia, int version, int eventos) {
+        private Restauracion(Path carpeta, Path copia, int version, int eventos, List<String> avisos) {
             this.carpeta = carpeta;
             this.copia = copia;
             this.version = version;
             this.eventos = eventos;
+            this.avisos = List.copyOf(avisos);
         }
 
         /** Eventos que trae el respaldo. */
@@ -311,6 +347,11 @@ public final class Respaldo {
         /** Versión de esquema del respaldo tal como llegó, antes de migrar la copia. */
         public int version() {
             return version;
+        }
+
+        /** Lo que la mesa debe saber de este respaldo antes de confirmar, en frases completas; vacío si no hay nada. */
+        public List<String> avisos() {
+            return avisos;
         }
 
         private synchronized void reclamar() {
@@ -363,10 +404,16 @@ public final class Respaldo {
             Files.copy(real, copia);
             var chequeo = validar(copia, carpeta);
             if (chequeo.version() < Database.MIGRATIONS.size()) {
-                Database.open(copia).close(); // migra la copia; el archivo elegido no se abre
+                migrarCopia(copia); // el archivo elegido no se abre
             }
-            comprobarContenido(copia);
-            return new Restauracion(carpeta, copia, chequeo.version(), chequeo.eventos());
+            var avisos = new ArrayList<String>();
+            if (comprobarContenido(copia)) {
+                avisos.add(AVISO_PELEA_ABIERTA);
+            }
+            if (enModoWal(real)) {
+                avisos.add(AVISO_COPIA_A_MANO);
+            }
+            return new Restauracion(carpeta, copia, chequeo.version(), chequeo.eventos(), avisos);
         } catch (IOException e) {
             borrarCarpeta(carpeta);
             throw traducir(e);
@@ -624,14 +671,19 @@ public final class Respaldo {
             new ColumnaEnum("termination", "reason", MotivoTerminacion.class),
             new ColumnaEnum("termination", "winner_corner", Esquina.class),
             new ColumnaEnum("result", "winner", Ganador.class),
+            new ColumnaEnum("result", "decision_type", TipoDecision.class),
             new ColumnaEnum("result", "reason", MotivoTerminacion.class),
             new ColumnaEnum("card_version", "who", OrigenTarjeta.class));
 
     /**
      * Revisión de seguridad (B4): sobre la copia ya migrada, cada valor de enum tiene que estar en su lista y la central
-     * tiene que poder cargar la pelea activa. Si no, se rechaza antes de tocar la base.
+     * tiene que poder cargar la pelea activa. DSK-151: además, cada resultado se tiene que poder leer y ningún contador
+     * puede estar tan arriba que la base ya no admita tarjetas o líneas de bitácora. Si no, se rechaza antes de tocar la
+     * base, con un texto fijo: el error de SQLite puede llevar la ruta del temporal.
+     *
+     * @return si trae una pelea sin cerrar
      */
-    private static void comprobarContenido(Path copia) {
+    static boolean comprobarContenido(Path copia) {
         try (var db = Database.open(copia)) {
             for (var col : COLUMNAS_ENUM) {
                 var validos = Arrays.stream(col.tipo().getEnumConstants())
@@ -648,11 +700,87 @@ public final class Respaldo {
             if (fechasMalas > 0) {
                 throw new DbException("El respaldo tiene una fecha de evento que no existe. No se restauró nada.", null);
             }
+            if (db.inTransaction(Respaldo::contadoresFueraDeRango)) {
+                throw new DbException("El respaldo tiene un contador fuera de rango: la central ya no podría guardar "
+                        + "tarjetas ni bitácora. No se restauró nada.", null);
+            }
+            comprobarResultados(db);
             new RecoveryService(db).load();
+            return new PeleaRepository(db).findActive().isPresent();
         } catch (DbException e) {
-            throw e;
+            throw e.getCause() == null ? e : ilegible(e); // sin causa es un rechazo de aquí, con su texto
         } catch (RuntimeException e) {
-            throw new DbException("El respaldo tiene datos que SIGEBOX no puede leer. No se restauró nada.", e);
+            throw ilegible(e);
+        }
+    }
+
+    private static DbException ilegible(Throwable causa) {
+        return new DbException("El respaldo tiene datos que SIGEBOX no puede leer. No se restauró nada.", causa);
+    }
+
+    private static void migrarCopia(Path copia) {
+        try {
+            Database.open(copia).close();
+        } catch (DbException e) {
+            throw ilegible(e);
+        }
+    }
+
+    /** Tablas con {@code AUTOINCREMENT}: con el contador o un id en el máximo de SQLite, el siguiente INSERT falla. */
+    private static final List<String> CON_CONTADOR = List.of("card_version", "event_log", "funcion_log");
+
+    /** Muy por encima de lo que la central puede llegar a escribir y muy por debajo del máximo de SQLite (2^63 − 1). */
+    private static final long CONTADOR_MAXIMO = 1L << 53;
+
+    private static boolean contadoresFueraDeRango(Connection c) throws SQLException {
+        if (entero(c, "SELECT COUNT(*) FROM sqlite_sequence WHERE typeof(seq) <> 'integer' OR seq > "
+                + CONTADOR_MAXIMO) > 0) {
+            return true;
+        }
+        for (var tabla : CON_CONTADOR) {
+            if (entero(c, "SELECT COUNT(*) FROM " + tabla + " WHERE id > " + CONTADOR_MAXIMO) > 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Lee cada resultado como lo leerá la pantalla: totales y conteo van en JSON y pueden venir rotos. */
+    private static void comprobarResultados(Database db) {
+        var peleas = db.inTransaction(c -> {
+            var ids = new ArrayList<String>();
+            try (var st = c.createStatement(); var rs = st.executeQuery("SELECT fight_id FROM result")) {
+                while (rs.next()) {
+                    ids.add(rs.getString(1));
+                }
+            }
+            return ids;
+        });
+        var resultados = new ResultadoRepository(db);
+        for (var id : peleas) {
+            var r = resultados.find(id).orElseThrow();
+            if (r.totales() == null || r.totales().stream().anyMatch(Objects::isNull) || r.conteo() == null) {
+                throw new DbException("El respaldo tiene un resultado incompleto. No se restauró nada.", null);
+            }
+        }
+    }
+
+    /** Lo que se dice antes de confirmar si el respaldo trae una pelea abierta (DSK-151). */
+    private static final String AVISO_PELEA_ABIERTA = "Trae una pelea sin cerrar: quedará como estaba al guardar el "
+            + "respaldo, sin las tarjetas que llegaron después.";
+
+    /** Lo que se dice si el archivo no salió de «Guardar respaldo» (DSK-151). */
+    private static final String AVISO_COPIA_A_MANO = "Parece una copia hecha a mano, no un respaldo guardado con "
+            + "«Guardar respaldo»: puede faltarle lo último que se registró.";
+
+    /**
+     * Si la cabecera de SQLite dice modo WAL (bytes 18 y 19 en 2). «Guardar respaldo» nunca deja eso; la base viva
+     * copiada a mano, sí, y lo último puede haberse quedado en su {@code -wal}.
+     */
+    private static boolean enModoWal(Path archivo) throws IOException {
+        try (var in = Files.newInputStream(archivo)) {
+            var cabecera = in.readNBytes(20);
+            return cabecera.length == 20 && (cabecera[18] == 2 || cabecera[19] == 2);
         }
     }
 

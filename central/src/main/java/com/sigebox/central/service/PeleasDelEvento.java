@@ -6,6 +6,8 @@ import com.sigebox.central.db.DivisionRepository;
 import com.sigebox.central.service.SesionService.Esquina;
 import com.sigebox.core.torneo.Avance;
 import com.sigebox.core.torneo.ResultadoCombate;
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -26,9 +28,9 @@ import java.util.TreeMap;
  *
  * <p><b>Rapidez.</b> La barra lateral la lee en cada cambio de pantalla (< 50 ms con 300 divisiones, spec 012
  * §Non-functional). Armarla desde cero cuesta más (recorre cada llave), así que se recuerda la última lista de cada
- * evento junto con {@code total_changes()} de la base, que cuenta todo lo escrito por la conexión única de la
- * central: mientras nadie escriba, la lectura es la misma lista; al primer cambio (de cualquiera, incluidos los de
- * la propia lectura, que son idempotentes) se rehace. La huella se toma <i>antes</i> de armar, así que una escritura
+ * evento junto con la {@link Huella} de la base, que cambia con lo que escribe la conexión de la central y con lo que
+ * escribe otra (una restauración): mientras nadie escriba, la lectura es la misma lista; al primer cambio (de
+ * cualquiera, incluidos los de la propia lectura, que son idempotentes) se rehace. La huella se toma <i>antes</i> de armar, así que una escritura
  * que se cuele a medias solo fuerza una lectura de más, nunca una lista vieja.
  *
  * <p><b>Evento anterior</b> (sin divisiones): devuelve su cartelera a mano, con su orden como número.
@@ -85,7 +87,7 @@ public final class PeleasDelEvento {
     private final Map<String, Recuerdo> recuerdos = new HashMap<>();
 
     /** La lista armada de un evento y la huella de la base antes de armarla. */
-    private record Recuerdo(long huella, List<PeleaDelEvento> peleas) {}
+    private record Recuerdo(Huella huella, List<PeleaDelEvento> peleas) {}
 
     public PeleasDelEvento(Database db, TorneoService torneo, CombateService combates, SesionService sesiones,
             FuncionService funciones) {
@@ -104,9 +106,9 @@ public final class PeleasDelEvento {
      * @throws IllegalArgumentException si el evento no existe
      */
     public synchronized List<PeleaDelEvento> peleas(String evento) {
-        long huella = huella();
+        var huella = huella();
         var recuerdo = recuerdos.get(evento);
-        if (recuerdo != null && recuerdo.huella() == huella) {
+        if (recuerdo != null && recuerdo.huella().equals(huella)) {
             return recuerdo.peleas();
         }
         var armada = armar(evento);
@@ -114,13 +116,20 @@ public final class PeleasDelEvento {
         return armada;
     }
 
-    /** Lo escrito por la conexión de la central desde que abrió: cambia con cualquier INSERT, UPDATE o DELETE. */
-    private long huella() {
-        return db.inTransaction(c -> {
-            try (var st = c.createStatement(); var rs = st.executeQuery("SELECT total_changes()")) {
-                return rs.next() ? rs.getLong(1) : -1L;
-            }
-        });
+    /**
+     * Cambia con cualquier escritura en la base: {@code total_changes()} cuenta lo de la conexión de la central y
+     * {@code data_version} cambia cuando escribe otra, que es como entra «Restaurar respaldo» (DSK-151).
+     */
+    private record Huella(long propias, long ajenas) {}
+
+    private Huella huella() {
+        return db.inTransaction(c -> new Huella(numero(c, "SELECT total_changes()"), numero(c, "PRAGMA data_version")));
+    }
+
+    private static long numero(Connection c, String sql) throws SQLException {
+        try (var st = c.createStatement(); var rs = st.executeQuery(sql)) {
+            return rs.next() ? rs.getLong(1) : -1L;
+        }
     }
 
     private List<PeleaDelEvento> armar(String evento) {

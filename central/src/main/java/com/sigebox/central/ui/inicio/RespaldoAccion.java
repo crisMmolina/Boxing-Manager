@@ -20,6 +20,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 import javafx.application.Platform;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
@@ -107,12 +108,14 @@ public final class RespaldoAccion {
     static final String ACCION_DIALOGO = "Restaurar respaldo";
 
     /**
-     * Lo que dice el diálogo antes de restaurar, en tres párrafos cortos: qué reemplaza, qué se guarda antes y qué datos
-     * personales trae.
+     * Lo que dice el diálogo antes de restaurar, en párrafos cortos: qué reemplaza, lo que la mesa debe saber de este
+     * respaldo ({@link Respaldo.Restauracion#avisos()}, si hay), qué se guarda antes y qué datos personales trae.
      */
-    static String avisoRestaurar(int eventos) {
+    public static String avisoRestaurar(Respaldo.Restauracion respaldo) {
+        var avisos = respaldo.avisos().stream().map(a -> a + "\n\n").collect(Collectors.joining());
         return "Reemplaza todo lo que hay ahora en la central (eventos, peleas y resultados) por este respaldo, "
-                + "que trae " + Respaldo.cuantosEventos(eventos) + ".\n\n"
+                + "que trae " + Respaldo.cuantosEventos(respaldo.eventos()) + ".\n\n"
+                + avisos
                 + "Antes se guarda una copia de la base actual junto a la base, con la fecha y la hora.\n\n"
                 + "El respaldo tiene datos personales de los peleadores (nombre, club, categoría, peso y resultados, "
                 + "también de menores) y de los jueces.";
@@ -190,7 +193,8 @@ public final class RespaldoAccion {
 
     /**
      * Activa «Restaurar respaldo» contra la base viva. {@code candado} corre la restauración con los candados de servicios
-     * y hub; {@code alRestaurar} lleva la app a la base restaurada (en el hilo de JavaFX).
+     * y hub; {@code alRestaurar} lleva la app a la base restaurada (en el hilo de JavaFX); también corre si la vuelta atrás no
+     * se pudo comprobar, porque entonces no se sabe qué base quedó.
      */
     public RespaldoAccion restaurando(Database db, Respaldo.Candado candado, Runnable alRestaurar) {
         this.db = db;
@@ -234,7 +238,7 @@ public final class RespaldoAccion {
             mostrarFallo("No se restauró nada. ", error);
             return;
         }
-        boolean confirmada = dialogos.confirmarPeligroso(TITULO_DIALOGO, avisoRestaurar(copia.eventos()),
+        boolean confirmada = dialogos.confirmarPeligroso(TITULO_DIALOGO, avisoRestaurar(copia),
                 ACCION_DIALOGO, "Cancelar");
         if (!confirmada) {
             copia.close();
@@ -255,6 +259,15 @@ public final class RespaldoAccion {
     private void restaurado(Respaldo.Resultado resultado, Throwable error) {
         ocupado.set(false);
         if (error != null) {
+            var causa = error instanceof CompletionException && error.getCause() != null ? error.getCause() : error;
+            if (Respaldo.esVueltaSinComprobar(causa)) {
+                // No se sabe qué base quedó: la app olvida lo de la anterior, igual que al restaurar (DSK-151).
+                try {
+                    alRestaurar.run();
+                } catch (RuntimeException e) {
+                    causa.addSuppressed(e);
+                }
+            }
             mostrarFallo("", error);
             return;
         }
