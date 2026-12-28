@@ -1,1 +1,131 @@
-/* SIGEBOX · Central v7 (docs/design/v7.md §8.4 recetas 26 a 30, DSK-139). Modal, terminar pelea, confirmaciones, desempate y menú de acciones. Vacía hasta esa tarea (QA-016 la dejó importada en app.css). Solo variables -sg7-. */
+/* SIGEBOX · Central v7 (docs/design/v7.md §8.4 recetas 26 a 30, DSK-139). Modal, terminar pelea, confirmaciones,
+   desempate y menú de acciones. Solo variables -sg7-. Los modales y los menús cuelgan de la raíz, fuera de cada pantalla. */
+
+/* ---------- 26. Modal ---------- */
+.modal {
+    -fx-background-radius: 16px;
+    -fx-border-radius: 16px;
+}
+.modal .label.body { -fx-text-fill: -sg7-texto; }
+.modal .label.support { -fx-text-fill: -sg7-texto-2; }
+.modal .label.field-label {
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 13px;
+    -fx-font-weight: normal;
+    -fx-text-fill: -sg7-texto-2;
+}
+
+/* «Cancelar» y la opción segura: contorno «campo», sin color de esquina. */
+.modal .button.secondary { -fx-border-color: -sg7-campo; }
+.modal .button.secondary:focused { -fx-border-color: -sg7-texto; -fx-border-width: 2px; }
+
+/* Apagada, la acción no es un rojo pálido: gris con texto legible. */
+.modal .button.accion-principal:disabled {
+    -fx-background-color: -sg7-gris-suave;
+    -fx-text-fill: -sg7-gris;
+    -fx-opacity: 1;
+}
+
+/* Campos: superficie, borde «campo» y anillo marino (claro en oscuro). */
+.modal .text-field,
+.modal .combo-box {
+    -fx-background-color: -sg7-superficie;
+    -fx-background-insets: 0;
+    -fx-background-radius: 12px;
+    -fx-border-color: -sg7-campo;
+    -fx-border-width: 1px;
+    -fx-border-insets: 0;
+    -fx-border-radius: 12px;
+    -fx-text-fill: -sg7-texto;
+    -fx-prompt-text-fill: -sg7-campo;
+    -fx-highlight-fill: -sg7-marino;
+    -fx-highlight-text-fill: -sg7-sobre;
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 14px;
+    -fx-min-height: 44px;
+}
+.modal .text-field:focused,
+.modal .combo-box:focused {
+    -fx-border-color: -sg7-texto;
+    -fx-border-width: 2px;
+}
+.modal .combo-box > .list-cell {
+    -fx-background-color: transparent;
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 14px;
+    -fx-text-fill: -sg7-texto;
+}
+.modal .combo-box .arrow { -fx-background-color: -sg7-texto-2; }
+
+/* El cuadro de color de una esquina, siempre junto al texto que la nombra. */
+.cuadro-esquina {
+    -fx-min-width: 14px;
+    -fx-pref-width: 14px;
+    -fx-max-width: 14px;
+    -fx-min-height: 14px;
+    -fx-pref-height: 14px;
+    -fx-max-height: 14px;
+    -fx-background-radius: 4px;
+}
+.cuadro-esquina.red { -fx-background-color: -sg7-rojo-esquina; }
+.cuadro-esquina.blue { -fx-background-color: -sg7-azul-esquina; }
+
+/* ---------- 29. Desempate ---------- */
+.desempate .label.desempate-eyebrow {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 12px;
+    -fx-text-fill: -sg7-texto-2;
+}
+.desempate .label.desempate-progreso {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 20px;
+    -fx-text-fill: -sg7-texto;
+}
+.desempate .button.desempate-red { -fx-border-color: -sg7-rojo-esquina; -fx-text-fill: -sg7-rojo-esquina; }
+.desempate .button.desempate-blue { -fx-border-color: -sg7-azul-esquina; -fx-text-fill: -sg7-azul-esquina; }
+
+/* ---------- 30. Menú de acciones y listas desplegables ---------- */
+/* Doble clase: el contenido del menú cuelga del propio ContextMenu; así pesan más que las de app.css, que se lee después. */
+.context-menu .context-menu {
+    -fx-background-color: -sg7-superficie;
+    -fx-background-radius: 12px;
+    -fx-border-color: -sg7-linea;
+    -fx-border-radius: 12px;
+    -fx-padding: 6px;
+}
+.context-menu .context-menu .menu-item {
+    -fx-background-radius: 8px;
+    -fx-min-height: 40px;
+    -fx-pref-height: 40px;
+    -fx-padding: 0 12px 0 12px;
+}
+.context-menu .context-menu .menu-item .label {
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 14px;
+    -fx-text-fill: -sg7-texto;
+}
+.context-menu .context-menu .menu-item:focused { -fx-background-color: -sg7-gris-suave; }
+.context-menu .context-menu .menu-item:disabled { -fx-opacity: 1; }
+.context-menu .context-menu .menu-item:disabled .label { -fx-opacity: 1; -fx-text-fill: -sg7-gris; }
+.context-menu .context-menu .separator:horizontal .line { -fx-border-color: -sg7-linea transparent transparent transparent; }
+
+.combo-box-popup > .list-view {
+    -fx-background-color: -sg7-superficie;
+    -fx-background-radius: 12px;
+    -fx-border-color: -sg7-linea;
+    -fx-border-radius: 12px;
+    -fx-padding: 6px;
+}
+.combo-box-popup > .list-view .list-cell {
+    -fx-background-color: -sg7-superficie;
+    -fx-background-radius: 8px;
+    -fx-padding: 10px 12px 10px 12px;
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 14px;
+    -fx-text-fill: -sg7-texto;
+}
+.combo-box-popup > .list-view .list-cell:filled:hover,
+.combo-box-popup > .list-view .list-cell:filled:selected {
+    -fx-background-color: -sg7-gris-suave;
+    -fx-text-fill: -sg7-texto;
+}

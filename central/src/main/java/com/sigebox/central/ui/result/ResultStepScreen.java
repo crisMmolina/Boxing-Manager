@@ -220,9 +220,9 @@ public final class ResultStepScreen {
 
     /** Lo que se sella: esquinas, tarjetas finales firmadas, descuentos vigentes y el aviso de que no se cambia. */
     static VBox resumen(Sellado sellado) {
-        var red = new HBox(8, Ui.cornerDot(true), Ui.body(sellado.pelea().esquinaRoja()));
+        var red = new HBox(8, Modal.cuadroEsquina(true), Ui.body(sellado.pelea().esquinaRoja()));
         red.setAlignment(Pos.CENTER_LEFT);
-        var blue = new HBox(8, Ui.cornerDot(false), Ui.body(sellado.pelea().esquinaAzul()));
+        var blue = new HBox(8, Modal.cuadroEsquina(false), Ui.body(sellado.pelea().esquinaAzul()));
         blue.setAlignment(Pos.CENTER_LEFT);
         var descuentos = sellado.descuentos().stream()
                 .map(d -> "R" + d.round() + " " + Labels.of(d.esquina()) + " −" + d.puntos())

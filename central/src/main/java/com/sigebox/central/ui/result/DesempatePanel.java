@@ -57,8 +57,11 @@ final class DesempatePanel {
 
     static Node of(ResultService service, String fightId, int jueces, Confirma confirma, Label status,
             Runnable refresh) {
-        var box = new VBox(12, Ui.cardTitle("Empate: los jueces deben elegir ganador"));
+        var eyebrow = Ui.support("Desempate".toUpperCase(java.util.Locale.ROOT));
+        eyebrow.getStyleClass().add("desempate-eyebrow");
+        var box = new VBox(12, new VBox(2, eyebrow, Ui.cardTitle("Empate: los jueces deben elegir ganador")));
         box.setId("desempate");
+        box.getStyleClass().add("desempate");
         if (!service.desempatePedido(fightId)) {
             var pedir = Ui.primary("Pedir desempate a los jueces");
             pedir.setId("pedir-desempate");
@@ -70,7 +73,7 @@ final class DesempatePanel {
         }
         var veredicto = service.desempate(fightId);
         if (veredicto.divididas()) {
-            box.getChildren().addAll(new Label("La central decide"), new HBox(12,
+            box.getChildren().addAll(Ui.body("La central decide"), new HBox(12,
                     decide(service, fightId, Esquina.ROJA, confirma, status, refresh),
                     decide(service, fightId, Esquina.AZUL, confirma, status, refresh)));
             return box;
@@ -79,10 +82,11 @@ final class DesempatePanel {
         veredicto.elecciones().forEach(e -> eligieron.add(e.juez()));
         var progreso = Ui.support(progreso(eligieron.size(), jueces));
         progreso.setId("desempate-progreso");
+        progreso.getStyleClass().add("desempate-progreso");
         box.getChildren().add(progreso);
         for (int juez = 1; juez <= jueces; juez++) {
             if (!eligieron.contains(juez)) {
-                var fila = new HBox(12, new Label("Juez " + juez), capturar(service, fightId, juez, confirma, status,
+                var fila = new HBox(12, Ui.body("Juez " + juez), capturar(service, fightId, juez, confirma, status,
                         refresh));
                 fila.setAlignment(Pos.CENTER_LEFT);
                 box.getChildren().add(fila);
@@ -118,6 +122,7 @@ final class DesempatePanel {
             Label status, Runnable refresh) {
         var boton = Ui.secondary(nombre(esquina));
         boton.setId("decide-" + nombre(esquina).toLowerCase());
+        boton.getStyleClass().add(esquina == Esquina.ROJA ? "desempate-red" : "desempate-blue");
         boton.setOnAction(e -> hacer(boton, confirma, status, refresh,
                 "Ganará " + nombre(esquina) + " y el acta dirá que el desempate lo decidió la central.",
                 "La central decide", "Desempate decidido por la central.",

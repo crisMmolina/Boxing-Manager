@@ -2,6 +2,7 @@ package com.sigebox.central.ui.rounds;
 
 import com.sigebox.central.service.DescuentoService;
 import com.sigebox.central.ui.Labels;
+import com.sigebox.central.ui.theme.Modal;
 import com.sigebox.central.ui.theme.Theme;
 import com.sigebox.central.ui.theme.Ui;
 import com.sigebox.core.model.Descuento;
@@ -16,6 +17,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ChoiceDialog;
+import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextInputDialog;
 import javafx.scene.control.Tooltip;
@@ -48,6 +50,11 @@ final class DescuentosPanel {
 
         /** Motivo escrito; vacío si cancela. */
         Optional<String> motivo(String pregunta);
+
+        /** DSK-139: con la esquina, el título lleva su cuadro de color. */
+        default Optional<String> motivo(Esquina esquina, String pregunta) {
+            return motivo(pregunta);
+        }
     }
 
     /** Diálogos reales de JavaFX. */
@@ -59,14 +66,27 @@ final class DescuentosPanel {
 
         @Override
         public Optional<Integer> round(Esquina esquina, String pregunta, List<Integer> rounds, int actual) {
-            return Confirmacion.mostrar(rondaDialog(esquina, pregunta, rounds, actual));
+            return Confirmacion.mostrar(conEsquina(esquina, rondaDialog(esquina, pregunta, rounds, actual)));
         }
 
         @Override
         public Optional<String> motivo(String pregunta) {
-            return Confirmacion.mostrar(motivoDialog(pregunta));
+            return motivo(null, pregunta);
+        }
+
+        @Override
+        public Optional<String> motivo(Esquina esquina, String pregunta) {
+            return Confirmacion.mostrar(conEsquina(esquina, motivoDialog(pregunta)));
         }
     };
+
+    /** Pone el cuadro de color de {@code esquina} junto a la pregunta (v7.md §8.4, receta 28). */
+    private static <D extends Dialog<?>> D conEsquina(Esquina esquina, D dialog) {
+        if (esquina != null) {
+            dialog.setGraphic(Modal.cuadroEsquina(esquina == Esquina.ROJA));
+        }
+        return dialog;
+    }
 
     private final DescuentoService service;
     private final Supplier<String> fightId;
@@ -242,7 +262,7 @@ final class DescuentosPanel {
     }
 
     private void anular(Descuento d) {
-        ask.motivo("Anular: " + texto(d) + ". ¿Por qué?").ifPresent(motivo -> run(() -> service.anular(d.id(), motivo)));
+        ask.motivo(d.esquina(), "Anular: " + texto(d) + ". ¿Por qué?").ifPresent(motivo -> run(() -> service.anular(d.id(), motivo)));
     }
 
     private void run(Runnable action) {

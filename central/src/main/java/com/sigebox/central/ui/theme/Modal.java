@@ -71,6 +71,8 @@ public final class Modal {
     /** El texto de la opción que cancela. */
     private String cancelar = "Cancelar";
     private Button botonCancelar;
+    /** Lo que va antes del título, o {@code null}. */
+    private Node marca;
 
     private Scene escena;
     private Pane raiz;
@@ -154,6 +156,19 @@ public final class Modal {
                 .map(Stage::getScene);
     }
 
+    /** Un nodo antes del título, p. ej. el {@link #cuadroEsquina} de quien recibe un descuento (v7.md §8.4, receta 28). */
+    public Modal marca(Node nodo) {
+        marca = nodo;
+        return this;
+    }
+
+    /** El cuadro de color de una esquina (v7.md §5.8): acompaña a un texto que ya dice cuál es. */
+    public static Region cuadroEsquina(boolean roja) {
+        var c = new Region();
+        c.getStyleClass().addAll("cuadro-esquina", roja ? "red" : "blue");
+        return c;
+    }
+
     private void abrir(Scene destino) {
         escena = destino;
         raiz = (Pane) destino.getRoot();
@@ -162,6 +177,8 @@ public final class Modal {
         var encabezado = new Label(titulo);
         encabezado.getStyleClass().add("modal-titulo");
         encabezado.setWrapText(true);
+        encabezado.setGraphic(marca);
+        encabezado.setGraphicTextGap(10);
 
         // Un texto que se ajusta al ancho mide más alto a ese ancho que sin él: el cuerpo pide su altura a 512 px
         // (el ancho del cuadro menos el relleno), no a -1, para que el cuadro crezca con todo su contenido.

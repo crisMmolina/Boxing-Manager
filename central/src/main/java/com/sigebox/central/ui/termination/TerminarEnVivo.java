@@ -3,6 +3,7 @@ package com.sigebox.central.ui.termination;
 import com.sigebox.central.service.ResultService;
 import com.sigebox.central.service.TerminationService;
 import com.sigebox.central.ui.Labels;
+import com.sigebox.central.ui.theme.Modal;
 import com.sigebox.central.ui.theme.Theme;
 import com.sigebox.central.ui.theme.Ui;
 import com.sigebox.core.model.Esquina;
@@ -72,8 +73,8 @@ public final class TerminarEnVivo {
         motivo.setCellFactory(l -> new NameCell<>(TerminationService::label));
         motivo.setButtonCell(new NameCell<>(TerminationService::label));
         var esquina = new ComboBox<>(FXCollections.observableArrayList(Esquina.values()));
-        esquina.setCellFactory(l -> new NameCell<>(Labels::of));
-        esquina.setButtonCell(new NameCell<>(Labels::of));
+        esquina.setCellFactory(l -> new EsquinaCell());
+        esquina.setButtonCell(new EsquinaCell());
         var otro = new TextField();
 
         var dialog = Theme.dialog(new Dialog<ButtonType>());
@@ -112,6 +113,18 @@ public final class TerminarEnVivo {
         }
         return Optional.of(new Eleccion(m, otro.isDisabled() ? null : otro.getText(), g));
     };
+
+    /** Una esquina con su cuadro de color y su nombre (v7.md §8.4, receta 27). */
+    private static final class EsquinaCell extends ListCell<Esquina> {
+        @Override
+        protected void updateItem(Esquina item, boolean empty) {
+            super.updateItem(item, empty);
+            boolean vacia = empty || item == null;
+            setText(vacia ? null : Labels.of(item));
+            setGraphic(vacia ? null : Modal.cuadroEsquina(item == Esquina.ROJA));
+            setGraphicTextGap(10);
+        }
+    }
 
     /** Muestra el nombre visible de un valor, nunca su código. */
     private static final class NameCell<T> extends ListCell<T> {

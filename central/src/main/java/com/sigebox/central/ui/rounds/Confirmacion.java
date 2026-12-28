@@ -81,7 +81,6 @@ public final class Confirmacion {
             var texto = pane.getContentText();
             var caja = texto == null || texto.isBlank() ? new javafx.scene.layout.VBox(campo)
                     : new javafx.scene.layout.VBox(Ui.field(texto, campo));
-            caja.setPadding(new javafx.geometry.Insets(4, 4, 4, 4)); // el anillo de foco no se recorta
             cuerpo = caja;
         } else if (dialog instanceof javafx.scene.control.ChoiceDialog
                 && cuerpo instanceof javafx.scene.layout.Pane p && p.getChildren().stream().anyMatch(n -> n instanceof javafx.scene.control.ComboBox)) {
@@ -93,10 +92,13 @@ public final class Confirmacion {
             combo.setMaxWidth(Double.MAX_VALUE);
             var etiqueta = pane.getContentText();
             var caja = new javafx.scene.layout.VBox(Ui.field(etiqueta == null ? "" : etiqueta, combo));
-            caja.setPadding(new javafx.geometry.Insets(4, 4, 4, 4));
             cuerpo = caja;
         } else if (cuerpo != null) {
             pane.setContent(null); // el nodo pasa al modal: un nodo solo puede estar en un lugar
+            if (cuerpo instanceof javafx.scene.layout.Region r) {
+                r.getStyleClass().remove("content"); // la del diálogo de JavaFX trae relleno: el cuerpo va con el título
+                r.setPadding(javafx.geometry.Insets.EMPTY);
+            }
         } else {
             var texto = Ui.body(pane.getContentText() == null ? "" : pane.getContentText());
             texto.setWrapText(true);
@@ -108,6 +110,12 @@ public final class Confirmacion {
         }
         if (dialog instanceof Alert) {
             modal.seguro(quedarse == null ? "Cancelar" : quedarse.getText());
+        }
+        // Solo el cuadro de una esquina: el gráfico que pone JavaFX por su cuenta no va en la guía.
+        if (dialog.getGraphic() != null && dialog.getGraphic().getStyleClass().contains("cuadro-esquina")) {
+            var marca = dialog.getGraphic();
+            dialog.setGraphic(null);
+            modal.marca(marca);
         }
         boolean aceptado = modal.mostrar();
         return resultado(dialog, aceptado ? hacer : quedarse);
