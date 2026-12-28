@@ -11,17 +11,20 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import javafx.beans.binding.DoubleBinding;
 import javafx.geometry.Pos;
-import javafx.scene.input.KeyCode;
-import javafx.scene.input.KeyEvent;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 /**
@@ -42,6 +45,30 @@ public final class ElegirPelea {
 
         /** {@code true} si se acepta que los jueces se vuelvan a unir al pasar de {@code anterior} a {@code nueva}. */
         boolean confirmarCambioDeDivision(String anterior, String nueva);
+
+        /**
+         * {@code true} si se acepta dejar la pelea en vivo por {@code nueva} (DSK-132). {@code divisionQueSeDeja} viene
+         * solo si cambia de división: sus jueces se vuelven a unir.
+         */
+        default boolean confirmarCambioDePelea(PeleaDelEvento nueva, Optional<String> divisionQueSeDeja) {
+            return false;
+        }
+    }
+
+    /**
+     * «Cambiar pelea» en Jueces y En vivo (DSK-132): si la pelea activa se puede cambiar, y qué corre el botón (recibe la
+     * pelea que se ve en pantalla y dónde escribir un error).
+     */
+    public record Cambio(Predicate<String> sePuede, BiConsumer<String, Consumer<String>> pedir) {
+
+        /** El botón de contorno para la pelea {@code peleaId}. */
+        public Button boton(String peleaId, Consumer<String> aviso) {
+            var b = Ui.secondary("Cambiar pelea");
+            b.setId("cambiar-pelea");
+            b.setMinWidth(Region.USE_PREF_SIZE);
+            b.setOnAction(e -> pedir.accept(peleaId, aviso));
+            return b;
+        }
     }
 
     private final FuncionFlow flow;
@@ -66,6 +93,19 @@ public final class ElegirPelea {
      * (lleva a Jueces). Los errores van a {@code aviso}. No hace nada si ya hay un diálogo abierto.
      */
     public void abrir(Consumer<String> aviso, Runnable alIniciar) {
+        abrir(null, aviso, alIniciar);
+    }
+
+    /**
+     * Igual que {@link #abrir}, para dejar la pelea en vivo {@code actual} por la escogida antes de su primer round
+     * (DSK-132). Siempre pide confirmación y dice qué pasa con los jueces; cancelar no cambia nada.
+     */
+    public void cambiar(String actual, Consumer<String> aviso, Runnable alIniciar) {
+        abrir(actual, aviso, alIniciar);
+    }
+
+    /** {@code actual} es la pelea que se deja, o {@code null} si no hay ninguna en vivo. */
+    private void abrir(String actual, Consumer<String> aviso, Runnable alIniciar) {
         if (!enCurso.compareAndSet(false, true)) {
             return;
         }
@@ -77,11 +117,11 @@ public final class ElegirPelea {
                 enFx.execute(() -> fallo(ex, aviso));
                 return;
             }
-            enFx.execute(() -> elegir(lista, aviso, alIniciar));
+            enFx.execute(() -> elegir(actual, lista, aviso, alIniciar));
         });
     }
 
-    private void elegir(List<PeleaDelEvento> lista, Consumer<String> aviso, Runnable alIniciar) {
+    private void elegir(String actual, List<PeleaDelEvento> lista, Consumer<String> aviso, Runnable alIniciar) {
         Optional<PeleaDelEvento> escogida;
         try {
             escogida = dialogos.elegir(lista);
@@ -102,13 +142,20 @@ public final class ElegirPelea {
                 enFx.execute(() -> fallo(ex, aviso));
                 return;
             }
-            enFx.execute(() -> iniciar(pelea, anterior, aviso, alIniciar));
+            enFx.execute(() -> iniciar(actual, pelea, anterior, aviso, alIniciar));
         });
     }
 
-    private void iniciar(PeleaDelEvento pelea, Optional<TorneoService.Division> anterior, Consumer<String> aviso,
-            Runnable alIniciar) {
+    private void iniciar(String actual, PeleaDelEvento pelea, Optional<TorneoService.Division> anterior,
+            Consumer<String> aviso, Runnable alIniciar) {
         try {
+            if (actual != null) {
+                if (dialogos.confirmarCambioDePelea(pelea, anterior.map(TorneoQuery::titulo))) {
+                    flow.cambiar(actual, pelea);
+                    alIniciar.run();
+                }
+                return;
+            }
             if (anterior.isPresent() && !dialogos.confirmarCambioDeDivision(TorneoQuery.titulo(anterior.get()),
                     TorneoQuery.titulo(pelea.division()))) {
                 return; // cancelar el aviso no cambia nada
@@ -220,6 +267,18 @@ public final class ElegirPelea {
                         + "división» y la mesa aprueba a los jueces de «" + nueva + "» en la pelea nueva."));
     }
 
+    /** Lo que se confirma al cambiar la pelea en vivo: cuál entra, qué pasa con la que se deja y con los jueces. */
+    static VBox avisoDeCambio(PeleaDelEvento nueva, Optional<String> divisionQueSeDeja) {
+        return new VBox(12,
+                Ui.body("Pasas a la pelea " + nueva.numero() + ": " + nueva.roja().nombre() + " vs "
+                        + nueva.azul().nombre() + " · " + TorneoQuery.titulo(nueva.division()) + "."),
+                Ui.support("La pelea que dejas vuelve a estar por pelear."),
+                Ui.support(divisionQueSeDeja
+                        .map(d -> "Los jueces de «" + d + "» vuelven a Unirse con los códigos de la pelea nueva.")
+                        .orElse("Los jueces aprobados pasan solos a la pelea nueva. Quien espera aprobación se une otra vez "
+                                + "con el código nuevo.")));
+    }
+
     /** Los diálogos de la app (JavaFX): el buscador con la lista y el aviso de cambio de división. */
     public static final Dialogos DIALOGS = new Dialogos() {
         @Override
@@ -235,6 +294,12 @@ public final class ElegirPelea {
         @Override
         public boolean confirmarCambioDeDivision(String anterior, String nueva) {
             return new Modal("Cambiar de división", avisoDeDivision(anterior, nueva), "Cambiar de división")
+                    .seguro("Cancelar").mostrar();
+        }
+
+        @Override
+        public boolean confirmarCambioDePelea(PeleaDelEvento nueva, Optional<String> divisionQueSeDeja) {
+            return new Modal("Cambiar pelea", avisoDeCambio(nueva, divisionQueSeDeja), "Cambiar pelea")
                     .seguro("Cancelar").mostrar();
         }
     };

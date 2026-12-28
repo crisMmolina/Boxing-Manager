@@ -201,6 +201,11 @@ public final class CombateService {
         });
     }
 
+    /** {@code true} si la pelea es de un combate del torneo y todavía se puede cambiar por otra (DSK-132). */
+    public boolean sePuedeCambiar(String peleaId) {
+        return peleaId != null && fights.preparada(peleaId) && combates.findByPelea(peleaId).isPresent();
+    }
+
     /** El combate, si se puede pelear ya: con sus dos esquinas, sin resultado y sin pelea. */
     private CombateRow listo(String evento, long combateId) {
         var fila = combate(evento, combateId);
