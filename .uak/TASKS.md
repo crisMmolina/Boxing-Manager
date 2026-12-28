@@ -4302,6 +4302,24 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.db.*' --tests 'com.sigebox.central.server.*' --tests 'com.sigebox.central.service.*' --tests 'com.sigebox.central.RestaurarAppTest' --tests 'com.sigebox.central.ui.setup.*' --tests 'com.sigebox.central.ui.result.*'`
 - **Next step:** `TrasRestaurarTest`: leer la lista, guardar, cerrar una pelea, leer, restaurar y volver a leer
 
+## DSK-152 · Una base que no se puede abrir no deja su archivo tomado
+
+- **Type:** bug
+- **Priority:** P1
+- **Estimate:** 0.25 d
+- **Rubric / Spec:** docs/specs/014-correcciones-uso/ · seguimiento de DSK-151 (CI de Windows en rojo en aa88e744)
+- **Depends on:** DSK-151
+- **Paths:** central/src/main/java/com/sigebox/central/db/Database.java, central/src/test/java/com/sigebox/central/db/AperturaFallidaTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/db/Respaldo.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - `Database.open` cierra su conexión si el archivo no es una base válida o si una migración falla, y conserva el error original (prueba)
+  - En Windows se puede borrar el archivo después del rechazo: `RespaldoManipuladoTest.ningunMensajeDiceLaRutaTemporal` pasa en la CI sin editarla
+  - Las pruebas existentes siguen verdes sin editarlas
+- **Tests:** abrirUnArchivoDanadoNoDejaLaConexionAbierta, siFallaUnaMigracionTambienSeCierra
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.db.*'`
+- **Next step:** `AperturaFallidaTest`: contar los archivos abiertos antes y después de abrir uno que no es una base
+
 ## DSK-135 · Sesiones se explica sola: qué ronda es, qué falta y quién espera rival
 
 - **Type:** feature
