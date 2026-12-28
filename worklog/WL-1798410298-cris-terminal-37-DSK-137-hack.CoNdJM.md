@@ -1,7 +1,7 @@
 # worklog/WL-1798410298-cris-terminal-37-DSK-137-hack.CoNdJM.md · DSK-137
 
 ## Live summary
-- Done: Verify inicio.* 57/0 y theme.* 107/0 sobre dc537a7; 20 capturas claro/oscuro; design-critic SHIP dc537a7
+- Done: inicio.*, theme.* y ScreensTourTest: 179 pruebas, 0 fallos sobre c1ad3a8; design-critic SHIP c1ad3a8
 - Decision: Own branch and worktree
 - Why: Parallel work without touching the main checkout
 - Failing: No validation run yet
@@ -15,3 +15,4 @@
 - 1798420430 | CLAIMED | zoe | handover; cris-terminal-37 → zoe-6 by zoe | Harness: claude-code | Model: claude-opus-5-6
 - 1798422150 | REVIEW | zoe-6 | done; PR https://github.com/crisMmolina/Boxing-Manager/pull/352; evidence: Verify inicio.* 57/0 y theme.* 107/0 sobre dc537a7; 20 capturas claro/oscuro; design-critic SHIP dc537a7; reviewer: - | Harness: unknown | Model: unknown
 - 1798422368 | REVIEW | zoe-1 | review; reject; SHA dc537a7f4fc2b17efab374df29c84cfe8ef7dfc6; reviewer zoe-1; cause other (checks red) | Harness: claude-code | Model: claude-opus-5-6
+- 1798422890 | REVIEW | zoe-6 | done; PR https://github.com/crisMmolina/Boxing-Manager/pull/352; evidence: inicio.*, theme.* y ScreensTourTest: 179 pruebas, 0 fallos sobre c1ad3a8; design-critic SHIP c1ad3a8; reviewer: - | Harness: unknown | Model: unknown
