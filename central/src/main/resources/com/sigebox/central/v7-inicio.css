@@ -192,3 +192,29 @@
 .inicio-motivo .icon-shape { -fx-stroke: -sg7-ambar; }
 .inicio-fila:disabled, .inicio-fila:disabled .label { -fx-opacity: 1; }
 .inicio-fila:disabled .label.inicio-enlace { -fx-text-fill: -sg7-texto-2; -fx-underline: false; -fx-opacity: 0.55; }
+
+/* DSK-133: «Guardar respaldo» y su resultado (docs/design/v7.md §5.14). Éxito con ✓ verde y fallo con ⚠ ámbar: el
+   icono y el texto dicen lo mismo que el color. */
+.respaldo-estado {
+    -fx-font-size: 13px;
+    -fx-padding: 10px 14px 10px 14px;
+    -fx-background-radius: 12px;
+    -fx-border-radius: 12px;
+    -fx-border-width: 1px;
+    -fx-border-color: -sg7-linea;
+    -fx-background-color: transparent;
+    -fx-text-fill: -sg7-texto-2;
+}
+.respaldo-estado.respaldo-curso .icon-shape { -fx-stroke: -sg7-texto-2; }
+.respaldo-estado.respaldo-exito {
+    -fx-background-color: -sg7-verde-suave;
+    -fx-border-color: transparent;
+    -fx-text-fill: -sg7-verde;
+}
+.respaldo-estado.respaldo-exito .icon-shape { -fx-stroke: -sg7-verde; }
+.respaldo-estado.respaldo-fallo {
+    -fx-background-color: -sg7-ambar-suave;
+    -fx-border-color: transparent;
+    -fx-text-fill: -sg7-ambar;
+}
+.respaldo-estado.respaldo-fallo .icon-shape { -fx-stroke: -sg7-ambar; }

@@ -28,6 +28,7 @@ import com.sigebox.central.ui.help.HelpPanel;
 import com.sigebox.central.ui.inicio.InicioQuery;
 import com.sigebox.central.ui.inicio.InicioScreen;
 import com.sigebox.central.ui.inicio.Nav;
+import com.sigebox.central.ui.inicio.RespaldoAccion;
 import com.sigebox.central.ui.log.LogQuery;
 import com.sigebox.central.ui.log.LogScreen;
 import com.sigebox.central.ui.result.ReporteDelEvento;
@@ -264,8 +265,10 @@ public final class App {
                     combates);
             // DSK-094: Inicio dice «N de M peleas» de cada evento con las peleas del evento.
             // DSK-128: abrir otro evento espera a que cierre la pelea activa, sea de un evento o suelta.
+            // DSK-133: «Guardar respaldo» copia la base en uso con VACUUM INTO, sin frenar una pelea en vivo.
             InicioScreen.register(screens, new InicioQuery(db, service, delEvento), service,
-                    id -> show(screens, root, content, id), () -> peleas.findActive().isPresent());
+                    id -> show(screens, root, content, id), () -> peleas.findActive().isPresent(),
+                    new RespaldoAccion(db.file(), RespaldoAccion.DIALOGOS));
             SesionesScreen.register(screens, torneo, sesiones, id -> show(screens, root, content, id),
                     SesionesScreen.acciones(() -> show(screens, root, content, JUECES)));
             var current = new String[1];
