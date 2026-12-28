@@ -4455,13 +4455,13 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 0.5 d
 - **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §E · punto 11
 - **Depends on:** DSK-125, DSK-140
-- **Paths:** central/src/main/java/com/sigebox/central/export/HojaMembretada.java, central/src/main/java/com/sigebox/central/export/ExportService.java, central/src/main/java/com/sigebox/central/export/ReporteLlave.java, central/src/main/java/com/sigebox/central/export/ReporteAvance.java, central/src/test/java/com/sigebox/central/export/MarcaEnArchivosTest.java
+- **Paths:** central/src/main/java/com/sigebox/central/export/HojaMembretada.java, central/src/main/java/com/sigebox/central/export/ExportService.java, central/src/main/java/com/sigebox/central/export/ReporteLlave.java, central/src/main/java/com/sigebox/central/export/ReporteAvance.java, central/src/main/java/com/sigebox/central/export/ReporteSesion.java, central/src/main/java/com/sigebox/central/export/SvgLogo.java, central/src/test/java/com/sigebox/central/export/MarcaEnArchivosTest.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
   - PDF de pelea, evento, sesión, llave y avance llevan el logo sin encimar título ni tabla, con nombres largos
   - Excel lleva el logo arriba de la tabla sin tapar celdas ni mover columnas (fastexcel 0.20.2 trae imágenes); CSV no puede llevarlo y se dice
   - Se abren las páginas del PDF y las hojas del Excel y se adjuntan capturas; design-critic SHIP
-  - `HojaMembretadaTest` fija el dibujo anterior: pedir `allow --tests` a cris
+  - Las pruebas existentes de `export` siguen verdes sin editarlas
 - **Tests:** todasLasExportacionesUsanElMismoDibujo, elMembreteNoSeEncimaConElTitulo, elExcelConLogoConservaSusCeldas
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.export.*'`
 - **Next step:** `MarcaEnArchivosTest`: generar cada archivo y comprobar el logo y las celdas
