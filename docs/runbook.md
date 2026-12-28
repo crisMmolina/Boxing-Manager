@@ -142,4 +142,16 @@ No hace falta cerrar la pelea en vivo para respaldar: la copia incluye lo últim
 
 **Si la copia se interrumpe** (se apaga la laptop, se saca el USB o pasan los 30 segundos al cerrar): pueden quedar archivos `.sigebox-respaldo-*` en la carpeta del destino. Son una copia incompleta y se pueden borrar a mano. Un respaldo anterior con el mismo nombre no se toca.
 
-**Restaurar:** la app todavía no restaura un respaldo (DSK-134). Guarda la copia y no la pongas a mano en lugar de `sigebox.db`: junto a un `sigebox.db-wal` viejo puede dañar la base.
+### Restaurar un respaldo
+
+Restaurar **reemplaza toda la base** (todos los eventos, peleas y resultados). Antes de hacerlo, piensa si el respaldo es el que quieres.
+
+1. Cierra la pelea en curso. Con una pelea sin cerrar la central no restaura.
+2. En **Inicio**, pulsa **Restaurar respaldo** y elige el archivo `.db`.
+3. La central lo revisa primero, sin tocar nada. Si está dañado, no es de SIGEBOX o es de una versión más nueva, lo dice y no cambia nada.
+4. El diálogo dice cuántos eventos trae y que reemplaza lo actual. El foco empieza en **Cancelar**: para confirmar, elige **Restaurar**.
+5. Al terminar, la central usa la base restaurada. Los teléfonos de los jueces se vuelven a unir y la mesa los aprueba de nuevo.
+
+**Volver atrás:** antes de reemplazar, la central guarda la base anterior junto a `sigebox.db`, con el nombre `sigebox-respaldo-antes-de-restaurar-AAAA-MM-DD-HHmm.db`. El mensaje final dice cómo se llama. Para volver, repite los pasos 2 a 4 con ese archivo.
+
+Si la restauración falla a mitad, la central vuelve a dejar la base anterior y dice que no restauró nada. No copies archivos a mano sobre `sigebox.db`: junto a un `sigebox.db-wal` viejo puede dañar la base.

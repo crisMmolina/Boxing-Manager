@@ -4,6 +4,7 @@ import com.sigebox.central.db.Database;
 import com.sigebox.core.model.EstadoRound;
 import com.sigebox.core.model.Pelea;
 import com.sigebox.central.db.PeleaRepository;
+import com.sigebox.central.db.Respaldo;
 import com.sigebox.central.db.RecoveryService;
 import com.sigebox.central.export.ExportService;
 import com.sigebox.central.server.JudgeHub;
@@ -49,6 +50,7 @@ import com.sigebox.central.ui.theme.Logo;
 import com.sigebox.central.ui.theme.SideNav;
 import com.sigebox.central.ui.theme.Theme;
 import com.sigebox.central.ui.theme.Ui;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -80,6 +82,19 @@ public final class App {
 
     public static void main(String[] args) {
         Application.launch(Window.class, args);
+    }
+
+    /** Los ids de todas las peleas de la base: las que hay que soltar en los teléfonos y tokens tras restaurar. */
+    static List<String> idsDePeleas(Database db) {
+        return db.inTransaction(c -> {
+            var ids = new ArrayList<String>();
+            try (var st = c.createStatement(); var rs = st.executeQuery("SELECT id FROM fight")) {
+                while (rs.next()) {
+                    ids.add(rs.getString(1));
+                }
+            }
+            return ids;
+        });
     }
 
     /**
@@ -295,9 +310,36 @@ public final class App {
             // DSK-094: Inicio dice «N de M peleas» de cada evento con las peleas del evento.
             // DSK-128: abrir otro evento espera a que cierre la pelea activa, sea de un evento o suelta.
             // DSK-133: «Guardar respaldo» copia la base en uso con VACUUM INTO, sin frenar una pelea en vivo.
+            // DSK-134: «Restaurar respaldo» corre con los mismos candados que las pantallas: servicio de combates →
+            // FightService → TorneoService → hub → base. Las peleas de la base anterior se sueltan al terminar.
+            var torneoServicio = torneo.torneo();
+            var peleasAnteriores = new ArrayList<String>();
+            Respaldo.Candado candadoRestauracion = trabajo -> {
+                synchronized (combates) {
+                    synchronized (fights) {
+                        synchronized (torneoServicio) {
+                            hub.exclusivo(() -> {
+                                peleasAnteriores.clear();
+                                peleasAnteriores.addAll(idsDePeleas(db));
+                                trabajo.run();
+                                return null;
+                            });
+                        }
+                    }
+                }
+            };
+            Runnable alRestaurar = () -> {
+                for (var id : peleasAnteriores) {
+                    loaded.tokens().forget(id);
+                    hub.peleaCambiada(id, 0, false); // ningún teléfono queda aprobado contra una pelea que ya no existe
+                }
+                peleasAnteriores.clear();
+                show(screens, root, content, InicioScreen.ID);
+            };
             InicioScreen.register(screens, new InicioQuery(db, service, delEvento), service,
                     id -> show(screens, root, content, id), () -> peleas.findActive().isPresent(),
-                    new RespaldoAccion(db.file(), RespaldoAccion.DIALOGOS));
+                    new RespaldoAccion(db.file(), RespaldoAccion.DIALOGOS)
+                            .restaurando(db, candadoRestauracion, alRestaurar));
             SesionesScreen.register(screens, torneo, sesiones, id -> show(screens, root, content, id),
                     SesionesScreen.acciones(() -> show(screens, root, content, JUECES)));
             var current = new String[1];
