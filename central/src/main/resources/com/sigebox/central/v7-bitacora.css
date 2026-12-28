@@ -208,6 +208,15 @@
 .chip.pending > .bitacora-punto { -fx-background-color: -sg7-ambar; }
 .bitacora-v7 .label.bitacora-vacia { -fx-text-fill: -sg7-texto-2; }
 
+/* §5.14 Atención: la lectura falló. Fondo ámbar suave, ícono y texto ámbar; «Reintentar» queda como secundario. */
+.bitacora-v7 .bitacora-aviso {
+    -fx-background-color: -sg7-ambar-suave;
+    -fx-background-radius: 12px;
+    -fx-padding: 12px 16px 12px 16px;
+}
+.bitacora-v7 .bitacora-aviso .label { -fx-text-fill: -sg7-ambar; }
+.bitacora-v7 .bitacora-aviso .icon-shape { -fx-stroke: -sg7-ambar; }
+
 /* ---------- 18. Términos ---------- */
 
 .terminos-v7 .label.screen-title {
@@ -283,6 +292,11 @@
     -fx-border-color: -sg7-linea;
 }
 .ayuda-v7 .help-status .label.support { -fx-font-size: 13px; -fx-text-fill: -sg7-texto-2; }
+/* §5.6 Punto de 8 px con texto de 13 px: verde si están todos (§5.2), ámbar si faltan, gris si no hay ninguno. */
+.ayuda-v7 .help-status .label.body { -fx-font-size: 13px; -fx-text-fill: -sg7-texto; }
+.ayuda-v7 .help-status .dot { -fx-fill: -sg7-gris; -fx-stroke: transparent; }
+.ayuda-v7 .help-status .dot.faltan-jueces { -fx-fill: -sg7-ambar; }
+.ayuda-v7 .help-status .dot.connected { -fx-fill: -sg7-verde; }
 .ayuda-v7 .help-status .label.help-status-value {
     -fx-font-family: "Montserrat ExtraBold";
     -fx-font-size: 26px;

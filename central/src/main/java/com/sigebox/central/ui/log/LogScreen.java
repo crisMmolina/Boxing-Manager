@@ -3,6 +3,7 @@ package com.sigebox.central.ui.log;
 import com.sigebox.central.ui.Labels;
 import com.sigebox.central.ui.LiveRefresh;
 import com.sigebox.central.ui.Screens;
+import com.sigebox.central.ui.theme.Icons;
 import com.sigebox.central.ui.theme.Skeleton;
 import com.sigebox.central.ui.theme.Ui;
 import com.sigebox.core.model.EventoBitacora;
@@ -12,7 +13,9 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executor;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
@@ -131,7 +134,7 @@ public final class LogScreen {
                 setGraphic(empty || code == null ? null : typeChip(code));
             }
         });
-        fija(tipo, 262); // completo, también los del torneo ("Resultado capturado desde papel")
+        fija(tipo, 300); // completo: el más largo, "Divisiones creadas del concentrado", y "Resultado capturado desde papel"
         table.getColumns().add(tipo);
         var detalle = conTooltip(column("Detalle", e -> sinIds(
                 Labels.mensaje(e.tipo(), e.detalle()).replace("función ", "evento "), nombres.get())));
@@ -164,15 +167,28 @@ public final class LogScreen {
                 .map(alto -> Math.max(ALTO_MINIMO, alto.doubleValue() - FUERA_DE_LA_TABLA)).orElse(ALTO_MINIMO));
 
         var filter = new AtomicReference<>(new Filter(null, null, null));
+        // Lectura fallida (§5.14 «Atención»): sin datos, el aviso ocupa la tabla; con datos, queda encima de la tarjeta.
+        var conDatos = new AtomicBoolean(false);
+        var refresco = new AtomicReference<LiveRefresh<Snapshot>>();
+        var reintentar = Ui.secondary("Reintentar");
+        reintentar.setOnAction(e -> refresco.get().poke());
+        var aviso = avisoDeLectura(reintentar);
         var live = LiveRefresh.watch(root, reads, () -> {
-            var f = filter.get();
-            var elegida = f.division() == null ? null : Long.valueOf(f.division());
-            var divisiones = query.divisiones();
-            var rows = query.find(new LogQuery.Filtro(f.fight(), elegida, f.type()), LogQuery.DEFAULT_LIMIT);
-            var porId = new java.util.LinkedHashMap<String, String>();
-            divisiones.forEach(d -> porId.put(String.valueOf(d.id()), d.titulo()));
-            return new Snapshot(f, rows, query.fights(), List.copyOf(porId.keySet()), query.types(),
-                    query.nombres(), porId);
+            try {
+                var f = filter.get();
+                var elegida = f.division() == null ? null : Long.valueOf(f.division());
+                var divisiones = query.divisiones();
+                var rows = query.find(new LogQuery.Filtro(f.fight(), elegida, f.type()), LogQuery.DEFAULT_LIMIT);
+                var porId = new java.util.LinkedHashMap<String, String>();
+                divisiones.forEach(d -> porId.put(String.valueOf(d.id()), d.titulo()));
+                var leida = new Snapshot(f, rows, query.fights(), List.copyOf(porId.keySet()), query.types(),
+                        query.nombres(), porId);
+                Platform.runLater(() -> root.getChildren().remove(aviso)); // una lectura buena quita el aviso
+                return leida;
+            } catch (RuntimeException e) {
+                Platform.runLater(() -> avisar(root, slot, aviso, conDatos.get()));
+                throw e; // LiveRefresh lo registra en el log
+            }
         }, s -> {
             nombres.set(s.nombres());
             titulos.set(s.divisiones());
@@ -188,7 +204,9 @@ public final class LogScreen {
             count.setText(s.rows().size() + " eventos"
                     + (s.rows().size() == LogQuery.DEFAULT_LIMIT ? " (los más recientes)" : ""));
             LiveRefresh.swap(slot, List.of(table));
+            conDatos.set(true);
         });
+        refresco.set(live);
         Runnable choose = () -> {
             filter.set(new Filter(chosen(fight), chosen(division), chosen(type)));
             live.poke();
@@ -197,6 +215,26 @@ public final class LogScreen {
         division.setOnAction(e -> choose.run());
         type.setOnAction(e -> choose.run());
         return root;
+    }
+
+    /** El aviso de una lectura que falló: el motivo, el ícono de alerta de §5.14 y «Reintentar». */
+    private static HBox avisoDeLectura(Button reintentar) {
+        var texto = Ui.body("No se pudo leer la bitácora.");
+        texto.setGraphic(Icons.icon("circle-alert", 16));
+        texto.setGraphicTextGap(10);
+        var aviso = new HBox(12, texto, Ui.grow(), reintentar);
+        aviso.getStyleClass().add("bitacora-aviso");
+        aviso.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        return aviso;
+    }
+
+    /** Muestra el aviso: ocupa la tabla si aún no hay datos; si los hay, queda encima de la tarjeta. */
+    private static void avisar(VBox root, VBox slot, Node aviso, boolean conDatos) {
+        if (!conDatos) {
+            LiveRefresh.swap(slot, List.of(aviso));
+        } else if (!root.getChildren().contains(aviso)) {
+            root.getChildren().add(root.getChildren().size() - 1, aviso); // antes de la tarjeta
+        }
     }
 
     /** Cambia el id interno de una pelea que aparezca en un detalle por su nombre (spec 005). */

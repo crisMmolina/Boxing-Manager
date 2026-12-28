@@ -6,29 +6,42 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sigebox.central.db.Database;
 import com.sigebox.central.db.EventLog;
+import com.sigebox.central.db.FuncionRepository;
 import com.sigebox.central.server.SeatTokens;
+import com.sigebox.central.service.CombateService;
 import com.sigebox.central.service.FightService;
 import com.sigebox.central.service.FuncionService;
 import com.sigebox.central.service.FuncionService.Esquinas;
+import com.sigebox.central.service.PeleasDelEvento;
+import com.sigebox.central.service.ResultService;
+import com.sigebox.central.service.SesionService;
+import com.sigebox.central.service.TorneoService;
 import com.sigebox.central.ui.LiveRefresh;
 import com.sigebox.central.ui.Screens;
 import com.sigebox.central.ui.help.HelpButton;
 import com.sigebox.central.ui.help.HelpPanel;
 import com.sigebox.central.ui.inicio.Nav;
+import com.sigebox.central.ui.rounds.RoundsScreen;
 import com.sigebox.central.ui.terms.TermsGate;
 import com.sigebox.central.ui.terms.TermsScreen;
 import com.sigebox.central.ui.theme.FxTest;
 import com.sigebox.central.ui.theme.PageHeader;
 import com.sigebox.central.ui.theme.SideNav;
 import com.sigebox.central.ui.theme.Theme;
+import com.sigebox.core.model.MotivoTerminacion;
+import com.sigebox.core.torneo.FilaConcentrado;
+import com.sigebox.core.torneo.Metodo;
+import com.sigebox.core.torneo.ResultadoCombate.Ganador;
 import java.awt.image.BufferedImage;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.Callable;
 import java.util.function.Consumer;
+import javafx.event.ActionEvent;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -42,6 +55,7 @@ import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.image.WritableImage;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -176,6 +190,54 @@ class BitacoraV7Test {
         }
     }
 
+    /** Datos inventados del torneo de la prueba (como en {@code LogEventoTest}): tres divisiones de 4, 4 y 2 lugares. */
+    private static final String EVENTO_TORNEO = "ev-bitacora-v7";
+    private static final List<FilaConcentrado> FILAS = List.of(
+            FilaConcentrado.cruda(2, "Ana Ficticia Uno", "Club Norte", "Femenil", "SUB 15", "54"),
+            FilaConcentrado.cruda(3, "Berta Ficticia Dos", "Club Sur", "Femenil", "SUB 15", "54"),
+            FilaConcentrado.cruda(4, "Carla Ficticia Tres", "Club Este", "Femenil", "SUB 15", "54"),
+            FilaConcentrado.cruda(5, "Dora Ficticia Cuatro", "Club Oeste", "Femenil", "SUB 15", "54"),
+            FilaConcentrado.cruda(6, "Elio Ficticio Cinco", "Club Norte", "Varonil", "SUB 15", "60"),
+            FilaConcentrado.cruda(7, "Fito Ficticio Seis", "Club Sur", "Varonil", "SUB 15", "60"),
+            FilaConcentrado.cruda(8, "Gael Ficticio Siete", "Club Este", "Varonil", "SUB 15", "60"),
+            FilaConcentrado.cruda(9, "Hugo Ficticio Ocho", "Club Oeste", "Varonil", "SUB 15", "60"),
+            FilaConcentrado.cruda(10, "Ivo Ficticio Nueve", "Club Norte", "Varonil", "SUB 15", "66"),
+            FilaConcentrado.cruda(11, "Joel Ficticio Diez", "Club Sur", "Varonil", "SUB 15", "66"));
+
+    /** La consulta del torneo, sembrada la primera vez; cada pantalla nueva se arma sobre ella. */
+    private LogQuery consultaDelTorneo;
+
+    /** Un torneo con tres divisiones sorteadas y un resultado de papel: el caso más ancho de la bitácora. */
+    private Node bitacoraConDivisiones() {
+        if (consultaDelTorneo == null) {
+            new FuncionRepository(db).save(
+                    new FuncionRepository.FuncionRow(EVENTO_TORNEO, "Copa inventada", "2026-12-21", 3, 3));
+            var torneo = new TorneoService(db, () -> 11L);
+            torneo.revisar(EVENTO_TORNEO, FILAS);
+            torneo.confirmar(EVENTO_TORNEO);
+            for (var d : torneo.divisiones(EVENTO_TORNEO)) {
+                torneo.sortear(EVENTO_TORNEO, d.id());
+            }
+            var fights = new FightService(db, new SeatTokens(), () -> LocalDate.of(2026, 12, 21));
+            var resultados = new ResultService(db, new ResultService.Broadcaster() {
+                @Override
+                public void fightEnded(String fightId, MotivoTerminacion reason) {
+                }
+
+                @Override
+                public void fightClosed(String fightId) {
+                }
+            });
+            var combates = new CombateService(db, torneo, fights, resultados);
+            var sesiones = new SesionService(db, torneo, combates);
+            var peleas = new PeleasDelEvento(db, torneo, combates, sesiones, new FuncionService(db, fights));
+            sesiones.capturarPapel(EVENTO_TORNEO, peleas.peleas(EVENTO_TORNEO).get(0).combateId(), Ganador.ROJA,
+                    Metodo.RSC, 1, null);
+            consultaDelTorneo = new LogQuery(db, () -> Optional.of(EVENTO_TORNEO), peleas);
+        }
+        return LogScreen.build(consultaDelTorneo, LiveRefresh.DIRECT);
+    }
+
     /** Siembra la base una sola vez por prueba (la segunda llamada solo vuelve a armar la pantalla). */
     private boolean sembrada;
 
@@ -232,6 +294,80 @@ class BitacoraV7Test {
             assertTrue(cuenta.getWidth() >= cuenta.prefWidth(-1) - 0.5, "la cuenta no se corta");
             var limites = cuenta.localToScene(cuenta.getBoundsInLocal());
             assertTrue(limites.getMaxX() <= 1100, limites.toString());
+            return null;
+        });
+    }
+
+    /** Con divisiones son tres filtros: en 1100 px caben en su fila junto con la cuenta, y el tipo largo no se corta. */
+    @Test
+    void conDivisionesLosTresFiltrosYLaCuentaCabenEnUnaFila() throws Exception {
+        var pantalla = enFx(this::bitacoraConDivisiones);
+        enFx(() -> {
+            var raiz = ventana(pantalla);
+            var fila = (HBox) conClase(raiz, "bitacora-filtros").get(0);
+            assertEquals(3, deTipo(fila, ComboBox.class).size(), "Pelea, División y Tipo");
+            for (var hijo : fila.getChildren()) {
+                assertTrue(hijo.getBoundsInParent().getMaxX() <= fila.getWidth() + 0.5,
+                        hijo.getStyleClass() + " se sale de la fila: " + hijo.getBoundsInParent());
+            }
+            for (var combo : deTipo(fila, ComboBox.class)) {
+                assertTrue(combo.getWidth() >= 110 - 0.5, "un filtro no cabe: " + combo.getWidth());
+            }
+            var cuenta = (Label) conClase(raiz, "bitacora-cuenta").get(0);
+            assertTrue(cuenta.getHeight() < 30, "la cuenta va en una línea: " + cuenta.getHeight());
+            var tabla = deTipo(raiz, TableView.class).get(0);
+            // Cada tipo (con su punto, v7 §5.6) se pinta completo: lo que se ve, con «…» si se corta, contra el texto.
+            var tipos = deTipo(tabla, Label.class).stream().filter(l -> l.getStyleClass().contains("chip")).toList();
+            assertTrue(tipos.stream().anyMatch(l -> l.getText().contains("papel")), "falta el tipo del papel");
+            assertTrue(tipos.stream().anyMatch(l -> l.getText().startsWith("Divisiones creadas")), "falta el tipo más largo");
+            for (var tipo : tipos) {
+                var pintado = deTipo(tipo, javafx.scene.text.Text.class).get(0).getText();
+                assertEquals(tipo.getText(), pintado, "el tipo se corta: " + tipo.getText());
+            }
+            return null;
+        });
+    }
+
+    /** Error (§5.14 «Atención»): si la primera lectura falla, la pantalla lo dice y deja reintentar. */
+    @Test
+    void siLaPrimeraLecturaFallaLoDiceYDejaReintentar() throws Exception {
+        var rota = Database.open(dir.resolve("rota.db"));
+        var consulta = new LogQuery(rota);
+        rota.close();
+        var pantalla = enFx(() -> LogScreen.build(consulta, LiveRefresh.DIRECT));
+        enFx(() -> null); // deja correr el aviso que la lectura fallida pone en el hilo de JavaFX
+        enFx(() -> {
+            var raiz = ventana(pantalla);
+            var aviso = conClase(raiz, "bitacora-aviso");
+            assertEquals(1, aviso.size(), "falta el aviso de la lectura");
+            assertEquals("No se pudo leer la bitácora.", deTipo(aviso.get(0), Label.class).get(0).getText());
+            assertEquals("Reintentar", boton(raiz, "Reintentar").getText());
+            return null;
+        });
+    }
+
+    /** Error con datos en pantalla: el aviso queda encima y la tabla conserva lo que ya mostraba. */
+    @Test
+    void conDatosUnFalloNoVaciaLaTabla() throws Exception {
+        var caida = Database.open(dir.resolve("caida.db"));
+        new EventLog(caida).append(null, "APP_START", "arranque");
+        var consulta = new LogQuery(caida);
+        var pantalla = enFx(() -> LogScreen.build(consulta, LiveRefresh.DIRECT));
+        enFx(() -> null);
+        var filas = new int[1];
+        enFx(() -> {
+            var raiz = ventana(pantalla);
+            assertEquals(0, conClase(raiz, "bitacora-aviso").size());
+            filas[0] = deTipo(raiz, TableView.class).get(0).getItems().size();
+            caida.close();
+            deTipo(raiz, ComboBox.class).get(0).getOnAction().handle(new ActionEvent()); // vuelve a leer: falla
+            return null;
+        });
+        enFx(() -> null); // deja correr el aviso
+        enFx(() -> {
+            var raiz = ventana(pantalla);
+            assertEquals(1, conClase(raiz, "bitacora-aviso").size(), "el fallo se avisa");
+            assertEquals(filas[0], deTipo(raiz, TableView.class).get(0).getItems().size(), "la tabla conserva sus filas");
             return null;
         });
     }
@@ -313,6 +449,31 @@ class BitacoraV7Test {
         }
     }
 
+    /** Ayuda, v7 §5.6 y §5.2: el punto de jueces mide 8 px y su color dice el estado (ámbar si faltan jueces). */
+    @Test
+    void elPuntoDeJuecesEsDeOchoPxYSuColorDiceElEstado() throws Exception {
+        enFx(() -> {
+            if (Theme.mode() != Theme.Mode.LIGHT) {
+                Theme.toggle();
+            }
+            HelpPanel.estado(() -> new HelpPanel.Estado("192.168.43.1:8765", 2, 3));
+            var abrir = HelpButton.reconnect();
+            var raiz = ventana(new VBox(abrir));
+            abrir.fire();
+            medir(raiz);
+            var punto = (javafx.scene.shape.Circle) conClase(raiz.getRight(), "dot").get(0);
+            assertEquals(8, punto.getRadius() * 2, 0.5, "el punto mide 8 px");
+            assertEquals(Color.web("#6A421D"), punto.getFill(), "2 de 3: faltan jueces, ámbar");
+            HelpPanel.estado(() -> new HelpPanel.Estado("192.168.43.1:8765", 3, 3));
+            ((HelpPanel) raiz.getRight()).close();
+            abrir.fire();
+            medir(raiz);
+            var todos = (javafx.scene.shape.Circle) conClase(raiz.getRight(), "dot").get(0);
+            assertEquals(Color.web("#285130"), todos.getFill(), "3 de 3: verde");
+            return null;
+        });
+    }
+
     @Test
     void laAyudaNoAplastaLaPantallaDeAtras() throws Exception {
         enFx(() -> {
@@ -359,14 +520,20 @@ class BitacoraV7Test {
                     write(out.resolve("bitacora-" + sufijo + ".png"),
                             capturar(modo, tam[0], tam[1], () -> bitacora(12), NADA, LogScreen.ID));
                     write(out.resolve("terminos-" + sufijo + ".png"),
-                            capturar(modo, tam[0], tam[1], this::terminos, NADA, null));
+                            capturar(modo, tam[0], tam[1], this::terminos, NADA, TermsScreen.ID));
                     write(out.resolve("ayuda-" + sufijo + ".png"),
                             capturar(modo, tam[0], tam[1], () -> bitacora(12),
                                     raiz -> HelpPanel.openIn(raiz.getLeft()), LogScreen.ID));
                 }
             }
+            var cerrada = Database.open(dir.resolve("cerrada.db")); // la lectura falla: la base ya está cerrada
+            var consultaCerrada = new LogQuery(cerrada);
+            cerrada.close();
             try (var vacia = Database.open(dir.resolve("vacia.db"))) { // sin eventos: otra base, sin los de arriba
                 for (var modo : Theme.Mode.values()) {
+                    write(out.resolve("bitacora-error-1100x700-" + (modo == Theme.Mode.LIGHT ? "claro" : "oscuro") + ".png"),
+                            capturar(modo, 1100, 700, () -> LogScreen.build(consultaCerrada, LiveRefresh.DIRECT),
+                                    NADA, LogScreen.ID));
                     var sufijo = "1100x700-" + (modo == Theme.Mode.LIGHT ? "claro" : "oscuro");
                     write(out.resolve("bitacora-vacia-" + sufijo + ".png"),
                             capturar(modo, 1100, 700, () -> LogScreen.build(new LogQuery(vacia), LiveRefresh.DIRECT),
@@ -376,7 +543,12 @@ class BitacoraV7Test {
                                     raiz -> deTipo(raiz, ComboBox.class).get(0).requestFocus(), LogScreen.ID));
                     write(out.resolve("terminos-foco-" + sufijo + ".png"),
                             capturar(modo, 1100, 700, this::terminos,
-                                    raiz -> deTipo(raiz, CheckBox.class).get(0).requestFocus(), null));
+                                    raiz -> boton(raiz, "No acepto (salir)").requestFocus(), TermsScreen.ID));
+                    write(out.resolve("bitacora-tabla-foco-" + sufijo + ".png"),
+                            capturar(modo, 1100, 700, () -> bitacora(12),
+                                    raiz -> deTipo(raiz, TableView.class).get(0).requestFocus(), LogScreen.ID));
+                    write(out.resolve("bitacora-divisiones-" + sufijo + ".png"),
+                            capturar(modo, 1100, 700, this::bitacoraConDivisiones, NADA, LogScreen.ID));
                 }
             }
         } finally {
@@ -408,12 +580,9 @@ class BitacoraV7Test {
             scroll.setFitToWidth(true);
             var root = new BorderPane(new StackPane(scroll));
             root.getStyleClass().add("app-root");
-            var bar = new SideNav(Nav.STEPS, Nav.LINKS, LogScreen.ID, id -> { });
-            if (activa == null) {
-                bar.setDisable(true);
-            } else {
-                bar.select(activa);
-            }
+            var bar = new SideNav(Nav.STEPS_CON_TORNEO, Nav.LINKS, RoundsScreen.ID, id -> { });
+            Nav.apply(bar, activa); // como App: pasos del evento y la pantalla marcada
+            bar.setDisable(TermsScreen.ID.equals(activa));
             root.setLeft(bar);
             var scene = new Scene(root, ancho, alto);
             Theme.apply(scene);

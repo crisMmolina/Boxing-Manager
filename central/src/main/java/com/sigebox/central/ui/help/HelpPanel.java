@@ -126,6 +126,12 @@ public final class HelpPanel extends VBox {
         if (datos.jueces() > 0) {
             var dot = Ui.dot(datos.conectados() >= datos.jueces(), "Jueces");
             dot.setAccessibleText(null); // el texto de al lado ya lo dice
+            dot.setRadius(4); // v7 §5.6: punto de 8 px; el color dice el estado, como en la tarjeta de §5.2
+            if (datos.conectados() == 0) {
+                dot.getStyleClass().add("sin-jueces");
+            } else if (datos.conectados() < datos.jueces()) {
+                dot.getStyleClass().add("faltan-jueces");
+            }
             var judges = new HBox(8, dot, Ui.body(datos.conectados() + " de " + datos.jueces()
                     + (datos.jueces() == 1 ? " juez conectado" : " jueces conectados")));
             judges.setAlignment(Pos.CENTER_LEFT);
