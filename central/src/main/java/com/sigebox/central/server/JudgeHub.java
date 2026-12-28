@@ -699,6 +699,27 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
         }
     }
 
+    /**
+     * DSK-151: la base entera se reemplazó. Cierra todas las conexiones, también las que no tienen lugar (sin entrar,
+     * esperando aprobación o pasando a la siguiente pelea): su aprobación era de la base anterior. Los teléfonos vuelven a
+     * conectar y la mesa los aprueba otra vez. Si una falla al cerrar, las demás se cierran igual.
+     */
+    public synchronized void soltarTodo() {
+        RuntimeException error = null;
+        for (var s : new ArrayList<>(sessions.values())) {
+            try {
+                drop(s, Conn.POLICY, "restored");
+            } catch (RuntimeException e) {
+                error = error == null ? e : error;
+            }
+        }
+        vistos.clear();
+        recuperados.clear();
+        if (error != null) {
+            throw error;
+        }
+    }
+
     /** DSK-059: cómo se ve el enlace de un lugar, con forma y texto en la pantalla. */
     public enum Enlace { CONECTADO, RECONECTANDO, SIN_CONEXION }
 

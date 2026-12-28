@@ -111,7 +111,11 @@ public final class App {
                             }
                             if (soltar) {
                                 try {
-                                    soltarPeleas(anteriores, tokens, hub);
+                                    try {
+                                        soltarPeleas(anteriores, tokens, hub);
+                                    } finally {
+                                        hub.soltarTodo(); // también los que no tienen lugar (DSK-151)
+                                    }
                                 } catch (RuntimeException e) {
                                     if (error == null) {
                                         error = e;
@@ -263,6 +267,7 @@ public final class App {
             // Restos de restauraciones que no terminaron (traen datos de menores): se quitan al arrancar, sin impedirlo.
             Respaldo.barrerRestosTemporales(java.nio.file.Path.of(System.getProperty("java.io.tmpdir")),
                     java.time.Instant.now());
+            Respaldo.barrerRespaldosAMedias(Database.defaultDir(), java.time.Instant.now());
             Theme.loadFonts();
             Theme.followSystem();
             var scene = new Scene(new StackPane(), 1280, 800);
@@ -386,7 +391,11 @@ public final class App {
             // DSK-133: «Guardar respaldo» copia la base en uso con VACUUM INTO, sin frenar una pelea en vivo.
             // DSK-134: «Restaurar respaldo» con el orden de candados vigente (DSK-132). Lo que hace hub y tokens va dentro
             // del candado; al hilo de JavaFX solo le toca redibujar, sin candados tomados.
-            Runnable alRestaurar = () -> show(screens, root, content, InicioScreen.ID);
+            Runnable alRestaurar = () -> {
+                setup.olvidarCodigos(); // DSK-151: los de la base anterior ya no sirven
+                ultima.olvidar(); // ni la última pelea cerrada, que puede no estar en el respaldo
+                show(screens, root, content, InicioScreen.ID);
+            };
             InicioScreen.register(screens, new InicioQuery(db, service, delEvento), service,
                     id -> show(screens, root, content, id), () -> peleas.findActive().isPresent(),
                     new RespaldoAccion(db.file(), RespaldoAccion.DIALOGOS).restaurando(db,

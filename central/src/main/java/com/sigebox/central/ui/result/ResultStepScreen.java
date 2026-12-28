@@ -156,6 +156,12 @@ public final class ResultStepScreen {
             return pelea != null && suEvento.equals(evento.get()) ? pelea : null;
         }
 
+        /** La base se reemplazó por un respaldo (DSK-151): la pelea recordada era de la anterior y puede no existir. */
+        public void olvidar() {
+            pelea = null;
+            suEvento = Optional.empty();
+        }
+
         /** Para «Terminar pelea» de En vivo: recuerda la pelea que cerró y lleva a Resultado con {@code mostrar}. */
         public Consumer<String> alTerminar(Runnable mostrar) {
             return peleaId -> {
