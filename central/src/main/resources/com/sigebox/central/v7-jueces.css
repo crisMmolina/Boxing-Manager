@@ -155,3 +155,21 @@
 .jueces .label.jueces-aviso {
     -fx-text-fill: -sg7-texto;
 }
+/* La lista abierta: app.css iguala -fx-accent (el fondo de lo elegido) con -sg-accent, que aquí es el color del texto;
+   sin esto, la red elegida quedaría del color de su fondo. Lo elegido va en marino, como los filtros activos. */
+.jueces { -fx-accent: -sg7-marino; }
+.jueces .combo-box-popup .list-view {
+    -fx-background-color: -sg7-superficie;
+    -fx-border-color: -sg7-linea;
+}
+.jueces .combo-box-popup .list-cell {
+    -fx-background-color: -sg7-superficie;
+    -fx-text-fill: -sg7-texto;
+    -fx-padding: 10px 14px 10px 14px;
+}
+.jueces .combo-box-popup .list-cell:filled:hover { -fx-background-color: -sg7-fondo; }
+.jueces .combo-box-popup .list-cell:filled:selected,
+.jueces .combo-box-popup .list-cell:filled:selected:hover {
+    -fx-background-color: -sg7-marino;
+    -fx-text-fill: -sg7-sobre;
+}

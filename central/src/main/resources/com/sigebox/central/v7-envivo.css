@@ -282,6 +282,10 @@
     -sg-disconnected: -sg7-texto-2;
 }
 
+/* app.css iguala -fx-accent (el fondo de lo elegido) con -sg-accent: aquí sería el color del texto. */
+.envivo-card,
+.judge-down { -fx-accent: -sg7-marino; }
+
 /* §5.14 «Juez N sin conexión»: atención, en ámbar. Su caja va en el nodo (RoundsScreen) con estos tokens. */
 .judge-down {
     -sg-callout-bg: -sg7-ambar-suave;

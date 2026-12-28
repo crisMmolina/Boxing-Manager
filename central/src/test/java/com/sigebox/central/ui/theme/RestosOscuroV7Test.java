@@ -41,15 +41,19 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.ScrollBar;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.skin.ComboBoxListViewSkin;
 import javafx.scene.image.ImageView;
+import javafx.scene.image.WritableImage;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Shape;
 import javafx.scene.text.Text;
+import javafx.stage.Stage;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -303,6 +307,74 @@ class RestosOscuroV7Test {
         });
     }
 
+    /** Abierta, la IP elegida y la que está bajo el puntero se leen: texto y fondo distintos, 4,5:1 o más. */
+    @Test
+    void laListaDeRedesAbiertaSeLee() throws Exception {
+        for (var modo : Theme.Mode.values()) {
+            var ventana = FxTest.onFx(() -> {
+                tema(modo);
+                db.close();
+                db = Database.open(dir.resolve("lista-" + modo + ".db"));
+                var raiz = montar(jueces());
+                var stage = new Stage();
+                stage.setScene(raiz.getScene());
+                stage.show();
+                red(raiz).show();
+                return stage;
+            });
+            try {
+                FxTest.onFx(() -> {
+                    var red = red(ventana.getScene().getRoot());
+                    var abierta = (Parent) ((ComboBoxListViewSkin<?>) red.getSkin()).getPopupContent();
+                    medir(abierta);
+                    var celdas = todos(abierta).stream().filter(n -> n instanceof ListCell<?> c && !c.isEmpty())
+                            .map(n -> (ListCell<?>) n).toList();
+                    assertTrue(celdas.stream().anyMatch(ListCell::isSelected), "la IP elegida está en la lista");
+                    for (var celda : celdas) {
+                        for (var puntero : List.of(false, true)) {
+                            celda.pseudoClassStateChanged(PUNTERO, puntero);
+                            celda.applyCss();
+                            var fondos = celda.getBackground().getFills();
+                            var fondo = (Color) fondos.get(fondos.size() - 1).getFill();
+                            var quien = modo + " «" + celda.getText() + "» elegida=" + celda.isSelected() + " puntero="
+                                    + puntero + ": " + celda.getTextFill() + " sobre " + fondo;
+                            assertTrue(contraste((Color) celda.getTextFill(), fondo) >= 4.5, quien);
+                            assertTrue(paleta().containsKey(fondo), quien);
+                        }
+                        celda.pseudoClassStateChanged(PUNTERO, false);
+                    }
+                    var capturas = System.getenv("SIGEBOX_SCREENSHOTS");
+                    if (capturas != null && !capturas.isBlank()) {
+                        guardar(Files.createDirectories(Path.of(capturas)).resolve("resto-jueces-lista-abierta-"
+                                + (modo == Theme.Mode.LIGHT ? "claro.png" : "oscuro.png")), abierta.snapshot(null, null));
+                    }
+                    return null;
+                });
+            } finally {
+                FxTest.onFx(() -> {
+                    ventana.close();
+                    return null;
+                });
+                hub.close();
+                hub = null;
+            }
+        }
+    }
+
+    private static double contraste(Color a, Color b) {
+        double x = luz(a);
+        double y = luz(b);
+        return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+    }
+
+    private static double luz(Color c) {
+        return 0.2126 * lineal(c.getRed()) + 0.7152 * lineal(c.getGreen()) + 0.0722 * lineal(c.getBlue());
+    }
+
+    private static double lineal(double v) {
+        return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    }
+
     @Test
     void lasBarrasDeDesplazamientoSiguenElTema() throws Exception {
         for (var modo : Theme.Mode.values()) {
@@ -345,6 +417,11 @@ class RestosOscuroV7Test {
                 var barra = todos(raiz).stream().filter(n -> n instanceof ScrollBar b && b.isVisible()).findFirst()
                         .orElseThrow();
                 assertEquals(List.of(), ajenos(barra), modo.toString());
+                var pulgar = (Region) barra.lookup(".thumb");
+                pulgar.pseudoClassStateChanged(PUNTERO, true);
+                pulgar.applyCss();
+                assertEquals("-sg7-texto-2", paleta().get(pulgar.getBackground().getFills().get(0).getFill()),
+                        "se aclara con el puntero, como las demás");
                 return null;
             });
         }
@@ -379,7 +456,10 @@ class RestosOscuroV7Test {
         Theme.apply(scene);
         medir(scene.getRoot());
         scene.snapshot(null);
-        var img = scene.snapshot(null);
+        guardar(archivo, scene.snapshot(null));
+    }
+
+    private static void guardar(Path archivo, WritableImage img) throws Exception {
         var buf = new BufferedImage((int) img.getWidth(), (int) img.getHeight(), BufferedImage.TYPE_INT_ARGB);
         for (int y = 0; y < buf.getHeight(); y++) {
             for (int x = 0; x < buf.getWidth(); x++) {
