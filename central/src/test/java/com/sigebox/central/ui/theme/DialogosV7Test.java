@@ -42,6 +42,7 @@ import javafx.scene.control.Labeled;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputDialog;
+import javafx.scene.input.KeyCode;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
@@ -253,6 +254,39 @@ class DialogosV7Test {
                 cerrar(st);
             }
         }
+    }
+
+    /** §6 y receta 27: el teclado en «Terminar pelea». Enter no acepta con la acción deshabilitada, Tab no sale del modal y Esc cancela. */
+    @Test
+    void tecladoDelModalV7() throws Exception {
+        for (var mode : Theme.Mode.values()) {
+            var st = ventana(mode);
+            try {
+                var punto = new TerminationService.Punto(3, "2:10");
+                ModalTest.abrirYActuar(() -> TerminarEnVivo.DIALOGS.ask(st, punto), () -> {
+                    var escena = st.getScene();
+                    ModalTest.tecla(escena.getFocusOwner(), KeyCode.ENTER);
+                    assertTrue(ModalTest.modalAbierto(escena), "Enter no debe aceptar con la acción deshabilitada (" + mode + ")");
+                    for (int i = 0; i < 8; i++) {
+                        ModalTest.tecla(escena.getFocusOwner(), KeyCode.TAB);
+                        assertTrue(dentroDelModal(escena.getFocusOwner()), "Tab no debe salir del modal (" + mode + ")");
+                    }
+                    ModalTest.tecla(escena.getFocusOwner(), KeyCode.ESCAPE);
+                    assertFalse(ModalTest.modalAbierto(escena), "Esc debe cancelar el modal (" + mode + ")");
+                });
+            } finally {
+                cerrar(st);
+            }
+        }
+    }
+
+    private static boolean dentroDelModal(Node nodo) {
+        for (Node n = nodo; n != null; n = n.getParent()) {
+            if (n.getStyleClass().contains("modal")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Receta 28: la pregunta va de título y la consecuencia, en el cuerpo (sin palabras nuevas). */
