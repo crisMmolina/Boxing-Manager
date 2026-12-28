@@ -218,3 +218,38 @@
     -fx-text-fill: -sg7-ambar;
 }
 .respaldo-estado.respaldo-fallo .icon-shape { -fx-stroke: -sg7-ambar; }
+
+/* DSK-133 · «Guardar respaldo»: contorno v7 (docs/design/v7.md §5.15), con tokens -sg7- en los dos temas. Va por id
+   para ganarle a .button.secondary de app.css (fondo crema o café en la paleta anterior). Deshabilitado: sin opacidad,
+   con los tokens de campo y de línea gris suave. */
+#inicio-respaldo {
+    -fx-background-color: -sg7-superficie;
+    -fx-background-radius: 12px;
+    -fx-background-insets: 0;
+    -fx-border-color: -sg7-texto;
+    -fx-border-width: 1.5px;
+    -fx-border-radius: 12px;
+    -fx-text-fill: -sg7-texto;
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 14px;
+    -fx-font-weight: normal;
+    -fx-min-height: 44px;
+    -fx-padding: 0 18px 0 18px;
+    -fx-cursor: hand;
+}
+#inicio-respaldo .icon-shape { -fx-stroke: -sg7-texto; }
+#inicio-respaldo:hover { -fx-background-color: -sg7-fondo; }
+#inicio-respaldo:focused {
+    -fx-border-color: -sg7-texto;
+    -fx-border-width: 2px;
+    -fx-border-insets: 0;
+    -fx-border-radius: 12px;
+}
+#inicio-respaldo:disabled {
+    -fx-background-color: -sg7-superficie;
+    -fx-border-color: -sg7-gris-suave;
+    -fx-text-fill: -sg7-campo;
+    -fx-opacity: 1;
+    -fx-cursor: default;
+}
+#inicio-respaldo:disabled .icon-shape { -fx-stroke: -sg7-campo; }

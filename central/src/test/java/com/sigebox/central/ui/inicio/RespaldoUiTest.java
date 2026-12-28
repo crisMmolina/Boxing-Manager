@@ -40,6 +40,8 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.image.WritableImage;
+import javafx.scene.paint.Color;
+import javafx.scene.paint.Paint;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -224,6 +226,94 @@ class RespaldoUiTest {
         assertNotNull(boton);
         assertTrue(boton instanceof Button);
         assertEquals("Guardar respaldo", ((Button) boton).getText());
+    }
+
+    /**
+     * El botón pinta el contorno v7 con tokens en los dos temas (docs/design/v7.md §5.15): lo que lee es lo que
+     * JavaFX pinta tras aplicar el CSS, no lo que dice el archivo. Normal, con foco y deshabilitado.
+     */
+    @Test
+    void elBotonPintaElContornoV7EnLosDosTemas() throws Exception {
+        var claro = new Paleta("#0A1F44", "#FFFFFF", "#D7DBE2", "#6B7385");
+        var oscuro = new Paleta("#F3F5F9", "#132B52", "#252F40", "#8794AD");
+        for (var modo : List.of(Theme.Mode.LIGHT, Theme.Mode.DARK)) {
+            var paleta = modo == Theme.Mode.LIGHT ? claro : oscuro;
+            var pendiente = new AtomicReference<Runnable>();
+            var dialogos = new Dialogos();
+            dialogos.destino = dir.resolve("boton-" + modo + ".db");
+            var accion = accion(dialogos, pendiente::set);
+            var st = FxTest.onFx(() -> {
+                if (Theme.mode() != modo) {
+                    Theme.toggle();
+                }
+                // JavaFX enfoca el primer botón al mostrar: un botón de apoyo toma ese foco para medir «normal».
+                var apoyo = new Button("otro");
+                var sc = new Scene(new VBox(apoyo, accion.boton()), 420, 120);
+                Theme.apply(sc);
+                var s = new Stage();
+                s.setScene(sc);
+                s.show();
+                apoyo.requestFocus();
+                return s;
+            });
+            try {
+                var normal = FxTest.onFx(() -> pintura(botonDe(st)));
+                assertEquals(Color.web(paleta.texto()), normal.texto(), modo + " texto normal");
+                assertEquals(Color.web(paleta.superficie()), normal.fondo(), modo + " fondo normal");
+                assertEquals(Color.web(paleta.texto()), normal.borde(), modo + " borde normal");
+                assertEquals(1.5, normal.grosor(), 0.01, modo + " grosor normal");
+
+                FxTest.onFx(() -> {
+                    botonDe(st).requestFocus();
+                    return null;
+                });
+                var foco = FxTest.onFx(() -> pintura(botonDe(st)));
+                assertEquals(Color.web(paleta.texto()), foco.borde(), modo + " borde con foco");
+                assertEquals(2.0, foco.grosor(), 0.01, modo + " grosor con foco");
+
+                // Con una copia en curso el botón queda deshabilitado (enlazado a «ocupado»).
+                FxTest.onFx(() -> {
+                    botonDe(st).fire();
+                    return null;
+                });
+                var deshabilitado = FxTest.onFx(() -> pintura(botonDe(st)));
+                assertEquals(Color.web(paleta.campo()), deshabilitado.texto(), modo + " texto deshabilitado");
+                assertEquals(Color.web(paleta.grisSuave()), deshabilitado.borde(), modo + " borde deshabilitado");
+                assertEquals(1.0, deshabilitado.opacidad(), 0.001, modo + " opacidad deshabilitado");
+                assertEquals(Color.web(paleta.superficie()), deshabilitado.fondo(), modo + " fondo deshabilitado");
+            } finally {
+                var hilo = new Thread(pendiente.get() == null ? () -> { } : pendiente.get());
+                hilo.start();
+                hilo.join(10_000);
+                FxTest.onFx(() -> {
+                    st.close();
+                    return null;
+                });
+            }
+        }
+        FxTest.onFx(() -> {
+            if (Theme.mode() != Theme.Mode.LIGHT) {
+                Theme.toggle();
+            }
+            return null;
+        });
+    }
+
+    /** Los tokens -sg7- del tema, de light.css y dark.css. */
+    private record Paleta(String texto, String superficie, String grisSuave, String campo) {}
+
+    /** Lo que el botón pinta: texto, fondo, borde, su grosor y la opacidad. */
+    private record Pintura(Paint texto, Paint fondo, Paint borde, double grosor, double opacidad) {}
+
+    private static Button botonDe(Stage st) {
+        return (Button) st.getScene().lookup("#inicio-respaldo");
+    }
+
+    private static Pintura pintura(Button b) {
+        b.applyCss();
+        var stroke = b.getBorder().getStrokes().get(0);
+        return new Pintura(b.getTextFill(), b.getBackground().getFills().get(0).getFill(),
+                stroke.getTopStroke(), stroke.getWidths().getTop(), b.getOpacity());
     }
 
     // ------------------------------------------------------------------ capturas (solo con SIGEBOX_SCREENSHOTS)
