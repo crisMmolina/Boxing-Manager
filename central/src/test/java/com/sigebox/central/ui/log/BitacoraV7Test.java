@@ -14,35 +14,45 @@ import com.sigebox.central.ui.LiveRefresh;
 import com.sigebox.central.ui.Screens;
 import com.sigebox.central.ui.help.HelpButton;
 import com.sigebox.central.ui.help.HelpPanel;
+import com.sigebox.central.ui.inicio.Nav;
 import com.sigebox.central.ui.terms.TermsGate;
 import com.sigebox.central.ui.terms.TermsScreen;
 import com.sigebox.central.ui.theme.FxTest;
 import com.sigebox.central.ui.theme.PageHeader;
+import com.sigebox.central.ui.theme.SideNav;
 import com.sigebox.central.ui.theme.Theme;
+import java.awt.image.BufferedImage;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
+import java.util.function.Consumer;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Labeled;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
+import javafx.scene.image.WritableImage;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import javafx.stage.Stage;
+import javax.imageio.ImageIO;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
@@ -166,13 +176,19 @@ class BitacoraV7Test {
         }
     }
 
+    /** Siembra la base una sola vez por prueba (la segunda llamada solo vuelve a armar la pantalla). */
+    private boolean sembrada;
+
     private Node bitacora(int eventos) {
-        var funciones = new FuncionService(db,
-                new FightService(db, new SeatTokens(), () -> LocalDate.of(2026, 12, 20)));
-        var id = funciones.crear(10, 3, List.of(new Esquinas("Valentina Inventada del Norte", "Mariana Supuesta del Sur"))).id();
-        var pelea = funciones.siguiente(id);
-        for (int i = 0; i < eventos; i++) {
-            new EventLog(db).append(pelea.id(), "JOIN_APPROVED", "lugar " + (i + 1));
+        if (!sembrada) {
+            sembrada = true;
+            var funciones = new FuncionService(db,
+                    new FightService(db, new SeatTokens(), () -> LocalDate.of(2026, 12, 20)));
+            var id = funciones.crear(10, 3, List.of(new Esquinas("Valentina Inventada del Norte", "Mariana Supuesta del Sur"))).id();
+            var pelea = funciones.siguiente(id);
+            for (int i = 0; i < eventos; i++) {
+                new EventLog(db).append(pelea.id(), "JOIN_APPROVED", "lugar " + (i + 1));
+            }
         }
         return LogScreen.build(new LogQuery(db), LiveRefresh.DIRECT);
     }
@@ -316,5 +332,120 @@ class BitacoraV7Test {
             assertEquals(Region.USE_COMPUTED_SIZE, centro.getMinWidth(), "al cerrar no deja un ancho fijo");
             return null;
         });
+    }
+
+    /** Qué hacer con la ventana antes de capturarla. */
+    private static final Consumer<BorderPane> NADA = raiz -> { };
+
+    /**
+     * Capturas DSK-136: Bitácora, Términos y Ayuda en claro y oscuro, a 1280 × 800 y 1100 × 700, más la bitácora vacía
+     * y el foco por teclado. Solo con {@code SIGEBOX_SCREENSHOTS=<carpeta>}; datos inventados.
+     */
+    @Test
+    @EnabledIfEnvironmentVariable(named = "SIGEBOX_SCREENSHOTS", matches = ".+")
+    void capturasDeBitacoraTerminosYAyuda() throws Exception {
+        var out = Path.of(System.getenv("SIGEBOX_SCREENSHOTS"));
+        Files.createDirectories(out);
+        enFx(() -> {
+            Theme.loadFonts();
+            Theme.setReducedMotion(true); // capturas quietas
+            return null;
+        });
+        HelpPanel.estado(() -> new HelpPanel.Estado("192.168.43.1:8765", 2, 3));
+        try {
+            for (var tam : List.of(new int[] {1280, 800}, new int[] {1100, 700})) {
+                for (var modo : Theme.Mode.values()) {
+                    var sufijo = tam[0] + "x" + tam[1] + "-" + (modo == Theme.Mode.LIGHT ? "claro" : "oscuro");
+                    write(out.resolve("bitacora-" + sufijo + ".png"),
+                            capturar(modo, tam[0], tam[1], () -> bitacora(12), NADA, LogScreen.ID));
+                    write(out.resolve("terminos-" + sufijo + ".png"),
+                            capturar(modo, tam[0], tam[1], this::terminos, NADA, null));
+                    write(out.resolve("ayuda-" + sufijo + ".png"),
+                            capturar(modo, tam[0], tam[1], () -> bitacora(12),
+                                    raiz -> HelpPanel.openIn(raiz.getLeft()), LogScreen.ID));
+                }
+            }
+            try (var vacia = Database.open(dir.resolve("vacia.db"))) { // sin eventos: otra base, sin los de arriba
+                for (var modo : Theme.Mode.values()) {
+                    var sufijo = "1100x700-" + (modo == Theme.Mode.LIGHT ? "claro" : "oscuro");
+                    write(out.resolve("bitacora-vacia-" + sufijo + ".png"),
+                            capturar(modo, 1100, 700, () -> LogScreen.build(new LogQuery(vacia), LiveRefresh.DIRECT),
+                                    NADA, LogScreen.ID));
+                    write(out.resolve("bitacora-foco-" + sufijo + ".png"),
+                            capturar(modo, 1100, 700, () -> bitacora(12),
+                                    raiz -> deTipo(raiz, ComboBox.class).get(0).requestFocus(), LogScreen.ID));
+                    write(out.resolve("terminos-foco-" + sufijo + ".png"),
+                            capturar(modo, 1100, 700, this::terminos,
+                                    raiz -> deTipo(raiz, CheckBox.class).get(0).requestFocus(), null));
+                }
+            }
+        } finally {
+            HelpPanel.estado(null);
+            enFx(() -> {
+                HelpPanel.estado(null);
+                Theme.setReducedMotion(null);
+                if (Theme.mode() != Theme.Mode.LIGHT) {
+                    Theme.toggle();
+                }
+                return null;
+            });
+        }
+    }
+
+    /**
+     * Muestra la pantalla dentro de la barra real de la central y devuelve la imagen de la ventana. {@code activa} es
+     * el ítem de la barra que queda marcado; {@code null} deja la barra deshabilitada, como en {@code App} con Términos.
+     */
+    private WritableImage capturar(Theme.Mode modo, int ancho, int alto, Callable<Node> pantalla,
+            Consumer<BorderPane> accion, String activa) throws Exception {
+        var stage = enFx(() -> {
+            if (Theme.mode() != modo) {
+                Theme.toggle();
+            }
+            var page = new VBox(pantalla.call());
+            page.getStyleClass().add("content");
+            var scroll = new ScrollPane(page);
+            scroll.setFitToWidth(true);
+            var root = new BorderPane(new StackPane(scroll));
+            root.getStyleClass().add("app-root");
+            var bar = new SideNav(Nav.STEPS, Nav.LINKS, LogScreen.ID, id -> { });
+            if (activa == null) {
+                bar.setDisable(true);
+            } else {
+                bar.select(activa);
+            }
+            root.setLeft(bar);
+            var scene = new Scene(root, ancho, alto);
+            Theme.apply(scene);
+            var s = new Stage();
+            s.setScene(scene);
+            s.show();
+            s.requestFocus();
+            return s;
+        });
+        Thread.sleep(900); // el primer refresco de la bitácora pinta sus filas
+        enFx(() -> {
+            accion.accept((BorderPane) stage.getScene().getRoot());
+            return null;
+        });
+        Thread.sleep(500);
+        return enFx(() -> {
+            var img = stage.getScene().snapshot(null);
+            stage.close();
+            return img;
+        });
+    }
+
+    private static void write(Path file, WritableImage img) throws Exception {
+        int w = (int) img.getWidth();
+        int h = (int) img.getHeight();
+        var buf = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+        var px = img.getPixelReader();
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                buf.setRGB(x, y, px.getArgb(x, y));
+            }
+        }
+        ImageIO.write(buf, "png", file.toFile());
     }
 }
