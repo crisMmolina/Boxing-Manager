@@ -58,6 +58,8 @@ public final class FuncionScreen {
     private final ReporteDelEvento reporte;
     private TorneoQuery torneo;
     private Consumer<String> ir = id -> { };
+    /** DSK-131: «Escoger otra pelea» junto a la siguiente (abre el diálogo y lleva a Jueces); nulo, sin el botón. */
+    private Consumer<Consumer<String>> escoger;
     /** «Cambiar» de la base del evento: los steppers se ven mientras sea {@code true} (se conserva al redibujar). */
     private boolean baseAbierta;
 
@@ -99,9 +101,19 @@ public final class FuncionScreen {
      */
     public static void register(Screens<Node> screens, FuncionFlow flow, Runnable onStarted,
             ReporteDelEvento reporte, TorneoQuery torneo, Consumer<String> ir) {
+        register(screens, flow, onStarted, reporte, torneo, ir, null);
+    }
+
+    /**
+     * DSK-131: como el anterior, con «Escoger otra pelea» ({@code escoger} abre el diálogo y lleva a Jueces; cada
+     * error va a la barra de estado de la pantalla). Nulo: sin el botón.
+     */
+    public static void register(Screens<Node> screens, FuncionFlow flow, Runnable onStarted,
+            ReporteDelEvento reporte, TorneoQuery torneo, Consumer<String> ir, Consumer<Consumer<String>> escoger) {
         var screen = new FuncionScreen(flow, onStarted, DIALOGS, reporte);
         screen.torneo = torneo;
         screen.ir = ir;
+        screen.escoger = escoger;
         screens.register(ID, "Evento", screen::build);
     }
 
@@ -131,7 +143,7 @@ public final class FuncionScreen {
             // Spec 012 §E: un evento sin cartelera a mano es un torneo; Evento es su puerta.
             boolean puerta = id != null && torneo != null && rows.isEmpty();
             var sig = id + "|" + rows + (puerta ? "|" + torneo.torneo().divisiones(id) + "|" + flow.peleasDelEvento()
-                    : "");
+                    + "|" + flow.hayPeleaSinCerrar() : "");
             if (sig.equals(signature[0])) {
                 return; // sin cambios: no se redibuja (no se pierde el foco)
             }
@@ -482,13 +494,28 @@ public final class FuncionScreen {
         papel.setOnAction(e -> ir.accept(SesionesScreen.ID));
         start.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
         papel.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+        // DSK-131: «Escoger otra pelea» junto a la siguiente; con una pelea sin cerrar, apagado y con su motivo.
+        var botones = new java.util.ArrayList<Node>(List.of(papel));
+        Node motivo = new Region();
+        motivo.setManaged(false);
+        motivo.setVisible(false);
+        if (escoger != null) {
+            var otra = Ui.secondary("Escoger otra pelea");
+            otra.setId("evento-escoger-otra");
+            otra.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+            otra.setDisable(flow.hayPeleaSinCerrar());
+            otra.setOnAction(e -> escoger.accept(aviso -> status.setText(aviso)));
+            botones.add(otra);
+            motivo = Ui.why("Cierra la pelea en vivo antes de escoger otra.", otra);
+        }
+        botones.add(start);
         // En una ventana angosta los botones bajan de línea en vez de cortarse.
-        var actions = new javafx.scene.layout.FlowPane(12, 12, papel, start);
+        var actions = new javafx.scene.layout.FlowPane(12, 12, botones.toArray(Node[]::new));
         actions.setAlignment(Pos.CENTER_LEFT);
         // Nombres arriba y botones debajo: así la tarjeta cabe en la ventana mínima (1100 × 700) junto a la base.
         var nombres = new VBox(8, red, blue);
         nombres.setMinWidth(250); // un nombre de una línea; el texto largo baja de línea sin cortarse
-        var cuerpo = new VBox(16, nombres, actions);
+        var cuerpo = new VBox(16, nombres, actions, motivo);
         cuerpo.setAlignment(Pos.CENTER_LEFT);
         var division = pelea.division() == null ? "" : TorneoQuery.titulo(pelea.division()) + " · ";
         var card = tarjeta(Ui.cardTitle(FuncionView.siguienteDeM(pelea.numero(), total).toUpperCase(Locale.ROOT)),

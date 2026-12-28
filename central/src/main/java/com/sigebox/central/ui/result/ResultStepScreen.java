@@ -114,10 +114,20 @@ public final class ResultStepScreen {
     public static void register(Screens<Node> screens, ResultService service, ExportService export,
             Supplier<String> fightId, FuncionFlow flow, Runnable startNext, Runnable alPapel, Runnable alEvento,
             UltimaCerrada ultima, ReporteDelEvento reporte) {
+        register(screens, service, export, fightId, flow, startNext, alPapel, alEvento, ultima, null, reporte);
+    }
+
+    /**
+     * DSK-131: como el anterior, con «Escoger otra pelea» junto a la siguiente ({@code escoger} abre el diálogo y lleva a
+     * Jueces; los errores van a la barra de la pantalla). Nulo: sin el botón.
+     */
+    public static void register(Screens<Node> screens, ResultService service, ExportService export,
+            Supplier<String> fightId, FuncionFlow flow, Runnable startNext, Runnable alPapel, Runnable alEvento,
+            UltimaCerrada ultima, Consumer<Consumer<String>> escoger, ReporteDelEvento reporte) {
         screens.register(ID, "Resultado", () -> build(service, fightId, flow::peek, startNext,
                 (node, sheet) -> ultima.recuerda(sheet.pelea().id()),
                 numero(() -> flow.funcionId().map(flow.service()::cartelera).orElse(List.of())), DIALOGS, reporte,
-                DesempatePanel.DIALOGO, new Torneo(flow, alPapel, alEvento), export, Exportar.DIALOGO, ultima));
+                DesempatePanel.DIALOGO, new Torneo(flow, alPapel, alEvento, escoger), export, Exportar.DIALOGO, ultima));
     }
 
     /**
@@ -258,7 +268,13 @@ public final class ResultStepScreen {
      * y «Reporte del evento» (Evento). Con un evento anterior ({@code flow.esTorneo()} falso) todo sigue con la
      * cartelera a mano.
      */
-    record Torneo(FuncionFlow flow, Runnable alPapel, Runnable alEvento) {}
+    record Torneo(FuncionFlow flow, Runnable alPapel, Runnable alEvento, Consumer<Consumer<String>> escoger) {
+
+        /** Sin «Escoger otra pelea». */
+        Torneo(FuncionFlow flow, Runnable alPapel, Runnable alEvento) {
+            this(flow, alPapel, alEvento, null);
+        }
+    }
 
     /** Con {@code torneo} (null: solo la cartelera a mano) y sin grupo de exportar. */
     static Node build(ResultService service, Supplier<String> fightId, Supplier<Optional<Fila>> next,
@@ -703,9 +719,9 @@ public final class ResultStepScreen {
         }
         return torneo.flow().siguientePelea().map(p -> new Siguiente(p.numero() + "/" + p.combateId(),
                 "Inicia la siguiente pelea o captúrala en papel.",
-                () -> siguienteDelEvento(torneo.flow(), p, startNext, torneo.alPapel(), status),
+                () -> siguienteDelEvento(torneo.flow(), p, startNext, torneo.alPapel(), status, torneo.escoger()),
                 () -> datosDeLaSiguiente(torneo.flow(), p, "Sigue: pelea " + p.numero()),
-                () -> accionesDeLaSiguiente(p, startNext, torneo.alPapel(), status)));
+                () -> accionesDeLaSiguiente(torneo.flow(), p, startNext, torneo.alPapel(), status, torneo.escoger())));
     }
 
     private static boolean changed(String[] shown, String key) {
@@ -745,8 +761,14 @@ public final class ResultStepScreen {
      */
     static List<Node> siguienteDelEvento(FuncionFlow flow, PeleasDelEvento.PeleaDelEvento pelea, Runnable startNext,
             Runnable alPapel, Label status) {
+        return siguienteDelEvento(flow, pelea, startNext, alPapel, status, null);
+    }
+
+    /** DSK-131: con {@code escoger}, la misma tarjeta ofrece «Escoger otra pelea» junto a «Iniciar pelea N». */
+    static List<Node> siguienteDelEvento(FuncionFlow flow, PeleasDelEvento.PeleaDelEvento pelea, Runnable startNext,
+            Runnable alPapel, Label status, Consumer<Consumer<String>> escoger) {
         var out = new ArrayList<>(datosDeLaSiguiente(flow, pelea, "Pelea " + pelea.numero() + " del evento"));
-        out.add(accionesDeLaSiguiente(pelea, startNext, alPapel, status));
+        out.add(accionesDeLaSiguiente(flow, pelea, startNext, alPapel, status, escoger));
         return out;
     }
 
@@ -761,8 +783,8 @@ public final class ResultStepScreen {
                 + "Los jueces de la misma división pasan solos; al cambiar de división, se unen de nuevo."));
     }
 
-    private static HBox accionesDeLaSiguiente(PeleasDelEvento.PeleaDelEvento pelea, Runnable startNext, Runnable alPapel,
-            Label status) {
+    private static Node accionesDeLaSiguiente(FuncionFlow flow, PeleasDelEvento.PeleaDelEvento pelea,
+            Runnable startNext, Runnable alPapel, Label status, Consumer<Consumer<String>> escoger) {
         var start = Ui.primary("Iniciar pelea " + pelea.numero());
         start.setId("iniciar-pelea");
         start.setOnAction(e -> {
@@ -777,7 +799,16 @@ public final class ResultStepScreen {
         papel.setOnAction(e -> alPapel.run());
         var actions = new HBox(12, start, papel);
         actions.setAlignment(Pos.CENTER_LEFT);
-        return actions;
+        if (escoger == null) {
+            return actions;
+        }
+        // DSK-131: «Escoger otra pelea» junto a la siguiente; con una pelea sin cerrar, apagado y con su motivo debajo.
+        var otra = Ui.secondary("Escoger otra pelea");
+        otra.setId("resultado-escoger-otra");
+        otra.setDisable(flow.hayPeleaSinCerrar());
+        otra.setOnAction(e -> escoger.accept(aviso -> status.setText(aviso)));
+        actions.getChildren().add(otra);
+        return new VBox(8, actions, Ui.why("Cierra la pelea en vivo antes de escoger otra.", otra));
     }
 
     /**

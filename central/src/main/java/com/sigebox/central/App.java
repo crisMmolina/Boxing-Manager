@@ -21,6 +21,7 @@ import com.sigebox.central.service.TerminationService;
 import com.sigebox.central.service.TorneoService;
 import com.sigebox.central.ui.LiveRefresh;
 import com.sigebox.central.ui.Screens;
+import com.sigebox.central.ui.funcion.ElegirPelea;
 import com.sigebox.central.ui.funcion.FuncionFlow;
 import com.sigebox.central.ui.funcion.FuncionQuery;
 import com.sigebox.central.ui.funcion.FuncionScreen;
@@ -49,6 +50,7 @@ import com.sigebox.central.ui.theme.Theme;
 import com.sigebox.central.ui.theme.Ui;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import javafx.application.Application;
@@ -100,6 +102,15 @@ public final class App {
     public static void enVivo(Screens<Node> screens, Database db, JudgeHub hub, RoundService rounds,
             Supplier<String> fightId, Runnable onFinish, TerminarEnVivo terminar) {
         enVivo(screens, db, hub, rounds, fightId, onFinish, terminar, id -> Optional.empty());
+    }
+
+    /** DSK-131: con «Iniciar pelea N» y «Escoger otra pelea» cuando no hay pelea activa (ver {@link RoundsScreen.Proxima}). */
+    public static void enVivo(Screens<Node> screens, Database db, JudgeHub hub, RoundService rounds,
+            Supplier<String> fightId, Runnable onFinish, TerminarEnVivo terminar,
+            Function<String, Optional<Integer>> numeroDePelea, RoundsScreen.Proxima proxima) {
+        var descuentos = new DescuentoService(db, LiveRefresh.EVENTS, System::currentTimeMillis);
+        RoundsScreen.register(screens, rounds, descuentos, fightId, onFinish, terminar, hub.presencias(),
+                numeroDePelea, proxima);
     }
 
     /** DSK-104: con {@code numeroDePelea} (PELEA N de Sesiones, como en Jueces) el encabezado dice «En vivo · Pelea N». */
@@ -241,22 +252,34 @@ public final class App {
             var sesiones = new SesionService(db, torneo.torneo(), combates);
             var delEvento = new PeleasDelEvento(db, torneo.torneo(), combates, sesiones, service);
             flow.conTorneo(delEvento, combates);
+            // DSK-131: escoger otra pelea desde Evento, En vivo y Resultado; la pelea escogida lleva a Jueces.
+            var eleccion = new ElegirPelea(flow, LiveRefresh.BACKGROUND, Platform::runLater, ElegirPelea.DIALOGS);
+            Consumer<Consumer<String>> escoger = aviso -> eleccion.abrir(aviso, () -> show(screens, root, content, JUECES));
+            Consumer<Consumer<String>> iniciarSiguiente = aviso -> {
+                try {
+                    flow.start();
+                    show(screens, root, content, JUECES);
+                } catch (RuntimeException ex) {
+                    aviso.accept(ex.getMessage());
+                }
+            };
             setup.alNumeroDePelea(delEvento::numero); // DSK-103: «PASO 2 DE 4 · PELEA N» con el número de Sesiones
             // DSK-104: En vivo dice «En vivo · Pelea N» con el mismo número (se registra aquí, con delEvento ya creado).
+            var proxima = new RoundsScreen.Proxima(flow::siguientePelea, iniciarSiguiente, escoger);
             enVivo(screens, db, hub, rounds, fightId, () -> show(screens, root, content, ResultStepScreen.ID),
-                    terminar, delEvento::numero);
+                    terminar, delEvento::numero, proxima);
             // DSK-070: el reporte del evento es la exportación principal, en Evento y en Resultado.
             var reporte = reporteDelEvento(new ReporteDelEvento(service, results::sheet, export, flow::funcionId),
                     delEvento, combates, torneo.torneo());
             // DSK-092: Evento es la puerta del torneo (spec 012 §E): concentrado, divisiones, sesión y siguiente pelea.
             FuncionScreen.register(screens, flow, () -> show(screens, root, content, JUECES), reporte, torneo,
-                    id -> show(screens, root, content, id));
+                    id -> show(screens, root, content, id), escoger);
             // DSK-091: Resultado sigue con la siguiente pelea del evento (spec 012 §D); un evento anterior, con su cartelera.
             ResultStepScreen.register(screens, results, export, fightId, flow, () -> {
                         flow.start();
                         show(screens, root, content, JUECES);
                     }, () -> show(screens, root, content, SesionesScreen.ID),
-                    () -> show(screens, root, content, FuncionScreen.ID), ultima, reporte);
+                    () -> show(screens, root, content, FuncionScreen.ID), ultima, escoger, reporte);
             LogScreen.register(screens, new LogQuery(db));
             ConcentradoScreen.register(screens, torneo, id -> show(screens, root, content, id));
             // DSK-086: la Llave de una división se abre desde Divisiones (clic en la fila o ⋯ › «Ver llave»).
