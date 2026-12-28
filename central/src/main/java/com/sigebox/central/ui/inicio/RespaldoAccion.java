@@ -229,18 +229,32 @@ public final class RespaldoAccion {
     private void restaurado(Respaldo.Resultado resultado, Throwable error) {
         ocupado.set(false);
         if (error != null) {
-            mostrarFallo("No se restauró nada. ", error);
+            mostrarFallo("", error);
             return;
         }
-        alRestaurar.run();
-        mostrar("respaldo-exito", "Base restaurada: " + resultado.eventos() + " eventos. La base anterior quedó en "
-                + "«" + resultado.copiaPrevia().getFileName() + "», junto a la base.", Icons.icon("check", 16));
+        var texto = "Base restaurada: " + resultado.eventos() + " eventos. La base anterior quedó en "
+                + "«" + resultado.copiaPrevia().getFileName() + "», junto a la base.";
+        try {
+            alRestaurar.run();
+        } catch (RuntimeException e) {
+            // La base ya cambió: la mesa tiene que saberlo aunque la pantalla no se haya redibujado.
+            mostrar("respaldo-fallo", texto + " La pantalla no se actualizó: cierra y abre la central antes de seguir.",
+                    Icons.icon("circle-alert", 16));
+            return;
+        }
+        mostrar("respaldo-exito", texto, Icons.icon("check", 16));
     }
 
+    /**
+     * Los mensajes de {@link DbException} dicen por sí mismos qué quedó («No se restauró nada», o dónde está la base
+     * anterior); por eso no se añade ningún prefijo fijo a una restauración que ya falló.
+     */
     private void mostrarFallo(String inicio, Throwable error) {
         var causa = error instanceof CompletionException && error.getCause() != null ? error.getCause() : error;
-        var motivo = causa instanceof DbException ? causa.getMessage() : "Revisa la carpeta y vuelve a intentarlo.";
-        mostrar("respaldo-fallo", inicio + motivo, Icons.icon("circle-alert", 16));
+        var motivo = causa instanceof DbException ? causa.getMessage()
+                : "No se pudo terminar. Revisa la base y el respaldo antes de seguir.";
+        var texto = motivo.contains("No se restauró") ? motivo : inicio + motivo; // no repetir «No se restauró nada»
+        mostrar("respaldo-fallo", texto, Icons.icon("circle-alert", 16));
     }
 
     private void iniciar(Button boton) {

@@ -11,16 +11,26 @@ import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.BiConsumer;
+import java.util.stream.Collectors;
+import com.sigebox.core.model.EstadoConexion;
+import com.sigebox.core.model.EstadoPelea;
+import com.sigebox.core.model.EstadoRound;
+import com.sigebox.core.model.EstadoTarjeta;
+import com.sigebox.core.model.OrigenTarjeta;
 import org.sqlite.SQLiteConfig;
 import org.sqlite.SQLiteConnection;
 
@@ -249,6 +259,7 @@ public final class Respaldo {
             if (chequeo.version() < Database.MIGRATIONS.size()) {
                 Database.open(copia).close(); // migra la copia; el archivo elegido no se abre
             }
+            comprobarContenido(copia);
             return new Restauracion(carpeta, copia, chequeo.version(), chequeo.eventos());
         } catch (IOException e) {
             borrarCarpeta(carpeta);
@@ -294,15 +305,19 @@ public final class Respaldo {
                         + "La base no cambió. " + e.getMessage(), e);
             }
             verificarCopiaPrevia(previa);
-            marcarEnCopia(r);
+            var antes = huella(db);
+            var marca = marcarEnCopia(r);
             try {
                 reemplazar(r.copia, viva, "reemplazo");
                 pruebaDeFallos.accept("verificar", null);
-                if (!restaurada(db, r.eventos)) {
+                if (!restaurada(db, r.eventos, marca)) {
                     throw new DbException("La base restaurada no tiene lo que trae el respaldo.", null);
                 }
             } catch (RuntimeException e) {
-                revertir(previa, viva);
+                if (!revertir(previa, viva, db, antes)) {
+                    throw new DbException("No se pudo comprobar la vuelta atrás. La base puede haber quedado con el "
+                            + "respaldo elegido. No borres «" + previa.getFileName() + "»: es la base anterior.", e);
+                }
                 throw new DbException("No se restauró: la base anterior sigue igual. La copia previa es «"
                         + previa.getFileName() + "».", e);
             }
@@ -354,22 +369,39 @@ public final class Respaldo {
         }
     }
 
-    /** Escribe el marcador de bitácora en la copia (antes del reemplazo): queda en la base restaurada. */
-    private static void marcarEnCopia(Restauracion r) {
+    /** Fila de bitácora que escribe una restauración: su id y su hora identifican esa restauración y no otra. */
+    private record Marca(long id, long tiempo) {}
+
+    /**
+     * Escribe el marcador de bitácora en la copia (antes del reemplazo): queda en la base restaurada. Además, en las
+     * peleas que no están cerradas, las llaves y las aprobaciones de la base anterior no valen: el lugar queda rechazado
+     * y, para entrar, cada teléfono necesita una invitación nueva. Las tarjetas guardadas no se tocan.
+     */
+    private static Marca marcarEnCopia(Restauracion r) {
+        long tiempo = System.currentTimeMillis();
         try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + r.copia)) {
             try (var st = c.createStatement()) {
                 // Un respaldo de versión actual puede venir en modo rollback: la base viva está en WAL y la copia lo
                 // tiene que estar también, para que el reemplazo no le cambie el modo de journal.
                 st.execute("PRAGMA journal_mode = WAL");
+                st.executeUpdate("UPDATE judge_seat SET public_key = NULL, approved_ms = NULL, approved_by = NULL, "
+                        + "connection = 'RECHAZADO' WHERE fight_id IN (SELECT id FROM fight WHERE state <> 'CERRADA')");
             }
+            long id;
             try (var ps = c.prepareStatement("INSERT INTO funcion_log (funcion_id, type, detail, time_ms) "
                     + "VALUES (COALESCE((SELECT funcion_id FROM evento_abierto), "
                     + "(SELECT id FROM funcion ORDER BY created_ms DESC, id DESC LIMIT 1)), ?, ?, ?)")) {
                 ps.setString(1, BITACORA_RESTAURADA);
                 ps.setString(2, "Base restaurada desde un respaldo de " + r.eventos + " eventos.");
-                ps.setLong(3, System.currentTimeMillis());
+                ps.setLong(3, tiempo);
                 ps.executeUpdate();
             }
+            try (var st = c.createStatement();
+                    var rs = st.executeQuery("SELECT last_insert_rowid()")) {
+                rs.next();
+                id = rs.getLong(1);
+            }
+            return new Marca(id, tiempo);
         } catch (SQLException e) {
             throw traducir(e);
         }
@@ -393,18 +425,104 @@ public final class Respaldo {
         }
     }
 
-    private static void revertir(Path previa, Path viva) {
+    /**
+     * Vuelve a poner la copia previa. Devuelve si la base quedó igual que {@code antes}: la API de respaldo puede no
+     * copiar nada sin lanzar error (si otra conexión tiene la base), así que se comprueba el contenido, no el código.
+     */
+    private static boolean revertir(Path previa, Path viva, Database db, String antes) {
         try {
             reemplazar(previa, viva, "revertir");
+            return antes.equals(huella(db));
         } catch (RuntimeException e) {
-            // Sin más recursos: la copia previa sigue en su carpeta y el mensaje la nombra.
+            return false;
         }
     }
 
-    private static boolean restaurada(Database db, int eventos) {
+    /**
+     * Restauración hecha: la base tiene los eventos del respaldo y la fila de bitácora que escribió esta restauración
+     * (mismo id y misma hora). Un {@code BASE_RESTAURADA} de una restauración anterior no sirve como prueba. Además,
+     * la central tiene que poder cargar la base.
+     */
+    private static boolean restaurada(Database db, int eventos, Marca marca) {
+        new RecoveryService(db).load();
         Boolean ok = db.inTransaction(c -> entero(c, "SELECT COUNT(*) FROM funcion") == eventos
-                && entero(c, "SELECT COUNT(*) FROM funcion_log WHERE type = '" + BITACORA_RESTAURADA + "'") > 0);
+                && entero(c, "SELECT COUNT(*) FROM funcion_log WHERE id = " + marca.id()
+                        + " AND time_ms = " + marca.tiempo() + " AND type = '" + BITACORA_RESTAURADA + "'") == 1);
         return Boolean.TRUE.equals(ok);
+    }
+
+    /**
+     * Huella del contenido de la base: un resumen SHA-256 de todas las filas de todas las tablas. Dos bases con el mismo
+     * conteo pero distinto contenido dan huellas distintas.
+     */
+    private static String huella(Database db) {
+        return db.inTransaction(c -> {
+            var md = sha256();
+            var tablas = new ArrayList<String>();
+            try (var st = c.createStatement();
+                    var rs = st.executeQuery("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")) {
+                while (rs.next()) {
+                    tablas.add(rs.getString(1));
+                }
+            }
+            for (var tabla : tablas) {
+                md.update((tabla + "\n").getBytes(StandardCharsets.UTF_8));
+                try (var st = c.createStatement();
+                        var rs = st.executeQuery("SELECT * FROM \"" + tabla + "\" ORDER BY rowid")) {
+                    int columnas = rs.getMetaData().getColumnCount();
+                    while (rs.next()) {
+                        for (int i = 1; i <= columnas; i++) {
+                            md.update((rs.getString(i) + "\u0001").getBytes(StandardCharsets.UTF_8));
+                        }
+                        md.update((byte) '\n');
+                    }
+                }
+            }
+            return HexFormat.of().formatHex(md.digest());
+        });
+    }
+
+    /** Columnas de texto que guardan un valor de enum: un valor que no esté en la lista hace que la central no arranque. */
+    private record ColumnaEnum(String tabla, String columna, Class<? extends Enum<?>> tipo) {}
+
+    private static final List<ColumnaEnum> COLUMNAS_ENUM = List.of(
+            new ColumnaEnum("fight", "state", EstadoPelea.class),
+            new ColumnaEnum("round", "state", EstadoRound.class),
+            new ColumnaEnum("judge_seat", "connection", EstadoConexion.class),
+            new ColumnaEnum("round_card", "state", EstadoTarjeta.class),
+            new ColumnaEnum("round_card", "origin", OrigenTarjeta.class));
+
+    /**
+     * Revisión de seguridad (B4): sobre la copia ya migrada, cada valor de enum tiene que estar en su lista y la central
+     * tiene que poder cargar la pelea activa. Si no, se rechaza antes de tocar la base.
+     */
+    private static void comprobarContenido(Path copia) {
+        try (var db = Database.open(copia)) {
+            for (var col : COLUMNAS_ENUM) {
+                var validos = Arrays.stream(col.tipo().getEnumConstants())
+                        .map(e -> "'" + ((Enum<?>) e).name() + "'")
+                        .collect(Collectors.joining(", "));
+                int malos = db.inTransaction(c -> entero(c, "SELECT COUNT(*) FROM " + col.tabla() + " WHERE "
+                        + col.columna() + " NOT IN (" + validos + ")"));
+                if (malos > 0) {
+                    throw new DbException("El respaldo tiene un valor que SIGEBOX no reconoce en "
+                            + col.tabla() + "." + col.columna() + ". No se restauró nada.", null);
+                }
+            }
+            new RecoveryService(db).load();
+        } catch (DbException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            throw new DbException("El respaldo tiene datos que SIGEBOX no puede leer. No se restauró nada.", e);
+        }
+    }
+
+    private static MessageDigest sha256() {
+        try {
+            return MessageDigest.getInstance("SHA-256");
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("Esta Java no tiene SHA-256", e);
+        }
     }
 
     private static void rechazarMismaBase(Path viva, Path origen) {

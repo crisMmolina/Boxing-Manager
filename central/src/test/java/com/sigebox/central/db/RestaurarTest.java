@@ -530,7 +530,9 @@ class RestaurarTest {
     void unEstadoInventadoEnUnRespaldoConEsquemaBuenoSeRechaza() throws Exception {
         String[] sentencias = {
             "UPDATE fight SET state = 'XXX'",
-            "UPDATE judge_seat SET connection = 'XXX'",
+            "INSERT INTO judge_seat (fight_id, number, name, device, credential_hash, public_key, connection, "
+                    + "approved_by, approved_ms) SELECT id, 1, 'Juez', 'telefono-1', 'hash', NULL, 'XXX', NULL, NULL "
+                    + "FROM fight",
             "INSERT INTO round (fight_id, number, state, opened_ms) SELECT id, 1, 'XXX', 1 FROM fight",
         };
         for (int i = 0; i < sentencias.length; i++) {

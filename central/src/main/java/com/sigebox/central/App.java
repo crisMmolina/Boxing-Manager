@@ -98,10 +98,25 @@ public final class App {
                     synchronized (fights) {
                         synchronized (torneo) {
                             var anteriores = idsDePeleas(db);
-                            trabajo.run();
-                            for (var id : anteriores) {
-                                tokens.forget(id);
-                                hub.peleaCambiada(id, 0, false);
+                            // Se sueltan los teléfonos y los códigos aunque la restauración falle: si la vuelta atrás
+                            // no se pudo comprobar, no se sabe qué base quedó, así que ningún código de antes sirve.
+                            RuntimeException error = null;
+                            try {
+                                trabajo.run();
+                            } catch (RuntimeException e) {
+                                error = e;
+                            }
+                            try {
+                                soltarPeleas(anteriores, tokens, hub);
+                            } catch (RuntimeException e) {
+                                if (error == null) {
+                                    error = e;
+                                } else {
+                                    error.addSuppressed(e);
+                                }
+                            }
+                            if (error != null) {
+                                throw error;
                             }
                         }
                     }
@@ -109,6 +124,30 @@ public final class App {
                 });
             }
         };
+    }
+
+    /** Suelta cada pelea por separado: si una falla, las demás se sueltan igual y el primer error se relanza. */
+    static void soltarPeleas(List<String> ids, SeatTokens tokens, JudgeHub hub) {
+        RuntimeException error = null;
+        for (var id : ids) {
+            try {
+                tokens.forget(id);
+            } catch (RuntimeException e) {
+                error = error == null ? e : error;
+            }
+            try {
+                hub.peleaCambiada(id, 0, false);
+            } catch (RuntimeException e) {
+                if (error == null) {
+                    error = e;
+                } else {
+                    error.addSuppressed(e);
+                }
+            }
+        }
+        if (error != null) {
+            throw error;
+        }
     }
 
     /** Los ids de todas las peleas de la base: las que hay que soltar en los teléfonos y tokens tras restaurar. */
