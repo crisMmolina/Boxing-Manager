@@ -13,6 +13,7 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
@@ -73,14 +74,22 @@ public final class CarteleraScreen {
         var f = s.funcion();
         var resumen = new Label(FuncionView.resumen(s.rows()).toUpperCase(Locale.ROOT));
         resumen.getStyleClass().add("cartelera-resumen");
-        var numero = new Label("N.º");
-        numero.getStyleClass().add("cartelera-columna-numero");
-        var columnas = new HBox(12, numero, new Label("Pelea".toUpperCase(Locale.ROOT)), Ui.grow(),
-                new Label("Estado".toUpperCase(Locale.ROOT)));
-        columnas.getStyleClass().add("cartelera-columnas");
-        var tabla = Ui.card(resumen, columnas);
-        for (var fila : s.rows()) {
-            tabla.getChildren().add(fila(fila));
+        var tabla = Ui.card(resumen);
+        if (s.rows().isEmpty()) {
+            var vacia = new Label("Este evento no tiene peleas.");
+            vacia.getStyleClass().add("cartelera-sin-peleas");
+            tabla.getChildren().add(vacia);
+        } else {
+            var numero = new Label("N.º");
+            numero.getStyleClass().add("cartelera-columna-numero");
+            // Las esquinas se leen en el encabezado: la franja roja va antes del nombre y la azul después (§5.5).
+            var columnas = new HBox(12, numero, new Label("ROJA vs AZUL"), Ui.grow(),
+                    new Label("Estado".toUpperCase(Locale.ROOT)));
+            columnas.getStyleClass().add("cartelera-columnas");
+            tabla.getChildren().add(columnas);
+            for (var fila : s.rows()) {
+                tabla.getChildren().add(fila(fila));
+            }
         }
         var titulo = titulo(InicioQuery.nombre(f));
         titulo.getChildren().add(Ui.support(InicioQuery.fecha(f.fecha()) + " · "
@@ -94,6 +103,9 @@ public final class CarteleraScreen {
         numero.getStyleClass().add("cartelera-numero");
         numero.setAccessibleText("Pelea " + fila.orden());
         var nombres = Ui.body(fila.roja() + " vs " + fila.azul());
+        nombres.getStyleClass().add("cartelera-nombres");
+        nombres.setMinWidth(0);
+        HBox.setHgrow(nombres, Priority.SOMETIMES);
         var punto = marca("cartelera-punto");
         var estado = new Label(FuncionView.estado(fila.estado()), punto);
         estado.setGraphicTextGap(8);
@@ -104,10 +116,10 @@ public final class CarteleraScreen {
             case SALTADA -> "saltada";
             case CERRADA -> "cerrada";
         });
-        var franjas = new HBox(2, marca("cartelera-franja-red"), marca("cartelera-franja-blue"));
-        franjas.setAlignment(Pos.CENTER_LEFT);
-        franjas.setMinWidth(Region.USE_PREF_SIZE);
-        var line = new HBox(12, numero, franjas, nombres, Ui.grow(), estado);
+        // Roja antes del nombre y azul pegada después: el texto de la pelea es «Roja vs Azul» y cada franja dice su esquina.
+        var enfrentamiento = new HBox(8, marca("cartelera-franja-red"), nombres, marca("cartelera-franja-blue"));
+        enfrentamiento.setAlignment(Pos.CENTER_LEFT);
+        var line = new HBox(12, numero, enfrentamiento, Ui.grow(), estado);
         line.getStyleClass().add("cartelera-fila");
         if (fila.estado() == FuncionService.Estado.EN_CURSO) {
             line.getStyleClass().add("activa"); // §5.5: fila activa, fondo rojo-suave y número en rojo-esquina
