@@ -57,9 +57,7 @@ final class DesempatePanel {
 
     static Node of(ResultService service, String fightId, int jueces, Confirma confirma, Label status,
             Runnable refresh) {
-        var eyebrow = Ui.support("Desempate".toUpperCase(java.util.Locale.ROOT));
-        eyebrow.getStyleClass().add("desempate-eyebrow");
-        var box = new VBox(12, new VBox(2, eyebrow, Ui.cardTitle("Empate: los jueces deben elegir ganador")));
+        var box = new VBox(12, Ui.cardTitle("Empate: los jueces deben elegir ganador"));
         box.setId("desempate");
         box.getStyleClass().add("desempate");
         if (!service.desempatePedido(fightId)) {

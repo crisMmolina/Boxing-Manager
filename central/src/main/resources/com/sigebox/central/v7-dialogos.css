@@ -71,11 +71,6 @@
 .cuadro-esquina.blue { -fx-background-color: -sg7-azul-esquina; }
 
 /* ---------- 29. Desempate ---------- */
-.desempate .label.desempate-eyebrow {
-    -fx-font-family: "Montserrat ExtraBold";
-    -fx-font-size: 12px;
-    -fx-text-fill: -sg7-texto-2;
-}
 .desempate .label.desempate-progreso {
     -fx-font-family: "Montserrat ExtraBold";
     -fx-font-size: 20px;
