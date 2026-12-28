@@ -22,6 +22,7 @@ import java.awt.image.BufferedImage;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -234,8 +235,8 @@ class RespaldoUiTest {
      */
     @Test
     void elBotonPintaElContornoV7EnLosDosTemas() throws Exception {
-        var claro = new Paleta("#0A1F44", "#FFFFFF", "#D7DBE2", "#6B7385");
-        var oscuro = new Paleta("#F3F5F9", "#132B52", "#252F40", "#8794AD");
+        var claro = new Paleta("#0A1F44", "#FFFFFF", "#D7DBE2", "#6B7385", "#E5E9EE", "#2E3D5F");
+        var oscuro = new Paleta("#F3F5F9", "#132B52", "#252F40", "#8794AD", "#2A4470", "#B9C6DE");
         for (var modo : List.of(Theme.Mode.LIGHT, Theme.Mode.DARK)) {
             var paleta = modo == Theme.Mode.LIGHT ? claro : oscuro;
             var pendiente = new AtomicReference<Runnable>();
@@ -248,7 +249,7 @@ class RespaldoUiTest {
                 }
                 // JavaFX enfoca el primer botón al mostrar: un botón de apoyo toma ese foco para medir «normal».
                 var apoyo = new Button("otro");
-                var sc = new Scene(new VBox(apoyo, accion.boton()), 420, 120);
+                var sc = new Scene(new VBox(apoyo, accion.boton(), accion.estado()), 420, 120);
                 Theme.apply(sc);
                 var s = new Stage();
                 s.setScene(sc);
@@ -262,16 +263,20 @@ class RespaldoUiTest {
                 assertEquals(Color.web(paleta.superficie()), normal.fondo(), modo + " fondo normal");
                 assertEquals(Color.web(paleta.texto()), normal.borde(), modo + " borde normal");
                 assertEquals(1.5, normal.grosor(), 0.01, modo + " grosor normal");
+                assertEquals(1, normal.capas(), modo + " normal sin anillo");
 
                 FxTest.onFx(() -> {
                     botonDe(st).requestFocus();
                     return null;
                 });
                 var foco = FxTest.onFx(() -> pintura(botonDe(st)));
-                assertEquals(Color.web(paleta.texto()), foco.borde(), modo + " borde con foco");
-                assertEquals(2.0, foco.grosor(), 0.01, modo + " grosor con foco");
+                assertEquals(Color.web(paleta.texto()), foco.borde(), modo + " anillo con foco");
+                assertEquals(2.0, foco.grosor(), 0.01, modo + " grosor del anillo con foco");
+                assertEquals(2, foco.capas(), modo + " el foco añade un anillo aparte del borde");
+                // El anillo va separado del botón: 4 px por fuera, no pegado como antes (1.5 a 2 px).
+                assertEquals(-4.0, foco.separacion(), 0.01, modo + " separación del anillo");
 
-                // Con una copia en curso el botón queda deshabilitado (enlazado a «ocupado»).
+                // Con una copia en curso el botón queda deshabilitado (enlazado a «ocupado»), y el aviso va en superficie.
                 FxTest.onFx(() -> {
                     botonDe(st).fire();
                     return null;
@@ -281,6 +286,10 @@ class RespaldoUiTest {
                 assertEquals(Color.web(paleta.grisSuave()), deshabilitado.borde(), modo + " borde deshabilitado");
                 assertEquals(1.0, deshabilitado.opacidad(), 0.001, modo + " opacidad deshabilitado");
                 assertEquals(Color.web(paleta.superficie()), deshabilitado.fondo(), modo + " fondo deshabilitado");
+                var aviso = FxTest.onFx(() -> pintadoDelAviso(accion.estado()));
+                assertEquals(Color.web(paleta.superficie()), aviso.fondo(), modo + " aviso «Guardando» en superficie");
+                assertEquals(Color.web(paleta.linea()), aviso.borde(), modo + " aviso «Guardando» con borde línea");
+                assertEquals(Color.web(paleta.texto2()), aviso.texto(), modo + " aviso «Guardando» con texto texto-2");
             } finally {
                 var hilo = new Thread(pendiente.get() == null ? () -> { } : pendiente.get());
                 hilo.start();
@@ -300,10 +309,18 @@ class RespaldoUiTest {
     }
 
     /** Los tokens -sg7- del tema, de light.css y dark.css. */
-    private record Paleta(String texto, String superficie, String grisSuave, String campo) {}
+    private record Paleta(String texto, String superficie, String grisSuave, String campo, String linea,
+            String texto2) {}
 
-    /** Lo que el botón pinta: texto, fondo, borde, su grosor y la opacidad. */
-    private record Pintura(Paint texto, Paint fondo, Paint borde, double grosor, double opacidad) {}
+    /**
+     * Lo que el botón pinta: texto, fondo, el borde (color, grosor y separación del último trazo, que es el anillo de
+     * foco) y cuántos trazos hay (1 sin foco, 2 con el anillo) y la opacidad.
+     */
+    private record Pintura(Paint texto, Paint fondo, Paint borde, double grosor, double separacion, int capas,
+            double opacidad) {}
+
+    /** Lo que pinta el aviso de «Guardando respaldo…»: fondo, borde y texto. */
+    private record Aviso(Paint fondo, Paint borde, Paint texto) {}
 
     private static Button botonDe(Stage st) {
         return (Button) st.getScene().lookup("#inicio-respaldo");
@@ -311,9 +328,53 @@ class RespaldoUiTest {
 
     private static Pintura pintura(Button b) {
         b.applyCss();
-        var stroke = b.getBorder().getStrokes().get(0);
+        var trazos = b.getBorder().getStrokes();
+        var ultimo = trazos.get(trazos.size() - 1);
         return new Pintura(b.getTextFill(), b.getBackground().getFills().get(0).getFill(),
-                stroke.getTopStroke(), stroke.getWidths().getTop(), b.getOpacity());
+                ultimo.getTopStroke(), ultimo.getWidths().getTop(), ultimo.getInsets().getTop(), trazos.size(),
+                b.getOpacity());
+    }
+
+    private static Aviso pintadoDelAviso(Label estado) {
+        estado.applyCss();
+        var stroke = estado.getBorder().getStrokes().get(0);
+        return new Aviso(estado.getBackground().getFills().get(0).getFill(), stroke.getTopStroke(),
+                estado.getTextFill());
+    }
+
+    /**
+     * Al cerrar la central: sin copia no espera; con una copia que no termina, espera como mucho su límite y no se
+     * queda colgada. Después de cerrar, la copia que quedó sigue su curso.
+     */
+    @Test
+    void alCerrarEsperaUnaCopiaEnCursoPeroNoMasDeSuLimite() throws Exception {
+        var inicio = System.nanoTime();
+        RespaldoAccion.esperarCopiaEnCurso(Duration.ofSeconds(30));
+        assertTrue(Duration.ofNanos(System.nanoTime() - inicio).toMillis() < 2000, "sin copia no debe esperar");
+
+        var pendiente = new AtomicReference<Runnable>();
+        var dialogos = new Dialogos();
+        dialogos.destino = dir.resolve("cierre.db");
+        var accion = accion(dialogos, pendiente::set);
+        var boton = FxTest.onFx(accion::boton);
+        FxTest.onFx(() -> {
+            boton.fire();
+            return null;
+        });
+        assertNotNull(pendiente.get(), "la copia debe quedar en curso");
+
+        var antes = System.nanoTime();
+        RespaldoAccion.esperarCopiaEnCurso(Duration.ofMillis(300));
+        long esperado = Duration.ofNanos(System.nanoTime() - antes).toMillis();
+        assertTrue(esperado >= 250 && esperado < 3000, "debe esperar el límite y no más: " + esperado + " ms");
+
+        var hilo = new Thread(pendiente.get());
+        hilo.start();
+        hilo.join(10_000);
+        esperarEstado(accion.estado(), "Respaldo guardado");
+        var despues = System.nanoTime();
+        RespaldoAccion.esperarCopiaEnCurso(Duration.ofSeconds(30));
+        assertTrue(Duration.ofNanos(System.nanoTime() - despues).toMillis() < 2000, "copia terminada: no espera");
     }
 
     // ------------------------------------------------------------------ capturas (solo con SIGEBOX_SCREENSHOTS)
@@ -353,6 +414,8 @@ class RespaldoUiTest {
                         capturarDialogo(out, sufijo, medida, query, base);
                         capturarResultado(out, sufijo, medida, query, base, "02-exito-", false);
                         capturarResultado(out, sufijo, medida, query, base, "03-fallo-", true);
+                        capturarFoco(out, sufijo, medida, query, base);
+                        capturarGuardando(out, sufijo, medida, query, base);
                     }
                 }
             } finally {
@@ -414,6 +477,47 @@ class RespaldoUiTest {
             });
             esperarResultado(accion.estado(), fallo ? "No se guardó" : "Respaldo guardado");
             write(out.resolve(prefijo + sufijo + ".png"), foto(stage));
+        } finally {
+            cerrar(stage);
+        }
+    }
+
+    /** «Guardar respaldo» con el foco en el botón: el anillo separado, que es lo que ve quien usa el teclado. */
+    private void capturarFoco(Path out, String sufijo, int[] medida, InicioQuery query, Path base) throws Exception {
+        var accion = new RespaldoAccion(base, sinDialogo(null));
+        var stage = ventana(query, accion, medida);
+        try {
+            FxTest.onFx(() -> {
+                botonDe(stage).requestFocus();
+                return null;
+            });
+            write(out.resolve("05-foco-" + sufijo + ".png"), foto(stage));
+        } finally {
+            cerrar(stage);
+        }
+    }
+
+    /** El aviso «Guardando respaldo…» mientras corre la copia; la copia termina después de la foto. */
+    private void capturarGuardando(Path out, String sufijo, int[] medida, InicioQuery query, Path base)
+            throws Exception {
+        var pendiente = new AtomicReference<Runnable>();
+        var destino = dir.resolve("guardando-" + sufijo + ".db");
+        var accion = new RespaldoAccion(base, sinDialogo(destino), pendiente::set,
+                () -> LocalDateTime.of(2026, 12, 27, 19, 5));
+        var stage = ventana(query, accion, medida);
+        try {
+            FxTest.onFx(() -> {
+                botonDe(stage).fire();
+                return null;
+            });
+            for (int i = 0; i < 100 && pendiente.get() == null; i++) {
+                Thread.sleep(20);
+            }
+            write(out.resolve("06-guardando-" + sufijo + ".png"), foto(stage));
+            var hilo = new Thread(pendiente.get());
+            hilo.start();
+            hilo.join(10_000);
+            esperarResultado(accion.estado(), "Respaldo guardado");
         } finally {
             cerrar(stage);
         }

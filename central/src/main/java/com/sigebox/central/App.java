@@ -328,6 +328,8 @@ public final class App {
 
         @Override
         public void stop() {
+            // DSK-133: una copia en curso termina antes de cerrar la base, con un límite de 30 s; sin copia no espera.
+            RespaldoAccion.esperarCopiaEnCurso(java.time.Duration.ofSeconds(30));
             if (server != null) {
                 server.close();
                 server = null;

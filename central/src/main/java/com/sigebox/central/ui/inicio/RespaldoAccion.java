@@ -7,12 +7,17 @@ import com.sigebox.central.ui.theme.Modal;
 import com.sigebox.central.ui.theme.Ui;
 import java.io.File;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 import javafx.application.Platform;
 import javafx.beans.property.BooleanProperty;
@@ -32,9 +37,14 @@ public final class RespaldoAccion {
 
     static final String TITULO = "Guardar respaldo";
 
-    /** Lo que dice el diálogo antes de elegir destino: qué incluye y que el archivo no va cifrado. */
-    static final String AVISO = "El respaldo incluye todos los eventos y los datos de los peleadores: nombres y clubes. "
-            + "No va cifrado, así que guárdalo en un lugar seguro. Se escribe solo en la carpeta que elijas.";
+    /** Lo que dice el diálogo antes de elegir destino: qué incluye, que no va cifrado y dónde no guardarlo. */
+    static final String AVISO = "El respaldo incluye todos los eventos: los datos de los peleadores (nombre, club, "
+            + "categoría, peso y resultados, también de menores) y de los jueces (nombre, tarjetas y firmas). "
+            + "No va cifrado: guárdalo en un USB o en una carpeta local, nunca en una que se sincronice "
+            + "(OneDrive, Drive).";
+
+    /** La copia que está corriendo, si hay una; al cerrar la central se espera a esta. */
+    private static final AtomicReference<CompletableFuture<Void>> EN_CURSO = new AtomicReference<>();
 
     /** Diálogos de la acción; la app usa {@link #DIALOGOS} y las pruebas pasan respuestas fijas. */
     public interface Dialogos {
@@ -128,8 +138,29 @@ public final class RespaldoAccion {
         var ruta = destino.get();
         ocupado.set(true);
         mostrar("respaldo-curso", "Guardando respaldo…", Icons.icon("clock", 16));
-        CompletableFuture.runAsync(() -> Respaldo.guardar(origen, ruta), trabajo)
-                .whenComplete((ok, error) -> Platform.runLater(() -> terminar(ruta.getFileName().toString(), error)));
+        var copia = CompletableFuture.runAsync(() -> Respaldo.guardar(origen, ruta), trabajo);
+        EN_CURSO.set(copia);
+        copia.whenComplete((ok, error) -> Platform.runLater(() -> terminar(ruta.getFileName().toString(), error)));
+    }
+
+    /**
+     * Al cerrar la central: espera a una copia en curso, como mucho {@code limite}. Sin copia, vuelve al momento. Pasado
+     * el límite no bloquea más el cierre; el temporal que quede se puede borrar a mano (runbook §7).
+     */
+    public static void esperarCopiaEnCurso(Duration limite) {
+        var copia = EN_CURSO.get();
+        if (copia == null || copia.isDone()) {
+            return;
+        }
+        try {
+            copia.get(limite.toMillis(), TimeUnit.MILLISECONDS);
+        } catch (TimeoutException e) {
+            // Se corta el cierre a tiempo: la copia queda como temporal, que el runbook dice cómo borrar.
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (ExecutionException e) {
+            // El fallo ya lo dice Inicio si la pantalla sigue viva; al cerrar no hay a quién avisar.
+        }
     }
 
     private void terminar(String nombre, Throwable error) {
