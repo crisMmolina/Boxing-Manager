@@ -1,6 +1,7 @@
 package com.sigebox.central.server;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -42,6 +43,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -81,6 +83,8 @@ class VolverTrasCambioTest {
     private JudgeHub hub;
     private long divisionA;
     private long divisionB;
+    /** Hora de la central: cada aprobación toma la del momento; las pruebas la adelantan cuando hace falta. */
+    private final AtomicLong reloj = new AtomicLong(100_000L);
 
     @BeforeEach
     void abrir() {
@@ -99,7 +103,7 @@ class VolverTrasCambioTest {
         }
         tokens = new SeatTokens();
         var fights = new FightService(db, tokens, () -> LocalDate.of(2026, 12, 20));
-        hub = new JudgeHub(db, tokens, ServerEvents.NONE, Duration.ofSeconds(30), () -> 100_000L);
+        hub = new JudgeHub(db, tokens, ServerEvents.NONE, Duration.ofSeconds(30), reloj::get);
         fights.puerta(hub);
         resultados = new ResultService(db, new ResultService.Broadcaster() {
             @Override
@@ -166,7 +170,9 @@ class VolverTrasCambioTest {
                 if (juez == 1 && round == 2) {
                     continue;
                 }
-                tarjetas.save(new TarjetaRound(pelea, juez, round, 10, 9, EstadoTarjeta.ENVIADA, OrigenTarjeta.JUEZ, 2L));
+                // Cada juez puntúa distinto: así se ve si una respuesta trae la tarjeta de otro.
+                tarjetas.save(new TarjetaRound(pelea, juez, round, 4 + juez, 10 - juez, EstadoTarjeta.ENVIADA,
+                        OrigenTarjeta.JUEZ, 2L));
             }
         }
         new TerminationService(db, (f, m) -> {
@@ -369,5 +375,129 @@ class VolverTrasCambioTest {
         var aviso = assertInstanceOf(NextFight.class, vuelve.last());
         assertEquals(p2.id(), aviso.nextFightId());
         assertEquals(0, cuantos(vuelve, DivisionEnded.class));
+    }
+
+    /** La pelea heredada tiene que ser del mismo teléfono: otro juez, con la misma hora de aprobación, no cuenta. */
+    @Test
+    void elLugarHeredadoEsDeEseTelefono() throws Exception {
+        var mio = new Phone("A-1");
+        var otro = new Phone("B-2");
+        var a = combates.pelearEnVivo(EVENTO, combate(divisionA, 1, 1));
+        desconectar(aprobado(a.id(), 1, mio));
+        cerrar(a.id());
+        var b = combates.pelearEnVivo(EVENTO, combate(divisionB, 1, 1)); // otra división: no copia el lugar de A
+        var de = aprobado(b.id(), 1, otro); // misma hora de aprobación que la de A, otra llave
+        combates.cambiarPelea(EVENTO, b.id(), combate(divisionA, 1, 2));
+
+        var viejo = open();
+        send(viejo, mio.hello(a.id(), 1, viejo.nonce()));
+
+        assertInstanceOf(State.class, viejo.last());
+        assertEquals(0, cuantos(viejo, DivisionEnded.class), "el lugar de B es de otro teléfono");
+        var aviso = assertInstanceOf(DivisionEnded.class, de.last());
+        assertEquals(b.id(), aviso.fightId());
+        assertEquals(nombre(divisionB), aviso.division());
+    }
+
+    /** La misma llave aprobada en otra hora no hereda el lugar de A: la herencia es por aprobación, no solo por llave. */
+    @Test
+    void unaAprobacionPosteriorDeLaMismaLlaveNoEsLaHeredada() throws Exception {
+        var mio = new Phone("A-1");
+        var a = combates.pelearEnVivo(EVENTO, combate(divisionA, 1, 1));
+        desconectar(aprobado(a.id(), 1, mio));
+        cerrar(a.id());
+        reloj.set(200_000L);
+        var b = combates.pelearEnVivo(EVENTO, combate(divisionB, 1, 1));
+        var otraVez = aprobado(b.id(), 1, mio); // la misma llave, aprobada más tarde
+        combates.cambiarPelea(EVENTO, b.id(), combate(divisionA, 1, 2));
+
+        var viejo = open();
+        send(viejo, mio.hello(a.id(), 1, viejo.nonce()));
+
+        assertInstanceOf(State.class, viejo.last());
+        assertEquals(0, cuantos(viejo, DivisionEnded.class), "su lugar en B no vino de A");
+        assertInstanceOf(DivisionEnded.class, otraVez.last());
+    }
+
+    /** A cerrada; B de su división copia el lugar; B cambiada por C de otra división; C cambiada por D de la del juez. */
+    private record Cadena(String a, String d) {}
+
+    private Cadena cadenaHastaD(Phone mio) throws Exception {
+        var a = combates.pelearEnVivo(EVENTO, combate(divisionA, 1, 1));
+        desconectar(aprobado(a.id(), 1, mio));
+        cerrar(a.id());
+        var b = combates.pelearEnVivo(EVENTO, combate(divisionA, 1, 2));
+        var c = combates.cambiarPelea(EVENTO, b.id(), combate(divisionB, 1, 1));
+        var d = combates.cambiarPelea(EVENTO, c.id(), combate(divisionA, 1, 3));
+        return new Cadena(a.id(), d.id());
+    }
+
+    @Test
+    void conLugarEnLaDeLaDivisionDelJuezPasaAEllaConNextFight() throws Exception {
+        var mio = new Phone("A-1");
+        var cadena = cadenaHastaD(mio);
+        aprobado(cadena.d(), 1, mio); // sigue en D con su lugar
+
+        var vuelve = open();
+        send(vuelve, mio.hello(cadena.a(), 1, vuelve.nonce()));
+
+        var aviso = assertInstanceOf(NextFight.class, vuelve.last());
+        assertEquals(cadena.a(), aviso.fightId());
+        assertEquals(cadena.d(), aviso.nextFightId());
+        assertEquals(1, aviso.seat());
+        assertEquals(0, cuantos(vuelve, DivisionEnded.class));
+    }
+
+    @Test
+    void sinLugarEnLaDeLaDivisionDelJuezAvisaDivisionEnded() throws Exception {
+        var mio = new Phone("A-1");
+        var cadena = cadenaHastaD(mio);
+
+        var vuelve = open();
+        send(vuelve, mio.hello(cadena.a(), 1, vuelve.nonce()));
+
+        var fin = assertInstanceOf(DivisionEnded.class, vuelve.last());
+        assertEquals(cadena.a(), fin.fightId());
+        assertEquals(nombre(divisionA), fin.division());
+        assertEquals(0, cuantos(vuelve, NextFight.class));
+    }
+
+    private static State estadoDe(FakeConn c) {
+        return c.sent.stream().filter(State.class::isInstance).map(State.class::cast).findFirst().orElseThrow();
+    }
+
+    /** Con dos jueces en la pelea: cada uno recibe su STATE con sus tarjetas, y el aviso no trae datos de nadie. */
+    @Test
+    void elAvisoYElStateNoTraenTarjetasDeOtroJuez() throws Exception {
+        var mio = new Phone("A-1");
+        var otro = new Phone("B-2");
+        var a = combates.pelearEnVivo(EVENTO, combate(divisionA, 1, 1));
+        desconectar(aprobado(a.id(), 1, mio));
+        desconectar(aprobado(a.id(), 2, otro));
+        cerrar(a.id());
+        var b = combates.pelearEnVivo(EVENTO, combate(divisionA, 1, 2)); // copia los dos lugares
+        combates.cambiarPelea(EVENTO, b.id(), combate(divisionB, 1, 1));
+
+        var vuelve = open();
+        send(vuelve, mio.hello(a.id(), 1, vuelve.nonce()));
+        var estado = estadoDe(vuelve);
+        assertEquals(1, estado.seat());
+        assertFalse(estado.cards().isEmpty());
+        for (var t : estado.cards()) { // juez 1 puntúa 5-9
+            assertEquals(5, t.red());
+            assertEquals(9, t.blue());
+        }
+        var fin = assertInstanceOf(DivisionEnded.class, vuelve.last());
+        assertEquals(a.id(), fin.fightId());
+
+        var otroVuelve = open();
+        send(otroVuelve, otro.hello(a.id(), 2, otroVuelve.nonce()));
+        var estadoOtro = estadoDe(otroVuelve);
+        assertEquals(2, estadoOtro.seat());
+        assertFalse(estadoOtro.cards().isEmpty());
+        for (var t : estadoOtro.cards()) { // juez 2 puntúa 6-8
+            assertEquals(6, t.red());
+            assertEquals(8, t.blue());
+        }
     }
 }
