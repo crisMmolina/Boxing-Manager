@@ -6,6 +6,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 import javafx.event.EventHandler;
+import javafx.beans.InvalidationListener;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
@@ -21,14 +23,17 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 /**
- * Panel lateral de 420 px con «Recuperar la conexión» (DESIGN §5.8): título con «X», bloque de estado, los pasos
- * numerados en Barlow Condensed dorado (la central primero) y «Listo» fijo al pie. Se abre a la derecha de la
- * ventana, sea cual sea el bloque desde donde se pidió, y nunca se recorta: quien cede es el contenido. Lo cierran
- * «Listo», la «X» y Esc, y el foco vuelve al botón que lo abrió.
+ * Panel lateral de 420 px con «Recuperar la conexión» (receta 19 de docs/design/v7.md §8.4): título con «X», bloque de
+ * estado, los pasos numerados (la central primero) y «Listo» fijo al pie. Se abre a la derecha de la ventana, sea cual
+ * sea el bloque desde donde se pidió, y nunca se recorta: si no cabe junto al contenido, queda encima de él, que
+ * conserva el ancho de la ventana mínima. Lo cierran «Listo», la «X» y Esc, y el foco vuelve al botón que lo abrió.
  */
 public final class HelpPanel extends VBox {
 
     static final double WIDTH = 420;
+
+    /** Lo que mide el contenido en la ventana mínima (1100 px menos la barra): con menos, las pantallas se aplastan. */
+    private static final double CONTENIDO_MINIMO = 868;
 
     /** Lo que el panel dice arriba: la dirección que usan los jueces y cuántos de la pelea están conectados. */
     public record Estado(String direccion, int conectados, int jueces) {}
@@ -51,9 +56,11 @@ public final class HelpPanel extends VBox {
     private Node opener;
     private Region center;
     private double centerMinWidth;
+    private Insets centerMargin;
+    private final InvalidationListener encimar = o -> encimar();
 
     HelpPanel(ConnectionGuide guide) {
-        getStyleClass().add("help-panel");
+        getStyleClass().addAll("help-panel", "ayuda-v7");
         setPrefWidth(WIDTH);
         setMinWidth(WIDTH);
         setMaxWidth(WIDTH);
@@ -113,13 +120,18 @@ public final class HelpPanel extends VBox {
         var value = new Label(datos.direccion());
         value.getStyleClass().add("help-status-value");
         value.setMinWidth(Region.USE_PREF_SIZE);
-        var address = new HBox(8, Ui.support("Dirección para los jueces"), Ui.grow(), value);
-        address.setAlignment(Pos.BASELINE_LEFT);
+        var address = new VBox(2, Ui.support("Dirección para los jueces"), value);
         var block = new VBox(8, address);
         block.getStyleClass().add("help-status");
         if (datos.jueces() > 0) {
             var dot = Ui.dot(datos.conectados() >= datos.jueces(), "Jueces");
             dot.setAccessibleText(null); // el texto de al lado ya lo dice
+            dot.setRadius(4); // v7 §5.6: punto de 8 px; el color dice el estado, como en la tarjeta de §5.2
+            if (datos.conectados() == 0) {
+                dot.getStyleClass().add("sin-jueces");
+            } else if (datos.conectados() < datos.jueces()) {
+                dot.getStyleClass().add("faltan-jueces");
+            }
             var judges = new HBox(8, dot, Ui.body(datos.conectados() + " de " + datos.jueces()
                     + (datos.jueces() == 1 ? " juez conectado" : " jueces conectados")));
             judges.setAlignment(Pos.CENTER_LEFT);
@@ -160,6 +172,17 @@ public final class HelpPanel extends VBox {
         return close;
     }
 
+    /**
+     * Deja que el contenido siga por debajo del panel (margen derecho negativo) lo que le falte para medir
+     * {@link #CONTENIDO_MINIMO}, sin pasar del ancho que tenía. Un ancho mínimo no sirve: {@link BorderPane} se
+     * ensancharía entero y sacaría el panel de la ventana.
+     */
+    private void encimar() {
+        double sinPanel = host.getWidth() - (host.getLeft() instanceof Region barra ? barra.getWidth() : 0);
+        double tapado = Math.max(0, Math.min(CONTENIDO_MINIMO, sinPanel) - (sinPanel - WIDTH));
+        BorderPane.setMargin(center, new Insets(0, -tapado, 0, 0));
+    }
+
     /** Quita el panel de la ventana y devuelve el foco al botón que lo abrió, si sigue en pantalla. */
     public void close() {
         var from = host != null ? host : getParent() instanceof BorderPane b ? b : null;
@@ -170,6 +193,8 @@ public final class HelpPanel extends VBox {
         from.removeEventHandler(KeyEvent.KEY_PRESSED, escape);
         if (center != null) {
             center.setMinWidth(centerMinWidth);
+            from.widthProperty().removeListener(encimar);
+            BorderPane.setMargin(center, centerMargin);
             center.getStyleClass().remove("help-open");
             center = null;
         }
@@ -190,11 +215,14 @@ public final class HelpPanel extends VBox {
         var panel = new HelpPanel(ConnectionGuide.load());
         panel.host = host;
         panel.opener = from;
-        // En 1100 px no caben la barra, el contenido y el panel: cede el contenido, el panel no se recorta.
+        // En 1100 px no caben la barra, el contenido y el panel: el panel queda encima y el contenido no se aplasta.
         if (host.getCenter() instanceof Region c) {
             panel.center = c;
             panel.centerMinWidth = c.getMinWidth();
             c.setMinWidth(0);
+            panel.centerMargin = BorderPane.getMargin(c);
+            host.widthProperty().addListener(panel.encimar);
+            panel.encimar();
             c.getStyleClass().add("help-open"); // sin su barra de desplazamiento: el panel queda encima, como cajón
         }
         host.setRight(panel);
