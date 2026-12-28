@@ -332,7 +332,8 @@ class DetallesBarridoV7Test {
         var bitacora = abrir(LogScreen.ID, 1100, 700);
         FxTest.onFx(() -> {
             var celdas = deTipo(bitacora, javafx.scene.control.TableCell.class).stream()
-                    .filter(c -> c.getText() != null && !c.getText().isBlank()).toList();
+                    .filter(c -> c.getText() != null && !c.getText().isBlank())
+                    .filter(c -> !"PELEA".equals(c.getTableColumn().getText())).toList(); // cede con «…» y tooltip
             assertTrue(celdas.stream().anyMatch(c -> c.getText().contains("Bernardina")), "falta el detalle largo");
             celdas.forEach(DetallesBarridoV7Test::seLeeCompleto);
             return null;
