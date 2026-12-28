@@ -23,6 +23,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
@@ -233,19 +235,27 @@ class RespaldoTest {
             assertThrows(DbException.class, () -> Respaldo.guardar(base, dir.resolve("sigebox.db-journal")));
 
             var union = dir.resolve("union");
-            var creada = new ProcessBuilder("cmd", "/c", "mklink", "/J", union.toString(), dir.toString())
-                    .inheritIO().start().waitFor() == 0;
-            assumeTrue(creada, "sin permiso para crear una unión de carpeta en esta máquina");
+            assumeTrue(enlazarCarpeta(union, dir), "sin permiso para crear una unión de carpeta en esta máquina");
             try {
                 assertThrows(DbException.class, () -> Respaldo.guardar(base, union.resolve("sigebox.db")));
                 assertThrows(DbException.class, () -> Respaldo.guardar(base, union.resolve("sigebox.db-journal")));
                 assertArrayEquals(antes, Files.readAllBytes(base), "la base no debe cambiar");
             } finally {
-                // rmdir quita solo la unión; la carpeta real y la base quedan.
-                new ProcessBuilder("cmd", "/c", "rmdir", union.toString()).inheritIO().start().waitFor();
+                // Quita solo la unión; la carpeta real y la base quedan.
+                Files.delete(union);
             }
             assertTrue(new FuncionRepository(db).find("ev-1").isPresent());
         }
+    }
+
+    /** Unión de carpeta en Windows (no pide permisos) y enlace simbólico en los demás sistemas. */
+    private static boolean enlazarCarpeta(Path enlace, Path carpeta) throws Exception {
+        if (!OS.WINDOWS.isCurrentOs()) {
+            Files.createSymbolicLink(enlace, carpeta);
+            return true;
+        }
+        return new ProcessBuilder("cmd", "/c", "mklink", "/J", enlace.toString(), carpeta.toString())
+                .inheritIO().start().waitFor() == 0;
     }
 
     /**
@@ -253,6 +263,7 @@ class RespaldoTest {
      * temporal: no hay movimiento no atómico de respaldo.
      */
     @Test
+    @EnabledOnOs(value = OS.WINDOWS, disabledReason = "solo Windows impide reemplazar un archivo de solo lectura")
     void sobreUnRespaldoAnteriorQueNoSePuedeReemplazarNoPasaNada() throws Exception {
         var base = dir.resolve("sigebox.db");
         try (var db = Database.open(base)) {
