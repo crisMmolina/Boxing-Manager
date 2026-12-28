@@ -297,7 +297,7 @@ class RestaurarTest {
         var base = respaldoCon(dir.resolve("sigebox.db"), "ev-1");
         var java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
         var proceso = new ProcessBuilder(java, "-cp", System.getProperty("java.class.path"),
-                RestaurarHijo.class.getName(), base.toString(), respaldo.toString())
+                Hijo.class.getName(), base.toString(), respaldo.toString())
                 .redirectErrorStream(true).redirectOutput(dir.resolve("hijo.log").toFile()).start();
         var wal = base.resolveSibling("sigebox.db-wal");
         long limite = System.nanoTime() + TimeUnit.SECONDS.toNanos(60);
@@ -370,6 +370,184 @@ class RestaurarTest {
             var activa = new RecoveryService(db).load();
             assertTrue(activa.isPresent(), "la pelea abierta del respaldo queda como activa");
             assertEquals(6, db.schemaVersion());
+        }
+    }
+
+    /**
+     * Revisión de seguridad (B1): otra conexión tiene la base justo cuando se reemplaza. La restauración no puede decir
+     * «Base restaurada» si la base sigue con lo de antes.
+     */
+    @Test
+    void conLaBaseTomadaEnElReemplazoNoSeDiceRestauradaSinCambiarNada() throws Exception {
+        var a = respaldoCon(dir.resolve("a.db"), "A");
+        var b = respaldoCon(dir.resolve("b.db"), "B");
+        var base = respaldoCon(dir.resolve("sigebox.db"), "X");
+        try (var db = Database.open(base)) {
+            try (var r = Respaldo.preparar(a, base)) {
+                Respaldo.restaurar(r, db, trabajo -> trabajo.run());
+            }
+            try (var otra = DriverManager.getConnection("jdbc:sqlite:" + base);
+                    var st = otra.createStatement()) {
+                Respaldo.pruebaDeFallos = (paso, conexion) -> {
+                    if (paso.equals("reemplazo")) {
+                        try {
+                            st.execute("BEGIN IMMEDIATE");
+                        } catch (java.sql.SQLException e) {
+                            throw new IllegalStateException(e);
+                        }
+                    }
+                };
+                try (var r = Respaldo.preparar(b, base)) {
+                    assertThrows(DbException.class, () -> Respaldo.restaurar(r, db, trabajo -> trabajo.run()));
+                } finally {
+                    Respaldo.pruebaDeFallos = (paso, conexion) -> { };
+                    st.execute("ROLLBACK");
+                }
+            }
+            assertEquals(List.of("A"), ids(db), "con la base tomada no se cambia nada: sigue el respaldo anterior");
+        }
+    }
+
+    /**
+     * Revisión de seguridad (B1): disco lleno a mitad del reemplazo. Mismo número de eventos que el respaldo anterior,
+     * así que el conteo no basta para saber si la base cambió.
+     */
+    @Test
+    void conDiscoLlenoNoSeDiceRestauradaSinCambiarNada() throws Exception {
+        var a = respaldoCon(dir.resolve("a.db"), "A");
+        var grande = respaldoCon(dir.resolve("grande.db"), "B");
+        try (var c = DriverManager.getConnection("jdbc:sqlite:" + grande)) {
+            c.setAutoCommit(false);
+            try (var ps = c.prepareStatement(
+                    "INSERT INTO funcion_log (funcion_id, type, detail, time_ms) VALUES ('B', 'NOTA', ?, 1)")) {
+                var texto = "x".repeat(1024);
+                for (int i = 0; i < 4000; i++) {
+                    ps.setString(1, texto);
+                    ps.addBatch();
+                }
+                ps.executeBatch();
+            }
+            c.commit();
+        }
+        var base = respaldoCon(dir.resolve("sigebox.db"), "X");
+        try (var db = Database.open(base)) {
+            try (var r = Respaldo.preparar(a, base)) {
+                Respaldo.restaurar(r, db, trabajo -> trabajo.run());
+            }
+            Respaldo.pruebaDeFallos = (paso, conexion) -> {
+                if (paso.equals("reemplazo")) {
+                    try (var st = conexion.createStatement()) {
+                        st.execute("PRAGMA max_page_count=70");
+                    } catch (java.sql.SQLException e) {
+                        throw new IllegalStateException(e);
+                    }
+                }
+            };
+            try (var r = Respaldo.preparar(grande, base)) {
+                assertThrows(DbException.class, () -> Respaldo.restaurar(r, db, trabajo -> trabajo.run()));
+            } finally {
+                Respaldo.pruebaDeFallos = (paso, conexion) -> { };
+            }
+            assertEquals(List.of("A"), ids(db), "con el disco lleno no se cambia nada: sigue el respaldo anterior");
+        }
+    }
+
+    /**
+     * Revisión de seguridad (B2): si también falla la vuelta atrás, el mensaje no puede prometer que la base anterior
+     * sigue igual. Dice dónde está la copia previa.
+     */
+    @Test
+    void siTampocoVuelveLaBaseAnteriorElMensajeDiceDondeEstaLaAnterior() throws Exception {
+        var respaldo = respaldoCon(dir.resolve("respaldo.db"), "ev-1", "ev-2", "ev-3");
+        var base = respaldoCon(dir.resolve("sigebox.db"), "ev-1");
+        try (var db = Database.open(base)) {
+            Respaldo.pruebaDeFallos = (paso, conexion) -> {
+                if (paso.equals("verificar") || paso.equals("revertir")) {
+                    throw new DbException("fallo inyectado", null);
+                }
+            };
+            DbException error;
+            try (var r = Respaldo.preparar(respaldo, base)) {
+                error = assertThrows(DbException.class, () -> Respaldo.restaurar(r, db, trabajo -> trabajo.run()));
+            } finally {
+                Respaldo.pruebaDeFallos = (paso, conexion) -> { };
+            }
+            assertFalse(error.getMessage().contains("sigue igual"),
+                    "no se promete una base que no se comprobó: " + error.getMessage());
+            assertTrue(error.getMessage().contains("sigebox-respaldo-antes-de-restaurar-"),
+                    "el mensaje dice dónde está la copia de la base anterior: " + error.getMessage());
+        }
+    }
+
+    /**
+     * Revisión de seguridad (B3): una pelea abierta en el respaldo llega con los teléfonos aprobados de antes. Esas
+     * llaves no pueden seguir valiendo en la base restaurada.
+     */
+    @Test
+    void laPeleaAbiertaDelRespaldoNoDejaEntrarLasLlavesDeLaBaseAnterior() throws Exception {
+        var respaldo = dir.resolve("respaldo.db");
+        String pelea;
+        try (var db = Database.open(respaldo)) {
+            new FuncionRepository(db).save(new FuncionRow("ev-1", "Velada uno", "2026-05-01", 6, 3));
+            pelea = new FightService(db, new SeatTokens()).create("Rojo de prueba", "Azul de prueba", 3, 3).id();
+            var sql = "INSERT INTO judge_seat (fight_id, number, name, device, credential_hash, public_key, connection, "
+                    + "approved_by, approved_ms) VALUES ('" + pelea + "', 1, 'Juez', 'telefono-1', 'hash', "
+                    + "'llave-vieja', 'CONECTADO', 'mesa', 5)";
+            var estado = "UPDATE fight SET state = 'EN_CURSO' WHERE id = '" + pelea + "'";
+            db.inTransaction(c -> {
+                try (var st = c.createStatement()) {
+                    assertEquals(1, st.executeUpdate(sql), "el lugar 1 existe");
+                    st.executeUpdate(estado);
+                }
+                return null;
+            });
+        }
+        var base = respaldoCon(dir.resolve("sigebox.db"), "ev-1");
+        try (var db = Database.open(base)) {
+            try (var r = Respaldo.preparar(respaldo, base)) {
+                Respaldo.restaurar(r, db, trabajo -> trabajo.run());
+            }
+            var lugar = db.inTransaction(c -> {
+                try (var ps = c.prepareStatement("SELECT COALESCE(public_key, '-') || '|' || COALESCE(approved_ms, '-')"
+                        + " || '|' || connection FROM judge_seat WHERE fight_id = ? AND number = 1")) {
+                    ps.setString(1, pelea);
+                    try (var rs = ps.executeQuery()) {
+                        rs.next();
+                        return rs.getString(1);
+                    }
+                }
+            });
+            assertEquals("-|-|RECHAZADO", lugar,
+                    "la llave y la aprobación de la base anterior se quitan; el lugar queda rechazado");
+        }
+    }
+
+    /**
+     * Revisión de seguridad (B4): un respaldo con esquema válido pero un estado inventado no se acepta; si se aceptara,
+     * la central no arrancaría después.
+     */
+    @Test
+    void unEstadoInventadoEnUnRespaldoConEsquemaBuenoSeRechaza() throws Exception {
+        String[] sentencias = {
+            "UPDATE fight SET state = 'XXX'",
+            "UPDATE judge_seat SET connection = 'XXX'",
+            "INSERT INTO round (fight_id, number, state, opened_ms) SELECT id, 1, 'XXX', 1 FROM fight",
+        };
+        for (int i = 0; i < sentencias.length; i++) {
+            var sql = sentencias[i];
+            var respaldo = dir.resolve("malo-" + i + ".db");
+            try (var db = Database.open(respaldo)) {
+                new FuncionRepository(db).save(new FuncionRow("ev-1", "Velada uno", "2026-05-01", 6, 3));
+                new FightService(db, new SeatTokens()).create("Rojo de prueba", "Azul de prueba", 3, 3);
+                db.inTransaction(c -> {
+                    try (var st = c.createStatement()) {
+                        assertTrue(st.executeUpdate(sql) > 0, "la sentencia toca una fila: " + sql);
+                    }
+                    return null;
+                });
+            }
+            var base = respaldoCon(dir.resolve("sigebox-" + i + ".db"), "ev-1");
+            assertThrows(DbException.class, () -> Respaldo.preparar(respaldo, base).close(), sql);
         }
     }
 
@@ -449,5 +627,24 @@ class RestaurarTest {
         nombres.removeIf(conocidosNombres::contains);
         nombres.removeIf(n -> n.endsWith("-wal") || n.endsWith("-shm"));
         return nombres.stream().sorted().toList();
+    }
+
+    /**
+     * Proceso hijo del corte real: restaura {@code args[1]} sobre {@code args[0]} con el camino de la app. La prueba lo
+     * mata a mitad de la copia; no es una prueba por sí misma (sin {@code @Test}).
+     */
+    static final class Hijo {
+
+        private Hijo() {
+        }
+
+        public static void main(String[] args) {
+            try (var db = Database.open(Path.of(args[0]))) {
+                try (var r = Respaldo.preparar(Path.of(args[1]), db.file())) {
+                    Respaldo.restaurar(r, db, trabajo -> trabajo.run());
+                }
+            }
+            System.exit(0);
+        }
     }
 }

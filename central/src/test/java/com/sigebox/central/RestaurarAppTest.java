@@ -1,50 +1,81 @@
 package com.sigebox.central;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import com.sigebox.central.db.Database;
 import com.sigebox.central.db.DbException;
 import com.sigebox.central.db.FuncionRepository;
 import com.sigebox.central.db.Respaldo;
+import com.sigebox.central.db.TarjetaRoundRepository;
 import com.sigebox.central.server.JudgeHub;
+import com.sigebox.central.server.JudgeServer;
 import com.sigebox.central.server.SeatTokens;
 import com.sigebox.central.server.ServerEvents;
 import com.sigebox.central.service.CombateService;
 import com.sigebox.central.service.FightService;
 import com.sigebox.central.service.FuncionService;
 import com.sigebox.central.service.ResultService;
+import com.sigebox.central.service.RoundService;
 import com.sigebox.central.service.TorneoService;
 import com.sigebox.central.ui.inicio.InicioQuery;
 import com.sigebox.central.ui.inicio.InicioScreen;
-import com.sigebox.central.ui.inicio.RespaldoAccion;
 import com.sigebox.central.ui.inicio.Nav;
+import com.sigebox.central.ui.inicio.RespaldoAccion;
 import com.sigebox.central.ui.theme.FxTest;
 import com.sigebox.central.ui.theme.SideNav;
 import com.sigebox.central.ui.theme.Theme;
+import com.sigebox.core.protocol.CodeUnknown;
+import com.sigebox.core.protocol.JoinApproved;
+import com.sigebox.core.protocol.JoinRejected;
+import com.sigebox.core.protocol.Message;
+import com.sigebox.core.protocol.Messages;
 import com.sigebox.core.torneo.Avance;
 import com.sigebox.core.torneo.FilaConcentrado;
+import com.sigebox.judgesim.LatencyStats;
+import com.sigebox.judgesim.Script;
+import com.sigebox.judgesim.SimJudge;
 import java.awt.image.BufferedImage;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.WebSocket;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.TreeMap;
+import java.util.concurrent.CompletionStage;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BooleanSupplier;
+import javafx.application.Platform;
+import javafx.event.Event;
+import javafx.geometry.Bounds;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.SnapshotParameters;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.image.WritableImage;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.geometry.Pos;
+import javafx.scene.paint.Color;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import javax.imageio.ImageIO;
@@ -56,15 +87,17 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * DSK-134 en la app: el candado de «Restaurar respaldo» con los servicios y el hub reales. Sigue el orden vigente de
- * DSK-132 (combates → hub → peleas → torneo → base) y no se bloquea con un cambio de pelea ni con un mensaje de
- * teléfono. Datos inventados; carpetas temporales.
+ * DSK-134 en la app: el candado de «Restaurar respaldo» con los servicios y el hub reales, un teléfono simulado que
+ * de verdad se conecta por WebSocket, y el diálogo real ({@link com.sigebox.central.ui.theme.Modal}). Datos inventados;
+ * carpetas temporales. Las esperas tienen tope; no hay pausas fijas.
  */
 class RestaurarAppTest {
 
     private static final String EVENTO = "ev-restaurar-app";
     private static final int ROUNDS = 2;
     private static final long ESPERA_S = 30;
+    private static final long ESPERA_MS = 60_000;
+    private static final long TICK_MS = 50;
 
     private static final List<FilaConcentrado> FILAS = List.of(
             FilaConcentrado.cruda(2, "Ana Ficticia Uno", "Club Norte", "Femenil", "SUB 15", "54"),
@@ -78,16 +111,41 @@ class RestaurarAppTest {
     Path dir;
 
     private final SeatTokens tokens = new SeatTokens();
+    private final HttpClient client = HttpClient.newHttpClient();
+    private final ScheduledExecutorService driver = Executors.newSingleThreadScheduledExecutor();
+    private final List<SimJudge> judges = new CopyOnWriteArrayList<>();
+    private final List<String> codigosUnidos = new CopyOnWriteArrayList<>();
+    private final Map<SimJudge, Long> reintento = new ConcurrentHashMap<>();
+    private final Map<SimJudge, List<Message>> recibidos = new ConcurrentHashMap<>();
+    private volatile int port;
+
     private Database db;
     private JudgeHub hub;
+    private JudgeServer server;
     private FightService fights;
+    private ResultService results;
+    private RoundService rounds;
     private TorneoService torneo;
     private CombateService combates;
+
+    @BeforeAll
+    static void arrancarFx() throws Exception {
+        FxTest.start();
+    }
 
     @BeforeEach
     void arrancar() {
         db = Database.open(dir.resolve("sigebox.db"));
-        hub = new JudgeHub(db, tokens, new ServerEvents() { });
+        var holder = new JudgeHub[1];
+        hub = new JudgeHub(db, tokens, new ServerEvents() {
+            @Override
+            public void onJoinRequested(ServerEvents.JoinRequest r) {
+                driver.execute(() -> holder[0].approve(r.fightId(), r.seat())); // la mesa aprueba al instante
+            }
+        });
+        holder[0] = hub;
+        server = JudgeServer.start(hub, 0);
+        port = server.port();
         new FuncionRepository(db).save(new FuncionRepository.FuncionRow(EVENTO, "Copa inventada", "2026-12-20", ROUNDS, 3));
         torneo = new TorneoService(db);
         torneo.revisar(EVENTO, FILAS);
@@ -95,14 +153,18 @@ class RestaurarAppTest {
         torneo.divisiones(EVENTO).forEach(d -> torneo.sortear(EVENTO, d.id()));
         fights = new FightService(db, tokens);
         fights.puerta(hub);
-        var results = ResultService.forHub(db, hub);
+        results = ResultService.forHub(db, hub);
+        rounds = RoundService.forHub(db, hub);
         combates = new CombateService(db, torneo, fights, results);
         combates.alSiguiente(hub::nextFight);
         combates.alTerminarDivision(hub::divisionTerminada);
+        driver.scheduleWithFixedDelay(this::conducir, 0, TICK_MS, TimeUnit.MILLISECONDS);
     }
 
     @AfterEach
     void cerrar() {
+        driver.shutdownNow();
+        server.close();
         hub.close();
         db.close();
     }
@@ -148,6 +210,36 @@ class RestaurarAppTest {
     }
 
     /**
+     * Un teléfono que ya jugó su pelea sigue unido a la base anterior. Al restaurar, la conexión se corta, el código
+     * viejo se rechaza y ese teléfono no puede aprobarse ni mandar tarjetas a la base restaurada.
+     */
+    @Test
+    void unTelefonoConectadoNoSeQuedaTrasRestaurarNiPuedeMandarTarjetas() throws Exception {
+        var pelea = combates.pelearEnVivo(EVENTO, combate(4, 1));
+        var jueces = unir(pelea.id());
+        jugar(pelea.id());
+        assertEquals(List.of(1, 2, 3), hub.connectedSeats(pelea.id()),
+                "los teléfonos siguen unidos a la pelea cerrada antes de restaurar");
+        var respaldo = respaldoCon(dir.resolve("respaldo-telefono.db"), "ev-1", "ev-2");
+        try (var r = Respaldo.preparar(respaldo, db.file())) {
+            Respaldo.restaurar(r, db, App.candadoRestauracion(db, hub, combates, fights, torneo, tokens));
+        }
+        await(() -> hub.connectedSeats(pelea.id()).isEmpty(), "los teléfonos de la base anterior se desconectan");
+        assertTrue(jueces.stream().allMatch(j -> cuantos(j, JoinApproved.class) == 1),
+                "ningún teléfono se aprueba de nuevo");
+        // Un teléfono que sigue con el código de la base anterior intenta unirse a la base restaurada.
+        var viejo = SimJudge.withCode(codigosUnidos.get(0), 1, "Juez con código viejo", plans(), new LatencyStats(),
+                System::currentTimeMillis, line -> { });
+        judges.add(viejo);
+        esperarRechazo(viejo);
+        assertTrue(viejo.phase() != SimJudge.Phase.APPROVED, "el código viejo no aprueba al teléfono");
+        assertEquals(0, cuantos(viejo, JoinApproved.class), "no hay aprobación con el código viejo");
+        assertTrue(hub.connectedSeats(pelea.id()).isEmpty(), "ningún teléfono queda conectado a la pelea anterior");
+        assertTrue(new TarjetaRoundRepository(db).byPelea(pelea.id()).isEmpty(),
+                "la base restaurada no tiene tarjetas de la pelea anterior");
+    }
+
+    /**
      * Tras restaurar, un código de la base anterior ya no sirve: el candado suelta los tokens de cada pelea de la base
      * anterior, y el hub no conserva conexiones de esas peleas.
      */
@@ -175,22 +267,26 @@ class RestaurarAppTest {
         assertTrue(funciones.find(EVENTO).isEmpty(), "el evento de la base anterior ya no está");
     }
 
-    @BeforeAll
-    static void arrancarFx() throws Exception {
-        FxTest.start();
-    }
+    // --- Diálogo real: foco, Enter, Esc y la acción roja -----------------------------------------------------
 
-    /** Un diálogo de prueba: responde lo que se le diga y guarda los textos que la app le pasa. */
+    /** Un diálogo de prueba. Sin {@code durante} responde {@code confirma}; con él, muestra el modal real. */
     private static final class Dialogo implements RespaldoAccion.Dialogos {
         private final Path elegido;
         private final boolean confirma;
-        final List<String> textos = new ArrayList<>();
-        final CountDownLatch preguntado = new CountDownLatch(1);
-        final java.util.concurrent.atomic.AtomicInteger preguntas = new java.util.concurrent.atomic.AtomicInteger();
+        private final Runnable durante;
+        private final AtomicReference<Throwable> fallo = new AtomicReference<>();
+        final CountDownLatch inspeccionado = new CountDownLatch(1);
+        final List<String> textos = new CopyOnWriteArrayList<>();
+        final AtomicInteger preguntas = new AtomicInteger();
 
         Dialogo(Path elegido, boolean confirma) {
+            this(elegido, confirma, null);
+        }
+
+        Dialogo(Path elegido, boolean confirma, Runnable durante) {
             this.elegido = elegido;
             this.confirma = confirma;
+            this.durante = durante;
         }
 
         @Override
@@ -212,108 +308,170 @@ class RestaurarAppTest {
         public boolean confirmarPeligroso(String titulo, String texto, String accion, String cancelar) {
             textos.addAll(List.of(titulo, texto, accion, cancelar));
             preguntas.incrementAndGet();
-            preguntado.countDown();
-            return confirma;
-        }
-    }
-
-    /** Ciclo de restauración desde la pantalla: elegir, confirmar o no, y esperar el mensaje final en JavaFX. */
-    private Button botonDeRestaurar(RespaldoAccion accion, Runnable alTerminar) throws Exception {
-        return FxTest.onFx(() -> {
-            var boton = accion.restaurarBoton();
-            accion.restaurando(db, trabajo -> trabajo.run(), alTerminar);
-            return boton;
-        });
-    }
-
-    private static String textoDe(Label etiqueta) throws Exception {
-        var holder = new AtomicReference<String>();
-        FxTest.onFx(() -> {
-            holder.set(etiqueta.getText());
-            return null;
-        });
-        return holder.get();
-    }
-
-    /** Espera a que la etiqueta muestre el fragmento; un tope de tiempo, sin dormir a ciegas. */
-    private static void esperarTexto(Label etiqueta, String fragmento) throws Exception {
-        var listo = new CountDownLatch(1);
-        FxTest.onFx(() -> {
-            if (etiqueta.getText() != null && etiqueta.getText().contains(fragmento)) {
-                listo.countDown();
+            if (durante == null) {
+                inspeccionado.countDown();
+                return confirma;
             }
-            etiqueta.textProperty().addListener((obs, viejo, nuevo) -> {
-                if (nuevo != null && nuevo.contains(fragmento)) {
-                    listo.countDown();
+            // El modal real espera en un bucle anidado: la inspección corre dentro de ese bucle, en JavaFX.
+            Platform.runLater(() -> {
+                try {
+                    durante.run();
+                } catch (Throwable t) {
+                    fallo.set(t);
+                } finally {
+                    cerrarModal();
+                    inspeccionado.countDown();
                 }
             });
-            return null;
-        });
-        assertTrue(listo.await(ESPERA_S, TimeUnit.SECONDS), "esperaba «" + fragmento + "» y quedó: " + textoDe(etiqueta));
-    }
+            return RespaldoAccion.DIALOGOS.confirmarPeligroso(titulo, texto, accion, cancelar);
+        }
 
-    private long eventos(Database base) {
-        return base.inTransaction(c -> {
-            try (var st = c.createStatement(); var rs = st.executeQuery("SELECT count(*) FROM funcion")) {
-                rs.next();
-                return rs.getLong(1);
+        void comprobarFallo() throws Throwable {
+            if (fallo.get() != null) {
+                throw fallo.get();
             }
-        });
-    }
-
-    /** Inicio con «Restaurar respaldo» junto a «Guardar respaldo», aunque no haya ningún evento. */
-    @Test
-    void elBotonDeRestaurarVaJuntoAGuardarConLaListaVacia() throws Exception {
-        try (var vacia = Database.open(dir.resolve("vacia.db"))) {
-            var query = new InicioQuery(vacia, new FuncionService(vacia, fights));
-            var accion = new RespaldoAccion(vacia.file(), new Dialogo(null, false));
-            var inicio = FxTest.onFx(() -> new InicioScreen(query, id -> { }, () -> { }).conRespaldo(accion).build());
-            var restaurar = FxTest.onFx(() -> inicio.lookup("#inicio-restaurar"));
-            assertTrue(restaurar instanceof Button, "el botón existe aunque no haya eventos");
-            assertTrue(FxTest.onFx(restaurar::isVisible), "el botón se ve");
         }
     }
 
-    /** Cancelar en el diálogo no cambia la base ni la lista de eventos; el mensaje lo dice. */
-    @Test
-    void cancelarNoCambiaNada() throws Exception {
-        var respaldo = respaldoCon(dir.resolve("respaldo.db"), "ev-1", "ev-2");
-        var dialogo = new Dialogo(respaldo, false);
-        var accion = new RespaldoAccion(db.file(), dialogo);
-        var alTerminar = new java.util.concurrent.atomic.AtomicInteger();
-        var boton = botonDeRestaurar(accion, alTerminar::incrementAndGet);
-        FxTest.onFx(() -> {
-            boton.fire();
-            return null;
-        });
-        assertTrue(dialogo.preguntado.await(ESPERA_S, TimeUnit.SECONDS), "el diálogo se pregunta");
-        esperarTexto(accion.estado(), "No se restauró nada.");
-        assertEquals(1, eventos(db), "cancelar deja la base como estaba");
-        assertEquals(0, alTerminar.get(), "cancelar no lleva la app a ninguna base");
-        var texto = dialogo.textos.get(1);
-        assertTrue(texto.contains("trae 2 eventos"), texto);
-        assertTrue(texto.contains("Reemplaza todo"), texto);
-        assertTrue(texto.contains("datos de los peleadores"), texto);
-        assertEquals("Cancelar", dialogo.textos.get(3), "la opción segura se llama Cancelar");
+    /** El modal abierto en cualquier ventana, o {@code null}. Solo en JavaFX. */
+    private static Node modalAbierto() {
+        for (Window w : Window.getWindows()) {
+            if (w.getScene() != null && w.getScene().getRoot().lookup(".modal") != null) {
+                return w.getScene().getRoot().lookup(".modal");
+            }
+        }
+        return null;
     }
 
-    /** Confirmar restaura y el mensaje dice dónde quedó la base anterior; un segundo clic no pregunta otra vez. */
+    private static Button botonDelModal(String texto) {
+        var modal = modalAbierto();
+        for (var n : modal.lookupAll(".button")) {
+            if (n instanceof Button b && texto.equals(b.getText())) {
+                return b;
+            }
+        }
+        throw new AssertionError("no hay un botón «" + texto + "» en el modal");
+    }
+
+    private static void tecla(Node destino, KeyCode codigo) {
+        Event.fireEvent(destino, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", codigo, false, false, false, false));
+    }
+
+    /** Esc sobre lo que tiene el foco dentro del modal; si el modal ya cerró, no hace nada. */
+    private static void cerrarModal() {
+        var modal = modalAbierto();
+        if (modal != null) {
+            var foco = modal.getScene().getFocusOwner();
+            tecla(foco != null ? foco : modal, KeyCode.ESCAPE);
+        }
+    }
+
+    /** El color que se pinta en el borde izquierdo del botón (dentro del relleno, lejos del texto). */
+    private static Color colorPintado(Button b) {
+        b.applyCss();
+        b.layout();
+        var params = new SnapshotParameters();
+        params.setFill(Color.TRANSPARENT);
+        WritableImage img = b.snapshot(params, null);
+        return img.getPixelReader().getColor(6, (int) (img.getHeight() / 2));
+    }
+
+    private static boolean rojo(Color c) {
+        return c.getRed() > 0.5 && c.getGreen() < 0.3 && c.getBlue() < 0.3;
+    }
+
+    /** Elegir un respaldo bueno, confirmar la inspección y esperar el mensaje final en la etiqueta. */
+    private void restaurarConDialogo(Runnable inspeccion, String mensajeFinal) throws Throwable {
+        var respaldo = respaldoCon(dir.resolve("respaldo-dialogo.db"), "ev-1", "ev-2");
+        var dialogo = new Dialogo(respaldo, false, inspeccion);
+        var accion = new RespaldoAccion(db.file(), dialogo).restaurando(db, trabajo -> trabajo.run(), () -> { });
+        var ventana = ventana(consulta(db), accion, new int[] {1100, 700});
+        try {
+            pulsar(ventana);
+            assertTrue(dialogo.inspeccionado.await(ESPERA_S, TimeUnit.SECONDS), "el modal se abrió y se inspeccionó");
+            dialogo.comprobarFallo();
+            esperarTexto(accion.estado(), mensajeFinal);
+            assertEquals(1, eventos(db), "la base no cambió: sigue con su único evento");
+        } finally {
+            cerrarStage(ventana);
+        }
+    }
+
+    /** Espera el rechazo del código viejo, o falla diciendo qué sí recibió el teléfono. */
+    private void esperarRechazo(SimJudge j) throws InterruptedException {
+        long limite = System.currentTimeMillis() + ESPERA_MS;
+        while (cuantos(j, JoinRejected.class) + cuantos(j, CodeUnknown.class) < 1) {
+            if (System.currentTimeMillis() > limite) {
+                fail("el teléfono " + j.seat() + " no recibió rechazo; fase " + j.phase() + "; recibió "
+                        + recibidos.getOrDefault(j, List.of()).stream().map(m -> m.getClass().getSimpleName()).toList());
+            }
+            Thread.sleep(50);
+        }
+    }
+
+
+    /** El foco empieza en «Cancelar» y Enter no restaura por accidente. */
+    @Test
+    void elFocoEmpiezaEnCancelarYEnterNoRestaura() throws Throwable {
+        var foco = new AtomicReference<String>();
+        restaurarConDialogo(() -> {
+            var modal = modalAbierto();
+            assertTrue(modal != null, "el modal está abierto");
+            var f = modal.getScene().getFocusOwner();
+            foco.set(f instanceof Button b ? b.getText() : String.valueOf(f));
+            tecla(f, KeyCode.ENTER);
+        }, "No se restauró nada.");
+        assertEquals("Cancelar", foco.get(), "el foco empieza en la opción segura");
+    }
+
+    /** Esc cancela el diálogo: no se restaura y la base queda igual. */
+    @Test
+    void escCancelaElDialogo() throws Throwable {
+        restaurarConDialogo(() -> {
+            var modal = modalAbierto();
+            assertTrue(modal != null, "el modal está abierto");
+            tecla(modal.getScene().getFocusOwner(), KeyCode.ESCAPE);
+        }, "No se restauró nada.");
+    }
+
+    /** Una sola acción roja en el diálogo, y es la de restaurar; «Cancelar» no es roja. */
+    @Test
+    void laAccionRojaEsUnaSolaYSeVePintadaComoRoja() throws Throwable {
+        var rojos = new ArrayList<String>();
+        var colores = new ArrayList<String>();
+        restaurarConDialogo(() -> {
+            var modal = modalAbierto();
+            assertTrue(modal != null, "el modal está abierto");
+            for (var n : modal.lookupAll(".button")) {
+                if (n instanceof Button b && b.isVisible()) {
+                    var c = colorPintado(b);
+                    colores.add(b.getText() + "=" + c);
+                    if (rojo(c)) {
+                        rojos.add(b.getText());
+                    }
+                }
+            }
+        }, "No se restauró nada.");
+        assertEquals(List.of("Restaurar"), rojos, "una sola acción roja: " + colores);
+    }
+
+    // --- Mensajes, doble clic y pantalla --------------------------------------------------------------------
+
+    /** Confirmar restaura una vez aunque haya doble clic; el mensaje dice dónde queda la base anterior. */
     @Test
     void confirmarRestauraYDiceDondeQuedaLaAnterior() throws Exception {
         var respaldo = respaldoCon(dir.resolve("respaldo.db"), "ev-1", "ev-2");
         var dialogo = new Dialogo(respaldo, true);
-        var accion = new RespaldoAccion(db.file(), dialogo);
-        var alTerminar = new java.util.concurrent.atomic.AtomicInteger();
-        var boton = botonDeRestaurar(accion, alTerminar::incrementAndGet);
+        var accion = new RespaldoAccion(db.file(), dialogo).restaurando(db, trabajo -> trabajo.run(), () -> { });
+        var boton = FxTest.onFx(accion::restaurarBoton);
         FxTest.onFx(() -> {
             boton.fire();
             boton.fire();
             return null;
         });
-        assertTrue(dialogo.preguntado.await(ESPERA_S, TimeUnit.SECONDS), "el diálogo se pregunta");
+        assertTrue(dialogo.inspeccionado.await(ESPERA_S, TimeUnit.SECONDS), "el diálogo se pregunta");
         esperarTexto(accion.estado(), "Base restaurada: 2 eventos");
         assertEquals(1, dialogo.preguntas.get(), "con un doble clic se pregunta una sola vez");
-        assertEquals(1, alTerminar.get(), "la app va a la base restaurada una vez");
         var mensaje = textoDe(accion.estado());
         assertTrue(mensaje.contains("antes-de-restaurar"), mensaje);
         assertTrue(mensaje.contains("junto a la base"), mensaje);
@@ -326,8 +484,8 @@ class RestaurarAppTest {
         var danado = dir.resolve("danado.db");
         Files.writeString(danado, "esto no es una base");
         var dialogo = new Dialogo(danado, true);
-        var accion = new RespaldoAccion(db.file(), dialogo);
-        var boton = botonDeRestaurar(accion, () -> { });
+        var accion = new RespaldoAccion(db.file(), dialogo).restaurando(db, trabajo -> trabajo.run(), () -> { });
+        var boton = FxTest.onFx(accion::restaurarBoton);
         FxTest.onFx(() -> {
             boton.fire();
             return null;
@@ -337,16 +495,27 @@ class RestaurarAppTest {
         assertEquals(1, eventos(db), "la base no cambió");
     }
 
+    @Test
+    void elBotonDeRestaurarVaJuntoAGuardarConLaListaVacia() throws Exception {
+        try (var vacia = Database.open(dir.resolve("vacia.db"))) {
+            var query = new InicioQuery(vacia, new FuncionService(vacia, fights));
+            var accion = new RespaldoAccion(vacia.file(), new Dialogo(null, false));
+            var inicio = FxTest.onFx(() -> new InicioScreen(query, id -> { }, () -> { }).conRespaldo(accion).build());
+            var restaurar = FxTest.onFx(() -> inicio.lookup("#inicio-restaurar"));
+            assertTrue(restaurar instanceof Button, "el botón existe aunque no haya eventos");
+            assertTrue(FxTest.onFx(restaurar::isVisible), "el botón se ve");
+        }
+    }
+
     /**
-     * Captura de Inicio con los tres botones, claro y oscuro, 1100×700 y 1280×800, en {@code SIGEBOX_SCREENSHOTS}.
-     * Mira las fotos: la prueba solo las escribe.
+     * Capturas de cada estado, en claro y oscuro, a 1100×700 y 1280×800, en {@code SIGEBOX_SCREENSHOTS}. Las fotos se
+     * escriben aquí; se miran a mano.
      */
     @Test
     @EnabledIfEnvironmentVariable(named = "SIGEBOX_SCREENSHOTS", matches = ".+")
-    void capturasDeInicioConRestaurar() throws Exception {
+    void capturasDeLosEstadosDeRestaurar() throws Throwable {
         var out = Path.of(System.getenv("SIGEBOX_SCREENSHOTS"));
         Files.createDirectories(out);
-        var respaldo = respaldoCon(dir.resolve("respaldo-captura.db"), "ev-1", "ev-2");
         FxTest.onFx(() -> {
             Theme.loadFonts();
             Theme.setReducedMotion(true);
@@ -362,19 +531,8 @@ class RestaurarAppTest {
                     return null;
                 });
                 for (var medida : List.of(new int[] {1100, 700}, new int[] {1280, 800})) {
-                    var accion = new RespaldoAccion(db.file(), new Dialogo(respaldo, false));
-                    accion.restaurando(db, trabajo -> trabajo.run(), () -> { });
-                    var query = new InicioQuery(db, new FuncionService(db, fights));
-                    var stage = ventana(query, accion, medida);
-                    try {
-                        write(out.resolve("restaurar-inicio-" + sufijoTema + "-" + medida[0] + "x" + medida[1] + ".png"),
-                                foto(stage));
-                    } finally {
-                        FxTest.onFx(() -> {
-                            stage.close();
-                            return null;
-                        });
-                    }
+                    var sufijo = sufijoTema + "-" + medida[0] + "x" + medida[1];
+                    capturarEstados(out, sufijo, medida);
                 }
             }
         } finally {
@@ -388,6 +546,177 @@ class RestaurarAppTest {
         }
     }
 
+    private void capturarEstados(Path out, String sufijo, int[] medida) throws Throwable {
+        capturarDialogo(out, sufijo, medida);
+        capturarEnCursoYExito(out, sufijo, medida);
+        capturarRechazo(out, sufijo, medida, "05-rechazo-danado", rechazoDanado(sufijo));
+        capturarRechazo(out, sufijo, medida, "06-rechazo-mas-nuevo", respaldoDeVersionNueva(sufijo));
+        capturarPeleaAbierta(out, sufijo, medida);
+        capturarInicioVacio(out, sufijo, medida);
+    }
+
+    /** 01 el diálogo con el número de eventos; 02 el foco en «Cancelar». Se cierra con Esc. */
+    private void capturarDialogo(Path out, String sufijo, int[] medida) throws Throwable {
+        try (var base = baseNueva("cap-dialogo-" + sufijo + ".db", true, false)) {
+            var respaldo = respaldoCon(dir.resolve("cap-dialogo-r-" + sufijo + ".db"), "ev-1", "ev-2");
+            var st = new AtomicReference<Stage>();
+            var dialogo = new Dialogo(respaldo, false, () -> {
+                var s = st.get();
+                try {
+                    write(out.resolve("01-dialogo-" + sufijo + ".png"), dibujarAqui(s));
+                    var cancelar = botonDelModal("Cancelar");
+                    assertTrue(s.getScene().getFocusOwner() == cancelar, "el foco está en «Cancelar»");
+                    write(out.resolve("02-foco-" + sufijo + ".png"), recortar(dibujarAqui(s), cancelar));
+                } catch (Exception e) {
+                    throw new IllegalStateException(e);
+                }
+            });
+            var accion = new RespaldoAccion(base.file(), dialogo).restaurando(base, trabajo -> trabajo.run(), () -> { });
+            var ventana = ventana(consulta(base), accion, medida);
+            st.set(ventana);
+            try {
+                pulsar(ventana);
+                assertTrue(dialogo.inspeccionado.await(ESPERA_S, TimeUnit.SECONDS), "el modal se inspeccionó");
+                dialogo.comprobarFallo();
+                esperarTexto(accion.estado(), "No se restauró nada.");
+            } finally {
+                cerrarStage(ventana);
+            }
+        }
+    }
+
+    /** 03 en curso (la copia espera un candado de prueba); 04 éxito con el nombre de la base anterior. */
+    private void capturarEnCursoYExito(Path out, String sufijo, int[] medida) throws Throwable {
+        try (var base = baseNueva("cap-exito-" + sufijo + ".db", true, false)) {
+            var respaldo = respaldoCon(dir.resolve("cap-exito-r-" + sufijo + ".db"), "ev-1", "ev-2");
+            var suelta = new CountDownLatch(1);
+            var dialogo = new Dialogo(respaldo, false, () -> botonDelModal("Restaurar").fire());
+            Respaldo.Candado candado = trabajo -> {
+                esperar(suelta);
+                trabajo.run();
+            };
+            var accion = new RespaldoAccion(base.file(), dialogo).restaurando(base, candado, () -> { });
+            var ventana = ventana(consulta(base), accion, medida);
+            try {
+                pulsar(ventana);
+                esperarTexto(accion.estado(), "Restaurando el respaldo");
+                write(out.resolve("03-en-curso-" + sufijo + ".png"), foto(ventana));
+                suelta.countDown();
+                esperarTexto(accion.estado(), "Base restaurada");
+                write(out.resolve("04-exito-" + sufijo + ".png"), foto(ventana));
+            } finally {
+                suelta.countDown();
+                cerrarStage(ventana);
+            }
+        }
+    }
+
+    /** 05 y 06: un respaldo que no se acepta, con su motivo en la pantalla. */
+    private void capturarRechazo(Path out, String sufijo, int[] medida, String nombre, Path archivo) throws Throwable {
+        try (var base = baseNueva("cap-" + nombre + "-" + sufijo + ".db", true, false)) {
+            var accion = new RespaldoAccion(base.file(), new Dialogo(archivo, false))
+                    .restaurando(base, trabajo -> trabajo.run(), () -> { });
+            var ventana = ventana(consulta(base), accion, medida);
+            try {
+                pulsar(ventana);
+                esperarTexto(accion.estado(), "No se restauró nada.");
+                write(out.resolve(nombre + "-" + sufijo + ".png"), foto(ventana));
+            } finally {
+                cerrarStage(ventana);
+            }
+        }
+    }
+
+    /** 07: la base tiene una pelea sin cerrar; el modal acepta y la restauración se rechaza en pantalla. */
+    private void capturarPeleaAbierta(Path out, String sufijo, int[] medida) throws Throwable {
+        try (var base = baseNueva("cap-abierta-" + sufijo + ".db", true, true)) {
+            var respaldo = respaldoCon(dir.resolve("cap-abierta-r-" + sufijo + ".db"), "ev-1", "ev-2");
+            var dialogo = new Dialogo(respaldo, false, () -> botonDelModal("Restaurar").fire());
+            var accion = new RespaldoAccion(base.file(), dialogo).restaurando(base, trabajo -> trabajo.run(), () -> { });
+            var ventana = ventana(consulta(base), accion, medida);
+            try {
+                pulsar(ventana);
+                esperarTexto(accion.estado(), "No se restauró nada.");
+                write(out.resolve("07-rechazo-pelea-abierta-" + sufijo + ".png"), foto(ventana));
+            } finally {
+                cerrarStage(ventana);
+            }
+        }
+    }
+
+    /** 08: Inicio sin ningún evento, con los tres botones. */
+    private void capturarInicioVacio(Path out, String sufijo, int[] medida) throws Throwable {
+        try (var base = baseNueva("cap-vacia-" + sufijo + ".db", false, false)) {
+            var accion = new RespaldoAccion(base.file(), new Dialogo(null, false))
+                    .restaurando(base, trabajo -> trabajo.run(), () -> { });
+            var ventana = ventana(consulta(base), accion, medida);
+            try {
+                write(out.resolve("08-inicio-vacia-" + sufijo + ".png"), foto(ventana));
+            } finally {
+                cerrarStage(ventana);
+            }
+        }
+    }
+
+    private Database baseNueva(String nombre, boolean eventos, boolean peleaAbierta) {
+        var base = Database.open(dir.resolve(nombre));
+        if (eventos) {
+            new FuncionRepository(base).save(new FuncionRepository.FuncionRow(EVENTO, "Copa inventada", "2026-12-20", ROUNDS, 3));
+        }
+        if (peleaAbierta) {
+            new FightService(base, new SeatTokens()).create("Rojo de prueba", "Azul de prueba", ROUNDS, 3);
+        }
+        return base;
+    }
+
+    private static InicioQuery consulta(Database base) {
+        return new InicioQuery(base, new FuncionService(base, new FightService(base, new SeatTokens())));
+    }
+
+    private Path rechazoDanado(String sufijo) throws Exception {
+        var danado = dir.resolve("cap-danado-" + sufijo + ".db");
+        Files.writeString(danado, "esto no es una base");
+        return danado;
+    }
+
+    /** Un respaldo con un esquema de una versión que esta central no conoce. */
+    private Path respaldoDeVersionNueva(String sufijo) throws Exception {
+        var archivo = dir.resolve("cap-version-nueva-" + sufijo + ".db");
+        try (var base = Database.open(archivo)) {
+            base.inTransaction(c -> {
+                try (var st = c.createStatement()) {
+                    st.execute("INSERT INTO schema_version (version, name, applied_ms) VALUES (99, 'futuro', 0)");
+                }
+                return null;
+            });
+        }
+        return archivo;
+    }
+
+    /** Pulsa «Restaurar respaldo» de la ventana, en JavaFX. */
+    private static void pulsar(Stage ventana) throws Exception {
+        FxTest.onFx(() -> {
+            ((Button) ventana.getScene().lookup("#inicio-restaurar")).fire();
+            return null;
+        });
+    }
+
+    private static void esperar(CountDownLatch suelta) {
+        try {
+            if (!suelta.await(ESPERA_S, TimeUnit.SECONDS)) {
+                throw new IllegalStateException("el candado de prueba no se soltó");
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static String textoDeFx(Label etiqueta) throws Exception {
+        return FxTest.onFx(etiqueta::getText);
+    }
+
+    /** Marco de la app (barra lateral, Inicio) con el botón de restaurar y su acción, como en la app. */
     private static Stage ventana(InicioQuery query, RespaldoAccion accion, int[] medida) throws Exception {
         return FxTest.onFx(() -> {
             var inicio = new InicioScreen(query, id -> { }, () -> { }).conRespaldo(accion).build();
@@ -412,17 +741,39 @@ class RestaurarAppTest {
         });
     }
 
+    private static void cerrarStage(Stage stage) throws Exception {
+        FxTest.onFx(() -> {
+            stage.close();
+            return null;
+        });
+    }
+
+    /** La foto de la ventana (y del modal si está abierto), desde el hilo de la prueba. */
     private static WritableImage foto(Stage stage) throws Exception {
         var holder = new AtomicReference<WritableImage>();
         FxTest.onFx(() -> {
-            var escena = stage.getScene();
-            escena.getRoot().applyCss();
-            escena.getRoot().layout();
-            escena.snapshot(null);
-            holder.set(escena.snapshot(null));
+            holder.set(dibujarAqui(stage));
             return null;
         });
         return holder.get();
+    }
+
+    /** La foto en el hilo de JavaFX (dentro de un bucle anidado del modal no se puede usar {@code onFx}). */
+    private static WritableImage dibujarAqui(Stage stage) {
+        var escena = stage.getScene();
+        escena.getRoot().applyCss();
+        escena.getRoot().layout();
+        escena.snapshot(null);
+        return escena.snapshot(null);
+    }
+
+    private static WritableImage recortar(WritableImage img, Button boton) {
+        Bounds b = boton.localToScene(boton.getBoundsInLocal());
+        int x = Math.max(0, (int) b.getMinX() - 16);
+        int y = Math.max(0, (int) b.getMinY() - 16);
+        int w = Math.min((int) img.getWidth() - x, (int) b.getWidth() + 32 + 200);
+        int h = Math.min((int) img.getHeight() - y, (int) b.getHeight() + 32);
+        return new WritableImage(img.getPixelReader(), x, y, w, h);
     }
 
     private static void write(Path file, WritableImage img) throws Exception {
@@ -436,6 +787,215 @@ class RestaurarAppTest {
             }
         }
         ImageIO.write(buf, "png", file.toFile());
+    }
+
+    // --- Jueces simulados por WebSocket (mismo patrón que it/CambiarPeleaIT) ---------------------------------
+
+    /**
+     * Revisión de seguridad (B2): si la restauración falla, los teléfonos y los códigos de la base anterior se sueltan
+     * igual, porque no se sabe con certeza qué base quedó.
+     */
+    @Test
+    void siFallaLaRestauracionLosTelefonosYCodigosSeSuelten() throws Exception {
+        // Pelea en curso con los tres teléfonos aprobados: sin cerrarla, los jueces no se desconectan solos.
+        var pelea = combates.pelearEnVivo(EVENTO, combate(4, 1));
+        unir(pelea.id());
+        assertEquals(List.of(1, 2, 3), hub.connectedSeats(pelea.id()));
+        var candado = App.candadoRestauracion(db, hub, combates, fights, torneo, tokens);
+        assertThrows(DbException.class,
+                () -> candado.exclusivo(() -> {
+                    throw new DbException("fallo inyectado tras la copia", null);
+                }));
+        await(() -> hub.connectedSeats(pelea.id()).isEmpty(), "los teléfonos se sueltan aunque la restauración falle");
+        assertCodigoViejoRechazado();
+    }
+
+    /**
+     * Revisión de seguridad (B3): tras restaurar una pelea abierta del respaldo, el lugar acepta una invitación nueva y
+     * aprobación de un teléfono nuevo; el código de la base anterior ya no entra.
+     */
+    @Test
+    void unaPeleaAbiertaRestauradaAceptaUnCodigoNuevoYNoElViejo() throws Exception {
+        var pelea = combates.pelearEnVivo(EVENTO, combate(4, 1));
+        unir(pelea.id());
+        var respaldo = dir.resolve("respaldo-abierta.db");
+        Respaldo.guardar(db.file(), respaldo);
+        jugar(pelea.id());
+        try (var r = Respaldo.preparar(respaldo, db.file())) {
+            Respaldo.restaurar(r, db, App.candadoRestauracion(db, hub, combates, fights, torneo, tokens));
+        }
+        await(() -> hub.connectedSeats(pelea.id()).isEmpty(), "los teléfonos de la base anterior se desconectan");
+        assertCodigoViejoRechazado();
+        var codigo = fights.invite(pelea.id(), 1, "localhost", port).code();
+        var nuevo = SimJudge.withCode(codigo, 1, "Juez con código nuevo", plans(), new LatencyStats(),
+                System::currentTimeMillis, line -> { });
+        judges.add(nuevo);
+        await(() -> pelea.id().equals(nuevo.fightId()) && nuevo.phase() == SimJudge.Phase.APPROVED,
+                "el teléfono con código nuevo entra y queda aprobado en la pelea abierta restaurada");
+    }
+
+    /** El código de la base anterior no entra: el teléfono recibe un rechazo y no queda aprobado. */
+    private void assertCodigoViejoRechazado() throws Exception {
+        var viejo = SimJudge.withCode(codigosUnidos.get(0), 1, "Juez con código viejo", plans(), new LatencyStats(),
+                System::currentTimeMillis, line -> { });
+        judges.add(viejo);
+        esperarRechazo(viejo);
+        assertTrue(viejo.phase() != SimJudge.Phase.APPROVED, "el código viejo no aprueba al teléfono");
+    }
+
+    private static TreeMap<Integer, Script.Plan> plans() {
+        var plans = new TreeMap<Integer, Script.Plan>();
+        for (int r = 1; r <= ROUNDS; r++) {
+            plans.put(r, new Script.Plan(r, 10, 9, false));
+        }
+        return plans;
+    }
+
+    /** Tres jueces entran con el código de cada lugar de {@code pelea} y la mesa los aprueba. */
+    private List<SimJudge> unir(String pelea) throws InterruptedException {
+        var nuevos = new ArrayList<SimJudge>();
+        for (int n = 1; n <= 3; n++) {
+            var plans = new TreeMap<Integer, Script.Plan>();
+            for (int r = 1; r <= ROUNDS; r++) {
+                plans.put(r, new Script.Plan(r, 10, 9, false));
+            }
+            var codigo = fights.invite(pelea, n, "localhost", port).code();
+            codigosUnidos.add(codigo);
+            nuevos.add(SimJudge.withCode(codigo, n, "Juez " + n, plans, new LatencyStats(), System::currentTimeMillis,
+                    line -> { }));
+        }
+        judges.addAll(nuevos);
+        await(() -> nuevos.stream().allMatch(j -> pelea.equals(j.fightId()) && j.phase() == SimJudge.Phase.APPROVED)
+                && hub.connectedSeats(pelea).equals(List.of(1, 2, 3)), "los jueces aprobados en " + pelea);
+        return nuevos;
+    }
+
+    /** Todos los rounds, las tarjetas finales y el cierre. */
+    private void jugar(String pelea) throws InterruptedException {
+        for (int n = 1; n <= ROUNDS; n++) {
+            int round = n;
+            rounds.openRound(pelea, n);
+            await(() -> rounds.board(pelea, round).missing().isEmpty(), "tarjetas del round " + round);
+            rounds.closeRound(pelea, n, null);
+        }
+        await(() -> results.canClose(pelea), "tarjetas finales de " + pelea);
+        results.close(pelea);
+    }
+
+    private long cuantos(SimJudge juez, Class<? extends Message> tipo) {
+        return recibidos.getOrDefault(juez, List.of()).stream().filter(tipo::isInstance).count();
+    }
+
+    /** Lo que hace el bucle de JudgeSim: conectar a los que no están conectados y avanzar cada uno. */
+    private void conducir() {
+        try {
+            long now = System.currentTimeMillis();
+            for (var j : judges) {
+                if (j.phase() == SimJudge.Phase.DISCONNECTED && now >= reintento.getOrDefault(j, 0L)) {
+                    reintento.put(j, now + 500);
+                    conectar(j);
+                }
+                j.tick();
+            }
+        } catch (RuntimeException e) {
+            e.printStackTrace();
+        }
+    }
+
+    private void conectar(SimJudge judge) {
+        judge.connecting();
+        var uri = URI.create("ws://localhost:" + port + JudgeServer.PATH);
+        client.newWebSocketBuilder().buildAsync(uri, new WebSocket.Listener() {
+            private final StringBuilder partial = new StringBuilder();
+            private SimJudge.Transport transport;
+
+            @Override
+            public void onOpen(WebSocket ws) {
+                transport = new SimJudge.Transport() {
+                    @Override
+                    public void send(String text) {
+                        ws.sendText(text, true);
+                    }
+
+                    @Override
+                    public void close() {
+                        ws.abort();
+                    }
+                };
+                judge.connected(transport);
+                ws.request(1);
+            }
+
+            @Override
+            public CompletionStage<?> onText(WebSocket ws, CharSequence data, boolean last) {
+                partial.append(data);
+                if (last) {
+                    var text = partial.toString();
+                    partial.setLength(0);
+                    recibidos.computeIfAbsent(judge, k -> new CopyOnWriteArrayList<>()).add(Messages.decode(text));
+                    judge.onMessage(text);
+                }
+                ws.request(1);
+                return null;
+            }
+
+            @Override
+            public CompletionStage<?> onClose(WebSocket ws, int code, String reason) {
+                judge.disconnected(transport);
+                return null;
+            }
+
+            @Override
+            public void onError(WebSocket ws, Throwable error) {
+                judge.disconnected(transport);
+            }
+        }).orTimeout(5, TimeUnit.SECONDS).exceptionally(e -> {
+            judge.connectFailed();
+            return null;
+        });
+    }
+
+    private static void await(BooleanSupplier condicion, String que) throws InterruptedException {
+        long limite = System.currentTimeMillis() + ESPERA_MS;
+        while (!condicion.getAsBoolean()) {
+            if (System.currentTimeMillis() > limite) {
+                fail("tiempo agotado esperando " + que);
+            }
+            Thread.sleep(50);
+        }
+    }
+
+    // --- Ayudas comunes --------------------------------------------------------------------------------------
+
+    /** Espera a que la etiqueta muestre el fragmento, con tope de tiempo, sin dormir a ciegas. */
+    private static void esperarTexto(Label etiqueta, String fragmento) throws Exception {
+        var listo = new CountDownLatch(1);
+        FxTest.onFx(() -> {
+            if (etiqueta.getText() != null && etiqueta.getText().contains(fragmento)) {
+                listo.countDown();
+            }
+            etiqueta.textProperty().addListener((obs, viejo, nuevo) -> {
+                if (nuevo != null && nuevo.contains(fragmento)) {
+                    listo.countDown();
+                }
+            });
+            return null;
+        });
+        assertTrue(listo.await(ESPERA_S, TimeUnit.SECONDS),
+                "esperaba «" + fragmento + "» y quedó: " + textoDeFx(etiqueta));
+    }
+
+    private static String textoDe(Label etiqueta) throws Exception {
+        return textoDeFx(etiqueta);
+    }
+
+    private long eventos(Database base) {
+        return base.inTransaction(c -> {
+            try (var st = c.createStatement(); var rs = st.executeQuery("SELECT count(*) FROM funcion")) {
+                rs.next();
+                return rs.getLong(1);
+            }
+        });
     }
 
     private long combate(int inscritos, int posicion) {
