@@ -64,7 +64,9 @@ public record ReporteAvance(String evento, String division, String fecha, List<R
             doc.addTitle("Avance del evento · " + evento);
             doc.addCreator("Box Central");
             doc.open();
-            doc.add(new Paragraph(ExportService.pdfText(evento), FontFactory.getFont(FontFactory.HELVETICA_BOLD, 14)));
+            var nombre = new Paragraph(ExportService.pdfText(evento), FontFactory.getFont(FontFactory.HELVETICA_BOLD, 14));
+            nombre.setSpacingAfter(8); // sin aire, la tabla se pega al nombre
+            doc.add(nombre);
             var table = new PdfPTable(ANCHOS);
             table.setWidthPercentage(100);
             table.setHeaderRows(1);
@@ -109,11 +111,12 @@ public record ReporteAvance(String evento, String division, String fecha, List<R
             try {
                 var wb = new Workbook(out, "Box Central", "1.0");
                 var ws = wb.newWorksheet("Avance");
-                ws.value(0, 0, "Evento");
-                ws.value(0, 1, evento);
-                ws.value(1, 0, "Fecha");
-                ws.value(1, 1, fecha);
-                int head = 3;
+                int desde = SvgLogo.enExcel(ws);
+                ws.value(desde, 0, "Evento");
+                ws.value(desde, 1, evento);
+                ws.value(desde + 1, 0, "Fecha");
+                ws.value(desde + 1, 1, fecha);
+                int head = desde + 3;
                 for (int c = 0; c < COLUMNAS.length; c++) {
                     ws.value(head, c, COLUMNAS[c]);
                 }
@@ -147,11 +150,12 @@ public record ReporteAvance(String evento, String division, String fecha, List<R
             var ws = wb.newWorksheet("Avance");
             String[][] arriba = {{"Evento", evento}, {"División", division}, {"Fecha", fecha},
                 {"Combates", String.valueOf(combates.size())}, {"Campeón", campeon == null ? "En curso" : campeon}};
+            int desde = SvgLogo.enExcel(ws);
             for (int i = 0; i < arriba.length; i++) {
-                ws.value(i, 0, arriba[i][0]);
-                ws.value(i, 1, arriba[i][1]);
+                ws.value(desde + i, 0, arriba[i][0]);
+                ws.value(desde + i, 1, arriba[i][1]);
             }
-            int head = arriba.length + 1;
+            int head = desde + arriba.length + 1;
             for (int c = 0; c < ReporteLlave.COLUMNAS.length; c++) {
                 ws.value(head, c, ReporteLlave.COLUMNAS[c]);
             }

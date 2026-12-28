@@ -123,7 +123,10 @@ class HojaMembretada extends PdfPageEventHelper {
         text(cb, "Box Central", new Font(MONTSERRAT_EXTRABOLD, 18, Font.NORMAL, MARINO), textX, top - 22,
                 Element.ALIGN_LEFT);
         text(cb, subtitulo, new Font(MONTSERRAT_MEDIUM, 10, Font.NORMAL, MUTED), textX, top - 38, Element.ALIGN_LEFT);
-        text(cb, derechaArriba, new Font(MONTSERRAT_EXTRABOLD, 16, Font.NORMAL, MARINO), right, top - 22,
+        float izquierda = textX + Math.max(MONTSERRAT_EXTRABOLD.getWidthPoint("Box Central", 18),
+                MONTSERRAT_MEDIUM.getWidthPoint(ExportService.pdfText(subtitulo), 10));
+        var titulo = ajustar(derechaArriba, right - izquierda - 20);
+        text(cb, titulo.texto(), new Font(MONTSERRAT_EXTRABOLD, titulo.cuerpo(), Font.NORMAL, MARINO), right, top - 22,
                 Element.ALIGN_RIGHT);
         if (derechaAbajo != null) {
             text(cb, derechaAbajo, new Font(MONTSERRAT_MEDIUM, 10, Font.NORMAL, MUTED), right, top - 38,
@@ -192,6 +195,28 @@ class HojaMembretada extends PdfPageEventHelper {
         } catch (java.io.IOException e) {
             throw new IllegalStateException("no se pudo leer " + ruta, e);
         }
+    }
+
+    /** Un título ya medido: lo que se escribe y su cuerpo en puntos. */
+    record Ajustado(String texto, float cuerpo) { }
+
+    /** Cuerpo del dato de la derecha y el mínimo que se lee impreso. */
+    private static final float DERECHA = 16;
+    private static final float DERECHA_MIN = 10;
+
+    /** Achica {@code s} hasta que quepa en {@code ancho}; si ni en el cuerpo mínimo cabe, lo corta con «...» (DSK-141). */
+    static Ajustado ajustar(String s, float ancho) {
+        var texto = ExportService.pdfText(s);
+        for (float c = DERECHA; c >= DERECHA_MIN; c--) {
+            if (MONTSERRAT_EXTRABOLD.getWidthPoint(texto, c) <= ancho) {
+                return new Ajustado(texto, c);
+            }
+        }
+        int fin = texto.length();
+        while (fin > 0 && MONTSERRAT_EXTRABOLD.getWidthPoint(texto.substring(0, fin).strip() + "...", DERECHA_MIN) > ancho) {
+            fin--;
+        }
+        return new Ajustado(texto.substring(0, fin).strip() + "...", DERECHA_MIN);
     }
 
     static void text(PdfContentByte cb, String s, Font font, float x, float y, int align) {

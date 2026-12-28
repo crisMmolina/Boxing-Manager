@@ -1,0 +1,179 @@
+package com.sigebox.central.export;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.sigebox.central.export.ReporteEvento.Campeon;
+import com.sigebox.central.export.ReporteSesion.Fila;
+import com.sigebox.core.torneo.Metodo;
+import com.sigebox.core.torneo.ResultadoCombate;
+import com.sigebox.core.torneo.ResultadoCombate.Ganador;
+import com.sigebox.core.torneo.ResultadoCombate.Origen;
+import com.sigebox.core.torneo.ResultadoCombate.Votos;
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.regex.Pattern;
+import java.util.zip.ZipFile;
+import javax.imageio.ImageIO;
+import org.dhatim.fastexcel.reader.ReadableWorkbook;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+
+/**
+ * DSK-141 (spec 014 §E, punto 11): el logo va en todos los PDF y Excel, sin encimarse con el título ni tapar celdas. El
+ * CSV es solo texto y no puede llevarlo. Datos inventados.
+ */
+class MarcaEnArchivosTest {
+
+    private static final Clock RELOJ = Clock.fixed(Instant.parse("2026-12-20T22:30:00Z"),
+            ZoneId.of("America/Mexico_City"));
+    private static final String DIVISION = "Femenil · Sub 15 · 54 kg";
+    private static final String LARGO =
+            "Campeonato Nacional Inventado de Boxeo Olímpico Infantil y Juvenil «Copa de la Amistad Ficticia» 2026";
+
+    private static List<Fila> peleas() {
+        return List.of(new Fila(1, 1, DIVISION, "Ana Ficticia", "Club Norte", "Berta Ficticia", "Club Sur", null,
+                new ResultadoCombate(Ganador.ROJA, Metodo.WP, null, new Votos(3, 0), Origen.PAPEL)));
+    }
+
+    private static List<ReporteLlave.Renglon> combates() {
+        return List.of(new ReporteLlave.Renglon(1, 1, "Ana Ficticia", "Berta Ficticia", "Gana Roja · WP 3:2"));
+    }
+
+    private static ReporteEvento evento(String nombre) {
+        return ReporteEvento.deTorneo(nombre, "2026-12-20", peleas(),
+                List.of(new Campeon(DIVISION, "Ana Ficticia", "Club Norte")));
+    }
+
+    private static ReporteAvance.Evento avance(String nombre) {
+        return new ReporteAvance.Evento(nombre, "20/12/2026",
+                List.of(new ReporteAvance.Division(DIVISION, "Final", "Ana Ficticia", 1, 0, 1, 0, 0)));
+    }
+
+    /** Todos los Excel de torneo, por nombre de archivo. */
+    private static Map<String, byte[]> libros(String nombre) {
+        var out = new LinkedHashMap<String, byte[]>();
+        out.put("evento", new ExportService(RELOJ).xlsx(evento(nombre)));
+        out.put("sesion", new ReporteSesion(nombre, 1, "20/12/2026 16:15", peleas()).xlsx());
+        out.put("llave", new ReporteLlave(nombre, DIVISION, "20/12/2026", 2, combates(), "Ana Ficticia").xlsx());
+        out.put("llave-un-inscrito", new ReporteLlave(nombre, DIVISION, "20/12/2026", 1, List.of(), "Ana Ficticia").xlsx());
+        out.put("avance-evento", avance(nombre).xlsx());
+        out.put("avance-division", new ReporteAvance(nombre, DIVISION, "20/12/2026", combates(), "Ana Ficticia").xlsx());
+        return out;
+    }
+
+    private static Map<String, byte[]> partes(byte[] xlsx) throws Exception {
+        var out = new TreeMap<String, byte[]>();
+        var archivo = Files.createTempFile("marca", ".xlsx");
+        try {
+            Files.write(archivo, xlsx);
+            try (var zip = new ZipFile(archivo.toFile())) {
+                for (var e : Collections.list(zip.entries())) {
+                    out.put(e.getName(), zip.getInputStream(e).readAllBytes());
+                }
+            }
+        } finally {
+            Files.delete(archivo);
+        }
+        return out;
+    }
+
+    private static String texto(byte[] parte) {
+        return new String(parte, StandardCharsets.UTF_8);
+    }
+
+    private static int numero(String xml, String etiqueta) {
+        var m = Pattern.compile("<(?:xdr:)?" + etiqueta + ">(\\d+)<").matcher(xml);
+        assertTrue(m.find(), "falta " + etiqueta + " en " + xml);
+        return Integer.parseInt(m.group(1));
+    }
+
+    @Test
+    void todasLasExportacionesUsanElMismoDibujo() throws Exception {
+        var esperado = SvgLogo.load().png(SvgLogo.EXCEL_ALTO * 4);
+        var img = ImageIO.read(new ByteArrayInputStream(esperado));
+        assertNotNull(img, "el logo es un PNG");
+        assertEquals(SvgLogo.EXCEL_ALTO * 4, img.getHeight());
+        assertEquals(SvgLogo.load().widthFor(1), img.getWidth() / (double) img.getHeight(), 0.02, "sin deformarse");
+        assertEquals(0, img.getRGB(0, 0) >>> 24, "fondo transparente");
+        for (var libro : libros("Copa Inventada").entrySet()) {
+            var imagenes = partes(libro.getValue()).entrySet().stream().filter(e -> e.getKey().startsWith("xl/media/"))
+                    .toList();
+            assertEquals(1, imagenes.size(), libro.getKey() + ": un logo");
+            assertArrayEquals(esperado, imagenes.get(0).getValue(), libro.getKey() + ": el mismo dibujo que el PDF");
+        }
+    }
+
+    /** El logo va solo en su fila: ningún dato en ella, y la imagen no se sale de su alto. */
+    @Test
+    void elExcelConLogoConservaSusCeldas() throws Exception {
+        for (var libro : libros(LARGO).entrySet()) {
+            var que = libro.getKey();
+            var partes = partes(libro.getValue());
+            var dibujo = texto(partes.entrySet().stream().filter(e -> e.getKey().matches("xl/drawings/[^/]+\\.xml"))
+                    .findFirst().orElseThrow().getValue());
+            assertEquals(0, numero(dibujo, "row"), que + ": arriba de todo");
+            assertEquals(0, numero(dibujo, "col"), que);
+            var alto = Pattern.compile("<(?:xdr:)?ext cx=\"(\\d+)\" cy=\"(\\d+)\"").matcher(dibujo);
+            assertTrue(alto.find(), dibujo);
+            var hoja = texto(partes.get("xl/worksheets/sheet1.xml"));
+            var fila = Pattern.compile("<row r=\"1\"[^>]* ht=\"([0-9.]+)\"").matcher(hoja);
+            assertTrue(fila.find(), que + ": la fila del logo tiene su alto");
+            double margen = numero(dibujo, "rowOff");
+            assertTrue(margen + Long.parseLong(alto.group(2)) <= Double.parseDouble(fila.group(1)) * 12700,
+                    que + ": la imagen cabe en su fila");
+            try (var wb = new ReadableWorkbook(new ByteArrayInputStream(libro.getValue()));
+                    var filas = wb.getFirstSheet().openStream()) {
+                var todas = filas.toList();
+                var datos = todas.stream().filter(r -> r.getRowNum() == 2).findFirst().orElseThrow();
+                assertEquals("Evento", datos.getCellText(0), que + ": los datos empiezan en la fila 2, columna A");
+                assertEquals(LARGO, datos.getCellText(1), que);
+                assertTrue(todas.stream().filter(r -> r.getRowNum() == 1)
+                        .allMatch(r -> r.stream().allMatch(c -> c == null || c.getText().isEmpty())), que + ": fila 1 libre");
+            }
+        }
+    }
+
+    /** El dato de la derecha se achica y, si ni así cabe, se corta: nunca llega al nombre de la app. */
+    @Test
+    void elMembreteNoSeEncimaConElTitulo() {
+        var corto = HojaMembretada.ajustar("Pelea 12", 300);
+        assertEquals("Pelea 12", corto.texto());
+        assertEquals(16, corto.cuerpo());
+        for (float ancho : new float[] {300, 420}) {
+            for (var s : List.of(LARGO, LARGO + " · " + LARGO, "Femenil · Sub 15 · 54 kg · Grupo especial inventado")) {
+                var r = HojaMembretada.ajustar(s, ancho);
+                assertTrue(HojaMembretada.MONTSERRAT_EXTRABOLD.getWidthPoint(r.texto(), r.cuerpo()) <= ancho, s);
+                assertTrue(r.cuerpo() >= 10, "se lee impreso");
+                assertTrue(r.texto().equals(s) || r.texto().endsWith("..."), r.texto());
+            }
+        }
+    }
+
+    /** Archivos para abrir y revisar a mano, con un nombre de evento largo. */
+    @Test
+    @EnabledIfEnvironmentVariable(named = "SIGEBOX_SCREENSHOTS", matches = ".+")
+    void archivosParaRevisar() throws Exception {
+        var out = Files.createDirectories(Path.of(System.getenv("SIGEBOX_SCREENSHOTS")));
+        for (var libro : libros(LARGO).entrySet()) {
+            Files.write(out.resolve(libro.getKey() + ".xlsx"), libro.getValue());
+        }
+        Files.write(out.resolve("avance-evento.pdf"), avance(LARGO).pdf(RELOJ));
+        Files.write(out.resolve("evento.pdf"), new ExportService(RELOJ).pdf(evento(LARGO)));
+        Files.write(out.resolve("llave.pdf"),
+                new ReporteLlave(LARGO, DIVISION, "20/12/2026", 2, combates(), "Ana Ficticia").pdf(RELOJ));
+        Files.write(out.resolve("sesion.pdf"), new ReporteSesion(LARGO, 1, "20/12/2026 16:15", peleas()).pdf(RELOJ));
+    }
+}
