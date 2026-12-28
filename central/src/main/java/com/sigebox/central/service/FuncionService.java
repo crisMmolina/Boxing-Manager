@@ -358,21 +358,26 @@ public final class FuncionService {
             }
         }
         String previa = anterior;
-        var pelea = db.inTransaction(c -> {
-            var nueva = fights.create(r.roja(), r.azul(), fila.rounds(), fila.jueces());
-            rows.set(index, new CardRow(r.orden(), r.roja(), r.azul(), r.rounds(), r.jueces(), false, nueva.id()));
-            repo.replaceCard(funcionId, rows);
-            var copiados = previa == null ? List.<LugarJuez>of() : lugaresCopiados.copiar(previa, nueva);
-            var detalle = "pelea " + r.orden() + " de " + rows.size() + ": " + r.roja() + " vs " + r.azul();
-            var lugaresTxt = copiados.isEmpty() ? "" : ", lugares copiados: " + LugaresCopiados.describir(copiados);
-            repo.log(funcionId, "SIGUIENTE_PELEA", detalle + " (" + nueva.id() + ")" + lugaresTxt);
-            log.append(nueva.id(), "SIGUIENTE_PELEA", "función " + funcionId + ", " + detalle
-                    + (previa == null ? "" : ", desde " + previa) + lugaresTxt);
-            if (previa != null) {
-                log.append(previa, "SIGUIENTE_PELEA", "función " + funcionId + ", sigue " + nueva.id() + lugaresTxt);
-            }
-            return nueva;
-        });
+        // Orden de cerrojos (DSK-148): primero las peleas (como FightService.create), luego la base. Al revés, una
+        // lectura de Jueces en segundo plano y esta se esperan para siempre.
+        Pelea pelea;
+        synchronized (fights) {
+            pelea = db.inTransaction(c -> {
+                var nueva = fights.create(r.roja(), r.azul(), fila.rounds(), fila.jueces());
+                rows.set(index, new CardRow(r.orden(), r.roja(), r.azul(), r.rounds(), r.jueces(), false, nueva.id()));
+                repo.replaceCard(funcionId, rows);
+                var copiados = previa == null ? List.<LugarJuez>of() : lugaresCopiados.copiar(previa, nueva);
+                var detalle = "pelea " + r.orden() + " de " + rows.size() + ": " + r.roja() + " vs " + r.azul();
+                var lugaresTxt = copiados.isEmpty() ? "" : ", lugares copiados: " + LugaresCopiados.describir(copiados);
+                repo.log(funcionId, "SIGUIENTE_PELEA", detalle + " (" + nueva.id() + ")" + lugaresTxt);
+                log.append(nueva.id(), "SIGUIENTE_PELEA", "función " + funcionId + ", " + detalle
+                        + (previa == null ? "" : ", desde " + previa) + lugaresTxt);
+                if (previa != null) {
+                    log.append(previa, "SIGUIENTE_PELEA", "función " + funcionId + ", sigue " + nueva.id() + lugaresTxt);
+                }
+                return nueva;
+            });
+        }
         if (previa != null) {
             alSiguiente.accept(previa, pelea.id());
         }
