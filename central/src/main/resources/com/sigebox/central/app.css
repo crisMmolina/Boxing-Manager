@@ -851,3 +851,38 @@
     -fx-font-family: "Montserrat ExtraBold";
     -fx-font-size: 14px;
 }
+
+/* Carga y error al abrir (v7.md §8.4, receta 31, DSK-140). La barra va en «texto»: en claro es el marino y en oscuro,
+   donde el marino se pierde sobre la línea, es claro. */
+.splash .label.brand-name,
+.splash .label.body { -fx-text-fill: -sg7-texto; }
+.splash .label.support { -fx-text-fill: -sg7-texto-2; }
+.splash .progress-bar > .track {
+    -fx-background-color: -sg7-linea;
+    -fx-background-insets: 0;
+    -fx-background-radius: 2px;
+    -fx-padding: 0;
+}
+.splash .progress-bar > .bar {
+    -fx-background-color: -sg7-texto;
+    -fx-background-insets: 0;
+    -fx-background-radius: 2px;
+    -fx-padding: 2px;
+}
+.splash .button.primary {
+    -fx-background-color: -sg7-marino;
+    -fx-background-insets: 0;
+    -fx-background-radius: 14px;
+    -fx-border-color: transparent;
+    -fx-text-fill: -sg7-sobre;
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 14px;
+    -fx-font-weight: normal;
+    -fx-min-height: 44px;
+}
+.splash .button.primary:focused {
+    -fx-border-color: -sg7-texto;
+    -fx-border-width: 2px;
+    -fx-border-insets: -4px;
+    -fx-border-radius: 18px;
+}

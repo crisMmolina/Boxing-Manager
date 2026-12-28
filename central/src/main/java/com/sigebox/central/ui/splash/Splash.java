@@ -19,6 +19,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.text.TextAlignment;
 import javafx.scene.transform.Rotate;
 import javafx.util.Duration;
 
@@ -68,6 +69,7 @@ public final class Splash<T> extends StackPane {
         progress.setPrefHeight(4);
         error.setWrapText(true);
         error.setMaxWidth(420);
+        error.setTextAlignment(TextAlignment.CENTER);
         error.setVisible(false);
         error.setManaged(false);
         retry.setVisible(false);
