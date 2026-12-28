@@ -20,7 +20,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
-import java.util.stream.Collectors;
 import javafx.application.Platform;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
@@ -112,7 +111,8 @@ public final class RespaldoAccion {
      * respaldo ({@link Respaldo.Restauracion#avisos()}, si hay), qué se guarda antes y qué datos personales trae.
      */
     public static String avisoRestaurar(Respaldo.Restauracion respaldo) {
-        var avisos = respaldo.avisos().stream().map(a -> a + "\n\n").collect(Collectors.joining());
+        // Los avisos van en un solo bloque: con los dos, el texto cabe completo sin barra de desplazamiento.
+        var avisos = respaldo.avisos().isEmpty() ? "" : String.join("\n", respaldo.avisos()) + "\n\n";
         return "Reemplaza todo lo que hay ahora en la central (eventos, peleas y resultados) por este respaldo, "
                 + "que trae " + Respaldo.cuantosEventos(respaldo.eventos()) + ".\n\n"
                 + avisos
