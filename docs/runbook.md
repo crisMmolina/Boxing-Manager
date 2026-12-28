@@ -127,7 +127,7 @@ En **Inicio**, **Guardar respaldo** copia toda la base (todos los eventos) a la 
 **Cuándo respaldar:**
 
 - Al terminar cada evento, antes de cerrar la laptop.
-- Antes de instalar una versión nueva de la central. La versión anterior ignora las tablas nuevas (por ejemplo, la del evento abierto), así que esa copia es el punto al que volver a mano si hace falta.
+- Antes de instalar una versión nueva de la central. La versión anterior ignora las tablas nuevas (por ejemplo, la del evento abierto), así que conviene tener la copia de antes.
 - Antes de pasar a **Volver a papel**, si una pelea sigue en curso.
 
 No hace falta cerrar la pelea en vivo para respaldar: la copia incluye lo último recibido aunque aún esté en el WAL, y los jueces siguen recibiendo ACK mientras se copia.
@@ -138,8 +138,8 @@ No hace falta cerrar la pelea en vivo para respaldar: la copia incluye lo últim
 - No va cifrado. Guárdalo en un USB o en una carpeta local, nunca en una que se sincronice (OneDrive, Drive) ni en un correo.
 - No copies `sigebox.db` a mano con la central abierta: lo último escrito puede estar en `sigebox.db-wal`. Para una copia a mano, cierra la central y copia toda la carpeta `%APPDATA%\SIGEBOX`.
 - Si el respaldo falla, la central dice por qué (permiso, espacio o carpeta). No deja un archivo a medias ni toca un respaldo anterior con el mismo nombre.
-- Si cierras la central con una copia en curso, espera hasta 30 segundos a que termine.
+- Si cierras la central con una copia en curso, espera hasta 30 segundos a que termine. En ese tiempo no la vuelvas a abrir.
 
-**Si la laptop se apaga a media copia:** puede quedar un archivo `.sigebox-respaldo-*.tmp` en la carpeta del destino. Es una copia incompleta y se puede borrar a mano. Un respaldo anterior con el mismo nombre no se toca.
+**Si la copia se interrumpe** (se apaga la laptop, se saca el USB o pasan los 30 segundos al cerrar): pueden quedar archivos `.sigebox-respaldo-*` en la carpeta del destino. Son una copia incompleta y se pueden borrar a mano. Un respaldo anterior con el mismo nombre no se toca.
 
-**Restaurar:** la app todavía no restaura un respaldo (DSK-134). Hoy la copia solo se guarda.
+**Restaurar:** la app todavía no restaura un respaldo (DSK-134). Guarda la copia y no la pongas a mano en lugar de `sigebox.db`: junto a un `sigebox.db-wal` viejo puede dañar la base.

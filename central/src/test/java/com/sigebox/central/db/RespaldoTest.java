@@ -234,6 +234,15 @@ class RespaldoTest {
             var antes = Files.readAllBytes(base);
             assertThrows(DbException.class, () -> Respaldo.guardar(base, dir.resolve("sigebox.db-journal")));
 
+            // Por la ruta de red de la misma carpeta (\\\\localhost\\C$\\…), si esta máquina la abre.
+            var local = dir.toAbsolutePath().toString();
+            if (OS.WINDOWS.isCurrentOs() && local.charAt(1) == ':') {
+                var red = Path.of("\\\\localhost\\" + local.charAt(0) + "$" + local.substring(2));
+                if (Files.isDirectory(red)) {
+                    assertThrows(DbException.class, () -> Respaldo.guardar(base, red.resolve("sigebox.db-journal")));
+                }
+            }
+
             var union = dir.resolve("union");
             assumeTrue(enlazarCarpeta(union, dir), "sin permiso para crear una unión de carpeta en esta máquina");
             try {

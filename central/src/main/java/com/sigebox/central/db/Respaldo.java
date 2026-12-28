@@ -121,28 +121,15 @@ public final class Respaldo {
      * ruta real, así que un enlace o una unión de carpeta no evade el rechazo.
      */
     private static void rechazarBase(Path base, Path fin) {
-        var carpetaBase = base.getParent();
         var nombreBase = base.getFileName().toString().toLowerCase(Locale.ROOT);
-        var carpetaFin = realOrNull(fin.getParent());
-        var finEfectivo = carpetaFin == null ? fin : carpetaFin.resolve(fin.getFileName());
-        boolean hermana = carpetaFin != null && carpetaFin.equals(carpetaBase)
+        var carpetaFin = fin.getParent();
+        // isSameFile reconoce la carpeta de la base aunque se llegue por un enlace, una unión o una ruta de red.
+        boolean hermana = carpetaFin != null && mismoArchivo(base.getParent(), carpetaFin)
                 && fin.getFileName().toString().toLowerCase(Locale.ROOT).startsWith(nombreBase);
-        var archivos = List.of(base, carpetaBase.resolve(nombreBase + "-wal"), carpetaBase.resolve(nombreBase + "-shm"),
-                carpetaBase.resolve(nombreBase + "-journal"));
-        boolean igualAUno = archivos.stream().anyMatch(p -> p.equals(finEfectivo) || mismoArchivo(p, fin));
+        boolean igualAUno = List.of("", "-wal", "-shm", "-journal").stream()
+                .anyMatch(sufijo -> mismoArchivo(base.resolveSibling(base.getFileName() + sufijo), fin));
         if (hermana || igualAUno) {
             throw new DbException("El destino es la base de datos en uso. Elige otro archivo.", null);
-        }
-    }
-
-    private static Path realOrNull(Path carpeta) {
-        if (carpeta == null) {
-            return null;
-        }
-        try {
-            return carpeta.toRealPath();
-        } catch (IOException e) {
-            return null;
         }
     }
 
