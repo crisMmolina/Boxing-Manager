@@ -547,22 +547,46 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
      */
     public synchronized void fightClosed(String fightId) {
         tokens.forget(fightId);
-        // DSK-055: ningún cambio de teléfono queda por aprobar en una pelea cerrada.
-        candidates.entrySet().removeIf(e -> {
-            if (!e.getKey().fightId().equals(fightId)) {
-                return false;
-            }
-            var c = e.getValue().session();
-            send(c, new JoinRejected(fightId, e.getKey().seat(), JoinRejected.Reason.REJECTED));
-            sessions.remove(c.conn.id());
-            c.conn.close(1000, "fight closed");
-            return true;
-        });
+        rechazarCandidatos(fightId, JoinRejected.Reason.REJECTED);
         boolean lastOfEvent = lastOfEvent(fightId);
         for (var s : approvedSessions(fightId)) {
             send(s, new FightClosed(fightId));
             if (lastOfEvent) {
                 send(s, new EventEnded(fightId));
+            }
+        }
+    }
+
+    /** DSK-055: ningún cambio de teléfono queda por aprobar en una pelea cerrada. */
+    private void rechazarCandidatos(String fightId, JoinRejected.Reason motivo) {
+        candidates.entrySet().removeIf(e -> {
+            if (!e.getKey().fightId().equals(fightId)) {
+                return false;
+            }
+            var c = e.getValue().session();
+            send(c, new JoinRejected(fightId, e.getKey().seat(), motivo));
+            sessions.remove(c.conn.id());
+            c.conn.close(1000, "fight closed");
+            return true;
+        });
+    }
+
+    /**
+     * DSK-132: la pelea se cambió por otra antes de su primer round. A los aprobados ya les avisó {@link #nextFight} o
+     * {@link #divisionTerminada}; aquí, quien esperaba aprobación (o cambiar de teléfono) recibe que su código ya no
+     * sirve, y su lugar no se puede aprobar después. No manda {@code FIGHT_CLOSED} ni {@code EVENT_ENDED}: no terminó nada.
+     */
+    @Override
+    public synchronized void peleaDescartada(String fightId) {
+        rechazarCandidatos(fightId, JoinRejected.Reason.TOKEN_INVALID);
+        for (var l : lugares.byPelea(fightId)) {
+            if (l.aprobadoEnMs() != null || l.conexion() == EstadoConexion.RECHAZADO) {
+                continue;
+            }
+            setConexion(fightId, l.numero(), EstadoConexion.RECHAZADO);
+            var espera = holders.remove(new SeatKey(fightId, l.numero()));
+            if (espera != null) {
+                rejectAndDrop(espera, fightId, l.numero(), JoinRejected.Reason.TOKEN_INVALID);
             }
         }
     }
@@ -1045,7 +1069,10 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
             drop(s, Conn.POLICY, "signature");
             return;
         }
-        var next = nextFightFor(lugar, key);
+        Message next = nextFightFor(lugar, key);
+        if (next == null) {
+            next = divisionTerminadaPara(lugar);
+        }
         if (next != null) {
             // Pelea cerrada y la función ya sigue. El teléfono solo vacía su bandeja mientras está "sincronizado" (tras
             // un STATE) y difiere NEXT_FIGHT mientras le queden envíos sin ACK. Por eso va primero el STATE de la
@@ -1056,7 +1083,8 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
             s.handoff = true;
             s.fightId = lugar.peleaId();
             s.seat = lugar.numero();
-            log.append(lugar.peleaId(), "NEXT_FIGHT_SENT", "lugar " + lugar.numero() + " al reconectar");
+            log.append(lugar.peleaId(), next instanceof NextFight ? "NEXT_FIGHT_SENT" : "DIVISION_ENDED_SENT",
+                    "lugar " + lugar.numero() + " al reconectar");
             send(s, state(s));
             send(s, next);
             timer.schedule(() -> expireHandoff(s.conn.id()), HANDOFF_GRACE.toMillis(), TimeUnit.MILLISECONDS);
@@ -1076,16 +1104,7 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
         if (closed == null || closed.estado() != EstadoPelea.CERRADA) {
             return null;
         }
-        var funcionId = funcionOf(closed.id());
-        if (funcionId == null) {
-            return null;
-        }
-        for (var row : funciones.card(funcionId)) {
-            var active = row.peleaId() == null || row.peleaId().equals(closed.id()) ? null
-                    : peleas.find(row.peleaId()).orElse(null);
-            if (active == null || active.estado() == EstadoPelea.CERRADA) {
-                continue;
-            }
+        for (var active : siguientes(closed.id())) {
             for (var candidate : lugares.byPelea(active.id())) {
                 if (candidate.aprobadoEnMs() != null && candidate.conexion() != EstadoConexion.RECHAZADO
                         && key.equals(lugares.publicKey(active.id(), candidate.numero()).orElse(null))) {
@@ -1096,6 +1115,33 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
             }
         }
         return null;
+    }
+
+    /**
+     * Las peleas sin cerrar a las que pudo pasar un teléfono de la pelea cerrada {@code fightId}: las de su cartelera o,
+     * si es de un combate del torneo, la que está en vivo (DSK-132). Quién tiene lugar en ella lo decide su llave.
+     */
+    private List<Pelea> siguientes(String fightId) {
+        var funcionId = funcionOf(fightId);
+        if (funcionId == null) {
+            return peleas.findActive().stream().toList();
+        }
+        return funciones.card(funcionId).stream()
+                .filter(row -> row.peleaId() != null && !row.peleaId().equals(fightId))
+                .flatMap(row -> peleas.find(row.peleaId()).stream())
+                .filter(p -> p.estado() != EstadoPelea.CERRADA).toList();
+    }
+
+    /**
+     * {@code DIVISION_ENDED} para un {@code HELLO} válido de una pelea que se cambió por otra (DSK-132) en la que ese
+     * teléfono no tiene lugar: vuelve a Unirse. {@code null} si la pelea no se cambió o si todavía no hay otra en vivo.
+     */
+    private DivisionEnded divisionTerminadaPara(LugarJuez lugar) {
+        if (peleas.findActive().isEmpty()) {
+            return null;
+        }
+        return log.byPelea(lugar.peleaId()).stream().filter(e -> FightService.DESCARTADA.equals(e.tipo())).findFirst()
+                .map(e -> new DivisionEnded(lugar.peleaId(), e.detalle())).orElse(null);
     }
 
     private boolean consumeNonce(Session s, String nonce) {

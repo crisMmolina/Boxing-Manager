@@ -152,6 +152,57 @@ public final class CombateService {
      * @throws IllegalStateException si el combate no está listo, ya tiene pelea o ya hay otra pelea sin cerrar
      */
     public synchronized Pelea pelearEnVivo(String evento, long combateId) {
+        var fila = listo(evento, combateId);
+        // La pelea en vivo inmediata anterior del evento (los combates de papel no tienen pelea: no cuentan).
+        var previa = peleaEnVivoAnterior(evento);
+        // Orden de cerrojos: primero las peleas (como FightService.create), luego la base.
+        Pelea pelea;
+        synchronized (fights) {
+            pelea = db.inTransaction(c -> ponerEnVivo(evento, fila, previa));
+        }
+        avisar(previa, fila, pelea);
+        return pelea;
+    }
+
+    /**
+     * Cambia la pelea en vivo por la de otro combate mientras no se abra su primer round (DSK-132, spec 014 §C). Es una
+     * sola operación: o queda todo cambiado o no cambia nada. El combate que se deja vuelve a estar por pelear; su
+     * pelea se conserva cerrada y sin resultado, y la bitácora dice por cuál se cambió. Los jueces siguen como al pasar
+     * a la pelea siguiente, contando desde la que se deja: en la misma división se copian sus lugares y en otra se
+     * vuelven a unir. La división que se deja sigue bloqueada.
+     *
+     * @param actualId la pelea que el operador ve en pantalla: si ya no es la que está en vivo, no se cambia
+     * @throws IllegalArgumentException si el combate o la pelea no son del evento
+     * @throws IllegalStateException si la pelea ya abrió un round o terminó, o si el combate nuevo no se puede pelear
+     */
+    public synchronized Pelea cambiarPelea(String evento, String actualId, long combateId) {
+        var actual = combates.findByPelea(actualId)
+                .orElseThrow(() -> new IllegalArgumentException("la pelea no es de un combate del torneo"));
+        var division = division(evento, actual.divisionId());
+        var fila = listo(evento, combateId);
+        // Se lee antes de soltar el combate: después ya nadie sabría de qué división era ni de quién son los lugares.
+        var previa = new PeleaAnterior(actualId, division.id(), division.nombre());
+        // Orden de cerrojos: hub → peleas → base. Con el del hub ningún teléfono se une a la pelea que se deja.
+        return fights.enLaPuerta(() -> {
+            Pelea pelea;
+            synchronized (fights) {
+                pelea = db.inTransaction(c -> {
+                    fights.descartar(actualId, division.nombre());
+                    combates.asignarPelea(actual.id(), null);
+                    var nueva = ponerEnVivo(evento, fila, previa);
+                    funciones.log(evento, "PELEA_CAMBIADA", "combate " + actual.id() + " vuelve a estar por pelear · pelea "
+                            + actualId + " cambiada por " + nueva.id() + " antes del round 1");
+                    return nueva;
+                });
+            }
+            avisar(previa, fila, pelea);
+            fights.avisarDescartada(actualId);
+            return pelea;
+        });
+    }
+
+    /** El combate, si se puede pelear ya: con sus dos esquinas, sin resultado y sin pelea. */
+    private CombateRow listo(String evento, long combateId) {
         var fila = combate(evento, combateId);
         var vista = vista(evento, fila);
         if (vista.combate().estado() != Avance.Estado.LISTO) {
@@ -160,38 +211,42 @@ public final class CombateService {
         if (vista.peleaId() != null) {
             throw new IllegalStateException("el combate ya tiene su pelea");
         }
+        return fila;
+    }
+
+    /** Crea la pelea del combate, bloquea su división y copia los lugares si sigue en la de {@code previa}. */
+    private Pelea ponerEnVivo(String evento, CombateRow fila, PeleaAnterior previa) {
+        var combate = vista(evento, fila).combate();
         var funcion = funcion(evento);
-        var roja = nombre(vista.combate().roja());
-        var azul = nombre(vista.combate().azul());
-        var division = division(evento, fila.divisionId());
-        // La pelea en vivo inmediata anterior del evento (los combates de papel no tienen pelea: no cuentan).
-        var previa = peleaEnVivoAnterior(evento);
-        boolean mismaDivision = previa != null && previa.divisionId() == division.id();
-        // Orden de cerrojos: primero las peleas (como FightService.create), luego la base.
-        Pelea pelea;
-        synchronized (fights) {
-            pelea = db.inTransaction(c -> {
-                var nueva = fights.create(roja, azul, funcion.baseRounds(), funcion.baseJueces());
-                combates.asignarPelea(fila.id(), nueva.id());
-                torneo.bloquearPorPrimerCombate(evento, fila.divisionId());
-                var copiados = mismaDivision ? lugaresCopiados.copiar(previa.peleaId(), nueva) : List.<LugarJuez>of();
-                var lugaresTxt = copiados.isEmpty() ? "" : " · lugares copiados: " + LugaresCopiados.describir(copiados);
-                funciones.log(evento, "COMBATE_EN_VIVO", "combate " + fila.id() + " · pelea " + nueva.id() + " · "
-                        + (previa == null ? "primera pelea en vivo del evento"
-                                : mismaDivision ? "misma división" : "cambio de división") + lugaresTxt);
-                return nueva;
-            });
-        }
-        // Ya está todo guardado (lugares copiados incluidos): ahora sí se avisa a los teléfonos, fuera de los cerrojos
-        // de la base (orden hub → base de datos).
+        boolean misma = mismaDivision(previa, fila);
+        var nueva = fights.create(nombre(combate.roja()), nombre(combate.azul()), funcion.baseRounds(),
+                funcion.baseJueces());
+        combates.asignarPelea(fila.id(), nueva.id());
+        torneo.bloquearPorPrimerCombate(evento, fila.divisionId());
+        var copiados = misma ? lugaresCopiados.copiar(previa.peleaId(), nueva) : List.<LugarJuez>of();
+        var lugaresTxt = copiados.isEmpty() ? "" : " · lugares copiados: " + LugaresCopiados.describir(copiados);
+        funciones.log(evento, "COMBATE_EN_VIVO", "combate " + fila.id() + " · pelea " + nueva.id() + " · "
+                + (previa == null ? "primera pelea en vivo del evento" : misma ? "misma división" : "cambio de división")
+                + lugaresTxt);
+        return nueva;
+    }
+
+    private static boolean mismaDivision(PeleaAnterior previa, CombateRow fila) {
+        return previa != null && previa.divisionId() == fila.divisionId();
+    }
+
+    /**
+     * Avisa a los teléfonos de {@code previa}. Va con todo ya guardado (lugares copiados incluidos) y fuera de los
+     * cerrojos de la base (orden hub → base de datos).
+     */
+    private void avisar(PeleaAnterior previa, CombateRow fila, Pelea pelea) {
         if (previa != null) {
-            if (mismaDivision) {
+            if (mismaDivision(previa, fila)) {
                 alSiguiente.accept(previa.peleaId(), pelea.id());
             } else {
                 alTerminarDivision.accept(previa.peleaId(), previa.nombreDivision());
             }
         }
-        return pelea;
     }
 
     /** La pelea en vivo más reciente del evento y su división; {@code null} si el evento no ha peleado en vivo. */
