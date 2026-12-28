@@ -84,6 +84,33 @@ public final class App {
         Application.launch(Window.class, args);
     }
 
+    /**
+     * Candado de «Restaurar respaldo» (DSK-134). Orden vigente (DSK-132, {@code CombateService.cambiarPelea}):
+     * combates → hub (la puerta de {@link FightService}) → FightService → TorneoService → base. Después de reemplazar, las
+     * peleas de la base anterior se sueltan aquí, con el hub tomado: ningún teléfono queda aprobado contra una pelea que
+     * ya no existe. Si la restauración falla, no se suelta nada.
+     */
+    static Respaldo.Candado candadoRestauracion(Database db, JudgeHub hub, CombateService combates,
+            FightService fights, TorneoService torneo, SeatTokens tokens) {
+        return trabajo -> {
+            synchronized (combates) {
+                hub.exclusivo(() -> {
+                    synchronized (fights) {
+                        synchronized (torneo) {
+                            var anteriores = idsDePeleas(db);
+                            trabajo.run();
+                            for (var id : anteriores) {
+                                tokens.forget(id);
+                                hub.peleaCambiada(id, 0, false);
+                            }
+                        }
+                    }
+                    return null;
+                });
+            }
+        };
+    }
+
     /** Los ids de todas las peleas de la base: las que hay que soltar en los teléfonos y tokens tras restaurar. */
     static List<String> idsDePeleas(Database db) {
         return db.inTransaction(c -> {
@@ -310,36 +337,14 @@ public final class App {
             // DSK-094: Inicio dice «N de M peleas» de cada evento con las peleas del evento.
             // DSK-128: abrir otro evento espera a que cierre la pelea activa, sea de un evento o suelta.
             // DSK-133: «Guardar respaldo» copia la base en uso con VACUUM INTO, sin frenar una pelea en vivo.
-            // DSK-134: «Restaurar respaldo» corre con los mismos candados que las pantallas: servicio de combates →
-            // FightService → TorneoService → hub → base. Las peleas de la base anterior se sueltan al terminar.
-            var torneoServicio = torneo.torneo();
-            var peleasAnteriores = new ArrayList<String>();
-            Respaldo.Candado candadoRestauracion = trabajo -> {
-                synchronized (combates) {
-                    synchronized (fights) {
-                        synchronized (torneoServicio) {
-                            hub.exclusivo(() -> {
-                                peleasAnteriores.clear();
-                                peleasAnteriores.addAll(idsDePeleas(db));
-                                trabajo.run();
-                                return null;
-                            });
-                        }
-                    }
-                }
-            };
-            Runnable alRestaurar = () -> {
-                for (var id : peleasAnteriores) {
-                    loaded.tokens().forget(id);
-                    hub.peleaCambiada(id, 0, false); // ningún teléfono queda aprobado contra una pelea que ya no existe
-                }
-                peleasAnteriores.clear();
-                show(screens, root, content, InicioScreen.ID);
-            };
+            // DSK-134: «Restaurar respaldo» con el orden de candados vigente (DSK-132). Lo que hace hub y tokens va dentro
+            // del candado; al hilo de JavaFX solo le toca redibujar, sin candados tomados.
+            Runnable alRestaurar = () -> show(screens, root, content, InicioScreen.ID);
             InicioScreen.register(screens, new InicioQuery(db, service, delEvento), service,
                     id -> show(screens, root, content, id), () -> peleas.findActive().isPresent(),
-                    new RespaldoAccion(db.file(), RespaldoAccion.DIALOGOS)
-                            .restaurando(db, candadoRestauracion, alRestaurar));
+                    new RespaldoAccion(db.file(), RespaldoAccion.DIALOGOS).restaurando(db,
+                            candadoRestauracion(db, hub, combates, fights, torneo.torneo(), loaded.tokens()),
+                            alRestaurar));
             SesionesScreen.register(screens, torneo, sesiones, id -> show(screens, root, content, id),
                     SesionesScreen.acciones(() -> show(screens, root, content, JUECES)));
             var current = new String[1];

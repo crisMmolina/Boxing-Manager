@@ -284,6 +284,7 @@ public final class Respaldo {
                         + "No se restauró nada.", null);
             }
             var viva = db.file().toAbsolutePath().normalize();
+            comprobarLibre(viva);
             var previa = nombreLibre(viva.getParent());
             pruebaDeFallos.accept("previa", null);
             try {
@@ -306,6 +307,23 @@ public final class Respaldo {
                         + previa.getFileName() + "».", e);
             }
             return new Resultado(previa, r.eventos);
+        }
+    }
+
+    /**
+     * Comprueba que ninguna otra conexión escribe en la base, con un {@code BEGIN IMMEDIATE} acotado por el tiempo de
+     * espera. Si alguien la tiene, se rinde en {@link #BUSY_TIMEOUT_MS} con un mensaje claro y sin tocar nada. Sin esto,
+     * el reemplazo pasaría por alto el bloqueo: la API de respaldo devuelve 0 y no cambia la base.
+     */
+    private static void comprobarLibre(Path viva) {
+        var config = new SQLiteConfig();
+        config.setBusyTimeout(BUSY_TIMEOUT_MS);
+        try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + viva, config.toProperties());
+                var st = c.createStatement()) {
+            st.execute("BEGIN IMMEDIATE");
+            st.execute("ROLLBACK");
+        } catch (SQLException e) {
+            throw new DbException("La base está ocupada por otra conexión. No se restauró nada; vuelve a intentarlo.", e);
         }
     }
 
