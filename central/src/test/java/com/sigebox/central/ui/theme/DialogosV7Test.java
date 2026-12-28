@@ -11,7 +11,9 @@ import com.sigebox.central.db.PeleaRepository;
 import com.sigebox.central.db.RoundRepository;
 import com.sigebox.central.db.TarjetaFinalRepository;
 import com.sigebox.central.db.TarjetaRoundRepository;
+import com.sigebox.central.service.FuncionService;
 import com.sigebox.central.service.ResultService;
+import com.sigebox.central.ui.funcion.FuncionScreen;
 import com.sigebox.central.ui.result.DesempatePanel;
 import com.sigebox.central.ui.result.Exportar;
 import com.sigebox.core.model.EstadoPelea;
@@ -288,6 +290,40 @@ class DialogosV7Test {
                 cerrar(st);
             }
         }
+    }
+
+    /** Receta 26 en «Cambiar rounds y jueces»: los contadores van en contorno v7 y su foco no es dorado ni se recorta. */
+    @Test
+    void contadoresDelModalEnV7() throws Exception {
+        for (var mode : Theme.Mode.values()) {
+            var st = ventana(mode);
+            try {
+                ModalTest.abrirYActuar(() -> FuncionScreen.DIALOGS.roundsJueces(filaDePrueba()), () -> {
+                    var raiz = raiz(st);
+                    var contador = modal(raiz).lookup(".stepper");
+                    contador.requestFocus();
+                    raiz.applyCss();
+                    raiz.layout();
+                    assertEquals(hex(token(mode, "-sg7-texto")), hex(borde(contador)), "anillo del contador " + mode);
+                    assertEquals(javafx.geometry.Insets.EMPTY,
+                            ((Region) contador).getBorder().getStrokes().get(0).getInsets(),
+                            "el anillo cae dentro del contador: el modal no lo recorta");
+                    var mas = contador.lookup(".stepper-button");
+                    var superficie = hex(token(mode, "-sg7-superficie"));
+                    assertEquals(superficie, hex(fondo(mas)), "fondo del botón " + mode);
+                    assertTrue(contraste(hex(borde(mas)), superficie) >= 3.0, "contorno del botón " + mode);
+                    assertEquals(hex(token(mode, "-sg7-texto")), hex(texto(contador.lookup(".stepper-value"))),
+                            "cifra " + mode);
+                });
+            } finally {
+                cerrar(st);
+            }
+        }
+    }
+
+    private static FuncionService.Fila filaDePrueba() {
+        return new FuncionService.Fila(1, "Ana Ficticia", "Bea Ficticia", 6, 3, false,
+                FuncionService.Estado.PROGRAMADA, null);
     }
 
     /** El color que el CSS le puso a una propiedad de {@code n} que no tiene getter público. */
@@ -732,6 +768,9 @@ class DialogosV7Test {
 
                     abrirYCapturar(st, () -> Confirmacion.mostrar(motivoAnular()), List.of(
                             new Paso(null, out.resolve("anular-" + sufijo + ".png"))));
+
+                    abrirYCapturar(st, () -> FuncionScreen.DIALOGS.roundsJueces(filaDePrueba()), List.of(
+                            new Paso(null, out.resolve("rounds-jueces-" + sufijo + ".png"))));
 
                     capturarMenu(mode, out.resolve("menu-" + sufijo + ".png"));
                 } finally {
