@@ -1210,13 +1210,54 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
     /**
      * {@code DIVISION_ENDED} para un {@code HELLO} válido de una pelea que se cambió por otra (DSK-132) en la que ese
      * teléfono no tiene lugar: vuelve a Unirse. {@code null} si la pelea no se cambió o si todavía no hay otra en vivo.
+     * DSK-149: también si se cambió la pelea que heredó su lugar después de esta (ver {@link #descartadaSucesora}).
      */
     private DivisionEnded divisionTerminadaPara(LugarJuez lugar) {
         if (peleas.findActive().isEmpty()) {
             return null;
         }
-        return log.byPelea(lugar.peleaId()).stream().filter(e -> FightService.DESCARTADA.equals(e.tipo())).findFirst()
-                .map(e -> finDeDivision(lugar.peleaId(), e.detalle())).orElse(null);
+        var propia = log.byPelea(lugar.peleaId()).stream().filter(e -> FightService.DESCARTADA.equals(e.tipo()))
+                .findFirst();
+        if (propia.isPresent()) {
+            return finDeDivision(lugar.peleaId(), propia.get().detalle());
+        }
+        return descartadaSucesora(lugar).map(division -> finDeDivision(lugar.peleaId(), division)).orElse(null);
+    }
+
+    /**
+     * DSK-149: la división (el detalle de su {@code DESCARTADA}) de la última pelea que se cambió y que heredó el lugar
+     * de {@code lugar}: se creó después de ella y tiene la misma llave y la misma hora de aprobación, que es lo que
+     * copian {@link com.sigebox.central.service.LugaresCopiados}. Solo aplica si la pelea de {@code lugar} ya está
+     * cerrada, como en {@link #nextFightFor}. Lee solo la base, así que sobrevive a un reinicio. Orden de candados:
+     * hub → base de datos.
+     */
+    private Optional<String> descartadaSucesora(LugarJuez lugar) {
+        var cerrada = peleas.find(lugar.peleaId()).filter(p -> p.estado() == EstadoPelea.CERRADA).isPresent();
+        var key = lugares.publicKey(lugar.peleaId(), lugar.numero()).orElse(null);
+        if (!cerrada || key == null || lugar.aprobadoEnMs() == null) {
+            return Optional.empty();
+        }
+        return db.inTransaction(c -> {
+            try (var ps = c.prepareStatement("""
+                    SELECT e.detail
+                    FROM judge_seat l
+                    JOIN fight f ON f.id = l.fight_id
+                    JOIN event_log e ON e.fight_id = f.id AND e.type = ?
+                    WHERE l.public_key = ? AND l.approved_ms = ? AND l.connection <> ?
+                      AND f.rowid > (SELECT rowid FROM fight WHERE id = ?)
+                    ORDER BY f.rowid DESC, e.id DESC
+                    LIMIT 1
+                    """)) {
+                ps.setString(1, FightService.DESCARTADA);
+                ps.setString(2, key);
+                ps.setLong(3, lugar.aprobadoEnMs());
+                ps.setString(4, EstadoConexion.RECHAZADO.name());
+                ps.setString(5, lugar.peleaId());
+                try (var rs = ps.executeQuery()) {
+                    return rs.next() ? Optional.of(rs.getString(1)) : Optional.<String>empty();
+                }
+            }
+        });
     }
 
     /** {@code true} si la pelea se cambió por otra antes de su primer round (DSK-132). */
