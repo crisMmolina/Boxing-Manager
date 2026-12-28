@@ -296,10 +296,15 @@
 
 /* «Escoger otra pelea» en En vivo: la tarjeta de la pantalla pone -sg-surface-2 en gris-suave y el botón secundario
    lo toma de fondo. Aquí va en contorno, como en Evento y Resultado. */
-/* En vivo: el mismo borde marino que «Escoger otra pelea» en Evento y Resultado (§5.15), no el gris del campo. */
+/* En vivo: el mismo borde que «Escoger otra pelea» en Evento y Resultado (§5.15): marino en claro y claro en oscuro. */
 #en-vivo-escoger-otra {
     -fx-background-color: -sg7-superficie;
-    -fx-border-color: -sg7-marino;
+    -fx-border-color: -sg7-texto;
+}
+
+/* El id le gana a .button.secondary:focused: el anillo de foco se repite aquí. */
+#en-vivo-escoger-otra:focused {
+    -fx-border-color: -sg-accent;
 }
 
 /* El mensaje de la lista vacía o sin resultados (placeholder de la lista de escoger): con aire alrededor. */

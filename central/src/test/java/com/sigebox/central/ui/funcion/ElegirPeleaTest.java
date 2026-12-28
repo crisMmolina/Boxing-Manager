@@ -514,6 +514,52 @@ class ElegirPeleaTest {
         }
     }
 
+    @Test
+    void escogerOtraEnEnVivoTieneContornoYAnilloDeFocoEnAmbosTemas() throws Exception {
+        for (var modo : Theme.Mode.values()) {
+            FxTest.onFx(() -> {
+                if (Theme.mode() != modo) {
+                    Theme.toggle();
+                }
+                return null;
+            });
+            var ventana = ventana(1100, 700);
+            try {
+                FxTest.onFx(() -> {
+                    var escoger = new Button("Escoger otra pelea");
+                    escoger.setId("en-vivo-escoger-otra");
+                    var otro = new Button("Otro");
+                    for (var b : List.of(escoger, otro)) {
+                        b.getStyleClass().add("secondary");
+                    }
+                    ventana.getScene().setRoot(new javafx.scene.layout.HBox(otro, escoger));
+                    for (var b : List.of(escoger, otro)) {
+                        b.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("focused"), false);
+                    }
+                    ventana.getScene().getRoot().applyCss();
+                    var fondo = (javafx.scene.paint.Color) escoger.getBackground().getFills().getLast().getFill();
+                    assertTrue(contraste(borde(escoger), fondo) >= 3.0, modo + ": el contorno sale a "
+                            + String.format("%.2f", contraste(borde(escoger), fondo)) + ":1 (se pide 3:1)");
+                    for (var b : List.of(escoger, otro)) {
+                        b.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("focused"), true);
+                    }
+                    ventana.getScene().getRoot().applyCss();
+                    assertEquals(borde(otro), borde(escoger), modo + ": con foco lleva el anillo de los demás botones");
+                    return null;
+                });
+            } finally {
+                FxTest.onFx(() -> {
+                    ventana.close();
+                    return null;
+                });
+            }
+        }
+    }
+
+    private static javafx.scene.paint.Color borde(Button b) {
+        return (javafx.scene.paint.Color) b.getBorder().getStrokes().getFirst().getTopStroke();
+    }
+
     /**
      * Pinta la vista de la lista en una ventana mostrada y mide la fila 0 (elegida) y la 1, en el hilo de JavaFX. Se usa
      * la misma vista que {@link ElegirPelea#DIALOGS}; el marco del diálogo no cambia el color de la fila.
