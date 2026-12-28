@@ -119,3 +119,21 @@ La central no captura tarjetas de papel: el plan B es calcular a mano.
 2. Lo ya recibido no se pierde: queda en SQLite y en la bitácora de la central.
 3. Al terminar, calcula el resultado a mano con las tarjetas de papel y lo ya recibido, y aplica los descuentos.
 4. Si el resultado de la central no coincide con el papel, **gana el papel** (plan del spec 001, Hito 5).
+
+## 7. Respaldo de la base
+
+En **Inicio**, **Guardar respaldo** copia toda la base (todos los eventos) a la carpeta que elijas. El nombre sale solo: `sigebox-respaldo-AAAA-MM-DD-HHmm.db`.
+
+**Cuándo respaldar:**
+
+- Al terminar cada evento, antes de cerrar la laptop.
+- Antes de instalar una versión nueva de la central: la anterior no entiende las tablas nuevas.
+- Antes de pasar a **Volver a papel**, si una pelea sigue en curso.
+
+No hace falta cerrar la pelea en vivo para respaldar: la copia incluye lo último recibido aunque aún esté en el WAL, y los jueces siguen recibiendo ACK mientras se copia.
+
+**Cuidado:**
+
+- El archivo tiene nombres y clubes de los peleadores, también de menores. No va cifrado: guárdalo en un USB o una carpeta de confianza, no en un correo.
+- No copies `sigebox.db` a mano con la central abierta: lo último escrito puede estar en `sigebox.db-wal`. Para una copia a mano, cierra la central y copia toda la carpeta `%APPDATA%\SIGEBOX`.
+- Si el respaldo falla, la central dice por qué (permiso, espacio o carpeta). No deja un archivo a medias ni toca un respaldo anterior con el mismo nombre.
