@@ -2,7 +2,7 @@
 
 Repite el sondeo de [QA-016](pantallas.md) después de DSK-136 a DSK-141, AND-056 y AND-057, para saber si queda alguna pantalla con el diseño o el logo anterior.
 
-**Resultado:** ninguna pantalla conserva el diseño anterior. La careta es el logo en las dos apps, los PDF, los Excel, el ícono y el instalador. Quedan ocho detalles (D1 a D8); solo D1 deja una pantalla a medias. Van en una tarea de seguimiento, DSK-150.
+**Resultado:** ninguna pantalla conserva el diseño anterior. La careta es el logo en las dos apps, los PDF, los Excel, el ícono y el instalador. Quedan diez detalles (D1 a D10); solo D1 deja una pantalla a medias. Van en una tarea de seguimiento, DSK-150.
 
 ## Resumen
 
@@ -65,13 +65,13 @@ Las capturas se llaman `<captura>-<1280|1100>-<claro|oscuro>.png`. Cómo se abre
 | Fila nueva | `concentrado-fila-nueva` | Anterior | v7 |
 | Corregir fila | `concentrado-corregir-fila` | Anterior | v7 |
 | Divisiones | `divisiones` | v7 | v7 |
-| Más filtros | `divisiones-mas-filtros` | v7 | v7 |
+| Más filtros | `divisiones-mas-filtros` | v7 | v7 (D10) |
 | Inscritos de una división | `divisiones-inscritos` | v7 | v7 |
 | Llave sin sortear | `llave-sin-sortear` | v7 | v7 (D2, D4, D5) |
-| Llave sorteada | `llave-sorteada` | v7 | v7 (D2, D4) |
-| Llave bloqueada | `llave-bloqueada` | v7 | v7 (D4) |
-| Llave con resultado | `llave-con-resultado` | v7 | v7 (D4) |
-| Animación del sorteo | `llave-sorteo-animacion` | v7 a medias | v7 |
+| Llave sorteada | `llave-sorteada` | v7 | v7 (D2, D4, D10) |
+| Llave bloqueada | `llave-bloqueada` | v7 | v7 (D4, D9, D10) |
+| Llave con resultado | `llave-con-resultado` | v7 | v7 (D4, D9, D10) |
+| Animación del sorteo | `llave-sorteo-animacion` | v7 a medias | v7 (D9) |
 | Sesiones | `sesiones` | v7 | v7 |
 | Jueces | `jueces` | v7 a medias | v7 |
 | En vivo, round por abrir | `en-vivo-por-abrir` | v7 a medias | v7 |
@@ -127,7 +127,7 @@ Las capturas se llaman `<captura>-<1280|1100>-<claro|oscuro>.png`. Cómo se abre
 | ⋯ de una fila del concentrado | `concentrado-menu-fila` | Anterior en oscuro | v7 (D3) |
 | ⋯ de una división | `divisiones-menu-division` | Anterior en oscuro | v7 (D3) |
 | ⋯ de un inscrito | `divisiones-menu-inscrito` | Anterior en oscuro | v7 (D3) |
-| ⋯ de la llave | `llave-menu` | Anterior en oscuro | v7 (D3) |
+| ⋯ de la llave | `llave-menu` | Anterior en oscuro | v7 (D3, D9, D10) |
 | PDF, CSV y Excel del reporte (Evento) | `evento-menu-reporte` | Anterior en oscuro | v7 (D2) |
 | PDF, CSV y Excel de la pelea (Resultado) | `resultado-menu-exportar` | Anterior en oscuro | v7 |
 | Roja o Azul de «Capturar su elección» | `resultado-menu-eleccion` | Anterior en oscuro | v7 |
@@ -185,10 +185,14 @@ Ninguno impide usar la app. Todos van en **DSK-150 · Detalles que dejó el barr
 | D6 | El nombre del juez se corta («Juez 2 · Jue…») aunque la tabla tiene espacio, también a 1280 px | `resultado-cerrada-1280-claro` | `ResultTable.java:99` |
 | D7 | A 1100 px se cortan textos: el encabezado «CATEGO…» en Concentrado, y la pelea y el detalle en Bitácora (el detalle también a 1280) | `concentrado-1100-claro`, `bitacora-1100-claro` | Anchos de columna de cada tabla |
 | D8 | «Falta la tarjeta de el juez 3»: debe decir «del juez 3» | `en-vivo-cerrar-sin-juez-1100-claro` | `RoundsScreen.cierreSinJueces` |
+| D9 | A 1100 px, la barra «Combate seleccionado» corta los nombres de los peleadores («CARLA FICTICIA VS ELENA…»). El nombre completo solo sale al dejar el cursor encima | `llave-bloqueada-1100-claro`, `llave-con-resultado-1100-oscuro`, `llave-menu-1100-oscuro` | `LlaveScreen.llenarBarra` |
+| D10 | A 1100 px se cortan textos de apoyo: la línea del bloqueo («la mesa pulsó «…») y la semilla del sorteo en la Llave, y el texto de ayuda del buscador en Divisiones con «Más filtros». El título de la Llave baja a dos o tres renglones | `llave-bloqueada-1100-claro`, `llave-sorteada-1100-claro`, `divisiones-mas-filtros-1100-claro` | Encabezado de `LlaveScreen`; buscador de Divisiones |
 
 El código sin uso que señaló QA-016 (`ResultScreen.show` y `TerminationScreen.register`) sigue ahí. No se ve en la app, así que no cuenta como descuadre. Quitarlo toca pruebas existentes: se decide aparte.
 
 Los hallazgos 1 a 4 y 6 de QA-016 ya no se ven en las capturas de hoy, salvo lo que se corta en Bitácora (D7).
+
+Los fondos de los diálogos se abren sobre estas mismas pantallas, así que detrás de ellos se ven los mismos descuadres; se anotan solo en la pantalla.
 
 ## Qué no se comprobó
 
