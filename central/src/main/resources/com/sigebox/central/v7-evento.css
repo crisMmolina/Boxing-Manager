@@ -234,3 +234,81 @@
 .modal .button.secondary:hover {
     -fx-background-color: -sg7-fondo;
 }
+
+/* DSK-131: el diálogo «Escoger otra pelea» (ui/funcion/ElegirPelea) cuelga de la raíz de la escena, fuera de
+   .evento-v7, así que estas reglas van sin ámbito. Lo elegido va en marino con texto «sobre», como el combo de
+   Jueces; el rojo queda solo en la esquina y la acción principal (ThemeV7Test). El foco, con el anillo marino. */
+.elegir-pelea-lista {
+    -fx-background-color: -sg7-superficie;
+    -fx-border-color: -sg7-linea;
+}
+.elegir-pelea-lista:focused {
+    -fx-border-color: -sg7-texto;
+    -fx-border-width: 2px;
+}
+.elegir-pelea-lista .list-cell {
+    -fx-background-color: -sg7-superficie;
+    -fx-text-fill: -sg7-texto;
+    -fx-padding: 10px 14px 10px 14px;
+}
+.elegir-pelea-lista .list-cell:filled:hover {
+    -fx-background-color: -sg7-fondo;
+}
+/* La fila elegida: marino con borde de 2 px en el color del texto (se ve en claro y oscuro: en oscuro, marino sobre
+   la superficie sale a 1.25:1). El relleno baja 2 px en cada lado para que la fila no se mueva al elegirla. */
+.elegir-pelea-lista .list-cell:filled:selected,
+.elegir-pelea-lista .list-cell:filled:selected:hover {
+    -fx-background-color: -sg7-marino;
+    -fx-text-fill: -sg7-sobre;
+    -fx-border-color: -sg7-texto;
+    -fx-border-width: 2px;
+    -fx-padding: 8px 12px 8px 12px;
+}
+/* Los textos de la fila (Ui.cardTitle, Ui.support, Ui.body) traen su propio color: en la fila elegida van en sobre. */
+.elegir-pelea-lista .list-cell:filled:selected .label {
+    -fx-text-fill: -sg7-sobre;
+}
+.elegir-pelea-lista .elegir-numero {
+    -fx-font-size: 16px;
+}
+
+/* El buscador del diálogo: los campos de v7 (superficie, borde campo, anillo marino al tener foco). */
+.text-field.elegir-pelea-buscar {
+    -fx-background-color: -sg7-superficie;
+    -fx-background-insets: 0;
+    -fx-background-radius: 12px;
+    -fx-border-color: -sg7-campo;
+    -fx-border-width: 1px;
+    -fx-border-insets: 0;
+    -fx-border-radius: 12px;
+    -fx-text-fill: -sg7-texto;
+    -fx-prompt-text-fill: -sg7-campo;
+    -fx-highlight-fill: -sg7-marino;
+    -fx-highlight-text-fill: -sg7-sobre;
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 14px;
+    -fx-min-height: 44px;
+}
+.text-field.elegir-pelea-buscar:focused {
+    -fx-border-color: -sg7-texto;
+    -fx-border-width: 2px;
+}
+
+/* «Escoger otra pelea» en En vivo: la tarjeta de la pantalla pone -sg-surface-2 en gris-suave y el botón secundario
+   lo toma de fondo. Aquí va en contorno, como en Evento y Resultado. */
+/* En vivo: el mismo borde que «Escoger otra pelea» en Evento y Resultado (§5.15): marino en claro y claro en oscuro. */
+#en-vivo-escoger-otra {
+    -fx-background-color: -sg7-superficie;
+    -fx-border-color: -sg7-texto;
+}
+
+/* El id le gana a .button.secondary:focused: el anillo de foco se repite aquí. */
+#en-vivo-escoger-otra:focused {
+    -fx-border-color: -sg-accent;
+}
+
+/* El mensaje de la lista vacía o sin resultados (placeholder de la lista de escoger): con aire alrededor. */
+.elegir-pelea-lista .elegir-vacio {
+    -fx-padding: 24px;
+    -fx-text-alignment: center;
+}

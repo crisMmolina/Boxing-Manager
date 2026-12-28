@@ -5,6 +5,7 @@ import com.sigebox.central.service.FuncionService;
 import com.sigebox.central.service.FuncionService.Fila;
 import com.sigebox.central.service.PeleasDelEvento;
 import com.sigebox.central.service.PeleasDelEvento.PeleaDelEvento;
+import com.sigebox.central.service.TorneoService;
 import com.sigebox.core.model.Pelea;
 import java.util.List;
 import java.util.Optional;
@@ -44,11 +45,71 @@ public final class FuncionFlow {
     public Pelea start() {
         var id = funcionId().orElseThrow(() -> new IllegalStateException("no hay un evento"));
         if (esTorneo()) {
-            var siguiente = peleas.siguiente(id)
+            var siguiente = peleas.porPelear(id).stream().findFirst()
                     .orElseThrow(() -> new IllegalStateException("el evento no tiene una siguiente pelea"));
             return combates.pelearEnVivo(id, siguiente.combateId());
         }
         return service.siguiente(id);
+    }
+
+    /**
+     * Los combates por pelear del evento en curso, en el orden de las sesiones (DSK-131, ver
+     * {@link PeleasDelEvento#porPelear}); vacía sin torneo.
+     */
+    public List<PeleaDelEvento> porPelear() {
+        return peleas == null ? List.of() : funcionId().map(peleas::porPelear).orElse(List.of());
+    }
+
+    /**
+     * La división de la pelea en vivo anterior, si {@code escogida} es de otra: los jueces de esa división se tienen que
+     * volver a unir (spec 012 §B). Vacía si no cambia de división, si es la primera pelea en vivo del evento o si no
+     * hay torneo.
+     */
+    public Optional<TorneoService.Division> divisionQueSeDeja(PeleaDelEvento escogida) {
+        if (peleas == null || escogida.division() == null) {
+            return Optional.empty();
+        }
+        return funcionId().flatMap(peleas::divisionDeLaPeleaEnVivoAnterior)
+                .filter(anterior -> anterior.id() != escogida.division().id());
+    }
+
+    /** {@code true} si escoger {@code escogida} cambia de división (ver {@link #divisionQueSeDeja}). */
+    public boolean cambiaDeDivision(PeleaDelEvento escogida) {
+        return divisionQueSeDeja(escogida).isPresent();
+    }
+
+    /**
+     * Pone en vivo la pelea {@code escogida} del evento (DSK-131): un combate por pelear, cualquiera de la lista, sin
+     * cambiar el sorteo ni las llaves. Antes de crearla vuelve a leer la lista, porque pudo cambiar desde que se
+     * mostró (un cierre, un nuevo sorteo, otra pelea), y el servicio del combate lo comprueba de nuevo al crear la
+     * pelea, en la misma transacción.
+     *
+     * @throws IllegalStateException si ya hay una pelea sin cerrar, o si la pelea ya no está por pelear
+     */
+    public Pelea start(PeleaDelEvento escogida) {
+        var id = funcionId().orElseThrow(() -> new IllegalStateException("no hay un evento"));
+        if (peleas == null || combates == null) {
+            throw new IllegalStateException("el evento no tiene peleas del torneo");
+        }
+        if (peleas.hayPeleaSinCerrar()) {
+            throw new IllegalStateException("Hay una pelea sin cerrar: ciérrala antes de escoger otra");
+        }
+        var vigente = peleas.porPelear(id).stream()
+                .filter(p -> p.combateId().equals(escogida.combateId()) && mismaEleccion(p, escogida))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("esa pelea ya no está por pelear: escoge otra"));
+        return combates.pelearEnVivo(id, vigente.combateId());
+    }
+
+    /** Las mismas esquinas y la misma división: lo que la mesa vio es lo que se pelea. */
+    private static boolean mismaEleccion(PeleaDelEvento a, PeleaDelEvento b) {
+        return a.roja().inscritoId() == b.roja().inscritoId() && a.azul().inscritoId() == b.azul().inscritoId()
+                && a.division().id() == b.division().id();
+    }
+
+    /** {@code true} si hay una pelea sin cerrar: no se escoge otra. */
+    public boolean hayPeleaSinCerrar() {
+        return peleas != null && peleas.hayPeleaSinCerrar();
     }
 
     // ------------------------------------------------------------------ las peleas del evento (spec 012 §D)
@@ -79,7 +140,8 @@ public final class FuncionFlow {
 
     /** La siguiente pelea del evento (ver {@link PeleasDelEvento#siguiente}); vacía si no hay o no es torneo. */
     public Optional<PeleaDelEvento> siguientePelea() {
-        return esTorneo() ? funcionId().flatMap(peleas::siguiente) : Optional.empty();
+        // La elección de Evento (DSK-131) usa la misma regla que porPelear: solo combates del torneo.
+        return esTorneo() ? funcionId().flatMap(id -> peleas.porPelear(id).stream().findFirst()) : Optional.empty();
     }
 
     /**

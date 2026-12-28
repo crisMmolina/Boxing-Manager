@@ -155,6 +155,50 @@ public final class PeleasDelEvento {
                 .findFirst();
     }
 
+    /**
+     * Los combates por pelear del evento, en el orden de las sesiones (DSK-131): solo los del torneo, sin cerrar, sin
+     * pelea y con sus dos esquinas. Ni la final que espera a un ganador, ni un descanso, ni un combate ya peleado.
+     */
+    public synchronized List<PeleaDelEvento> porPelear(String evento) {
+        return peleas(evento).stream().filter(PeleasDelEvento::porPelearAhora).toList();
+    }
+
+    /** La regla de {@link #porPelear}: un combate del torneo que todavía puede pelearse. */
+    private static boolean porPelearAhora(PeleaDelEvento p) {
+        return p.combateId() != null && p.estado() == Estado.POR_PELEAR && p.peleaId() == null && p.roja() != null
+                && p.azul() != null;
+    }
+
+    /**
+     * La división de la pelea en vivo más reciente del evento, la que los jueces siguen (DSK-131: si la nueva es de
+     * otra, hay que avisar antes). Vacía si el evento todavía no ha peleado en vivo. Mismo orden que
+     * {@code CombateService}: la pelea más nueva por {@code created_ms} y luego por {@code rowid}.
+     */
+    public synchronized Optional<TorneoService.Division> divisionDeLaPeleaEnVivoAnterior(String evento) {
+        var id = db.inTransaction(c -> {
+            try (var ps = c.prepareStatement("""
+                    SELECT d.id
+                    FROM combate c
+                    JOIN division d ON d.id = c.division_id
+                    JOIN fight f ON f.id = c.fight_id
+                    WHERE d.funcion_id = ? AND c.fight_id IS NOT NULL
+                    ORDER BY f.created_ms DESC, f.rowid DESC
+                    LIMIT 1
+                    """)) {
+                ps.setString(1, evento);
+                try (var rs = ps.executeQuery()) {
+                    return rs.next() ? Optional.of(rs.getLong(1)) : Optional.<Long>empty();
+                }
+            }
+        });
+        return id.flatMap(d -> torneo.divisiones(evento).stream().filter(x -> x.id() == d).findFirst());
+    }
+
+    /** {@code true} si hay una pelea sin cerrar en la central. */
+    public boolean hayPeleaSinCerrar() {
+        return sesiones.hayPeleaEnVivo();
+    }
+
     /** El avance «N de M» del evento (ver {@link Progreso}). */
     public synchronized Progreso progreso(String evento) {
         var lista = peleas(evento);
