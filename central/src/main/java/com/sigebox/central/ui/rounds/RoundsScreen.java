@@ -3,8 +3,11 @@ package com.sigebox.central.ui.rounds;
 import com.sigebox.central.server.JudgeHub;
 import com.sigebox.central.server.JudgeHub.Enlace;
 import com.sigebox.central.service.DescuentoService;
+import com.sigebox.central.service.PeleasDelEvento;
 import com.sigebox.central.service.RoundService;
+import com.sigebox.central.ui.LiveRefresh;
 import com.sigebox.central.ui.Screens;
+import com.sigebox.central.ui.funcion.ElegirPelea;
 import com.sigebox.central.ui.help.HelpButton;
 import com.sigebox.central.ui.termination.TerminarEnVivo;
 import com.sigebox.central.ui.theme.Cifra;
@@ -21,6 +24,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import javafx.animation.Animation;
@@ -121,6 +126,37 @@ public final class RoundsScreen {
                 terminar, presencias, numeroDePelea));
     }
 
+    /**
+     * DSK-131: En vivo sin pelea activa ofrece la siguiente en orden («Iniciar pelea N») junto a «Escoger otra pelea»
+     * (spec 014 §C). {@code iniciar} y {@code escoger} reciben dónde escribir un error. Con {@code cambio} (DSK-132), la
+     * pelea activa que no ha abierto ningún round ofrece «Cambiar pelea»; {@code null} si no.
+     */
+    public record Proxima(Supplier<Optional<PeleasDelEvento.PeleaDelEvento>> siguiente,
+            Consumer<Consumer<String>> iniciar, Consumer<Consumer<String>> escoger, ElegirPelea.Cambio cambio) {
+
+        public Proxima(Supplier<Optional<PeleasDelEvento.PeleaDelEvento>> siguiente,
+                Consumer<Consumer<String>> iniciar, Consumer<Consumer<String>> escoger) {
+            this(siguiente, iniciar, escoger, null);
+        }
+    }
+
+    /** DSK-131: En vivo con «Iniciar pelea N» y «Escoger otra pelea» cuando no hay pelea activa. */
+    public static void register(Screens<Node> screens, RoundService service, Supplier<String> fightId,
+            Runnable onFinish, Supplier<Optional<PeleasDelEvento.PeleaDelEvento>> siguiente,
+            Consumer<Consumer<String>> iniciar, Consumer<Consumer<String>> escoger) {
+        var proxima = new Proxima(siguiente, iniciar, escoger);
+        screens.register(ID, "En vivo", () -> build(service, null, null, fightId, onFinish, null, null,
+                id -> Optional.empty(), proxima));
+    }
+
+    /** DSK-131: la pantalla de la app, con «Iniciar pelea N» y «Escoger otra pelea» cuando no hay pelea activa. */
+    public static void register(Screens<Node> screens, RoundService service, DescuentoService descuentos,
+            Supplier<String> fightId, Runnable onFinish, TerminarEnVivo terminar, JudgeHub.Presencias presencias,
+            Function<String, Optional<Integer>> numeroDePelea, Proxima proxima) {
+        screens.register(ID, "En vivo", () -> build(service, descuentos, DescuentosPanel.DIALOGS, fightId, onFinish,
+                terminar, presencias, numeroDePelea, proxima));
+    }
+
     /** {@code Ctrl+Enter}: pulsa el botón principal del tablero dentro de {@code scope}, si está. */
     public static boolean firePrimary(Node scope) {
         if (scope.lookup("#" + PRIMARY_ID) instanceof Button b && !b.isDisabled()) {
@@ -176,6 +212,13 @@ public final class RoundsScreen {
     static Node build(RoundService service, DescuentoService descuentos, DescuentosPanel.Ask ask,
             Supplier<String> fightId, Runnable onFinish, TerminarEnVivo terminar, JudgeHub.Presencias presencias,
             Function<String, Optional<Integer>> numeroDePelea) {
+        return build(service, descuentos, ask, fightId, onFinish, terminar, presencias, numeroDePelea, null);
+    }
+
+    /** DSK-131: con {@code proxima}, sin pelea activa En vivo ofrece la siguiente y «Escoger otra pelea». */
+    static Node build(RoundService service, DescuentoService descuentos, DescuentosPanel.Ask ask,
+            Supplier<String> fightId, Runnable onFinish, TerminarEnVivo terminar, JudgeHub.Presencias presencias,
+            Function<String, Optional<Integer>> numeroDePelea, Proxima proxima) {
         // Encabezado v7 (docs/design/v7.md §5.3): el estado de la pelea arriba y «Terminar pelea» a la derecha.
         var header = new PageHeader("Pelea en curso"); // título v7 (docs/design/v7.md); el eyebrow dice la sección y el número
         // La pantalla existe antes que su contenido: acomodar a los jueces mide cuánto ocupa entera.
@@ -203,6 +246,17 @@ public final class RoundsScreen {
         action.getStyleClass().add("accion-principal");
         action.setMaxWidth(Double.MAX_VALUE);
         var why = Ui.why("Inicia una pelea desde Evento para abrir rounds.", action);
+        // DSK-131: sin pelea activa, «Iniciar pelea N» (rojo, sin el id del atajo de «Abrir round») y «Escoger otra
+        // pelea» (contorno), junto a la siguiente en orden. Se ven solo sin pelea y con una siguiente.
+        var iniciarSiguiente = Ui.primary("Iniciar pelea");
+        iniciarSiguiente.getStyleClass().add("accion-principal");
+        iniciarSiguiente.setId("en-vivo-iniciar-siguiente");
+        var escogerOtra = Ui.secondary("Escoger otra pelea");
+        escogerOtra.setId("en-vivo-escoger-otra"); // el color de contorno va en v7-evento.css (la tarjeta lo pinta gris)
+        var siguienteBox = new HBox(12, iniciarSiguiente, escogerOtra);
+        siguienteBox.setAlignment(Pos.CENTER_LEFT);
+        siguienteBox.setVisible(false);
+        siguienteBox.setManaged(false);
         var keys = new HBox(6);
         keys.getStyleClass().add("envivo-teclas");
         keys.setAlignment(Pos.CENTER_LEFT);
@@ -210,15 +264,29 @@ public final class RoundsScreen {
         end.setId(END_ID);
         end.getStyleClass().add("terminar"); // §5.15: contorno `campo`, sin rojo
         end.setDisable(true);
+        // DSK-132: «Cambiar pelea» se agrega aquí, antes de «Terminar pelea», mientras no se abra el primer round.
+        var cambiarPelea = proxima == null ? null : proxima.cambio();
+        var acciones = new HBox(8);
+        acciones.setAlignment(Pos.CENTER_RIGHT);
         if (terminar != null) {
-            header.action(end);
+            if (cambiarPelea == null) {
+                header.action(end);
+            } else {
+                acciones.getChildren().add(end);
+                header.action(acciones);
+            }
         }
+        var cambiable = new String[1];
         var panel = descuentos == null ? null : new DescuentosPanel(descuentos, fightId, ask);
         // El error de las acciones y el de los descuentos comparten un aviso: va en la tarjeta de acciones.
         var status = panel == null ? Ui.support("") : panel.estado();
         if (panel == null) {
             status.managedProperty().bind(status.textProperty().isNotEmpty());
             status.visibleProperty().bind(status.textProperty().isNotEmpty());
+        }
+        if (proxima != null) {
+            iniciarSiguiente.setOnAction(e -> proxima.iniciar().accept(status::setText));
+            escogerOtra.setOnAction(e -> proxima.escoger().accept(status::setText));
         }
         // Sin ancho mínimo, el texto no empuja la tarjeta: la cifra cambia de sitio según el ancho (DSK-104, P2).
         caption.setMaxWidth(Double.MAX_VALUE);
@@ -231,6 +299,9 @@ public final class RoundsScreen {
         cifraRonda.setAlignment(Pos.CENTER_LEFT);
         var ronda = Ui.card(estadoRonda, cifraRonda, segments, accionesTitulo, action, why, keys, status);
         ronda.getStyleClass().addAll("envivo-round", "envivo-card");
+        if (proxima != null) {
+            ronda.getChildren().add(ronda.getChildren().indexOf(action), siguienteBox);
+        }
         ronda.setMaxWidth(Double.MAX_VALUE);
 
         // Tarjetas recibidas: una fila por juez y una columna por round (v7 §5.7). Sin puntos hasta el cierre.
@@ -257,6 +328,8 @@ public final class RoundsScreen {
 
         var aviso = aviso();
         var next = Ui.next(NO_FIGHT);
+        // DSK-131: la siguiente pelea la lee LiveRefresh fuera del hilo de JavaFX; el refresco solo la pinta.
+        var siguienteLeida = new AtomicReference<Optional<PeleasDelEvento.PeleaDelEvento>>(Optional.empty());
         // La antigüedad de cada juez cambia cada segundo: se escribe en su etiqueta, sin redibujar la tarjeta.
         var estados = new HashMap<Integer, Label>();
         // Solo se redibuja con otro dato: el refresco no debe quitar el botón de ayuda bajo el cursor.
@@ -317,7 +390,8 @@ public final class RoundsScreen {
             if (f == null) {
                 header.eyebrow("Sin pelea activa"); // el eyebrow pone el encabezado en v7 aunque no haya pelea
                 drawn[0] = null;
-                Ui.next(next, NO_FIGHT);
+                Ui.next(next, siguienteLeida.get().isPresent() ? "Inicia la siguiente pelea o escoge otra."
+                        : NO_FIGHT);
                 action.setText("Abrir round");
                 action.setTooltip(null);
                 action.getProperties().remove(CLOSES_ROUND);
@@ -328,15 +402,49 @@ public final class RoundsScreen {
                 ultimos.clear();
                 pintado[0] = null;
                 aviso.setText("");
+                acciones.getChildren().removeIf(n -> "cambiar-pelea".equals(n.getId()));
+                cambiable[0] = null;
                 segments.getChildren().clear();
                 recibidas.setVisible(false);
                 action.setDisable(true);
                 why.setText("Inicia una pelea desde Evento para abrir rounds.");
                 end.setDisable(true);
+                if (proxima != null) {
+                    // DSK-131: «Abrir round» no aplica sin pelea: lo sustituyen la siguiente y «Escoger otra pelea».
+                    action.setVisible(false);
+                    action.setManaged(false);
+                    var sig = siguienteLeida.get();
+                    iniciarSiguiente.setText(sig.map(p -> "Iniciar pelea " + p.numero()).orElse("Iniciar pelea"));
+                    siguienteBox.setVisible(sig.isPresent());
+                    siguienteBox.setManaged(sig.isPresent());
+                    why.setText(sig.isPresent() ? "Inicia la siguiente pelea o escoge otra."
+                            : "Inicia una pelea desde Evento para abrir rounds.");
+                }
                 if (panel != null) {
                     panel.clear();
                 }
                 return;
+            }
+            if (cambiarPelea != null) {
+                var deEsta = cambiarPelea.sePuede().test(f) ? f : null;
+                if (!java.util.Objects.equals(deEsta, cambiable[0])) { // solo al cambiar: redibujarlo le quitaría el foco
+                    cambiable[0] = deEsta;
+                    acciones.getChildren().removeIf(n -> "cambiar-pelea".equals(n.getId()));
+                    if (deEsta != null) {
+                        var boton = cambiarPelea.boton(f, status::setText);
+                        boton.getStyleClass().add("terminar"); // mismo contorno que «Terminar pelea»
+                        acciones.getChildren().add(0, boton);
+                    }
+                    if (terminar == null) {
+                        header.action(acciones);
+                    }
+                }
+            }
+            if (proxima != null) {
+                action.setVisible(true);
+                action.setManaged(true);
+                siguienteBox.setVisible(false);
+                siguienteBox.setManaged(false);
             }
             var numero = numeroDePelea.apply(f).orElse(null);
             header.eyebrow(numero == null ? "En vivo" : "En vivo · Pelea " + numero);
@@ -419,6 +527,12 @@ public final class RoundsScreen {
         timer.setCycleCount(Animation.INDEFINITE);
         timer.play();
         refresh.run();
+        if (proxima != null) {
+            LiveRefresh.watch(root, LiveRefresh.BACKGROUND, proxima.siguiente(), sig -> {
+                siguienteLeida.set(sig);
+                refresh.run();
+            });
+        }
 
         // Arriba, lo que se pulsa y se mira en una fila: la esquina Roja, el round y la esquina Azul (v7 §8.2).
         Node arriba = panel == null ? ronda : tres(panel.esquina(Esquina.ROJA), ronda, panel.esquina(Esquina.AZUL));

@@ -1,5 +1,5 @@
 # ADR 0011 · El evento abierto se guarda
-- Status: accepted (cris, 2026-12-25) · Date: 2026-12-25 · Decider: cris · Spec: 014 §D · Relacionado: ADR 0007 (torneos) · reemplaza la regla de la spec 012 de que un evento anterior es solo de consulta
+- Status: accepted (cris, 2026-12-25); consecuencia enmendada 2026-12-27 (DSK-143) · Date: 2026-12-25 · Decider: cris · Spec: 014 §D · Relacionado: ADR 0007 (torneos) · reemplaza la regla de la spec 012 de que un evento anterior es solo de consulta
 
 ## Context
 La central trabajaba siempre con el evento más nuevo: Evento, Sesiones, Resultado, Bitácora y el reporte lo calculaban con `ORDER BY created_ms DESC`. Con dos eventos a medias, crear el segundo dejaba al primero sin manera de continuarlo. cris pidió poder cambiar de evento y seguir cualquiera.
@@ -17,6 +17,7 @@ La central trabajaba siempre con el evento más nuevo: Evento, Sesiones, Resulta
 - **Una base por evento:** separa bien los datos, pero obliga a cambiar de archivo con el servidor de jueces en marcha. Es un cambio mayor para el mismo resultado.
 
 ## Consequences
-- Crear un evento con una pelea abierta sigue permitido, como antes: el nuevo queda abierto y la pelea activa se cierra normalmente. Para volver al otro evento hay que cerrarla.
+- Con una pelea sin cerrar no se crea otro evento (enmienda del 2026-12-27, DSK-143): `FuncionService` lo rechaza antes de guardar nada, con el mismo motivo que «Abrir», y el evento abierto sigue igual. «+ Nuevo evento» se apaga en Inicio con ese motivo a la vista y, si la persona llega a crear desde su pantalla, el aviso dice lo mismo sin perder lo escrito. Crear vuelve a funcionar al cerrar la pelea.
+- Rastro de la decisión anterior (2026-12-25, ya reemplazada): «Crear un evento con una pelea abierta sigue permitido, como antes: el nuevo queda abierto y la pelea activa se cierra normalmente. Para volver al otro evento hay que cerrarla.» Ese punto ya no vale desde el 2026-12-27.
 - La versión anterior de la app abre una base con `V6`: ignora la tabla y trabaja con el evento más nuevo. Si crea un evento, no lo marca como abierto, y al volver a esta versión sigue abierto el que lo estaba.
 - Rollback: instalar la versión anterior. No hay que tocar la base ni se pierde ningún dato.

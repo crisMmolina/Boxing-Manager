@@ -4435,7 +4435,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 1 d
 - **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §E · puntos 7 y 11 · elección de DSN-012
 - **Depends on:** DSN-012, QA-016, DSK-132
-- **Paths:** central/src/main/java/com/sigebox/central/ui/theme/Logo.java, central/src/main/java/com/sigebox/central/ui/theme/SideNav.java, central/src/main/java/com/sigebox/central/ui/splash/Splash.java, central/src/main/java/com/sigebox/central/export/SvgLogo.java, central/src/main/java/com/sigebox/central/App.java, central/src/main/resources/com/sigebox/central/ui/theme/, central/build.gradle.kts, central/packaging/, docs/design/logo/, docs/design/v7.md, central/src/test/java/com/sigebox/central/MarcaNuevaTest.java
+- **Paths:** central/src/main/java/com/sigebox/central/ui/theme/Logo.java, central/src/main/java/com/sigebox/central/ui/theme/SideNav.java, central/src/main/java/com/sigebox/central/ui/splash/Splash.java, central/src/main/java/com/sigebox/central/export/SvgLogo.java, central/src/main/java/com/sigebox/central/App.java, central/src/main/resources/com/sigebox/central/ui/theme/, central/build.gradle.kts, central/packaging/, docs/design/logo/, docs/design/v7.md, central/src/test/java/com/sigebox/central/MarcaNuevaTest.java, central/src/main/java/com/sigebox/central/ui/theme/Ui.java, central/src/main/java/com/sigebox/central/export/ExportService.java, central/src/main/resources/com/sigebox/central/app.css, central/src/test/java/com/sigebox/central/ui/theme/ShellV7Test.java, central/src/test/java/com/sigebox/central/ui/theme/ComponentsTest.java, central/src/test/java/com/sigebox/central/ui/theme/DarkContrastTest.java, central/src/test/java/com/sigebox/central/ui/theme/ThemeToggleTest.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
   - El dibujo sale de `docs/design/logo/opciones/elegido.svg` (DSN-012)
@@ -4443,7 +4443,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
   - La barra lateral y la de Inicio no se descuadran a 1100×700 ni en oscuro
   - `docs/design/logo/` y v7.md §4 describen el dibujo nuevo; `SvgLogo` cambia en la misma tarea porque `MarcaV7Test` lo compara con el SVG maestro
   - Capturas de cada lugar, en claro y oscuro, y design-critic SHIP
-  - Las pruebas que fijan el dibujo anterior (`BoxCentralBrandTest`, `SplashTest`, `MarcaV7Test`) necesitan `allow --tests` de cris: listarlas
+  - Las pruebas que fijan los guantes y el ring (`ShellV7Test`, `ComponentsTest`, `DarkContrastTest`, `ThemeToggleTest`) cambian solo en lo del dibujo y necesitan `allow --tests` de cris; `BoxCentralBrandTest`, `SplashTest` y `MarcaV7Test` pasan sin cambios
 - **Tests:** laBarraYElArranqueUsanElDibujoElegido, laVentanaTieneIcono, elInstaladorLlevaElIcono
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.MarcaNuevaTest' --tests 'com.sigebox.central.export.*' --tests 'com.sigebox.central.ui.splash.*' --tests 'com.sigebox.central.ui.theme.*'`
 - **Next step:** `MarcaNuevaTest`: comparar `Logo` con `docs/design/logo/sigebox.svg`
@@ -4621,6 +4621,24 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Tests:** laDireccionDeLosJuecesSeLeeCompleta, laLeyendaDeEnVivoNoParteSusPalabras, elEncabezadoDeDivisionesNoSeCorta
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.theme.*' --tests 'com.sigebox.central.ui.setup.*' --tests 'com.sigebox.central.ui.rounds.*' --tests 'com.sigebox.central.ui.torneo.*'`
 - **Next step:** `VentanaMinimaV7Test`: Jueces a 1100 px con «192.168.100.138 : 53079» y comparar el texto pintado
+
+## DSK-148 · Pasar a la siguiente pelea de una cartelera no puede trabar la central
+
+- **Type:** fix
+- **Priority:** P1
+- **Estimate:** 0.25 d
+- **Rubric / Spec:** observación de la revisión de DSK-143 (candados de `FuncionService.siguiente`)
+- **Depends on:** DSK-143
+- **Paths:** central/src/main/java/com/sigebox/central/service/FuncionService.java, central/src/test/java/com/sigebox/central/service/SiguienteSinBloqueoTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/service/FightService.java, central/src/main/java/com/sigebox/central/service/CombateService.java, central/src/main/java/com/sigebox/central/db/Database.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - `FuncionService.siguiente` toma los candados en el orden de `crear`, `abrir` y `CombateService.pelearEnVivo`: `FuncionService`, `FightService` y la base (prueba)
+  - Con otra lectura de `FightService` a la mitad, pasar a la siguiente pelea termina y la pelea queda creada (prueba con límite de tiempo)
+  - La cartelera, los lugares copiados y la bitácora quedan igual que antes
+- **Tests:** pasarALaSiguienteNoSeTrabaConUnaLecturaEnCurso
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.service.*'`
+- **Next step:** `SiguienteSinBloqueoTest`: un hilo dentro de `FightService` y otro en `siguiente`
 
 ## AND-058 · Box Juez: foco de teclado visible en todos los botones y «JUEZ N» completo con letra grande
 

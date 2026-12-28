@@ -173,3 +173,8 @@
     -fx-background-color: -sg7-marino;
     -fx-text-fill: -sg7-sobre;
 }
+
+/* DSK-132: los nombres de la pelea bajan de línea en vez de cortarse cuando «Cambiar pelea» les quita ancho. */
+.jueces .page-header.v7 .page-context {
+    -fx-wrap-text: true;
+}

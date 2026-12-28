@@ -88,11 +88,12 @@ class EnVivoAjusteTest {
 
     /** La pelea del rig entra a una división con un club para cada esquina, como en un torneo. */
     private void clubes(String clubRoja, String clubAzul) {
-        new PeleaRepository(rig.db).save(new Pelea(EnVivoRig.F, nombreRoja, "Luis Vega", 3, 5, EstadoPelea.EN_CURSO,
-                "2026-12-01"));
+        // El rig ya trae la pelea abierta; se cierra mientras se crea el evento (DSK-143) y se abre después.
+        guardarPelea(EstadoPelea.CERRADA);
         var funciones = new FuncionService(rig.db, new FightService(rig.db, new SeatTokens(),
                 () -> LocalDate.of(2026, 12, 1)));
         var f = funciones.crear(3, 2, List.of(new FuncionService.Esquinas(nombreRoja, "Luis Vega")));
+        guardarPelea(EstadoPelea.EN_CURSO);
         long division = new DivisionRepository(rig.db).save(new DivisionRow(0, f.id(), "Varonil", "Juvenil", "60 kg",
                 "Varonil · Juvenil · 60 kg", 1));
         var peleadores = new PeleadorRepository(rig.db);
@@ -101,6 +102,10 @@ class EnVivoAjusteTest {
         var combates = new CombateRepository(rig.db);
         long combate = combates.save(new CombateRow(0, division, 1, 1, null, null, null, null, false));
         combates.asignarPelea(combate, EnVivoRig.F);
+    }
+
+    private void guardarPelea(EstadoPelea estado) {
+        new PeleaRepository(rig.db).save(new Pelea(EnVivoRig.F, nombreRoja, "Luis Vega", 3, 5, estado, "2026-12-01"));
     }
 
     /** Monta En vivo en una ventana de {@code ancho} × {@code alto}, mide con {@code medir} y la desmonta. */

@@ -260,3 +260,13 @@
     -fx-cursor: default;
 }
 #inicio-respaldo:disabled .icon-shape { -fx-stroke: -sg7-campo; }
+
+/* DSK-143: «+ Nuevo evento» apagado con una pelea sin cerrar (v7 §5.15): gris, sin opacidad, texto e icono legibles. */
+#inicio-nuevo:disabled {
+    -fx-background-color: -sg7-gris-suave;
+    -fx-border-color: -sg7-gris-suave;
+    -fx-text-fill: -sg7-gris;
+    -fx-opacity: 1;
+    -fx-cursor: default;
+}
+#inicio-nuevo:disabled .icon-shape { -fx-stroke: -sg7-gris; }
