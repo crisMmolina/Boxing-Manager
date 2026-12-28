@@ -178,6 +178,10 @@ public final class RoundService {
             throw new IllegalStateException("primero hay que cerrar el round " + (n - 1));
         }
         db.inTransaction(c -> {
+            // Otra vez y ya dentro de la transacción: entre medio la pelea pudo cambiarse por otra (DSK-132).
+            if (pelea(fightId).estado() != pelea.estado()) {
+                throw new IllegalStateException("la pelea no está activa");
+            }
             if (pelea.estado() == EstadoPelea.CREADA) {
                 peleas.updateEstado(fightId, EstadoPelea.EN_CURSO);
             }
