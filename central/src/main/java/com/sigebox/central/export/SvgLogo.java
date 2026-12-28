@@ -1,15 +1,24 @@
 package com.sigebox.central.export;
 
 import java.awt.Color;
+import java.awt.RenderingHints;
+import java.awt.geom.Path2D;
+import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import javax.imageio.ImageIO;
 import javax.xml.parsers.DocumentBuilderFactory;
+import org.dhatim.fastexcel.PictureAnchor;
+import org.dhatim.fastexcel.Worksheet;
 import org.openpdf.text.pdf.PdfContentByte;
 import org.w3c.dom.Element;
 
@@ -138,6 +147,55 @@ final class SvgLogo {
             cb.fill();
         }
         cb.restoreState();
+    }
+
+    /** Alto del logo en los Excel, en px. La imagen se guarda al cuádruple para que se imprima nítida. */
+    static final int EXCEL_ALTO = 32;
+
+    /** El mismo dibujo como PNG de {@code alto} px, con fondo transparente (los Excel no admiten trazos). */
+    byte[] png(int alto) {
+        int ancho = (int) Math.ceil(widthFor(alto));
+        var img = new BufferedImage(ancho, alto, BufferedImage.TYPE_INT_ARGB);
+        var g = img.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+        g.scale(alto / height, alto / height);
+        g.translate(-minX, -minY);
+        for (var s : shapes) {
+            var trazo = new Path2D.Double(Path2D.WIND_NON_ZERO);
+            for (var op : s.ops()) {
+                var p = op.p();
+                switch (op.type()) {
+                    case 'M' -> trazo.moveTo(p[0], p[1]);
+                    case 'L' -> trazo.lineTo(p[0], p[1]);
+                    case 'C' -> trazo.curveTo(p[0], p[1], p[2], p[3], p[4], p[5]);
+                    default -> trazo.closePath();
+                }
+            }
+            g.setColor(Color.decode(s.fill()));
+            g.fill(trazo);
+        }
+        g.dispose();
+        var out = new ByteArrayOutputStream();
+        try {
+            ImageIO.write(img, "png", out);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return out.toByteArray();
+    }
+
+    /**
+     * Pone el logo solo en la primera fila de {@code ws}, sobre la columna A, y devuelve la fila donde empiezan los
+     * datos. La fila mide más que la imagen, así que no tapa ninguna celda ni mueve columnas (DSK-141).
+     */
+    static int enExcel(Worksheet ws) {
+        var logo = load();
+        ws.rowHeight(0, (EXCEL_ALTO + 12) * 0.75); // de px a puntos, con 6 px de aire arriba y abajo
+        ws.value(0, 0, ""); // sin una celda, la fila no se guarda y pierde su alto
+        ws.addImage(PictureAnchor.oneCellAnchor(0, 0, 4, 6, (int) Math.round(logo.widthFor(EXCEL_ALTO)), EXCEL_ALTO),
+                logo.png(EXCEL_ALTO * 4), "SIGEBOX", false);
+        return 1;
     }
 
     private float fx(double x, double k, double sx) {

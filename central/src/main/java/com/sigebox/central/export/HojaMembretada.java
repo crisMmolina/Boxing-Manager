@@ -2,6 +2,7 @@ package com.sigebox.central.export;
 
 import java.awt.Color;
 import java.io.OutputStream;
+import java.util.List;
 import org.openpdf.text.Document;
 import org.openpdf.text.Element;
 import org.openpdf.text.Font;
@@ -123,8 +124,15 @@ class HojaMembretada extends PdfPageEventHelper {
         text(cb, "Box Central", new Font(MONTSERRAT_EXTRABOLD, 18, Font.NORMAL, MARINO), textX, top - 22,
                 Element.ALIGN_LEFT);
         text(cb, subtitulo, new Font(MONTSERRAT_MEDIUM, 10, Font.NORMAL, MUTED), textX, top - 38, Element.ALIGN_LEFT);
-        text(cb, derechaArriba, new Font(MONTSERRAT_EXTRABOLD, 16, Font.NORMAL, MARINO), right, top - 22,
-                Element.ALIGN_RIGHT);
+        float izquierda = textX + Math.max(MONTSERRAT_EXTRABOLD.getWidthPoint("Box Central", 18),
+                MONTSERRAT_MEDIUM.getWidthPoint(ExportService.pdfText(subtitulo), 10));
+        var titulo = ajustar(derechaArriba, right - izquierda - 20);
+        var fuenteTitulo = new Font(MONTSERRAT_EXTRABOLD, titulo.cuerpo(), Font.NORMAL, MARINO);
+        for (int i = 0; i < titulo.renglones().size(); i++) {
+            // El último renglón queda en la línea de siempre; si hay dos, el primero sube.
+            float sube = (titulo.renglones().size() - 1 - i) * (titulo.cuerpo() + 2);
+            text(cb, titulo.renglones().get(i), fuenteTitulo, right, top - 22 + sube, Element.ALIGN_RIGHT);
+        }
         if (derechaAbajo != null) {
             text(cb, derechaAbajo, new Font(MONTSERRAT_MEDIUM, 10, Font.NORMAL, MUTED), right, top - 38,
                     Element.ALIGN_RIGHT);
@@ -192,6 +200,50 @@ class HojaMembretada extends PdfPageEventHelper {
         } catch (java.io.IOException e) {
             throw new IllegalStateException("no se pudo leer " + ruta, e);
         }
+    }
+
+    /** Un título ya medido: sus renglones (uno o dos) y su cuerpo en puntos. */
+    record Ajustado(List<String> renglones, float cuerpo) { }
+
+    /** Cuerpo del dato de la derecha y el mínimo que se lee impreso. */
+    private static final float DERECHA = 16;
+    private static final float DERECHA_MIN = 10;
+
+    /**
+     * Achica {@code s} hasta que quepa en {@code ancho}. Si ni en el cuerpo mínimo cabe, lo parte en dos renglones por
+     * una palabra; lo que sobre del segundo se corta con «...» (DSK-141).
+     */
+    static Ajustado ajustar(String s, float ancho) {
+        var texto = ExportService.pdfText(s);
+        for (float c = DERECHA; c >= DERECHA_MIN; c--) {
+            if (cabe(texto, c, ancho)) {
+                return new Ajustado(List.of(texto), c);
+            }
+        }
+        int corte = -1;
+        for (int i = texto.indexOf(' '); i > 0 && cabe(texto.substring(0, i), DERECHA_MIN, ancho); i = texto.indexOf(' ', i + 1)) {
+            corte = i;
+        }
+        if (corte < 0) {
+            return new Ajustado(List.of(cortado(texto, ancho)), DERECHA_MIN);
+        }
+        return new Ajustado(List.of(texto.substring(0, corte), cortado(texto.substring(corte + 1), ancho)), DERECHA_MIN);
+    }
+
+    private static boolean cabe(String s, float cuerpo, float ancho) {
+        return MONTSERRAT_EXTRABOLD.getWidthPoint(s, cuerpo) <= ancho;
+    }
+
+    /** {@code s} entero si cabe en el cuerpo mínimo; si no, lo que quepa y «...». */
+    private static String cortado(String s, float ancho) {
+        if (cabe(s, DERECHA_MIN, ancho)) {
+            return s;
+        }
+        int fin = s.length();
+        while (fin > 0 && !cabe(s.substring(0, fin).strip() + "...", DERECHA_MIN, ancho)) {
+            fin--;
+        }
+        return s.substring(0, fin).strip() + "...";
     }
 
     static void text(PdfContentByte cb, String s, Font font, float x, float y, int align) {
