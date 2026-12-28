@@ -283,9 +283,19 @@ class NuevoEventoV7Test {
             assertEquals(0, conClase(raiz, "accion-principal").size(), "solo se consulta");
             var filas = conClase(raiz, "cartelera-fila");
             assertEquals(4, filas.size());
-            var x = filas.stream().map(f -> conClase(f, "cartelera-franja-blue").get(0)).map(f -> f.localToScene(0, 0).getX())
-                    .distinct().toList();
-            assertEquals(1, x.size(), "las franjas van en la misma columna en todas las filas: " + x);
+            // Roja antes del nombre, azul después y pegada a él: se sabe quién es cada esquina.
+            for (var fila : filas) {
+                var nombres = conClase(fila, "cartelera-nombres").get(0);
+                var roja = conClase(fila, "cartelera-franja-red").get(0);
+                var azul = conClase(fila, "cartelera-franja-blue").get(0);
+                assertTrue(maxX(roja) <= minX(nombres), "la franja roja va antes del nombre");
+                assertTrue(minX(azul) >= maxX(nombres), "la franja azul va después del nombre");
+                assertTrue(minX(azul) - maxX(nombres) <= 12, "la franja azul va pegada al nombre azul");
+            }
+            var xRoja = filas.stream().map(f -> minX(conClase(f, "cartelera-franja-red").get(0))).distinct().toList();
+            assertEquals(1, xRoja.size(), "las franjas rojas van en la misma columna en todas las filas: " + xRoja);
+            assertTrue(todos(raiz).stream().anyMatch(n -> n instanceof Label l && "ROJA vs AZUL".equals(l.getText())),
+                    "el encabezado dice quién es cada esquina");
             for (var fila : filas) {
                 assertTrue(((Region) fila).getHeight() >= 48, "filas de 48 px (§5.5)");
                 assertEquals(1, conClase(fila, "cartelera-franja-red").size());
@@ -322,6 +332,47 @@ class NuevoEventoV7Test {
         });
     }
 
+    private static double minX(Node n) {
+        return n.localToScene(n.getBoundsInLocal()).getMinX();
+    }
+
+    private static double maxX(Node n) {
+        return n.localToScene(n.getBoundsInLocal()).getMaxX();
+    }
+
+    @Test
+    void conNombresLargosLaFranjaAzulSigueALaVista() throws Exception {
+        enFx(() -> {
+            var id = funciones.crear("Velada larga", LocalDate.of(2026, 5, 1), 3, 3, List.of(
+                    new Esquinas("Maximiliano Alejandro Gutiérrez Fernández de la Cruz",
+                            "Bartolomé Rodríguez Montes de Oca y Villaseñor"),
+                    new Esquinas("Ana", "Bea"))).id();
+            var raiz = escena(new CarteleraScreen(funciones, () -> id).build(), 860, 700).getRoot();
+            for (var fila : conClase(raiz, "cartelera-fila")) {
+                var azul = conClase(fila, "cartelera-franja-blue").get(0);
+                assertTrue(azul.isVisible() && ((Region) azul).getWidth() == 4, "la franja azul conserva su ancho");
+                assertTrue(maxX(azul) <= maxX(fila) + 0.5, "la franja azul cabe en la fila");
+                assertTrue(minX(azul) >= maxX(conClase(fila, "cartelera-nombres").get(0)), "y sigue al nombre");
+            }
+            return null;
+        });
+    }
+
+    @Test
+    void unEventoSinPeleasLoDiceEnVezDeLasColumnas() throws Exception {
+        for (var modo : Theme.Mode.values()) {
+            enFx(() -> {
+                tema(modo);
+                var id = funciones.crear("Sin peleas", LocalDate.of(2026, 5, 1), 3, 3, List.of()).id();
+                var raiz = escena(new CarteleraScreen(funciones, () -> id).build(), 860, 700).getRoot();
+                assertTrue(todos(raiz).stream().anyMatch(n -> n instanceof Label l && "Este evento no tiene peleas.".equals(l.getText())));
+                assertTrue(conClase(raiz, "cartelera-columnas").isEmpty(), "sin encabezado de columnas vacío");
+                assertTrue(conClase(raiz, "cartelera-fila").isEmpty());
+                return null;
+            });
+        }
+    }
+
     // ------------------------------------------------------------ capturas
 
     @Test
@@ -347,6 +398,15 @@ class NuevoEventoV7Test {
                 guardar(out.resolve("nuevo-evento-error-" + tono + ".png"), error.snapshot(null));
                 guardar(out.resolve("cartelera-vacia-" + tono + ".png"),
                         escena(new CarteleraScreen(funciones, () -> null).build(), 860, 700).snapshot(null));
+                var sinPeleas = funciones.crear("Evento sin peleas", LocalDate.of(2026, 5, 1), 3, 3, List.of()).id();
+                guardar(out.resolve("cartelera-sin-peleas-" + tono + ".png"),
+                        escena(new CarteleraScreen(funciones, () -> sinPeleas).build(), 860, 700).snapshot(null));
+                var largos = funciones.crear("Velada con nombres largos", LocalDate.of(2026, 5, 1), 3, 3, List.of(
+                        new Esquinas("Maximiliano Alejandro Gutiérrez Fernández de la Cruz",
+                                "Bartolomé Rodríguez Montes de Oca y Villaseñor"),
+                        new Esquinas("Ana Uno", "Bea Dos"))).id();
+                guardar(out.resolve("cartelera-nombres-largos-1100-" + tono + ".png"),
+                        escena(new CarteleraScreen(funciones, () -> largos).build(), 860, 700).snapshot(null));
                 return null;
             });
             // El calendario es una ventana aparte: se abre de verdad y se captura la suya.
