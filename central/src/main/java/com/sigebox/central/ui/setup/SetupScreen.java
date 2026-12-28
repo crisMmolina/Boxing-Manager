@@ -115,6 +115,15 @@ public final class SetupScreen {
         this.cambio = cambio;
     }
 
+    /**
+     * DSK-151: olvida los QR y códigos ya emitidos. Tras restaurar un respaldo la central no los reconoce, y la pelea
+     * abierta puede ser la misma: sin esto, su lugar seguiría mostrando un código muerto. Se emiten otros al dibujar.
+     */
+    public void olvidarCodigos() {
+        invitations.clear();
+        rejoins.clear();
+    }
+
     /** Registra la pantalla bajo {@code id} (los pasos "Pelea" y "Jueces" pueden compartirla). */
     public void register(Screens<Node> screens, String id, String title) {
         screens.register(id, title, this::build);

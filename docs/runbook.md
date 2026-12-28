@@ -140,7 +140,7 @@ No hace falta cerrar la pelea en vivo para respaldar: la copia incluye lo últim
 - Si el respaldo falla, la central dice por qué (permiso, espacio o carpeta). No deja un archivo a medias ni toca un respaldo anterior con el mismo nombre.
 - Si cierras la central con una copia en curso, espera hasta 30 segundos a que termine. En ese tiempo no la vuelvas a abrir.
 
-**Si la copia se interrumpe** (se apaga la laptop, se saca el USB o pasan los 30 segundos al cerrar): pueden quedar archivos `.sigebox-respaldo-*` en la carpeta del destino. Son una copia incompleta y se pueden borrar a mano. Un respaldo anterior con el mismo nombre no se toca.
+**Si la copia se interrumpe** (se apaga la laptop, se saca el USB o pasan los 30 segundos al cerrar): pueden quedar archivos `.sigebox-respaldo-*` en la carpeta del destino. Son una copia incompleta y traen datos personales: bórralos a mano. Los que quedan junto a `sigebox.db` los borra la central al abrir, cuando tienen más de un día. Un respaldo anterior con el mismo nombre no se toca.
 
 ### Restaurar un respaldo
 
@@ -148,9 +148,9 @@ Restaurar **reemplaza toda la base** (todos los eventos, peleas y resultados). A
 
 1. Cierra la pelea en curso. Con una pelea sin cerrar la central no restaura: **Restaurar respaldo** y **Nuevo evento** se quedan apagados.
 2. En **Inicio**, pulsa **Restaurar respaldo** y elige el archivo `.db`.
-3. La central lo revisa primero, sin tocar nada. Si está dañado, no es de SIGEBOX o es de una versión más nueva, lo dice y no cambia nada.
-4. El diálogo **¿Restaurar este respaldo?** dice cuántos eventos trae y que reemplaza lo actual. El foco empieza en **Cancelar**: para confirmar, elige **Restaurar respaldo**.
-5. Al terminar, la central usa la base restaurada. Los códigos de la base anterior ya no sirven: **todos los teléfonos de los jueces se vuelven a invitar** con códigos nuevos, y la mesa los aprueba de nuevo.
+3. La central lo revisa primero, sin tocar nada. Si está dañado, no es de SIGEBOX, es de una versión más nueva o tiene datos con los que la central no podría seguir (un resultado que no se lee, un contador fuera de rango), lo dice y no cambia nada.
+4. El diálogo **¿Restaurar este respaldo?** dice cuántos eventos trae y que reemplaza lo actual. También avisa si trae una pelea sin cerrar, y si parece una copia hecha a mano a la que puede faltarle lo último. El foco empieza en **Cancelar**: para confirmar, elige **Restaurar respaldo**.
+5. Al terminar, la central usa la base restaurada. La central cierra todas las conexiones de los jueces y los códigos de la base anterior ya no sirven: **todos los teléfonos de los jueces se vuelven a invitar** con códigos nuevos, y la mesa los aprueba de nuevo.
 
 Si la restauración se rechaza antes de copiar (una pelea sin cerrar, la base ocupada, o una copia previa que no se pudo guardar), nada cambia: los teléfonos conectados siguen conectados y los códigos siguen valiendo.
 
