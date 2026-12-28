@@ -4285,19 +4285,20 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 0.5 d
 - **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md · punto 10 · revisión de seguridad de DSK-134 (a6af0a88)
 - **Depends on:** DSK-134, DSK-149
-- **Paths:** central/src/main/java/com/sigebox/central/service/PeleasDelEvento.java, central/src/main/java/com/sigebox/central/server/JudgeHub.java, central/src/main/java/com/sigebox/central/App.java, central/src/main/java/com/sigebox/central/db/Respaldo.java, central/src/main/java/com/sigebox/central/ui/inicio/RespaldoAccion.java, docs/runbook.md, central/src/test/java/com/sigebox/central/server/TrasRestaurarTest.java, central/src/test/java/com/sigebox/central/db/RespaldoManipuladoTest.java
+- **Paths:** central/src/main/java/com/sigebox/central/service/PeleasDelEvento.java, central/src/main/java/com/sigebox/central/server/JudgeHub.java, central/src/main/java/com/sigebox/central/App.java, central/src/main/java/com/sigebox/central/db/Respaldo.java, central/src/main/java/com/sigebox/central/ui/inicio/RespaldoAccion.java, docs/runbook.md, central/src/test/java/com/sigebox/central/server/TrasRestaurarTest.java, central/src/test/java/com/sigebox/central/db/RespaldoManipuladoTest.java, central/src/main/java/com/sigebox/central/ui/setup/SetupScreen.java, central/src/test/java/com/sigebox/central/ui/setup/CodigosTrasRestaurarTest.java
 - **Reads:** central/src/main/java/com/sigebox/central/db/Database.java, central/src/main/java/com/sigebox/central/db/ResultadoRepository.java, central/src/main/java/com/sigebox/central/ui/result/ReporteDelEvento.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
   - Después de restaurar, la lista de peleas del evento y su reporte salen de la base restaurada, sin esperar a otra escritura
   - Al restaurar se cierran todas las conexiones de jueces, también las que estaban pasando de una pelea a otra: ninguna guarda una tarjeta sin que la aprueben otra vez
+  - Jueces no muestra un QR ni un código emitido antes de restaurar: ya no sirven y los emite de nuevo
   - Un respaldo con un contador o un id que impediría guardar tarjetas o líneas de bitácora, o con un resultado que no se puede leer, se rechaza antes de tocar la base y el mensaje dice la causa real
   - Antes de confirmar se avisa si el respaldo trae una pelea sin cerrar; ningún mensaje muestra la ruta de un archivo temporal
   - Una copia a mano que puede haber perdido lo último (modo WAL sin su `-wal`) se avisa antes de restaurar
   - Un respaldo a medio guardar que quedó junto a la base se borra al arrancar, solo si es de la central y tiene más de un día
   - Las pruebas existentes siguen verdes sin editarlas; security-reviewer sin hallazgos que bloqueen
-- **Tests:** trasRestaurarLaListaSaleDeLaBaseRestaurada, unTelefonoEnTraspasoNoGuardaTrasRestaurar, unContadorAlTopeSeRechaza, unResultadoIlegibleSeRechaza, seAvisaSiTraeUnaPeleaSinCerrar
-- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.db.*' --tests 'com.sigebox.central.server.*' --tests 'com.sigebox.central.service.*' --tests 'com.sigebox.central.RestaurarAppTest'`
+- **Tests:** trasRestaurarLaListaSaleDeLaBaseRestaurada, unTelefonoEnTraspasoNoGuardaTrasRestaurar, unContadorAlTopeSeRechaza, unResultadoIlegibleSeRechaza, seAvisaSiTraeUnaPeleaSinCerrar, juecesEmiteCodigosNuevosTrasRestaurar
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.db.*' --tests 'com.sigebox.central.server.*' --tests 'com.sigebox.central.service.*' --tests 'com.sigebox.central.RestaurarAppTest' --tests 'com.sigebox.central.ui.setup.*'`
 - **Next step:** `TrasRestaurarTest`: leer la lista, guardar, cerrar una pelea, leer, restaurar y volver a leer
 
 ## DSK-135 · Sesiones se explica sola: qué ronda es, qué falta y quién espera rival
@@ -4705,9 +4706,9 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Type:** fix
 - **Priority:** P2
 - **Estimate:** 0.5 d
-- **Rubric / Spec:** docs/specs/014-correcciones-uso/barrido.md, D1 a D8 · docs/design/v7.md §8.2
+- **Rubric / Spec:** docs/specs/014-correcciones-uso/barrido.md, D1 a D10 · docs/design/v7.md §8.2
 - **Depends on:** QA-017
-- **Paths:** central/src/main/resources/com/sigebox/central/app.css, central/src/main/resources/com/sigebox/central/v7-evento.css, central/src/main/resources/com/sigebox/central/v7-llave.css, central/src/main/java/com/sigebox/central/ui/torneo/LlaveScreen.java, central/src/main/java/com/sigebox/central/ui/torneo/ConcentradoScreen.java, central/src/main/java/com/sigebox/central/ui/result/ResultTable.java, central/src/main/java/com/sigebox/central/ui/rounds/RoundsScreen.java, central/src/main/java/com/sigebox/central/ui/log/LogScreen.java, central/src/main/resources/com/sigebox/central/v7-bitacora.css, central/src/test/java/com/sigebox/central/ui/DetallesBarridoV7Test.java
+- **Paths:** central/src/main/resources/com/sigebox/central/app.css, central/src/main/resources/com/sigebox/central/v7-evento.css, central/src/main/resources/com/sigebox/central/v7-llave.css, central/src/main/java/com/sigebox/central/ui/torneo/LlaveScreen.java, central/src/main/java/com/sigebox/central/ui/torneo/ConcentradoScreen.java, central/src/main/java/com/sigebox/central/ui/torneo/DivisionesScreen.java, central/src/main/java/com/sigebox/central/ui/result/ResultTable.java, central/src/main/java/com/sigebox/central/ui/rounds/RoundsScreen.java, central/src/main/java/com/sigebox/central/ui/log/LogScreen.java, central/src/main/resources/com/sigebox/central/v7-bitacora.css, central/src/test/java/com/sigebox/central/ui/DetallesBarridoV7Test.java
 - **Reads:** docs/design/v7.md, docs/specs/014-correcciones-uso/barrido.md, central/src/main/java/com/sigebox/central/ui/funcion/FuncionScreen.java, central/src/main/resources/com/sigebox/central/v7-evento-nuevo.css
 - **Freeze-Allowed:** no
 - **Acceptance:**
@@ -4716,8 +4717,9 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
   - Los contadores de «Base del evento» se ven como los de Nuevo evento en los dos temas (prueba)
   - A 1280 × 800 una llave de cuatro se ve completa, sin barra de desplazamiento, y antes de sortear no queda una franja vacía debajo (prueba)
   - El nombre del juez no se corta si la tabla de Resultado tiene espacio; a 1100 × 700 «Categoría» y el detalle de la Bitácora se leen completos (prueba)
+  - A 1100 × 700, la barra «Combate seleccionado» muestra los dos nombres completos; la línea del bloqueo, la semilla y el texto del buscador de Divisiones no se cortan (prueba)
   - El aviso dice «Falta la tarjeta del juez 3» (prueba)
   - Las pruebas existentes siguen verdes sin editarlas; capturas a 1280 y 1100 en los dos temas y design-critic SHIP
-- **Tests:** losIconosSeLeenSobreElMarinoEnOscuro, losContadoresDeLaBaseSonV7, laLlaveDeCuatroSeVeCompleta, losNombresNoSeCortanSiHayEspacio, elAvisoDiceDelJuez
+- **Tests:** losIconosSeLeenSobreElMarinoEnOscuro, losContadoresDeLaBaseSonV7, laLlaveDeCuatroSeVeCompleta, losNombresNoSeCortanSiHayEspacio, laBarraDelCombateMuestraLosDosNombres, elAvisoDiceDelJuez
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.*'`
 - **Next step:** `DetallesBarridoV7Test`: medir el trazo del ícono de «Bloquear sorteo» en oscuro
