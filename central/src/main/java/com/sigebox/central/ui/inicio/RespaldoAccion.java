@@ -1,0 +1,183 @@
+package com.sigebox.central.ui.inicio;
+
+import com.sigebox.central.db.DbException;
+import com.sigebox.central.db.Respaldo;
+import com.sigebox.central.ui.theme.Icons;
+import com.sigebox.central.ui.theme.Modal;
+import com.sigebox.central.ui.theme.Ui;
+import java.io.File;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
+import javafx.application.Platform;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.SimpleBooleanProperty;
+import javafx.scene.Node;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.stage.FileChooser;
+import javafx.stage.Window;
+
+/**
+ * «Guardar respaldo» de Inicio (DSK-133, spec 014 §D). Primero dice qué contiene el archivo, luego deja elegir el
+ * destino y escribe la copia en segundo plano: el botón queda deshabilitado mientras corre. El resultado va en
+ * {@link #estado()}: éxito con ✓ en verde, fallo con ⚠ en ámbar, para que no dependa solo del color.
+ */
+public final class RespaldoAccion {
+
+    static final String TITULO = "Guardar respaldo";
+
+    /** Lo que dice el diálogo antes de elegir destino: qué incluye, que no va cifrado y dónde no guardarlo. */
+    static final String AVISO = "El respaldo incluye todos los eventos: los datos de los peleadores (nombre, club, "
+            + "categoría, peso y resultados, también de menores) y de los jueces (nombre, tarjetas y firmas). "
+            + "No va cifrado: guárdalo en un USB o en una carpeta local, nunca en una que se sincronice "
+            + "(OneDrive, Drive).";
+
+    /** La copia que está corriendo, si hay una; al cerrar la central se espera a esta. */
+    private static final AtomicReference<CompletableFuture<Void>> EN_CURSO = new AtomicReference<>();
+
+    /** Diálogos de la acción; la app usa {@link #DIALOGOS} y las pruebas pasan respuestas fijas. */
+    public interface Dialogos {
+
+        /** {@code true} si la mesa confirma; {@code texto} es lo que dice antes de guardar. */
+        boolean confirmar(String titulo, String texto, String accion);
+
+        /** Dónde guardar, con el nombre sugerido; vacío si se cancela. */
+        Optional<Path> destino(Window owner, String nombre);
+    }
+
+    /** Los diálogos de la app: el modal de la central y el de archivo del sistema. */
+    public static final Dialogos DIALOGOS = new Dialogos() {
+        @Override
+        public boolean confirmar(String titulo, String texto, String accion) {
+            return new Modal(titulo, Ui.body(texto), accion).mostrar();
+        }
+
+        @Override
+        public Optional<Path> destino(Window owner, String nombre) {
+            var chooser = new FileChooser();
+            chooser.setTitle(TITULO);
+            chooser.setInitialFileName(nombre);
+            chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Base de datos", "*.db"));
+            return Optional.ofNullable(chooser.showSaveDialog(owner)).map(File::toPath);
+        }
+    };
+
+    /** Un solo hilo de fondo para las copias: no bloquea JavaFX ni a los jueces. */
+    private static final Executor FONDO = Executors.newSingleThreadExecutor(r -> {
+        var hilo = new Thread(r, "respaldo");
+        hilo.setDaemon(true);
+        return hilo;
+    });
+
+    private final Path origen;
+    private final Dialogos dialogos;
+    private final Executor trabajo;
+    private final Supplier<LocalDateTime> ahora;
+    /** Compartido por todas las construcciones de Inicio: una copia en curso deshabilita el botón en cada una. */
+    private final BooleanProperty ocupado = new SimpleBooleanProperty(false);
+    private Label estado;
+
+    /** @param origen la base en uso ({@code Database.file()}); nunca se abre para escribir aquí. */
+    public RespaldoAccion(Path origen, Dialogos dialogos) {
+        this(origen, dialogos, FONDO, LocalDateTime::now);
+    }
+
+    RespaldoAccion(Path origen, Dialogos dialogos, Executor trabajo, Supplier<LocalDateTime> ahora) {
+        this.origen = origen;
+        this.dialogos = dialogos;
+        this.trabajo = trabajo;
+        this.ahora = ahora;
+    }
+
+    /** El botón «Guardar respaldo» (secundario, v7 §5.15). Cada construcción de Inicio pide uno nuevo. */
+    public Button boton() {
+        var boton = Ui.secondary("Guardar respaldo");
+        boton.setId("inicio-respaldo");
+        boton.setGraphic(Icons.icon("arrow-down", 16));
+        boton.setAccessibleText("Guardar respaldo de la base");
+        boton.disableProperty().bind(ocupado);
+        boton.setOnAction(e -> iniciar(boton));
+        return boton;
+    }
+
+    /** Dónde sale el resultado; el mismo nodo en cada construcción de Inicio. */
+    public Label estado() {
+        if (estado == null) {
+            estado = new Label();
+            estado.getStyleClass().add("respaldo-estado");
+            estado.setWrapText(true);
+            estado.setMaxWidth(Double.MAX_VALUE);
+        }
+        return estado;
+    }
+
+    private void iniciar(Button boton) {
+        if (ocupado.get()) {
+            return;
+        }
+        var owner = boton.getScene() == null ? null : boton.getScene().getWindow();
+        if (!dialogos.confirmar(TITULO, AVISO, "Elegir destino")) {
+            return;
+        }
+        var nombre = Respaldo.nombreSugerido(ahora.get());
+        var destino = dialogos.destino(owner, nombre);
+        if (destino.isEmpty()) {
+            return;
+        }
+        var ruta = destino.get();
+        ocupado.set(true);
+        mostrar("respaldo-curso", "Guardando respaldo…", Icons.icon("clock", 16));
+        var copia = CompletableFuture.runAsync(() -> Respaldo.guardar(origen, ruta), trabajo);
+        EN_CURSO.set(copia);
+        copia.whenComplete((ok, error) -> Platform.runLater(() -> terminar(ruta.getFileName().toString(), error)));
+    }
+
+    /**
+     * Al cerrar la central: espera a una copia en curso, como mucho {@code limite}. Sin copia, vuelve al momento. Pasado
+     * el límite no bloquea más el cierre; el temporal que quede se puede borrar a mano (runbook §7).
+     */
+    public static void esperarCopiaEnCurso(Duration limite) {
+        var copia = EN_CURSO.get();
+        if (copia == null || copia.isDone()) {
+            return;
+        }
+        try {
+            copia.get(limite.toMillis(), TimeUnit.MILLISECONDS);
+        } catch (TimeoutException e) {
+            // Se corta el cierre a tiempo: la copia queda como temporal, que el runbook dice cómo borrar.
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (ExecutionException e) {
+            // El fallo ya lo dice Inicio si la pantalla sigue viva; al cerrar no hay a quién avisar.
+        }
+    }
+
+    private void terminar(String nombre, Throwable error) {
+        ocupado.set(false);
+        if (error == null) {
+            mostrar("respaldo-exito", "Respaldo guardado: " + nombre, Icons.icon("check", 16));
+            return;
+        }
+        var causa = error instanceof CompletionException && error.getCause() != null ? error.getCause() : error;
+        var motivo = causa instanceof DbException ? causa.getMessage() : "Revisa la carpeta y vuelve a intentarlo.";
+        mostrar("respaldo-fallo", "No se guardó el respaldo. " + motivo, Icons.icon("circle-alert", 16));
+    }
+
+    private void mostrar(String clase, String texto, Node icono) {
+        var etiqueta = estado();
+        etiqueta.getStyleClass().setAll("respaldo-estado", clase);
+        etiqueta.setText(texto);
+        etiqueta.setGraphic(icono);
+    }
+}
