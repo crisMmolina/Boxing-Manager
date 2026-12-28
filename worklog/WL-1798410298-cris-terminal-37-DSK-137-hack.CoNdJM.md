@@ -16,3 +16,4 @@
 - 1798422150 | REVIEW | zoe-6 | done; PR https://github.com/crisMmolina/Boxing-Manager/pull/352; evidence: Verify inicio.* 57/0 y theme.* 107/0 sobre dc537a7; 20 capturas claro/oscuro; design-critic SHIP dc537a7; reviewer: - | Harness: unknown | Model: unknown
 - 1798422368 | REVIEW | zoe-1 | review; reject; SHA dc537a7f4fc2b17efab374df29c84cfe8ef7dfc6; reviewer zoe-1; cause other (checks red) | Harness: claude-code | Model: claude-opus-5-6
 - 1798422890 | REVIEW | zoe-6 | done; PR https://github.com/crisMmolina/Boxing-Manager/pull/352; evidence: inicio.*, theme.* y ScreensTourTest: 179 pruebas, 0 fallos sobre c1ad3a8; design-critic SHIP c1ad3a8; reviewer: - | Harness: unknown | Model: unknown
+- 1798423012 | REVIEW | zoe-1 | review; approve; SHA c1ad3a86cc1c5b8340153323ff5013f87b8ab5e2; reviewer zoe-1 (checks running) | Harness: claude-code | Model: claude-opus-5-6
