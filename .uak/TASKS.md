@@ -4266,7 +4266,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 1 d
 - **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §D · punto 10 · plan.md §Modelo de amenazas
 - **Depends on:** DSK-133, DSK-140
-- **Paths:** central/src/main/java/com/sigebox/central/db/Respaldo.java, central/src/main/java/com/sigebox/central/ui/inicio/RespaldoAccion.java, central/src/main/java/com/sigebox/central/App.java, docs/runbook.md, central/src/test/java/com/sigebox/central/db/RestaurarTest.java
+- **Paths:** central/src/main/java/com/sigebox/central/db/Respaldo.java, central/src/main/java/com/sigebox/central/ui/inicio/RespaldoAccion.java, central/src/main/java/com/sigebox/central/App.java, docs/runbook.md, central/src/test/java/com/sigebox/central/db/RestaurarTest.java, central/src/main/java/com/sigebox/central/ui/inicio/InicioScreen.java, central/src/main/java/com/sigebox/central/ui/Labels.java, central/src/main/resources/com/sigebox/central/v7-inicio.css, central/src/test/java/com/sigebox/central/RestaurarAppTest.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
   - «Restaurar respaldo» pide confirmación, dice cuántos eventos trae el archivo y que reemplaza lo actual
@@ -4275,7 +4275,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
   - Con una pelea sin cerrar se rechaza; tras restaurar, la app queda usando la base restaurada
   - `security-reviewer` y design-critic
 - **Tests:** restaurarDejaLosEventosDelRespaldo, antesDeRestaurarSeGuardaLaBaseActual, unArchivoAjenoSeRechazaSinTocarNada, conPeleaSinCerrarNoSeRestaura
-- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.db.*'`
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.db.*' --tests '*RestaurarAppTest' --tests 'com.sigebox.central.ui.inicio.*' --tests '*LabelsTest'`
 - **Next step:** `RestaurarTest`: restaurar un archivo de texto y comprobar que la base sigue igual
 
 ## DSK-135 · Sesiones se explica sola: qué ronda es, qué falta y quién espera rival
