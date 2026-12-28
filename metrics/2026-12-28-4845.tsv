@@ -1,0 +1,3 @@
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+1798415610	bb	-	0	-	14477	zoe-1	claude-code
+1798415785	red	AND-058	0	-	44696	zoe-7	claude-code
