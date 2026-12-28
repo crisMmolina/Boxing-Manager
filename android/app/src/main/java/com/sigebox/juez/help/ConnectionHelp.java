@@ -1,6 +1,7 @@
 package com.sigebox.juez.help;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Typeface;
@@ -15,6 +16,7 @@ import android.text.style.MetricAffectingSpan;
 import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.core.content.ContextCompat;
@@ -36,7 +38,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Hoja "Recuperar la conexión" que abren el "?" de la barra y "Cómo reconectar" (DESIGN.md §5.8,
+ * Hoja "Recuperar la conexión" que abren el "?" de la barra y "Cómo reconectar" (v7.md §8.4, receta 33;
  * {@code docs/design/guia-conexion.md}): bloque con el estado y la IP a la que intenta conectarse, pasos numerados
  * del teléfono y después los de la central, y "Listo" fijo al pie. Todo sale de {@code strings_help.xml}; no usa
  * internet.
@@ -71,8 +73,12 @@ public final class ConnectionHelp {
         String state = context.getString(R.string.help_state,
                 context.getString(connected ? R.string.status_connected : R.string.status_disconnected));
         ((TextView) view.findViewById(R.id.help_state)).setText(state);
-        view.findViewById(R.id.help_dot).setBackgroundResource(
-                connected ? R.drawable.dot_connected : R.drawable.dot_disconnected);
+        // v7 §5.7: ícono y color juntos, como en la cabecera.
+        view.findViewById(R.id.help_dot).setBackgroundTintList(
+                tint(context, connected ? R.color.v7_verde_suave : R.color.v7_gris_suave));
+        ImageView icon = view.findViewById(R.id.help_state_icon);
+        icon.setImageResource(connected ? R.drawable.ic_wifi : R.drawable.ic_wifi_off);
+        icon.setImageTintList(tint(context, connected ? R.color.v7_verde : R.color.v7_gris));
         View status = view.findViewById(R.id.help_status);
         ViewCompat.setScreenReaderFocusable(status, true);
         TextView host = view.findViewById(R.id.help_host);
@@ -82,6 +88,11 @@ public final class ConnectionHelp {
         bindSteps(view.findViewById(R.id.help_central_steps));
         view.findViewById(R.id.help_done).setOnClickListener(v -> dialog.dismiss());
         dialog.setContentView(view);
+        View container = dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
+        if (container != null) {
+            // La hoja conserva sus esquinas redondas de arriba; solo toma la superficie v7.
+            ViewCompat.setBackgroundTintList(container, tint(context, R.color.v7_superficie));
+        }
         // Se abre entera: sin estado intermedio, "Listo" nunca queda bajo el borde de la pantalla.
         dialog.getBehavior().setSkipCollapsed(true);
         dialog.getBehavior().setState(BottomSheetBehavior.STATE_EXPANDED);
@@ -97,6 +108,10 @@ public final class ConnectionHelp {
             });
         });
         return dialog;
+    }
+
+    private static ColorStateList tint(Context context, int color) {
+        return ColorStateList.valueOf(ContextCompat.getColor(context, color));
     }
 
     /** Un paso de la guía: número, título corto y explicación. */
@@ -132,14 +147,14 @@ public final class ConnectionHelp {
         Context ctx = view.getContext();
         float density = ctx.getResources().getDisplayMetrics().density;
         TextPaint numeral = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-        numeral.setTypeface(ResourcesCompat.getFont(ctx, R.font.barlow_condensed_extrabold));
+        numeral.setTypeface(ResourcesCompat.getFont(ctx, R.font.montserrat_extrabold));
         numeral.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 22,
                 ctx.getResources().getDisplayMetrics()));
-        numeral.setColor(ContextCompat.getColor(ctx, R.color.accent));
+        numeral.setColor(ContextCompat.getColor(ctx, R.color.v7_texto));
         // 32 dp de sangría; con el texto del sistema muy grande crece para que el número no toque el título.
         int indent = Math.max(Math.round(32 * density), Math.round(numeral.measureText("0") + 12 * density));
-        Typeface semibold = ResourcesCompat.getFont(ctx, R.font.inter_semibold);
-        int ink = ContextCompat.getColor(ctx, R.color.ink);
+        Typeface extrabold = ResourcesCompat.getFont(ctx, R.font.montserrat_extrabold);
+        int ink = ContextCompat.getColor(ctx, R.color.v7_texto);
 
         SpannableStringBuilder text = new SpannableStringBuilder();
         StringBuilder spoken = new StringBuilder();
@@ -153,7 +168,7 @@ public final class ConnectionHelp {
             }
             int start = text.length();
             text.append(step.title);
-            text.setSpan(new Font(semibold), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            text.setSpan(new Font(extrabold), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             text.setSpan(new ForegroundColorSpan(ink), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             text.append("\n").append(step.body).append("\n");
             text.setSpan(new NumberSpan(step.number, indent, numeral), start, text.length(),
