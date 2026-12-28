@@ -809,7 +809,7 @@ public final class ExportService {
 
     /**
      * CSV del evento: el evento y su conteo, una fila por pelea de la cartelera y, después, el CSV de
-     * cada pelea cerrada tal cual el individual (sin repetir el BOM).
+     * cada pelea cerrada tal cual el individual (sin repetir el BOM). Un CSV es solo texto: no puede llevar el logo.
      */
     public String csv(ReporteEvento evento) {
         var out = new StringBuilder(BOM);
@@ -1081,7 +1081,8 @@ public final class ExportService {
             ws.style(desde + i, 0).bold().set();
         }
         int head = desde + top.length + 1;
-        double[] widths = {16, 26, 26, 18, 26, 18, 14, 26, 10, 14, 10};
+        // La columna A lleva también la división de cada campeón («Varonil · Juvenil · 63.5 kg»).
+        double[] widths = {28, 26, 26, 18, 26, 18, 14, 26, 10, 14, 10};
         for (int c = 0; c < TORNEO_COLUMNAS.size(); c++) {
             var fill = c == 2 || c == 3 ? XLSX_RED : c == 4 || c == 5 ? XLSX_BLUE : XLSX_HEAD;
             head(ws, head, c, TORNEO_COLUMNAS.get(c), fill, widths[c]);

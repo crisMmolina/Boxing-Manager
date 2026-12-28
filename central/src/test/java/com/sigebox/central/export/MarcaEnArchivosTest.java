@@ -165,6 +165,16 @@ class MarcaEnArchivosTest {
         }
     }
 
+    /** En «Campeones» la división va en la columna A con otra celda al lado: tiene que caber entera. */
+    @Test
+    void laDivisionDelCampeonCabeEnSuColumna() throws Exception {
+        var division = "Varonil · Juvenil · 63.5 kg";
+        var ev = ReporteEvento.deTorneo(LARGO, "2026-12-20", peleas(), List.of(new Campeon(division, "Ana Ficticia", "Club")));
+        var hoja = texto(partes(new ExportService(RELOJ).xlsx(ev)).get("xl/worksheets/sheet1.xml"));
+        var ancho = Pattern.compile("<col min=\"1\" max=\"1\" width=\"([0-9.]+)\"").matcher(hoja);
+        assertTrue(ancho.find() && Double.parseDouble(ancho.group(1)) >= division.length(), "columna A");
+    }
+
     /** El dato de la derecha se achica, luego baja a dos renglones y solo entonces se corta: nunca llega al de la app. */
     @Test
     void elMembreteNoSeEncimaConElTitulo() {
