@@ -358,6 +358,23 @@ class NuevoEventoV7Test {
         });
     }
 
+    /** Mientras llega la lectura, el skeleton de la cartelera usa -sg7-linea, no el cálido -sg-skeleton (v7 §8.4). */
+    @Test
+    void elSkeletonDeLaCarteleraUsaLaLineaDeV7() throws Exception {
+        for (var modo : Theme.Mode.values()) {
+            enFx(() -> {
+                tema(modo);
+                var id = funciones.crear("Cargando", LocalDate.of(2026, 5, 1), 3, 3, List.of(new Esquinas("Ana", "Bea"))).id();
+                var raiz = escena(new CarteleraScreen(funciones, () -> id, tarea -> { }).build(), 860, 700).getRoot();
+                var bloques = conClase(raiz, "skeleton");
+                assertFalse(bloques.isEmpty(), "sin lectura todavía se ve el skeleton");
+                assertEquals(900, ((Region) raiz.getChildrenUnmodifiable().get(0)).getMaxWidth(), "la cartelera no pasa de 900 px, como en main");
+                assertEquals(Color.web(modo == Theme.Mode.LIGHT ? "#E5E9EE" : "#2A4470"), fondo(bloques.get(0)));
+                return null;
+            });
+        }
+    }
+
     @Test
     void unEventoSinPeleasLoDiceEnVezDeLasColumnas() throws Exception {
         for (var modo : Theme.Mode.values()) {
@@ -407,6 +424,8 @@ class NuevoEventoV7Test {
                         new Esquinas("Ana Uno", "Bea Dos"))).id();
                 guardar(out.resolve("cartelera-nombres-largos-1100-" + tono + ".png"),
                         escena(new CarteleraScreen(funciones, () -> largos).build(), 860, 700).snapshot(null));
+                guardar(out.resolve("cartelera-cargando-" + tono + ".png"),
+                        escena(new CarteleraScreen(funciones, () -> largos, tarea -> { }).build(), 860, 700).snapshot(null));
                 return null;
             });
             // El calendario es una ventana aparte: se abre de verdad y se captura la suya.
