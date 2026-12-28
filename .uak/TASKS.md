@@ -4683,9 +4683,9 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Type:** fix
 - **Priority:** P2
 - **Estimate:** 0.5 d
-- **Rubric / Spec:** docs/specs/014-correcciones-uso/barrido.md, D1 a D8 · docs/design/v7.md §8.2
+- **Rubric / Spec:** docs/specs/014-correcciones-uso/barrido.md, D1 a D10 · docs/design/v7.md §8.2
 - **Depends on:** QA-017
-- **Paths:** central/src/main/resources/com/sigebox/central/app.css, central/src/main/resources/com/sigebox/central/v7-evento.css, central/src/main/resources/com/sigebox/central/v7-llave.css, central/src/main/java/com/sigebox/central/ui/torneo/LlaveScreen.java, central/src/main/java/com/sigebox/central/ui/torneo/ConcentradoScreen.java, central/src/main/java/com/sigebox/central/ui/result/ResultTable.java, central/src/main/java/com/sigebox/central/ui/rounds/RoundsScreen.java, central/src/main/java/com/sigebox/central/ui/log/LogScreen.java, central/src/main/resources/com/sigebox/central/v7-bitacora.css, central/src/test/java/com/sigebox/central/ui/DetallesBarridoV7Test.java
+- **Paths:** central/src/main/resources/com/sigebox/central/app.css, central/src/main/resources/com/sigebox/central/v7-evento.css, central/src/main/resources/com/sigebox/central/v7-llave.css, central/src/main/java/com/sigebox/central/ui/torneo/LlaveScreen.java, central/src/main/java/com/sigebox/central/ui/torneo/ConcentradoScreen.java, central/src/main/java/com/sigebox/central/ui/torneo/DivisionesScreen.java, central/src/main/java/com/sigebox/central/ui/result/ResultTable.java, central/src/main/java/com/sigebox/central/ui/rounds/RoundsScreen.java, central/src/main/java/com/sigebox/central/ui/log/LogScreen.java, central/src/main/resources/com/sigebox/central/v7-bitacora.css, central/src/test/java/com/sigebox/central/ui/DetallesBarridoV7Test.java
 - **Reads:** docs/design/v7.md, docs/specs/014-correcciones-uso/barrido.md, central/src/main/java/com/sigebox/central/ui/funcion/FuncionScreen.java, central/src/main/resources/com/sigebox/central/v7-evento-nuevo.css
 - **Freeze-Allowed:** no
 - **Acceptance:**
@@ -4694,8 +4694,9 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
   - Los contadores de «Base del evento» se ven como los de Nuevo evento en los dos temas (prueba)
   - A 1280 × 800 una llave de cuatro se ve completa, sin barra de desplazamiento, y antes de sortear no queda una franja vacía debajo (prueba)
   - El nombre del juez no se corta si la tabla de Resultado tiene espacio; a 1100 × 700 «Categoría» y el detalle de la Bitácora se leen completos (prueba)
+  - A 1100 × 700, la barra «Combate seleccionado» muestra los dos nombres completos; la línea del bloqueo, la semilla y el texto del buscador de Divisiones no se cortan (prueba)
   - El aviso dice «Falta la tarjeta del juez 3» (prueba)
   - Las pruebas existentes siguen verdes sin editarlas; capturas a 1280 y 1100 en los dos temas y design-critic SHIP
-- **Tests:** losIconosSeLeenSobreElMarinoEnOscuro, losContadoresDeLaBaseSonV7, laLlaveDeCuatroSeVeCompleta, losNombresNoSeCortanSiHayEspacio, elAvisoDiceDelJuez
+- **Tests:** losIconosSeLeenSobreElMarinoEnOscuro, losContadoresDeLaBaseSonV7, laLlaveDeCuatroSeVeCompleta, losNombresNoSeCortanSiHayEspacio, laBarraDelCombateMuestraLosDosNombres, elAvisoDiceDelJuez
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.*'`
 - **Next step:** `DetallesBarridoV7Test`: medir el trazo del ícono de «Bloquear sorteo» en oscuro
