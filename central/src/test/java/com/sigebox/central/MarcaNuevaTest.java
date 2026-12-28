@@ -23,8 +23,14 @@ import java.util.List;
 import java.util.regex.Pattern;
 import javafx.scene.Node;
 import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.Label;
 import javafx.scene.image.Image;
+import javafx.scene.layout.Region;
+import javafx.scene.paint.Color;
+import javafx.scene.paint.Paint;
 import javafx.scene.shape.SVGPath;
+import javafx.scene.text.TextAlignment;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -39,6 +45,7 @@ class MarcaNuevaTest {
     @BeforeAll
     static void fx() throws Exception {
         FxTest.start();
+        Theme.loadFonts();
     }
 
     /** Las rutas de un SVG del diseño, en orden. */
@@ -121,6 +128,116 @@ class MarcaNuevaTest {
         assertEquals(Logo.TAMANOS_ICONO, tamanos);
     }
 
+    /** v7.md §8.4, receta 31: la carga y su error, con los colores de la guía en los dos temas. */
+    @Test
+    void laCargaYElErrorSiguenLaGuia() throws Exception {
+        for (var modo : Theme.Mode.values()) {
+            var espera = new java.util.concurrent.CountDownLatch(1);
+            var cargando = enEscena(modo, () -> {
+                espera.await();
+                return "x";
+            });
+            FxTest.onFx(() -> {
+                assertEquals(token(modo, "texto"), ((Label) cargando.lookup(".brand-name")).getTextFill(), modo + ": SIGEBOX");
+                assertEquals(token(modo, "texto-2"), ((Label) cargando.lookup(".support")).getTextFill(), modo + ": mensaje");
+                // En oscuro el marino no se distingue de la línea: la barra va en «texto», que en claro es el marino.
+                assertEquals(token(modo, "texto"), fondo(cargando.lookup(".bar")), modo + ": avance");
+                assertEquals(token(modo, "linea"), fondo(cargando.lookup(".track")), modo + ": línea");
+                return null;
+            });
+            espera.countDown();
+            var fallo = enEscena(modo, () -> {
+                throw new IllegalStateException("no abre");
+            });
+            for (int i = 0; i < 100 && FxTest.onFx(fallo::errorText) == null; i++) {
+                Thread.sleep(20);
+            }
+            FxTest.onFx(() -> {
+                fallo.applyCss();
+                assertEquals(Splash.ERROR, fallo.errorText());
+                assertEquals(token(modo, "marino"), fondo(fallo.retryButton()), modo + ": Reintentar");
+                assertEquals(token(modo, "sobre"), fallo.retryButton().getTextFill(), modo + ": texto de Reintentar");
+                var texto = fallo.lookupAll(".label").stream().map(Label.class::cast)
+                        .filter(l -> Splash.ERROR.equals(l.getText())).findFirst().orElseThrow();
+                assertEquals(token(modo, "texto"), texto.getTextFill(), modo + ": el motivo");
+                assertEquals(TextAlignment.CENTER, texto.getTextAlignment(), "centrado, como el logo y el botón");
+                return null;
+            });
+        }
+        tema(Theme.Mode.LIGHT);
+    }
+
+    /** Capturas de la carga y del error, con la barra ya en marcha. */
+    @Test
+    @EnabledIfEnvironmentVariable(named = "SIGEBOX_SCREENSHOTS", matches = ".+")
+    void capturasDeLaCarga() throws Exception {
+        var out = Files.createDirectories(Path.of(System.getenv("SIGEBOX_SCREENSHOTS")));
+        for (var modo : Theme.Mode.values()) {
+            for (boolean falla : new boolean[] {false, true}) {
+                var s = enEscena(modo, () -> {
+                    if (falla) {
+                        throw new IllegalStateException("no abre");
+                    }
+                    Thread.sleep(3_000);
+                    return "x";
+                });
+                for (int[] m : new int[][] {{1100, 700}, {1280, 800}}) {
+                    var ventana = FxTest.onFx(() -> {
+                        var v = new javafx.stage.Stage();
+                        v.setScene(s.getScene());
+                        v.setWidth(m[0]);
+                        v.setHeight(m[1] + 28);
+                        v.show();
+                        return v;
+                    });
+                    Thread.sleep(900);
+                    var foto = FxTest.onFx(() -> {
+                        var i = s.getScene().snapshot(null);
+                        ventana.close();
+                        return i;
+                    });
+                    ImageIO.write(imagen(foto), "png", out.resolve((falla ? "carga-error-" : "carga-") + m[0]
+                            + (modo == Theme.Mode.DARK ? "-oscuro" : "-claro") + ".png").toFile());
+                }
+            }
+        }
+        tema(Theme.Mode.LIGHT);
+    }
+
+    private static Splash<String> enEscena(Theme.Mode modo, java.util.concurrent.Callable<String> trabajo) throws Exception {
+        tema(modo);
+        return FxTest.onFx(() -> {
+            var s = new Splash<>(trabajo, v -> { });
+            var escena = new Scene(s, 1100, 700);
+            Theme.apply(escena);
+            s.start();
+            s.applyCss();
+            s.layout();
+            return s;
+        });
+    }
+
+    private static void tema(Theme.Mode modo) throws Exception {
+        FxTest.onFx(() -> {
+            if (Theme.mode() != modo) {
+                Theme.toggle();
+            }
+            return null;
+        });
+    }
+
+    private static Paint fondo(Node n) {
+        var capas = ((Region) n).getBackground().getFills();
+        return capas.get(capas.size() - 1).getFill();
+    }
+
+    private static Color token(Theme.Mode modo, String nombre) throws IOException {
+        var hoja = Path.of("src/main/resources/com/sigebox/central", modo == Theme.Mode.DARK ? "dark.css" : "light.css");
+        var m = Pattern.compile("-sg7-" + nombre + ":\\s*(#[0-9A-Fa-f]{6})").matcher(Files.readString(hoja));
+        assertTrue(m.find(), nombre);
+        return Color.web(m.group(1));
+    }
+
     @Test
     void noQuedanLosGuantesNiElRing() throws Exception {
         try (var archivos = Files.walk(Path.of("src", "main"))) {
@@ -150,10 +267,11 @@ class MarcaNuevaTest {
     }
 
     private static BufferedImage imagen(Image i) {
-        int px = (int) i.getWidth();
-        var out = new BufferedImage(px, px, BufferedImage.TYPE_INT_ARGB);
-        for (int y = 0; y < px; y++) {
-            for (int x = 0; x < px; x++) {
+        int ancho = (int) i.getWidth();
+        int alto = (int) i.getHeight();
+        var out = new BufferedImage(ancho, alto, BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < alto; y++) {
+            for (int x = 0; x < ancho; x++) {
                 out.setRGB(x, y, i.getPixelReader().getArgb(x, y));
             }
         }
