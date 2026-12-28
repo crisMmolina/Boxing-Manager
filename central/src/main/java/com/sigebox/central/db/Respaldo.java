@@ -1,7 +1,9 @@
 package com.sigebox.central.db;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.channels.FileChannel;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.AccessDeniedException;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
@@ -14,9 +16,13 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.BiConsumer;
 import org.sqlite.SQLiteConfig;
+import org.sqlite.SQLiteConnection;
 
 /**
  * Respaldo de toda la base (DSK-133, spec 014 §D, plan «Modelo de amenazas»).
@@ -149,6 +155,359 @@ public final class Respaldo {
             } catch (IOException e) {
                 // Sin a quién avisar: el temporal lleva el prefijo de respaldo y no es el archivo del destino.
             }
+        }
+    }
+
+    /** Fallos inyectados por las pruebas de restauración: paso y conexión (o {@code null}). Vacío en la app. */
+    static BiConsumer<String, Connection> pruebaDeFallos = (paso, conexion) -> { };
+
+    /** Mismo DDL que {@link Database}: la referencia de esquema de cada versión se construye igual que la base. */
+    private static final String DDL_VERSIONES = "CREATE TABLE IF NOT EXISTS schema_version ("
+            + "version INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_ms INTEGER NOT NULL)";
+
+    /** Tipo de la entrada de bitácora que deja una restauración en la base restaurada. */
+    static final String BITACORA_RESTAURADA = "BASE_RESTAURADA";
+
+    /**
+     * Un respaldo leído y validado en una copia temporal, lista para restaurar. El archivo elegido nunca se abre para
+     * escribir ni recibe {@code -wal} o {@code -shm}; la copia y su carpeta temporal se borran al cerrar. Se usa una
+     * sola vez.
+     */
+    public static final class Restauracion implements AutoCloseable {
+
+        private final Path carpeta;
+        private final Path copia;
+        private final int version;
+        private final int eventos;
+        private boolean usada;
+
+        private Restauracion(Path carpeta, Path copia, int version, int eventos) {
+            this.carpeta = carpeta;
+            this.copia = copia;
+            this.version = version;
+            this.eventos = eventos;
+        }
+
+        /** Eventos que trae el respaldo. */
+        public int eventos() {
+            return eventos;
+        }
+
+        /** Versión de esquema del respaldo tal como llegó, antes de migrar la copia. */
+        public int version() {
+            return version;
+        }
+
+        private synchronized void reclamar() {
+            if (usada) {
+                throw new DbException("Esta restauración ya se hizo. Vuelve a elegir el respaldo.", null);
+            }
+            usada = true;
+        }
+
+        @Override
+        public void close() {
+            borrarCarpeta(carpeta);
+        }
+    }
+
+    /** Ejecuta la sección crítica con los candados que pide la app (servicios, FightService, TorneoService, hub). */
+    public interface Candado {
+        void exclusivo(Runnable trabajo);
+    }
+
+    /** Lo que deja una restauración: dónde quedó la copia de la base anterior y cuántos eventos trae la nueva. */
+    public record Resultado(Path copiaPrevia, int eventos) {}
+
+    private record Chequeo(int version, int eventos) {}
+
+    /**
+     * Lee el archivo elegido y lo valida sobre una copia temporal: SQLite de SIGEBOX, estructura de una versión conocida,
+     * {@code integrity_check} y {@code foreign_key_check} limpios, y eventos. Un respaldo de versión anterior se migra
+     * solo en la copia. Si algo no cuadra lanza {@link DbException} y no toca ni el archivo ni la base.
+     */
+    public static Restauracion preparar(Path origen, Path baseEnUso) {
+        Path carpeta = null;
+        try {
+            if (!Files.isRegularFile(origen)) {
+                throw new DbException("No se encontró el archivo del respaldo.", null);
+            }
+            var real = origen.toRealPath();
+            rechazarMismaBase(baseEnUso.toAbsolutePath().normalize(), real);
+            var wal = real.resolveSibling(real.getFileName() + "-wal");
+            if (Files.isRegularFile(wal) && Files.size(wal) > 0) {
+                throw new DbException("Ese archivo tiene cambios que no están en su parte principal. "
+                        + "Elige un respaldo guardado con «Guardar respaldo».", null);
+            }
+            if (Files.size(real) == 0) {
+                throw new DbException("El archivo está vacío. No se restauró nada.", null);
+            }
+            carpeta = Files.createTempDirectory("sigebox-restaurar-");
+            var copia = carpeta.resolve("respaldo.db");
+            Files.copy(real, copia);
+            var chequeo = validar(copia, carpeta);
+            if (chequeo.version() < Database.MIGRATIONS.size()) {
+                Database.open(copia).close(); // migra la copia; el archivo elegido no se abre
+            }
+            return new Restauracion(carpeta, copia, chequeo.version(), chequeo.eventos());
+        } catch (IOException e) {
+            borrarCarpeta(carpeta);
+            throw traducir(e);
+        } catch (RuntimeException e) {
+            borrarCarpeta(carpeta);
+            throw e;
+        }
+    }
+
+    /**
+     * Restaura {@code r} sobre la base en uso. Primero guarda una copia de la base actual con {@link #guardar} y la
+     * verifica; si eso falla, no se reemplaza nada. El reemplazo usa la API de respaldo de SQLite, transaccional: queda
+     * la base restaurada completa o la anterior completa. Si algo falla después de la copia, se vuelve a reemplazar desde
+     * esa copia.
+     *
+     * @throws DbException con un mensaje en español; {@link Resultado#copiaPrevia()} dice dónde quedó la base anterior
+     */
+    public static Resultado restaurar(Restauracion r, Database db, Candado candado) {
+        var resultado = new Resultado[1];
+        candado.exclusivo(() -> resultado[0] = restaurarBajoCandado(r, db));
+        if (resultado[0] == null) {
+            throw new DbException("No se restauró nada.", null);
+        }
+        return resultado[0];
+    }
+
+    private static Resultado restaurarBajoCandado(Restauracion r, Database db) {
+        synchronized (db) {
+            r.reclamar();
+            if (new PeleaRepository(db).findActive().isPresent()) {
+                throw new DbException("Hay una pelea sin cerrar. Ciérrala antes de restaurar un respaldo. "
+                        + "No se restauró nada.", null);
+            }
+            var viva = db.file().toAbsolutePath().normalize();
+            var previa = nombreLibre(viva.getParent());
+            pruebaDeFallos.accept("previa", null);
+            try {
+                guardar(viva, previa);
+            } catch (DbException e) {
+                throw new DbException("No se restauró: no se pudo guardar la copia de la base actual. "
+                        + "La base no cambió. " + e.getMessage(), e);
+            }
+            verificarCopiaPrevia(previa);
+            marcarEnCopia(r);
+            try {
+                reemplazar(r.copia, viva, "reemplazo");
+                pruebaDeFallos.accept("verificar", null);
+                if (!restaurada(db, r.eventos)) {
+                    throw new DbException("La base restaurada no tiene lo que trae el respaldo.", null);
+                }
+            } catch (RuntimeException e) {
+                revertir(previa, viva);
+                throw new DbException("No se restauró: la base anterior sigue igual. La copia previa es «"
+                        + previa.getFileName() + "».", e);
+            }
+            return new Resultado(previa, r.eventos);
+        }
+    }
+
+    /** Un nombre de respaldo que no existe todavía; nunca pisa un archivo. */
+    private static Path nombreLibre(Path carpeta) {
+        var base = PREFIJO + "antes-de-restaurar-" + LocalDateTime.now().format(FECHA) + ".db";
+        var candidato = carpeta.resolve(base);
+        for (int n = 2; Files.exists(candidato); n++) {
+            candidato = carpeta.resolve(base.substring(0, base.length() - ".db".length()) + "-" + n + ".db");
+        }
+        return candidato;
+    }
+
+    private static void verificarCopiaPrevia(Path previa) {
+        var config = new SQLiteConfig();
+        config.setReadOnly(true);
+        config.setBusyTimeout(BUSY_TIMEOUT_MS);
+        String integridad = null;
+        try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + previa, config.toProperties())) {
+            integridad = primeraFila(c, "PRAGMA integrity_check");
+        } catch (SQLException e) {
+            integridad = null;
+        }
+        if (!"ok".equals(integridad)) {
+            borrarArchivo(previa);
+            throw new DbException("No se restauró: la copia de la base actual no se pudo verificar. "
+                    + "La base no cambió.", null);
+        }
+    }
+
+    /** Escribe el marcador de bitácora en la copia (antes del reemplazo): queda en la base restaurada. */
+    private static void marcarEnCopia(Restauracion r) {
+        try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + r.copia)) {
+            try (var ps = c.prepareStatement("INSERT INTO funcion_log (funcion_id, type, detail, time_ms) "
+                    + "VALUES (COALESCE((SELECT funcion_id FROM evento_abierto), "
+                    + "(SELECT id FROM funcion ORDER BY created_ms DESC, id DESC LIMIT 1)), ?, ?, ?)")) {
+                ps.setString(1, BITACORA_RESTAURADA);
+                ps.setString(2, "Base restaurada desde un respaldo de " + r.eventos + " eventos.");
+                ps.setLong(3, System.currentTimeMillis());
+                ps.executeUpdate();
+            }
+        } catch (SQLException e) {
+            throw traducir(e);
+        }
+    }
+
+    /**
+     * Reemplaza {@code hacia} por {@code desde} con la API de respaldo de SQLite, por una segunda conexión: la conexión
+     * de {@link Database} queda inactiva y sigue viendo lo nuevo en su siguiente lectura.
+     */
+    private static void reemplazar(Path desde, Path hacia, String paso) {
+        var config = new SQLiteConfig();
+        config.setBusyTimeout(BUSY_TIMEOUT_MS);
+        try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + hacia, config.toProperties())) {
+            pruebaDeFallos.accept(paso, c);
+            int codigo = c.unwrap(SQLiteConnection.class).getDatabase().restore("main", desde.toString(), null);
+            if (codigo != 0) {
+                throw new DbException("No se pudo reemplazar la base. Sigue la anterior.", null);
+            }
+        } catch (SQLException e) {
+            throw traducir(e);
+        }
+    }
+
+    private static void revertir(Path previa, Path viva) {
+        try {
+            reemplazar(previa, viva, "revertir");
+        } catch (RuntimeException e) {
+            // Sin más recursos: la copia previa sigue en su carpeta y el mensaje la nombra.
+        }
+    }
+
+    private static boolean restaurada(Database db, int eventos) {
+        Boolean ok = db.inTransaction(c -> entero(c, "SELECT COUNT(*) FROM funcion") == eventos
+                && entero(c, "SELECT COUNT(*) FROM funcion_log WHERE type = '" + BITACORA_RESTAURADA + "'") > 0);
+        return Boolean.TRUE.equals(ok);
+    }
+
+    private static void rechazarMismaBase(Path viva, Path origen) {
+        boolean igualAUno = List.of("", "-wal", "-shm", "-journal").stream()
+                .anyMatch(sufijo -> mismoArchivo(viva.resolveSibling(viva.getFileName() + sufijo), origen));
+        if (igualAUno) {
+            throw new DbException("Ese archivo es la base de datos en uso. Elige un respaldo guardado con "
+                    + "«Guardar respaldo».", null);
+        }
+    }
+
+    private static Chequeo validar(Path copia, Path carpeta) {
+        var config = new SQLiteConfig();
+        config.setReadOnly(true);
+        config.setBusyTimeout(BUSY_TIMEOUT_MS);
+        try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + copia, config.toProperties())) {
+            try (var st = c.createStatement()) {
+                st.execute("PRAGMA trusted_schema = OFF");
+            }
+            int version = versionDelEsquema(c);
+            if (version > Database.MIGRATIONS.size()) {
+                throw new DbException("Este respaldo es de una versión más nueva de SIGEBOX. "
+                        + "Actualiza la central antes de restaurarlo. No se restauró nada.", null);
+            }
+            // Se compara el esquema entero (tablas, índices, triggers, vistas) con el de su versión: lo que sobre se rechaza
+            // sin ejecutarlo. Nada del archivo ajeno se ejecuta antes de esta comparación.
+            if (!esquemaDe(c).equals(esquemaDeReferencia(version, carpeta))) {
+                throw new DbException("No es un respaldo de SIGEBOX: su estructura no es la de una versión conocida. "
+                        + "No se restauró nada.", null);
+            }
+            if (!"ok".equals(primeraFila(c, "PRAGMA integrity_check"))) {
+                throw new DbException("El respaldo está dañado y no se puede restaurar. No se restauró nada.", null);
+            }
+            if (primeraFila(c, "PRAGMA foreign_key_check") != null) {
+                throw new DbException("El respaldo tiene datos que no cuadran entre sí. No se restauró nada.", null);
+            }
+            int eventos = entero(c, "SELECT COUNT(*) FROM funcion");
+            if (eventos == 0) {
+                throw new DbException("El respaldo no tiene eventos. No se restauró nada.", null);
+            }
+            return new Chequeo(version, eventos);
+        } catch (SQLException e) {
+            throw new DbException("No se puede leer el archivo: está dañado o no es un respaldo de SIGEBOX. "
+                    + "No se restauró nada.", e);
+        }
+    }
+
+    private static int versionDelEsquema(Connection c) throws SQLException {
+        if (entero(c, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'schema_version'") == 0) {
+            throw new DbException("No es un respaldo de SIGEBOX. No se restauró nada.", null);
+        }
+        int version = entero(c, "SELECT COALESCE(MAX(version), 0) FROM schema_version");
+        if (version < 1) {
+            throw new DbException("No es un respaldo de SIGEBOX. No se restauró nada.", null);
+        }
+        return version;
+    }
+
+    private static List<String> esquemaDeReferencia(int version, Path carpeta) throws SQLException {
+        var referencia = carpeta.resolve("referencia.db");
+        try (Connection r = DriverManager.getConnection("jdbc:sqlite:" + referencia)) {
+            try (var st = r.createStatement()) {
+                st.execute(DDL_VERSIONES);
+                for (int i = 0; i < version; i++) {
+                    for (var sentencia : Database.statements(recurso("/db/" + Database.MIGRATIONS.get(i)))) {
+                        st.execute(sentencia);
+                    }
+                }
+            }
+            return esquemaDe(r);
+        }
+    }
+
+    private static List<String> esquemaDe(Connection c) throws SQLException {
+        var filas = new ArrayList<String>();
+        try (var st = c.createStatement();
+                var rs = st.executeQuery("SELECT type, name, tbl_name, COALESCE(sql, '') FROM sqlite_master "
+                        + "ORDER BY type, name, tbl_name, sql")) {
+            while (rs.next()) {
+                filas.add(rs.getString(1) + "\u0001" + rs.getString(2) + "\u0001" + rs.getString(3) + "\u0001"
+                        + rs.getString(4));
+            }
+        }
+        return filas;
+    }
+
+    private static String recurso(String ruta) {
+        try (InputStream in = Respaldo.class.getResourceAsStream(ruta)) {
+            if (in == null) {
+                throw new DbException("falta la migración " + ruta, null);
+            }
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new DbException("no se pudo leer la migración", e);
+        }
+    }
+
+    private static int entero(Connection c, String sql) throws SQLException {
+        try (var st = c.createStatement(); var rs = st.executeQuery(sql)) {
+            return rs.next() ? rs.getInt(1) : 0;
+        }
+    }
+
+    private static String primeraFila(Connection c, String sql) throws SQLException {
+        try (var st = c.createStatement(); var rs = st.executeQuery(sql)) {
+            return rs.next() ? rs.getString(1) : null;
+        }
+    }
+
+    private static void borrarArchivo(Path p) {
+        try {
+            Files.deleteIfExists(p);
+        } catch (IOException e) {
+            // Sin a quién avisar: el archivo lleva el prefijo de respaldo y la app no lo usa.
+        }
+    }
+
+    /** Borra la carpeta temporal de una restauración: solo lo que esta copia creó. */
+    private static void borrarCarpeta(Path carpeta) {
+        if (carpeta == null) {
+            return;
+        }
+        try (var arbol = Files.walk(carpeta)) {
+            arbol.sorted(Comparator.reverseOrder()).forEach(Respaldo::borrarArchivo);
+        } catch (IOException e) {
+            // Carpeta temporal del sistema: si queda algo, el sistema lo limpia.
         }
     }
 
