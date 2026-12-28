@@ -1,0 +1,239 @@
+package com.sigebox.central.ui.funcion;
+
+import com.sigebox.central.service.PeleasDelEvento.PeleaDelEvento;
+import com.sigebox.central.service.TorneoService;
+import com.sigebox.central.ui.theme.Modal;
+import com.sigebox.central.ui.theme.Ui;
+import com.sigebox.central.ui.torneo.TorneoQuery;
+import java.text.Normalizer;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.concurrent.Executor;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
+import javafx.geometry.Pos;
+import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.ListView;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
+
+/**
+ * Escoger otra pelea del evento (DSK-131, spec 014 §C, spec 012 §B y §D): un diálogo con los combates por pelear
+ * (con buscador por nombre o división) y, al confirmar, la misma pelea que se pone en vivo con
+ * {@link FuncionFlow#start(PeleaDelEvento)}. Si cambia de división, antes avisa que los jueces se vuelven a unir;
+ * cancelar no cambia nada.
+ *
+ * <p>Las lecturas van al ejecutor de lecturas y el diálogo se abre y se confirma en el hilo de JavaFX ({@code enFx}).
+ * Un segundo {@link #abrir} mientras hay uno en curso no hace nada, así que un doble clic no crea dos peleas.
+ */
+public final class ElegirPelea {
+
+    /** Lo que muestra el diálogo; las pruebas pasan respuestas fijas, la app usa {@link #DIALOGS}. */
+    public interface Dialogos {
+        /** La pelea escogida de {@code peleas}; vacío si se cancela. */
+        Optional<PeleaDelEvento> elegir(List<PeleaDelEvento> peleas);
+
+        /** {@code true} si se acepta que los jueces se vuelvan a unir al pasar de {@code anterior} a {@code nueva}. */
+        boolean confirmarCambioDeDivision(String anterior, String nueva);
+    }
+
+    private final FuncionFlow flow;
+    private final Executor lecturas;
+    private final Executor enFx;
+    private final Dialogos dialogos;
+    private final AtomicBoolean enCurso = new AtomicBoolean();
+
+    /**
+     * @param lecturas donde se leen las peleas y el cambio de división (en la app, {@code LiveRefresh.BACKGROUND})
+     * @param enFx donde se muestra el diálogo y se pone la pelea en vivo (en la app, {@code Platform::runLater})
+     */
+    public ElegirPelea(FuncionFlow flow, Executor lecturas, Executor enFx, Dialogos dialogos) {
+        this.flow = flow;
+        this.lecturas = lecturas;
+        this.enFx = enFx;
+        this.dialogos = dialogos;
+    }
+
+    /**
+     * Abre el diálogo con los combates por pelear y, si se escoge uno, lo pone en vivo y llama a {@code alIniciar}
+     * (lleva a Jueces). Los errores van a {@code aviso}. No hace nada si ya hay un diálogo abierto.
+     */
+    public void abrir(Consumer<String> aviso, Runnable alIniciar) {
+        if (!enCurso.compareAndSet(false, true)) {
+            return;
+        }
+        lecturas.execute(() -> {
+            List<PeleaDelEvento> lista;
+            try {
+                lista = flow.porPelear();
+            } catch (RuntimeException ex) {
+                enFx.execute(() -> fallo(ex, aviso));
+                return;
+            }
+            enFx.execute(() -> elegir(lista, aviso, alIniciar));
+        });
+    }
+
+    private void elegir(List<PeleaDelEvento> lista, Consumer<String> aviso, Runnable alIniciar) {
+        Optional<PeleaDelEvento> escogida;
+        try {
+            escogida = dialogos.elegir(lista);
+        } catch (RuntimeException ex) {
+            fallo(ex, aviso);
+            return;
+        }
+        if (escogida.isEmpty()) {
+            enCurso.set(false);
+            return;
+        }
+        var pelea = escogida.get();
+        lecturas.execute(() -> {
+            Optional<TorneoService.Division> anterior;
+            try {
+                anterior = flow.divisionQueSeDeja(pelea);
+            } catch (RuntimeException ex) {
+                enFx.execute(() -> fallo(ex, aviso));
+                return;
+            }
+            enFx.execute(() -> iniciar(pelea, anterior, aviso, alIniciar));
+        });
+    }
+
+    private void iniciar(PeleaDelEvento pelea, Optional<TorneoService.Division> anterior, Consumer<String> aviso,
+            Runnable alIniciar) {
+        try {
+            if (anterior.isPresent() && !dialogos.confirmarCambioDeDivision(TorneoQuery.titulo(anterior.get()),
+                    TorneoQuery.titulo(pelea.division()))) {
+                return; // cancelar el aviso no cambia nada
+            }
+            flow.start(pelea);
+            alIniciar.run();
+        } catch (RuntimeException ex) {
+            aviso.accept(mensaje(ex));
+        } finally {
+            enCurso.set(false);
+        }
+    }
+
+    private void fallo(RuntimeException ex, Consumer<String> aviso) {
+        enCurso.set(false);
+        aviso.accept(mensaje(ex));
+    }
+
+    private static String mensaje(RuntimeException ex) {
+        return ex.getMessage() == null || ex.getMessage().isBlank() ? "No se pudo escoger la pelea" : ex.getMessage();
+    }
+
+    /**
+     * Las peleas cuyo nombre de esquina o división contienen el texto, sin acentos ni mayúsculas. Un texto vacío trae
+     * todas.
+     */
+    public static List<PeleaDelEvento> filtrar(List<PeleaDelEvento> peleas, String texto) {
+        var buscado = normal(texto);
+        if (buscado.isEmpty()) {
+            return List.copyOf(peleas);
+        }
+        return peleas.stream().filter(p -> normal(textoDe(p)).contains(buscado)).toList();
+    }
+
+    /** Lo que el buscador compara: la división y los dos nombres. */
+    private static String textoDe(PeleaDelEvento p) {
+        return TorneoQuery.titulo(p.division()) + " " + p.roja().nombre() + " " + p.azul().nombre();
+    }
+
+    /** Minúsculas, sin acentos y con un solo espacio entre palabras. */
+    static String normal(String texto) {
+        var sinAcentos = Normalizer.normalize(texto == null ? "" : texto, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}+", "");
+        return sinAcentos.toLowerCase(Locale.ROOT).strip().replaceAll("\\s+", " ");
+    }
+
+    /** El contenido del diálogo de elegir: buscador, lista y estado, sin el marco del modal. */
+    record Vista(VBox nodo, TextField buscar, ListView<PeleaDelEvento> lista, Label estado) {}
+
+    /** Arma el contenido con {@code lista}; el buscador filtra sin acentos ni mayúsculas. */
+    static Vista vista(List<PeleaDelEvento> lista) {
+        var buscar = new TextField();
+        buscar.setPromptText("Ej. Ana o Femenil");
+        buscar.setAccessibleText("Buscar pelea por nombre o división");
+        buscar.getStyleClass().add("elegir-pelea-buscar");
+        var vista = new ListView<PeleaDelEvento>();
+        vista.setId("elegir-pelea-lista");
+        vista.getStyleClass().add("elegir-pelea-lista");
+        vista.setCellFactory(l -> new Fila());
+        vista.setPrefHeight(320);
+        var estado = Ui.support(lista.isEmpty() ? "No hay combates por pelear en las divisiones sorteadas." : "");
+        vista.getItems().setAll(lista);
+        if (!lista.isEmpty()) {
+            vista.getSelectionModel().selectFirst();
+        }
+        buscar.textProperty().addListener((obs, viejo, nuevo) -> {
+            var filtradas = filtrar(lista, nuevo);
+            vista.getItems().setAll(filtradas);
+            if (!filtradas.isEmpty()) {
+                vista.getSelectionModel().selectFirst();
+            }
+            estado.setText(filtradas.isEmpty() && !lista.isEmpty()
+                    ? "Sin resultados para «" + nuevo.strip() + "»." : "");
+        });
+        return new Vista(new VBox(12, buscar, vista, estado), buscar, vista, estado);
+    }
+
+    /** El aviso de cambio de división: qué pasa con los jueces, antes de confirmar. */
+    static VBox avisoDeDivision(String anterior, String nueva) {
+        return new VBox(12,
+                Ui.body("Pasas de «" + anterior + "» a «" + nueva + "»."),
+                Ui.support("Los jueces de «" + anterior + "» vuelven a Unirse: cada teléfono recibe «Terminó tu "
+                        + "división» y la mesa aprueba a los jueces de «" + nueva + "» en la pelea nueva."));
+    }
+
+    /** Los diálogos de la app (JavaFX): el buscador con la lista y el aviso de cambio de división. */
+    public static final Dialogos DIALOGS = new Dialogos() {
+        @Override
+        public Optional<PeleaDelEvento> elegir(List<PeleaDelEvento> lista) {
+            var v = vista(lista);
+            var modal = new Modal("Escoger otra pelea", v.nodo(), "Pelear en vivo")
+                    .aceptable(v.lista().getSelectionModel().selectedItemProperty().isNotNull());
+            var aceptado = modal.mostrar();
+            return aceptado ? Optional.ofNullable(v.lista().getSelectionModel().getSelectedItem()) : Optional.empty();
+        }
+
+        @Override
+        public boolean confirmarCambioDeDivision(String anterior, String nueva) {
+            return new Modal("Cambiar de división", avisoDeDivision(anterior, nueva), "Cambiar de división")
+                    .seguro("Cancelar").mostrar();
+        }
+    };
+
+    /** Una pelea de la lista: número, división y las dos esquinas con su club (el texto dice cuál es cada una). */
+    private static final class Fila extends ListCell<PeleaDelEvento> {
+        @Override
+        protected void updateItem(PeleaDelEvento p, boolean vacia) {
+            super.updateItem(p, vacia);
+            if (vacia || p == null) {
+                setText(null);
+                setGraphic(null);
+                return;
+            }
+            var numero = Ui.cardTitle("Pelea " + p.numero());
+            numero.getStyleClass().add("elegir-numero");
+            var cabecera = new HBox(12, numero, Ui.support(TorneoQuery.titulo(p.division())));
+            cabecera.setAlignment(Pos.CENTER_LEFT);
+            setGraphic(new VBox(4, cabecera, esquina(p.roja().nombre(), p.roja().club(), true),
+                    esquina(p.azul().nombre(), p.azul().club(), false)));
+            setText(null);
+            setAccessibleText("Pelea " + p.numero() + ", " + TorneoQuery.titulo(p.division()) + ", esquina roja "
+                    + p.roja().nombre() + ", esquina azul " + p.azul().nombre());
+        }
+
+        private static HBox esquina(String nombre, String club, boolean roja) {
+            var texto = (roja ? "Roja: " : "Azul: ") + nombre + (club == null || club.isBlank() ? "" : " · " + club);
+            var fila = new HBox(8, Ui.cornerDot(roja), Ui.body(texto));
+            fila.setAlignment(Pos.CENTER_LEFT);
+            return fila;
+        }
+    }
+}

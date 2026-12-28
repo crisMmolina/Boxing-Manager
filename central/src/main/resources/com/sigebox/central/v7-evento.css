@@ -234,3 +234,53 @@
 .modal .button.secondary:hover {
     -fx-background-color: -sg7-fondo;
 }
+
+/* DSK-131: el diálogo «Escoger otra pelea» (ui/funcion/ElegirPelea) cuelga de la raíz de la escena, fuera de
+   .evento-v7, así que estas reglas van sin ámbito. Lo elegido va en marino con texto «sobre», como el combo de
+   Jueces; el rojo queda solo en la esquina y la acción principal (ThemeV7Test). El foco, con el anillo marino. */
+.elegir-pelea-lista {
+    -fx-background-color: -sg7-superficie;
+    -fx-border-color: -sg7-linea;
+}
+.elegir-pelea-lista:focused {
+    -fx-border-color: -sg7-marino;
+    -fx-border-width: 2;
+}
+.elegir-pelea-lista .list-cell {
+    -fx-background-color: -sg7-superficie;
+    -fx-text-fill: -sg7-texto;
+    -fx-padding: 10px 14px 10px 14px;
+}
+.elegir-pelea-lista .list-cell:filled:hover {
+    -fx-background-color: -sg7-fondo;
+}
+.elegir-pelea-lista .list-cell:filled:selected,
+.elegir-pelea-lista .list-cell:filled:selected:hover {
+    -fx-background-color: -sg7-marino;
+    -fx-text-fill: -sg7-sobre;
+}
+.elegir-pelea-lista .elegir-numero {
+    -fx-font-size: 16px;
+}
+
+/* El buscador del diálogo: los campos de v7 (superficie, borde campo, anillo marino al tener foco). */
+.text-field.elegir-pelea-buscar {
+    -fx-background-color: -sg7-superficie;
+    -fx-background-insets: 0;
+    -fx-background-radius: 12px;
+    -fx-border-color: -sg7-campo;
+    -fx-border-width: 1px;
+    -fx-border-insets: 0;
+    -fx-border-radius: 12px;
+    -fx-text-fill: -sg7-texto;
+    -fx-prompt-text-fill: -sg7-campo;
+    -fx-highlight-fill: -sg7-marino;
+    -fx-highlight-text-fill: -sg7-sobre;
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 14px;
+    -fx-min-height: 44px;
+}
+.text-field.elegir-pelea-buscar:focused {
+    -fx-border-color: -sg7-marino;
+    -fx-border-width: 2px;
+}
