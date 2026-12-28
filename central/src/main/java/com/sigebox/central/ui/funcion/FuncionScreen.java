@@ -495,7 +495,8 @@ public final class FuncionScreen {
         start.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
         papel.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
         // DSK-131: «Escoger otra pelea» junto a la siguiente; con una pelea sin cerrar, apagado y con su motivo.
-        var botones = new java.util.ArrayList<Node>(List.of(papel));
+        // La principal va primero: si la fila baja de línea, lo que baja son las secundarias (v7 §5.3).
+        var botones = new java.util.ArrayList<Node>(List.of(start));
         Node motivo = new Region();
         motivo.setManaged(false);
         motivo.setVisible(false);
@@ -508,7 +509,7 @@ public final class FuncionScreen {
             botones.add(otra);
             motivo = Ui.why("Cierra la pelea en vivo antes de escoger otra.", otra);
         }
-        botones.add(start);
+        botones.add(papel);
         // En una ventana angosta los botones bajan de línea en vez de cortarse.
         var actions = new javafx.scene.layout.FlowPane(12, 12, botones.toArray(Node[]::new));
         actions.setAlignment(Pos.CENTER_LEFT);
