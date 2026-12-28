@@ -166,3 +166,10 @@
 .context-menu.context-menu .menu-item:disabled .label {
     -fx-text-fill: -sg7-gris;
 }
+
+/* Separador de la lista (receta 30): la línea es «linea» en claro y en oscuro, no el negro de la hoja por defecto. */
+.context-menu.context-menu .separator .line {
+    -fx-background-color: -sg7-linea;
+    -fx-border-color: transparent;
+    -fx-background-insets: 0;
+}

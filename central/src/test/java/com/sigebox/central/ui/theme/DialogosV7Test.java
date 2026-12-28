@@ -73,6 +73,7 @@ class DialogosV7Test {
     @BeforeAll
     static void fx() throws Exception {
         FxTest.start();
+        Theme.loadFonts(); // como App.start: las fuentes de la app antes de crear escenas
     }
 
     @BeforeEach
@@ -309,6 +310,78 @@ class DialogosV7Test {
         }
     }
 
+    /** Receta 26 y 30: la letra del modal y del menú es Montserrat (título ExtraBold 20 px, opciones Medium 14 px). */
+    @Test
+    void letraMontserratEnModalYMenu() throws Exception {
+        var st = ventana(Theme.Mode.LIGHT);
+        try {
+            var punto = new TerminationService.Punto(3, "2:10");
+            ModalTest.abrirYActuar(() -> TerminarEnVivo.DIALOGS.ask(st, punto), () -> {
+                var titulo = (Labeled) raiz(st).lookup(".modal-titulo");
+                assertNotNull(titulo, "el modal debe tener su título");
+                titulo.applyCss();
+                assertEquals("Montserrat ExtraBold", titulo.getFont().getFamily(),
+                        "el título del modal se pinta en " + titulo.getFont().getFamily() + " " + titulo.getFont().getStyle());
+                assertEquals(20.0, titulo.getFont().getSize(), 0.01, "tamaño del título (receta 26)");
+            });
+        } finally {
+            cerrar(st);
+        }
+        var menu = FxTest.onFx(() -> {
+            var m = new ActionMenu("Más acciones de la pelea 3");
+            m.add("Editar la pelea", () -> { });
+            var raiz = new BorderPane(m);
+            raiz.getStyleClass().add("app-root");
+            var s = new Stage();
+            var scene = new Scene(raiz, 1100, 700);
+            Theme.apply(scene);
+            s.setScene(scene);
+            s.show();
+            return s;
+        });
+        try {
+            FxTest.onFx(() -> {
+                var m = (ActionMenu) ((BorderPane) menu.getScene().getRoot()).getCenter();
+                m.show();
+                return null;
+            });
+            FxTest.onFx(() -> {
+                var popup = popupDeMenu();
+                assertNotNull(popup, "el menú debe abrirse");
+                var etiqueta = (Labeled) popup.lookup(".menu-item .label");
+                assertNotNull(etiqueta, "la opción debe tener su etiqueta");
+                etiqueta.applyCss();
+                assertEquals("Montserrat Medium", etiqueta.getFont().getFamily(),
+                        "la opción del menú se pinta en " + etiqueta.getFont().getFamily() + " " + etiqueta.getFont().getStyle());
+                assertEquals(14.0, etiqueta.getFont().getSize(), 0.01, "tamaño de la opción (receta 30)");
+                return null;
+            });
+        } finally {
+            cerrar(menu);
+        }
+    }
+
+    /** Receta 27: el cuerpo ocupa todo el ancho del modal y los campos empiezan donde el título (medido en el diálogo real). */
+    @Test
+    void cuerpoDeTerminarOcupaTodoElAncho() throws Exception {
+        var st = ventana(Theme.Mode.LIGHT);
+        try {
+            var punto = new TerminationService.Punto(3, "2:10");
+            ModalTest.abrirYActuar(() -> TerminarEnVivo.DIALOGS.ask(st, punto), () -> {
+                var raiz = raiz(st);
+                var titulo = caja(raiz.lookup(".modal-titulo"));
+                var cuerpo = caja(raiz.lookup(".modal-cuerpo"));
+                var campo = caja(raiz.lookup(".field"));
+                assertEquals(titulo.getMinX(), campo.getMinX(), 0.5,
+                        "el campo empieza donde el título: título=" + titulo.getMinX() + " campo=" + campo.getMinX());
+                assertEquals(cuerpo.getWidth(), campo.getWidth(), 1.0,
+                        "el campo ocupa el ancho del cuerpo: cuerpo=" + cuerpo.getWidth() + " campo=" + campo.getWidth());
+            });
+        } finally {
+            cerrar(st);
+        }
+    }
+
     /** Receta 30: el menú ⋯ es una superficie con radio 12, borde linea y opciones de 40 px. */
     @Test
     void menuDeAccionesV7() throws Exception {
@@ -350,6 +423,12 @@ class DialogosV7Test {
                     assertNotNull(borde(popup), "el menú no pinta su borde");
                     assertEquals(hex(token(mode, "-sg7-superficie")), hex(fondo(popup)), "superficie del menú " + mode);
                     assertEquals(12.0, radio(popup), 0.01, "radio del menú (receta 30)");
+                    assertEquals(Color.TRANSPARENT, popup.getScene().getFill(),
+                            "la escena del menú debe ser transparente para que el radio 12 no deje esquinas cuadradas");
+                    var linea = popup.lookup(".separator .line");
+                    assertNotNull(linea, "el separador del menú debe pintar su línea");
+                    assertEquals(hex(token(mode, "-sg7-linea")), hex(fondo(linea)),
+                            "el separador del menú es «linea» en " + mode + " (no el negro por defecto)");
                     assertEquals(hex(token(mode, "-sg7-linea")), hex(borde(popup)), "borde del menú");
                     var opcion = popup.lookup(".menu-item");
                     assertNotNull(opcion, "falta una opción del menú");
@@ -395,29 +474,30 @@ class DialogosV7Test {
                             new Paso(() -> cancelar(modal(raiz(st))).pseudoClassStateChanged(FOCUSED, true),
                                     out.resolve("terminar-foco-" + sufijo + ".png"))));
 
+                    // Textos reales: RoundsScreen.cierreSinJueces / palabraCierre, TerminationScreen y DescuentosPanel.
                     abrirYCapturar(st, () -> Confirmacion.mostrar(Confirmacion.of(
-                            "¿Cerrar el round 2 sin tarjeta del Juez 3?", "Cerrar round", "Esperar")), List.of(
-                            new Paso(null, out.resolve("aviso-" + sufijo + ".png"))));
+                            "Falta la tarjeta de el juez 3. Si cierras, se le pedirá tardía.",
+                            "Cerrar round 2 sin el juez 3", "Esperar")), List.of(
+                            new Paso(null, out.resolve("aviso-cierre-" + sufijo + ".png"))));
 
-                    abrirYCapturar(st, () -> {
-                        var aviso = Confirmacion.of("¿Cerrar el round 2 sin tarjeta del Juez 3?", "Cerrar round", "Esperar");
-                        aviso.getDialogPane().lookupButton(aviso.getDialogPane().getButtonTypes().stream()
-                                .filter(t -> t.getButtonData() == ButtonBar.ButtonData.OK_DONE).findFirst().orElseThrow())
-                                .setDisable(true);
-                        return Confirmacion.mostrar(aviso);
-                    }, List.of(new Paso(null, out.resolve("aviso-deshabilitado-" + sufijo + ".png"))));
+                    abrirYCapturar(st, () -> Confirmacion.mostrar(Confirmacion.palabra(
+                            "Escribe AVANZAR para cerrar el round 2", "Cerrar round 2", "Esperar")), List.of(
+                            new Paso(null, out.resolve("palabra-avanzar-" + sufijo + ".png"))));
+
+                    abrirYCapturar(st, () -> Confirmacion.mostrar(Confirmacion.of(
+                            "¿Terminar la pelea por KO en el round 3? Se cierra con su resultado y no se puede deshacer.",
+                            "Terminar pelea", "Volver")), List.of(
+                            new Paso(null, out.resolve("aviso-terminar-" + sufijo + ".png"))));
 
                     abrirYCapturar(st, () -> Confirmacion.mostrar(Confirmacion.palabra(
                             "Escribe TERMINAR para confirmar", "Terminar pelea", "Volver")), List.of(
-                            new Paso(null, out.resolve("palabra-" + sufijo + ".png"))));
-
-                    abrirYCapturar(st, () -> Confirmacion.mostrar(Confirmacion.of(
-                            "¿Terminar la pelea por una lesión que obligó a detener el combate en el round doce?",
-                            "Terminar pelea", "Volver")), List.of(
-                            new Paso(null, out.resolve("nombre-largo-" + sufijo + ".png"))));
+                            new Paso(null, out.resolve("palabra-terminar-" + sufijo + ".png"))));
 
                     abrirYCapturar(st, () -> Confirmacion.mostrar(descuento()), List.of(
                             new Paso(null, out.resolve("descuento-" + sufijo + ".png"))));
+
+                    abrirYCapturar(st, () -> Confirmacion.mostrar(motivoAnular()), List.of(
+                            new Paso(null, out.resolve("anular-" + sufijo + ".png"))));
 
                     capturarMenu(mode, out.resolve("menu-" + sufijo + ".png"));
                 } finally {
@@ -490,11 +570,14 @@ class DialogosV7Test {
         }
     }
 
-    /** Un descuento como el de {@code DescuentosPanel}: elección de round, cuadro de la Roja y botón rojo. */
+    /**
+     * Un descuento como el de {@code DescuentosPanel.rondaDialog} con textos reales: la pregunta, el cuadro de la Roja
+     * con su nombre (receta 28) y el botón rojo «Aplicar −1 a Roja en el round 1».
+     */
     private static Dialog<Integer> descuento() {
         var d = new ChoiceDialog<>(1, List.of(1, 2, 3));
         d.setTitle("Descuento");
-        d.setHeaderText("¿Aplicar −1 a Roja en el round 1?");
+        d.setHeaderText("Quitar 1 punto a la esquina roja. ¿En qué round?");
         d.setContentText("Round");
         d.getDialogPane().getButtonTypes().setAll(new ButtonType("No aplicar", ButtonBar.ButtonData.CANCEL_CLOSE),
                 new ButtonType("Aplicar \u22121 a Roja en el round 1", ButtonBar.ButtonData.OK_DONE));
@@ -504,6 +587,17 @@ class DialogosV7Test {
         cuadro.setMaxHeight(Region.USE_PREF_SIZE);
         d.getDialogPane().getProperties().put(Confirmacion.MARCA,
                 new javafx.scene.layout.HBox(8, cuadro, new Label("Roja")));
+        return Theme.dialog(d);
+    }
+
+    /** Anular un descuento como {@code DescuentosPanel.motivoDialog}, con su pregunta real. */
+    private static TextInputDialog motivoAnular() {
+        var d = new TextInputDialog();
+        d.setTitle("Anular descuento");
+        d.setHeaderText("Anular: Round 1 · −1 roja. ¿Por qué?");
+        d.setContentText("Motivo");
+        d.getDialogPane().getButtonTypes().setAll(new ButtonType("No anular", ButtonBar.ButtonData.CANCEL_CLOSE),
+                new ButtonType("Anular descuento", ButtonBar.ButtonData.OK_DONE));
         return Theme.dialog(d);
     }
 
@@ -730,6 +824,11 @@ class DialogosV7Test {
             o *= c.getOpacity();
         }
         return o;
+    }
+
+    /** La caja del nodo en coordenadas de su escena (ancho y posición reales). */
+    private static javafx.geometry.Bounds caja(Node n) {
+        return n.localToScene(n.getBoundsInLocal());
     }
 
     private static Point2D pantalla(Node n) {

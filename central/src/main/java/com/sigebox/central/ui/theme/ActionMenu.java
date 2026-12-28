@@ -4,6 +4,7 @@ import javafx.application.Platform;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.SeparatorMenuItem;
+import javafx.scene.paint.Color;
 import javafx.stage.PopupWindow;
 import javafx.stage.Window;
 
@@ -35,9 +36,12 @@ public final class ActionMenu extends MenuButton {
     public static void vestirListasDeMenu() {
         var hoja = ActionMenu.class.getResource(HOJA_LISTAS).toExternalForm();
         for (Window w : Window.getWindows()) {
-            if (w instanceof PopupWindow p && p.getScene() != null && p.getScene().getRoot().lookup(".context-menu") != null
-                    && !p.getScene().getStylesheets().contains(hoja)) {
-                p.getScene().getStylesheets().add(hoja);
+            if (w instanceof PopupWindow p && p.getScene() != null && p.getScene().getRoot().lookup(".context-menu") != null) {
+                // Sin esto, las esquinas redondeadas de radio 12 dejan ver el blanco de la escena.
+                p.getScene().setFill(Color.TRANSPARENT);
+                if (!p.getScene().getStylesheets().contains(hoja)) {
+                    p.getScene().getStylesheets().add(hoja);
+                }
             }
         }
     }

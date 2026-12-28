@@ -97,6 +97,8 @@ public final class Confirmacion {
             cuerpo = new javafx.scene.layout.VBox(Ui.field(etiqueta == null ? "" : etiqueta, combo));
         } else if (cuerpo != null) {
             pane.setContent(null); // el nodo pasa al modal: un nodo solo puede estar en un lugar
+            // La clase "content" del diálogo (app.css .content: relleno 24/32/32/32 y 24 px de hueco) no es la del modal.
+            cuerpo.getStyleClass().remove("content");
         } else {
             var contenido = pane.getContentText() == null ? "" : pane.getContentText();
             // Receta 28: la pregunta es el título y la consecuencia, el cuerpo. Solo se parte en «? »; no cambia palabras.
