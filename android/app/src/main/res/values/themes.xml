@@ -21,6 +21,14 @@
         <item name="colorSurfaceContainerHigh">@color/surface_2</item>
         <item name="colorSurfaceContainerHighest">@color/surface_2</item>
         <item name="elevationOverlayEnabled">false</item>
+        <!-- Foco de teclado v7 (docs/design/v7.md §8.4): anillo del color del texto con una línea interior de superficie,
+             nunca dorado. Solo se dibuja con el foco de teclado; sin foco, los botones se ven igual. -->
+        <item name="focusRingsEnabled">true</item>
+        <item name="focusRingsOuterStrokeColor">@color/v7_texto</item>
+        <item name="focusRingsOuterStrokeWidth">3dp</item>
+        <item name="focusRingsInnerStrokeColor">@color/v7_superficie</item>
+        <item name="focusRingsInnerStrokeWidth">2dp</item>
+        <item name="focusRingsInnerStrokeInset">3dp</item>
         <item name="android:fontFamily">@font/inter</item>
         <item name="android:textColorPrimary">@color/ink</item>
         <item name="android:textColorSecondary">@color/ink_2</item>

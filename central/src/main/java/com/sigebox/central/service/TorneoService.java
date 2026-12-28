@@ -25,6 +25,7 @@ import java.security.SecureRandom;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -32,8 +33,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.function.LongSupplier;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /**
  * Torneos del evento (spec 011 §A): el concentrado de inscritos, su revisión y las divisiones. Orquesta y guarda;
@@ -283,15 +286,209 @@ public final class TorneoService {
                 .toList();
     }
 
-    /** Agrega a mano un inscrito a una división no bloqueada; devuelve su id. */
-    public synchronized long agregarInscrito(String evento, long divisionId, String nombre, String club) {
+    /** Qué hace falta para agregar o quitar a alguien (spec 011 §C). */
+    public enum Paso {
+        /** Nada: la división no está sorteada. */
+        LIBRE,
+        /** Está sorteada y sin bloquear: el sorteo se descarta y hay que volver a sortear. */
+        VOLVER_A_SORTEAR,
+        /** La llave está bloqueada: se puede, con motivo. */
+        CON_MOTIVO,
+        /** No se puede. */
+        NO
+    }
+
+    /**
+     * La regla que toca ahora: {@code porQue} lo explica en una frase sin punto final ({@code ""} si es
+     * {@link Paso#LIBRE}) y {@code desbloqueable} dice si desbloquear la llave es una salida.
+     */
+    public record Regla(Paso paso, String porQue, boolean desbloqueable) {}
+
+    /** Bloqueada sin haberse sorteado: no hay lugares que dejar ni que ocupar. */
+    private static final Regla SIN_SORTEO = new Regla(Paso.NO, "la llave está bloqueada sin sorteo: desbloquéala", true);
+
+    /** Qué hace falta para agregar un inscrito a la división. */
+    public synchronized Regla alAgregar(String evento, long divisionId) {
         var d = division(evento, divisionId);
-        noBloqueada(d);
+        if (!cerrada(d)) {
+            return abierta(d);
+        }
+        if (!sorteada(d.id())) {
+            return SIN_SORTEO;
+        }
+        if (!asientosLibres(d).isEmpty()) {
+            return new Regla(Paso.CON_MOTIVO, "entra en un descanso de la llave y pelea contra quien descansaba", false);
+        }
+        boolean desbloqueable = desbloqueable(d);
+        return new Regla(Paso.NO, "no hay lugar libre en la llave" + (desbloqueable
+                ? ": desbloquéala para volver a sortear" : " y ya hay resultados o una pelea en vivo"),
+                desbloqueable);
+    }
+
+    /** Qué hace falta para quitar al inscrito de su división (darlo de baja o moverlo a otra). */
+    public synchronized Regla alQuitar(String evento, long id) {
+        var p = peleador(evento, id);
+        var d = divisionDe(evento, clave(p));
+        if (p.baja()) {
+            return new Regla(Paso.NO, "ya está dado de baja", false);
+        }
+        if (d == null) {
+            return new Regla(Paso.LIBRE, "", false);
+        }
+        if (!cerrada(d)) {
+            return abierta(d);
+        }
+        if (!sorteada(d.id())) {
+            return SIN_SORTEO;
+        }
+        var asiento = asientos(d.id()).entrySet().stream().filter(e -> e.getValue() == id).findFirst().orElse(null);
+        if (asiento == null) {
+            return new Regla(Paso.LIBRE, "", false);
+        }
+        for (var c : porDondePasa(d.id(), asiento.getKey())) {
+            if (conResultado(c)) {
+                return new Regla(Paso.NO, "ya tiene un combate con resultado", false);
+            }
+            if (c.peleaId() != null) {
+                return new Regla(Paso.NO, "tiene una pelea en vivo sin cerrar", false);
+            }
+        }
+        return new Regla(Paso.CON_MOTIVO, "su lugar en la llave queda libre y su rival avanza sin pelear", false);
+    }
+
+    private Regla abierta(DivisionRow d) {
+        return sorteada(d.id())
+                ? new Regla(Paso.VOLVER_A_SORTEAR, "el sorteo de esta división se descarta y hay que volver a sortear", false)
+                : new Regla(Paso.LIBRE, "", false);
+    }
+
+    private boolean sorteada(long divisionId) {
+        return llaves.find(divisionId).filter(l -> l.semilla() != null).isPresent();
+    }
+
+    /** {@code true} si el sorteo ya no se descarta: está bloqueado, o ya hay un resultado o una pelea de la división. */
+    private boolean cerrada(DivisionRow d) {
+        return bloqueada(d.id()) || sorteada(d.id()) && !desbloqueable(d);
+    }
+
+    /** {@code true} si ningún combate de la división tiene resultado ni pelea en vivo: la llave se puede desbloquear. */
+    private boolean desbloqueable(DivisionRow d) {
+        return combates.byDivision(d.id()).stream().noneMatch(c -> c.peleaId() != null || conResultado(c));
+    }
+
+    /** Quién está en cada asiento (1…tamaño) de la llave. */
+    private TreeMap<Integer, Long> asientos(long divisionId) {
+        var out = new TreeMap<Integer, Long>();
+        llaves.find(divisionId).ifPresent(l -> {
+            var filas = llaves.lugares(divisionId);
+            var delSorteo = Llave.para(Math.max(1, filas.size()));
+            for (var f : filas) {
+                out.put(f.lugar() > l.tamano() ? f.lugar() - l.tamano() : delSorteo.asiento(f.lugar()), f.peleadorId());
+            }
+        });
+        return out;
+    }
+
+    /** Los combates (de la primera ronda a la final) por los que pasa quien está en el asiento. */
+    private List<CombateRepository.CombateRow> porDondePasa(long divisionId, int asiento) {
+        int p = (asiento + 1) / 2;
+        return combates.byDivision(divisionId).stream()
+                .filter(c -> c.posicion() == (p - 1) / (1 << (c.ronda() - 1)) + 1).toList();
+    }
+
+    /** Los asientos donde cabe alguien: vacíos y sin resultado ni pelea en ningún combate por el que pasan. */
+    private List<Integer> asientosLibres(DivisionRow d) {
+        var ocupados = asientos(d.id());
+        int tamano = llaves.find(d.id()).orElseThrow().tamano();
+        return IntStream.rangeClosed(1, tamano).filter(a -> !ocupados.containsKey(a)
+                && porDondePasa(d.id(), a).stream().noneMatch(c -> c.peleaId() != null || conResultado(c)))
+                .boxed().toList();
+    }
+
+    /**
+     * Mete al inscrito en la llave según la regla, y dice qué pasó para la bitácora. En una llave cerrada va al primer
+     * descanso cuyo rival sea de otro club (ADR 0010); si no hay, al primer descanso; y si no, a un cruce vacío.
+     */
+    private String meter(String evento, DivisionRow d, long id, String club, String motivo) {
+        var regla = alAgregar(evento, d.id());
+        if (regla.paso() != Paso.CON_MOTIVO) {
+            return sinLlave(d, regla);
+        }
+        var m = motivo(motivo);
+        var asientos = asientos(d.id());
+        int asiento = asientosLibres(d).stream().min(Comparator.comparingInt((Integer a) -> {
+            var rival = asientos.get(a % 2 == 0 ? a - 1 : a + 1);
+            return rival == null ? 2
+                    : club != null && club.equals(peleadores.find(rival).orElseThrow().club()) ? 1 : 0;
+        }).thenComparing(Comparator.naturalOrder())).orElseThrow();
+        asientos.put(asiento, id);
+        llaves.guardarAsientos(d.id(), llaves.find(d.id()).orElseThrow().tamano(), asientos);
+        return " · entra en el cruce " + (asiento + 1) / 2 + " · motivo: " + m;
+    }
+
+    /** Saca al inscrito de la llave de su división según la regla, y dice qué pasó para la bitácora. */
+    private String sacar(String evento, DivisionRow d, long id, String motivo) {
+        var regla = alQuitar(evento, id);
+        if (regla.paso() != Paso.CON_MOTIVO) {
+            return d == null ? "" : sinLlave(d, regla);
+        }
+        var m = motivo(motivo);
+        var asientos = asientos(d.id());
+        int asiento = asientos.entrySet().stream().filter(e -> e.getValue() == id).findFirst().orElseThrow().getKey();
+        asientos.remove(asiento);
+        llaves.guardarAsientos(d.id(), llaves.find(d.id()).orElseThrow().tamano(), asientos);
+        return " · deja libre el cruce " + (asiento + 1) / 2 + " · motivo: " + m;
+    }
+
+    /** Lo que se hace cuando la llave no está cerrada: nada, o descartar el sorteo; {@link Paso#NO} se rechaza. */
+    private String sinLlave(DivisionRow d, Regla regla) {
+        if (regla.paso() == Paso.NO) {
+            throw new IllegalStateException(regla.porQue());
+        }
+        if (regla.paso() == Paso.LIBRE) {
+            return "";
+        }
+        int numero = llaves.find(d.id()).orElseThrow().numeroSorteo();
+        llaves.descartarSorteo(d.id());
+        // Sus combates salen de Sesiones: el sorteo siguiente se programa de nuevo.
+        combates.byDivision(d.id()).forEach(c -> combates.programar(c.id(), null, null, null, false));
+        return " · se descarta el sorteo " + numero;
+    }
+
+    /** Las firmas sin motivo no cambian una llave cerrada. */
+    private static void sinMotivo(Regla regla) {
+        if (regla.paso() == Paso.CON_MOTIVO) {
+            throw new IllegalStateException("la llave ya está cerrada: el cambio pide un motivo");
+        }
+    }
+
+    /**
+     * Agrega a mano un inscrito a una división no bloqueada; devuelve su id. Si estaba sorteada, el sorteo se descarta.
+     *
+     * @throws IllegalStateException si la llave está bloqueada o ya tiene resultados: usar la firma con motivo
+     */
+    public synchronized long agregarInscrito(String evento, long divisionId, String nombre, String club) {
+        noBloqueada(division(evento, divisionId));
+        sinMotivo(alAgregar(evento, divisionId));
+        return agregarInscrito(evento, divisionId, nombre, club, null);
+    }
+
+    /**
+     * Como el anterior y, con la llave bloqueada, lo pone en un descanso libre con {@code motivo} (spec 011 §C): nadie
+     * más cambia de cruce. Devuelve su id.
+     *
+     * @throws IllegalStateException si no hay lugar libre; el mensaje es el de {@link #alAgregar}
+     * @throws IllegalArgumentException si falta el nombre, o el motivo con la llave bloqueada
+     */
+    public synchronized long agregarInscrito(String evento, long divisionId, String nombre, String club,
+            String motivo) {
+        var d = division(evento, divisionId);
         var n = obligatorio(nombre, "el nombre");
+        var cl = vacioANulo(Concentrado.normalizar(club));
         return db.inTransaction(c -> {
-            long id = peleadores.save(new PeleadorRow(0, evento, n, vacioANulo(Concentrado.normalizar(club)),
-                    d.rama(), d.categoria(), d.peso(), false));
-            funciones.log(evento, "INSCRITO_AGREGADO", "inscrito " + id + " · división " + d.id());
+            long id = peleadores.save(new PeleadorRow(0, evento, n, cl, d.rama(), d.categoria(), d.peso(), false));
+            funciones.log(evento, "INSCRITO_AGREGADO", "inscrito " + id + " · división " + d.id()
+                    + meter(evento, d, id, cl, motivo));
             return id;
         });
     }
@@ -334,6 +531,16 @@ public final class TorneoService {
         });
     }
 
+    /** Como el anterior, con el {@code motivo} que pide moverlo si alguna de las dos llaves está bloqueada. */
+    public synchronized void editarInscrito(String evento, long id, String nombre, String club, long divisionId,
+            String motivo) {
+        db.inTransaction(c -> {
+            editarInscrito(evento, id, nombre, club);
+            moverInscrito(evento, id, divisionId, motivo);
+            return null;
+        });
+    }
+
     /**
      * Pasa el nombre corregido de {@code p} a su pelea sin empezar, si tiene. La esquina sale de su lugar en la llave
      * (no solo del nombre: puede haber dos inscritos que se llamen igual) y tiene que llevar todavía su nombre anterior.
@@ -344,12 +551,13 @@ public final class TorneoService {
         if (d == null) {
             return null;
         }
-        var lugares = llaves.lugares(d.id());
-        var suyo = lugares.stream().filter(l -> l.peleadorId() == p.id()).findFirst().orElse(null);
+        var estado = llave(evento, d.id()).orElse(null);
+        var suyo = estado == null ? null
+                : estado.lugares().stream().filter(l -> l.inscritoId() == p.id()).findFirst().orElse(null);
         if (suyo == null) {
             return null;
         }
-        var llave = Llave.para(lugares.stream().mapToInt(LugarRow::lugar).max().orElse(1));
+        var llave = estado.forma();
         int inicial = posicionInicial(llave, suyo.lugar());
         for (var c : combates.byDivision(d.id())) {
             int ronda = c.ronda();
@@ -367,30 +575,68 @@ public final class TorneoService {
         return null;
     }
 
-    /** Mueve a mano un inscrito a otra división; ni la de origen ni la de destino pueden estar bloqueadas. */
+    /**
+     * Mueve a mano un inscrito a otra división; ni la de origen ni la de destino pueden estar bloqueadas. Si estaban
+     * sorteadas, sus sorteos se descartan.
+     */
     public synchronized void moverInscrito(String evento, long id, long divisionId) {
         var p = peleador(evento, id);
-        var destino = division(evento, divisionId);
-        noBloqueada(destino);
+        noBloqueada(division(evento, divisionId));
         var origen = divisionDe(evento, clave(p));
         if (origen != null) {
             noBloqueada(origen);
         }
+        sinMotivo(alAgregar(evento, divisionId));
+        sinMotivo(alQuitar(evento, id));
+        moverInscrito(evento, id, divisionId, null);
+    }
+
+    /**
+     * Como el anterior y, si alguna de las dos llaves está bloqueada, con {@code motivo}: sale de la suya con las reglas
+     * de {@link #darDeBaja(String, long, String)} y entra en la otra con las de
+     * {@link #agregarInscrito(String, long, String, String, String)}. Todo o nada; a su misma división no cambia nada.
+     */
+    public synchronized void moverInscrito(String evento, long id, long divisionId, String motivo) {
+        var p = peleador(evento, id);
+        var destino = division(evento, divisionId);
+        var origen = divisionDe(evento, clave(p));
+        if (origen != null && origen.id() == destino.id()) {
+            return;
+        }
         db.inTransaction(c -> {
+            var sale = sacar(evento, origen, id, motivo);
+            var entra = meter(evento, destino, id, p.club(), motivo);
             peleadores.update(new PeleadorRow(p.id(), evento, p.nombre(), p.club(), destino.rama(),
                     destino.categoria(), destino.peso(), p.baja()));
             funciones.log(evento, "INSCRITO_MOVIDO", "inscrito " + id + " · división "
-                    + (origen == null ? "ninguna" : origen.id()) + " → división " + destino.id());
+                    + (origen == null ? "ninguna" : origen.id()) + sale + " → división " + destino.id() + entra);
             return null;
         });
     }
 
-    /** Da de baja a mano a un inscrito: se marca, nunca se borra. */
+    /**
+     * Da de baja a mano a un inscrito: se marca, nunca se borra. Si su división estaba sorteada, el sorteo se descarta.
+     *
+     * @throws IllegalStateException si está en una llave cerrada: usar la firma con motivo
+     */
     public synchronized void darDeBaja(String evento, long id) {
-        peleador(evento, id);
+        sinMotivo(alQuitar(evento, id));
+        darDeBaja(evento, id, null);
+    }
+
+    /**
+     * Como el anterior y, con la llave bloqueada, deja su lugar libre con {@code motivo} (spec 011 §C): su rival avanza
+     * y nadie más cambia de cruce.
+     *
+     * @throws IllegalStateException si ya tiene un resultado o una pelea sin cerrar; el mensaje es el de {@link #alQuitar}
+     * @throws IllegalArgumentException si falta el motivo con la llave bloqueada
+     */
+    public synchronized void darDeBaja(String evento, long id, String motivo) {
+        var d = divisionDe(evento, clave(peleador(evento, id)));
         db.inTransaction(c -> {
+            var sale = sacar(evento, d, id, motivo);
             peleadores.darDeBaja(id);
-            funciones.log(evento, "INSCRITO_BAJA", "inscrito " + id);
+            funciones.log(evento, "INSCRITO_BAJA", "inscrito " + id + sale);
             return null;
         });
     }
@@ -469,10 +715,12 @@ public final class TorneoService {
 
     /**
      * La llave de una división: {@code tamano} es la potencia de 2 de {@code core} ({@link Llave#tamano()}),
-     * {@code semilla} la del último sorteo (nula sin sorteo) y {@code lugares} el acomodo vigente, por lugar.
+     * {@code semilla} la del último sorteo (nula sin sorteo) y {@code lugares} el acomodo vigente, por lugar (1…M
+     * seguidos). {@code forma} dice en qué cruce va cada lugar: es {@code Llave.para(M)} como salió del sorteo, y otra
+     * si después se quitó o agregó a alguien; por eso no se deduce de cuántos hay.
      */
     public record EstadoLlave(long divisionId, int tamano, Long semilla, int numeroSorteo, boolean bloqueada,
-            String motivoBloqueo, List<Lugar> lugares) {
+            String motivoBloqueo, List<Lugar> lugares, Llave forma) {
 
         public EstadoLlave {
             lugares = List.copyOf(lugares);
@@ -491,6 +739,11 @@ public final class TorneoService {
     public synchronized EstadoLlave sortear(String evento, long divisionId) {
         var d = division(evento, divisionId);
         noBloqueada(d);
+        if (!desbloqueable(d)) {
+            // Un resultado es de un cruce: con otro sorteo quedaría a nombre de otros peleadores.
+            throw new IllegalStateException("la división " + d.id()
+                    + " ya tiene un combate con resultado o en vivo: no se vuelve a sortear");
+        }
         var ids = idsActivos(evento, d);
         if (ids.isEmpty()) {
             throw new IllegalStateException("la división " + d.id() + " no tiene inscritos que sortear");
@@ -528,9 +781,13 @@ public final class TorneoService {
     /** La llave de la división, o vacío si todavía no se ha sorteado nunca. */
     public synchronized Optional<EstadoLlave> llave(String evento, long divisionId) {
         var d = division(evento, divisionId);
-        return llaves.find(d.id()).map(l -> new EstadoLlave(l.divisionId(), l.tamano(), l.semilla(),
-                l.numeroSorteo(), l.bloqueada(), l.motivoBloqueo(),
-                llaves.lugares(d.id()).stream().map(x -> new Lugar(x.lugar(), x.peleadorId())).toList()));
+        return llaves.find(d.id()).map(l -> {
+            var asientos = asientos(d.id());
+            var lugares = new ArrayList<Lugar>();
+            asientos.values().forEach(id -> lugares.add(new Lugar(lugares.size() + 1, id)));
+            return new EstadoLlave(l.divisionId(), l.tamano(), l.semilla(), l.numeroSorteo(), l.bloqueada(),
+                    l.motivoBloqueo(), lugares, Llave.deAsientos(l.tamano(), asientos.keySet()));
+        });
     }
 
     /** Los sorteos de la división en orden, con su semilla. */
@@ -582,11 +839,13 @@ public final class TorneoService {
         if (!bloqueada(d.id())) {
             throw new IllegalStateException("la llave de la división " + d.id() + " no está bloqueada: se vuelve a sortear");
         }
-        int n = llaves.lugares(d.id()).stream().mapToInt(LugarRow::lugar).max().orElse(0);
+        var estado = llave(evento, d.id()).orElseThrow();
+        int n = estado.lugares().size();
         if (a == b || a < 1 || b < 1 || a > n || b > n) {
             throw new IllegalArgumentException("lugares inválidos: " + a + " y " + b);
         }
-        var llave = Llave.para(n);
+        var llave = estado.forma();
+        var guardados = llaves.lugares(d.id());
         var todos = combates.byDivision(d.id());
         for (int lugar : List.of(a, b)) {
             int p = posicionInicial(llave, lugar);
@@ -603,7 +862,7 @@ public final class TorneoService {
             }
         }
         db.inTransaction(c -> {
-            llaves.intercambiar(d.id(), a, b);
+            llaves.intercambiar(d.id(), guardados.get(a - 1).lugar(), guardados.get(b - 1).lugar());
             funciones.log(evento, "LUGAR_MOVIDO", "división " + d.id() + " · lugar " + a + " ↔ lugar " + b
                     + " · motivo: " + m);
             return null;

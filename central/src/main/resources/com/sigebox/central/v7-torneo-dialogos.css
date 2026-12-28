@@ -1,1 +1,253 @@
-/* SIGEBOX · Central v7 (docs/design/v7.md §8.4 recetas 22 a 25, DSK-138). Concentrado, diálogos de torneo y animación del sorteo. Vacía hasta esa tarea (QA-016 la dejó importada en app.css). Solo variables -sg7-. */
+/* SIGEBOX · Central v7 (docs/design/v7.md §8.4 recetas 22 a 25, DSK-138). Concentrado, diálogos de torneo y animación del sorteo. Solo variables -sg7-. Se importa antes que las reglas v5: los selectores llevan la clase de su pantalla para ganarles. */
+
+/* ---------- 22. Concentrado ---------- */
+
+.concentrado-v7 .label {
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 14px;
+    -fx-font-weight: normal;
+    -fx-text-fill: -sg7-texto;
+}
+.concentrado-v7 .label.support { -fx-font-size: 13px; -fx-text-fill: -sg7-texto-2; }
+.concentrado-v7 > .label.next-step {
+    -fx-text-fill: -sg7-texto-2;
+    -fx-background-color: -sg7-superficie;
+    -fx-background-radius: 12px;
+    -fx-border-color: -sg7-linea;
+    -fx-border-radius: 12px;
+    -fx-padding: 10px 16px 10px 16px;
+}
+.concentrado-v7 > .label.next-step .icon-shape { -fx-stroke: -sg7-texto-2; }
+.concentrado-v7 .page-header.v7 .label.page-eyebrow {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 12px;
+    -fx-font-weight: normal;
+    -fx-text-fill: -sg7-texto-2;
+}
+.concentrado-v7 .page-header.v7 .label.page-title-v7 {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 32px;
+    -fx-font-weight: normal;
+    -fx-text-fill: -sg7-texto;
+}
+.concentrado-v7 .page-header.v7 { -fx-padding: 0 0 4px 0; }
+.concentrado-v7 .card,
+.concentrado-v7 .concentrado-panel,
+.concentrado-v7 .concentrado-tabla,
+.concentrado-v7 .concentrado-cifra {
+    -fx-background-color: -sg7-superficie;
+    -fx-background-radius: 16px;
+    -fx-border-color: -sg7-linea;
+    -fx-border-radius: 16px;
+    -fx-effect: null;
+}
+.concentrado-v7 .label.card-title {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 18px;
+    -fx-font-weight: normal;
+    -fx-text-fill: -sg7-texto;
+}
+
+/* Botones (§5.15): la principal roja, los demás de contorno; «Guardar fila» e «Ir a Divisiones» en marino. */
+.concentrado-v7 .button.primary {
+    -fx-background-color: -sg7-marino;
+    -fx-background-insets: 0;
+    -fx-background-radius: 12px;
+    -fx-border-color: -sg7-campo;
+    -fx-border-width: 1.5px;
+    -fx-border-insets: 0;
+    -fx-border-radius: 12px;
+    -fx-text-fill: -sg7-sobre;
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 14px;
+    -fx-font-weight: normal;
+    -fx-min-height: 44px;
+    -fx-padding: 0 18px 0 18px;
+}
+.concentrado-v7 .button.primary.accion-principal { -fx-background-color: -sg7-rojo-accion; -fx-border-color: transparent; }
+.concentrado-v7 .button.primary .icon-shape { -fx-stroke: -sg7-sobre; }
+.concentrado-v7 .button.secondary {
+    -fx-background-color: -sg7-superficie;
+    -fx-background-insets: 0;
+    -fx-background-radius: 12px;
+    -fx-border-color: -sg7-texto;
+    -fx-border-width: 1.5px;
+    -fx-border-insets: 0;
+    -fx-border-radius: 12px;
+    -fx-text-fill: -sg7-texto;
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 14px;
+    -fx-font-weight: normal;
+    -fx-min-height: 44px;
+    -fx-padding: 0 16px 0 16px;
+}
+.concentrado-v7 .button.secondary:hover { -fx-background-color: -sg7-fondo; }
+.concentrado-v7 .button.secondary .icon-shape { -fx-stroke: -sg7-texto; }
+.concentrado-v7 .button.primary:disabled,
+.concentrado-v7 .button.primary.accion-principal:disabled,
+.concentrado-v7 .button.secondary:disabled {
+    -fx-background-color: -sg7-gris-suave;
+    -fx-border-color: -sg7-gris-suave;
+    -fx-text-fill: -sg7-gris;
+    -fx-opacity: 1;
+}
+.concentrado-v7 .button.primary:focused,
+.concentrado-v7 .button.primary.accion-principal:focused,
+.concentrado-v7 .button.secondary:focused {
+    -fx-border-color: -sg7-texto;
+    -fx-border-width: 2px;
+    -fx-border-insets: -4px;
+    -fx-border-radius: 16px;
+}
+
+/* Tres cifras (§5.4). */
+.concentrado-v7 .concentrado-cifra { -fx-padding: 14px 20px 14px 20px; }
+.concentrado-v7 .label.concentrado-numero {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 40px;
+    -fx-font-weight: normal;
+    -fx-text-fill: -sg7-texto;
+}
+
+/* La tabla (§5.5, sin franjas): filtros y buscador arriba, columnas en eyebrow y filas separadas por línea. */
+.concentrado-v7 .concentrado-barra { -fx-padding: 16px 20px 16px 20px; }
+.concentrado-v7 .filtro-chip {
+    -fx-background-color: -sg7-superficie;
+    -fx-background-radius: 999px;
+    -fx-background-insets: 0;
+    -fx-border-color: -sg7-linea;
+    -fx-border-width: 1.5px;
+    -fx-border-radius: 999px;
+    -fx-text-fill: -sg7-texto;
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 12px;
+    -fx-font-weight: normal;
+    -fx-min-height: 44px;
+    -fx-padding: 0 12px 0 12px;
+}
+.concentrado-v7 .filtro-chip:hover { -fx-background-color: -sg7-fondo; }
+.concentrado-v7 .filtro-chip.activo { -fx-background-color: -sg7-texto; -fx-border-color: -sg7-texto; -fx-text-fill: -sg7-superficie; }
+.concentrado-v7 .filtro-chip:focused { -fx-border-color: -sg7-texto; -fx-border-width: 2px; -fx-border-insets: -4px; -fx-border-radius: 999px; }
+.concentrado-v7 .concentrado-columnas {
+    -fx-padding: 0 20px 0 20px;
+    -fx-min-height: 40px;
+    -fx-border-color: -sg7-linea transparent -sg7-linea transparent;
+    -fx-border-width: 1px 0 1px 0;
+}
+.concentrado-v7 .concentrado-columnas .label.support {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 12px;
+    -fx-font-weight: normal;
+    -fx-text-fill: -sg7-texto-2;
+}
+.concentrado-v7 .concentrado-tabla .cartelera-row {
+    -fx-background-color: transparent;
+    -fx-background-radius: 0;
+    -fx-padding: 4px 20px 4px 20px;
+    -fx-border-color: transparent transparent -sg7-linea transparent;
+    -fx-border-width: 0 0 1px 0;
+}
+.concentrado-v7 .concentrado-tabla .cartelera-row:hover { -fx-background-color: -sg7-fondo; }
+.concentrado-v7 .label.concentrado-nada { -fx-padding: 20px; }
+.concentrado-v7 .label.concentrado-estado { -fx-font-size: 13px; }
+.concentrado-v7 .label.concentrado-observacion { -fx-font-size: 13px; -fx-text-fill: -sg7-texto-2; }
+.concentrado-v7 .label.concentrado-observacion .icon-shape { -fx-stroke: -sg7-ambar; }
+.concentrado-punto {
+    -fx-min-width: 8px;
+    -fx-pref-width: 8px;
+    -fx-max-width: 8px;
+    -fx-min-height: 8px;
+    -fx-pref-height: 8px;
+    -fx-max-height: 8px;
+    -fx-background-radius: 4px;
+    -fx-background-color: -sg7-gris;
+}
+.concentrado-punto.lista { -fx-background-color: -sg7-verde; }
+.concentrado-punto.revisar { -fx-background-color: -sg7-ambar; }
+
+/* Archivo rechazado: atención (§5.14). */
+.concentrado-v7 .concentrado-aviso { -fx-background-color: -sg7-ambar-suave; -fx-background-radius: 12px; -fx-padding: 12px 16px 12px 16px; }
+.concentrado-v7 .concentrado-aviso .label { -fx-text-fill: -sg7-ambar; }
+.concentrado-v7 .concentrado-aviso .icon-shape { -fx-stroke: -sg7-ambar; }
+
+/* Panel de la fila. */
+.concentrado-v7 .concentrado-panel { -fx-padding: 20px 24px 20px 24px; }
+
+/* ---------- 24 y 25. Mover de lugar y resultado de papel: el formulario dentro del modal ---------- */
+
+.torneo-dialogo .label {
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 14px;
+    -fx-font-weight: normal;
+    -fx-text-fill: -sg7-texto;
+}
+.torneo-dialogo .label.support { -fx-font-size: 13px; -fx-text-fill: -sg7-texto-2; }
+.torneo-esquina-red,
+.torneo-esquina-blue {
+    -fx-min-width: 14px;
+    -fx-pref-width: 14px;
+    -fx-max-width: 14px;
+    -fx-min-height: 14px;
+    -fx-pref-height: 14px;
+    -fx-max-height: 14px;
+    -fx-background-radius: 4px;
+}
+.torneo-esquina-red { -fx-background-color: -sg7-rojo-esquina; }
+.torneo-esquina-blue { -fx-background-color: -sg7-azul-esquina; }
+
+/* ---------- Campos del panel, del buscador y de los diálogos ---------- */
+
+.concentrado-panel .label.field-label,
+.torneo-dialogo .label.field-label {
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 13px;
+    -fx-font-weight: normal;
+    -fx-text-fill: -sg7-texto-2;
+}
+.concentrado-panel .text-field,
+.torneo-dialogo .text-field,
+.concentrado-v7 .text-field.concentrado-buscar,
+.concentrado-panel .combo-box,
+.torneo-dialogo .combo-box {
+    -fx-background-color: -sg7-superficie;
+    -fx-background-insets: 0;
+    -fx-background-radius: 12px;
+    -fx-border-color: -sg7-campo;
+    -fx-border-width: 1px;
+    -fx-border-insets: 0;
+    -fx-border-radius: 12px;
+    -fx-text-fill: -sg7-texto;
+    -fx-prompt-text-fill: -sg7-campo;
+    -fx-highlight-fill: -sg7-marino;
+    -fx-highlight-text-fill: -sg7-sobre;
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 14px;
+    -fx-min-height: 44px;
+}
+.concentrado-panel .text-field:focused,
+.torneo-dialogo .text-field:focused,
+.concentrado-v7 .text-field.concentrado-buscar:focused,
+.concentrado-panel .combo-box:focused,
+.torneo-dialogo .combo-box:focused {
+    -fx-border-color: -sg7-texto;
+    -fx-border-width: 2px;
+    -fx-border-insets: 0;
+    -fx-border-radius: 12px;
+}
+.concentrado-panel .combo-box .list-cell,
+.torneo-dialogo .combo-box .list-cell {
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 14px;
+    -fx-font-weight: normal;
+    -fx-text-fill: -sg7-texto;
+}
+.concentrado-panel .combo-box .arrow,
+.torneo-dialogo .combo-box .arrow { -fx-background-color: -sg7-texto-2; }
+.concentrado-panel .combo-box-popup .list-view,
+.torneo-dialogo .combo-box-popup .list-view { -fx-background-color: -sg7-superficie; -fx-border-color: -sg7-linea; }
+.concentrado-panel .combo-box-popup .list-cell,
+.torneo-dialogo .combo-box-popup .list-cell { -fx-background-color: -sg7-superficie; -fx-padding: 10px 14px 10px 14px; }
+.concentrado-panel .combo-box-popup .list-cell:filled:hover,
+.torneo-dialogo .combo-box-popup .list-cell:filled:hover,
+.concentrado-panel .combo-box-popup .list-cell:filled:selected,
+.torneo-dialogo .combo-box-popup .list-cell:filled:selected { -fx-background-color: -sg7-fondo; }

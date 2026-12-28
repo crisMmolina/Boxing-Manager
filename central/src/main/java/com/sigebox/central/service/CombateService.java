@@ -106,7 +106,7 @@ public final class CombateService {
         for (var f : combates.byDivision(divisionId)) {
             resultadoDe(f).ifPresent(r -> resultadosPorCombate.put(new IdCombate(f.ronda(), f.posicion()), r));
         }
-        var avance = Avance.calcular(acomodo.llave(), acomodo, resultadosPorCombate);
+        var avance = Avance.calcular(estado.forma(), acomodo, resultadosPorCombate);
 
         var existentes = new HashMap<IdCombate, CombateRow>();
         for (var f : combates.byDivision(divisionId)) {
@@ -268,7 +268,7 @@ public final class CombateService {
                     ? "el resultado sale de una pelea en vivo: no se anula desde aquí"
                     : "el combate no tiene un resultado de papel vigente");
         }
-        var sig = siguiente(evento, fila);
+        var sig = siguientePeleado(evento, fila);
         if (sig.isPresent() && (sig.get().peleaId() != null || sig.get().combate().estado() == Avance.Estado.DECIDIDO)) {
             throw new IllegalStateException("el ganador ya peleó en la ronda siguiente: anula ese resultado primero");
         }
@@ -307,6 +307,24 @@ public final class CombateService {
     private Vista vista(String evento, CombateRow fila) {
         return llave(evento, fila.divisionId()).combates().stream().filter(v -> v.id() == fila.id()).findFirst()
                 .orElseThrow(() -> new IllegalStateException("el combate " + fila.id() + " no está en la llave"));
+    }
+
+    /**
+     * El siguiente combate que depende del de {@code fila} y se pelea: salta los que el avance resuelve solo, por WO o
+     * por no tener a nadie. Ahí no hay resultado que anular, pero más arriba sí puede haberlo.
+     */
+    private Optional<Vista> siguientePeleado(String evento, CombateRow fila) {
+        var todos = llave(evento, fila.divisionId()).combates();
+        var id = new IdCombate(fila.ronda(), fila.posicion());
+        while (true) {
+            var sigId = new IdCombate(id.ronda() + 1, (id.posicion() + 1) / 2);
+            var sig = todos.stream().filter(v -> v.combate().id().equals(sigId)).findFirst();
+            var estado = sig.map(v -> v.combate().estado()).orElse(null);
+            if (estado != Avance.Estado.WO && estado != Avance.Estado.VACIO) {
+                return sig;
+            }
+            id = sigId;
+        }
     }
 
     /** El combate de la siguiente ronda al que avanza el de {@code fila} (su ganador o el que espera por WO). */

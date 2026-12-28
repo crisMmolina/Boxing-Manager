@@ -2,8 +2,11 @@ package com.sigebox.juez.ui;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
+import android.graphics.drawable.LayerDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -123,11 +126,33 @@ public final class TopBar {
         help.setTextSize(17);
         help.setIncludeFontPadding(false);
         help.setTypeface(ResourcesCompat.getFont(ctx, R.font.montserrat_extrabold));
+        // Con teclado se alcanza y el anillo de foco se ve (v7 §8.4); sin foco no cambia nada.
+        help.setFocusable(true);
+        help.setForeground(anilloDeFoco(ctx));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(size, size);
         // El círculo visible está a 8 dp del borde del área táctil: queda a 8 dp del estado y alineado al margen.
         params.setMarginEnd(-dp(ctx, 8));
         help.setLayoutParams(params);
         return help;
+    }
+
+    /**
+     * Anillo de foco del «?» (v7 §8.4). Sobre la cabecera marino el color del texto no se distingue del fondo, así que
+     * el anillo es blanco (v7_sobre_cabecera) por fuera, con una línea interior del color de la cabecera. Solo se
+     * dibuja con el foco de teclado.
+     */
+    private static Drawable anilloDeFoco(Context ctx) {
+        GradientDrawable exterior = new GradientDrawable();
+        exterior.setShape(GradientDrawable.OVAL);
+        exterior.setStroke(dp(ctx, 3), ContextCompat.getColor(ctx, R.color.v7_sobre_cabecera));
+        GradientDrawable interior = new GradientDrawable();
+        interior.setShape(GradientDrawable.OVAL);
+        interior.setStroke(dp(ctx, 2), ContextCompat.getColor(ctx, R.color.v7_cabecera));
+        LayerDrawable anillo = new LayerDrawable(
+                new Drawable[] {exterior, new InsetDrawable(interior, dp(ctx, 3))});
+        StateListDrawable foco = new StateListDrawable();
+        foco.addState(new int[] {android.R.attr.state_focused}, anillo);
+        return foco;
     }
 
     private static int dp(Context ctx, int value) {

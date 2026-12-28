@@ -179,4 +179,48 @@ class LlaveTest {
             assertEquals(esperados, lugares.stream().sorted().toList(), "lugares de N=" + n);
         }
     }
+
+    // --- llave de asientos: se quitó o agregó gente después del sorteo (DSK-130) ---
+
+    @Test
+    void conLosAsientosDelSorteoEsLaMismaLlave() {
+        for (int n = 1; n <= 33; n++) {
+            Llave llave = Llave.para(n);
+            List<Integer> asientos = new ArrayList<>();
+            for (int lugar = 1; lugar <= n; lugar++) {
+                asientos.add(llave.asiento(lugar));
+            }
+            Llave otra = Llave.deAsientos(llave.tamano(), asientos);
+            assertEquals(n, otra.n());
+            assertEquals(llave.tamano(), otra.tamano());
+            assertEquals(llave.primeraRonda(), otra.primeraRonda());
+            assertEquals(llave.campeon(), otra.campeon());
+        }
+    }
+
+    @Test
+    void quitarAUnoNoCambiaElCruceDeNadieMas() {
+        // Llave de 5 (1-2, 3, 4, 5) sin el lugar 1: el 2 se queda solo en su cruce y los demás no se mueven.
+        Llave llave = Llave.deAsientos(8, List.of(2, 3, 5, 7));
+        assertEquals(List.of(new Cruce(1, null), new Cruce(2, null), new Cruce(3, null), new Cruce(4, null)),
+                llave.primeraRonda());
+        assertEquals(4, llave.descansos());
+    }
+
+    @Test
+    void unCruceSinNadieQuedaVacio() {
+        Llave llave = Llave.deAsientos(4, List.of(1, 2));
+        assertEquals(new Cruce(1, 2), llave.primeraRonda().get(0));
+        assertTrue(llave.primeraRonda().get(1).vacio());
+        assertEquals(Optional.empty(), Llave.deAsientos(4, List.of(3)).campeon());
+    }
+
+    @Test
+    void asientosOTamanoFueraDeRangoSeRechazan() {
+        assertThrows(IllegalArgumentException.class, () -> Llave.deAsientos(3, List.of(1)));
+        assertThrows(IllegalArgumentException.class, () -> Llave.deAsientos(4, List.of(5)));
+        assertThrows(IllegalArgumentException.class, () -> Llave.deAsientos(4, List.of(0)));
+        assertThrows(IllegalArgumentException.class, () -> Llave.para(3).asiento(4));
+        assertThrows(IllegalArgumentException.class, () -> Llave.para(3).asiento(0));
+    }
 }

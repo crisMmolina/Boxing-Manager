@@ -4517,3 +4517,120 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Tests:** laLlaveDe32DiceElClubDeCadaPeleador, elClubNoSeEncimaConElNombre
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.export.*'`
 - **Next step:** prueba: `LlaveDibujadaPdfTest` lee el PDF de 32 inscritos y pide el club de los 32
+
+## DSK-143 · Crear un evento con una pelea sin cerrar no cambia el evento abierto
+
+- **Type:** fix
+- **Priority:** P0
+- **Estimate:** 0.25 d
+- **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §D · ADR 0011 · observación de la revisión de DSK-128
+- **Depends on:** DSK-128, DSK-133
+- **Paths:** central/src/main/java/com/sigebox/central/service/FuncionService.java, central/src/main/java/com/sigebox/central/ui/inicio/InicioScreen.java, central/src/test/java/com/sigebox/central/ui/inicio/EventoNuevoConPeleaTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/db/FuncionRepository.java, central/src/main/java/com/sigebox/central/ui/inicio/NuevoEventoScreen.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: list · Hero: la tarjeta En curso
+  - Con una pelea sin cerrar, crear un evento se rechaza en `FuncionService` con la misma regla de «Abrir»: no guarda nada y el evento abierto sigue siendo el mismo (prueba)
+  - En Inicio, «+ Nuevo evento» queda deshabilitado mientras hay una pelea sin cerrar y dice por qué, con el mismo texto que «Abrir»; al cerrar la pelea se habilita (prueba)
+  - Capturas en claro y oscuro y design-critic SHIP
+- **Tests:** crearConUnaPeleaSinCerrarNoCambiaElEventoAbierto, inicioDicePorQueNoSePuedeCrearOtroEvento
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.inicio.*' --tests 'com.sigebox.central.service.*'`
+- **Next step:** `EventoNuevoConPeleaTest`: con una pelea activa, crear otro evento y leer el abierto
+
+## DSK-144 · Editar inscrito: cancelar el aviso no pierde el nombre y no ofrece un cambio que fallará
+
+- **Type:** fix
+- **Priority:** P2
+- **Estimate:** 0.25 d
+- **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §B · observaciones de la revisión de DSK-130
+- **Depends on:** DSK-130
+- **Paths:** central/src/main/java/com/sigebox/central/ui/torneo/DivisionesScreen.java, central/src/test/java/com/sigebox/central/ui/torneo/EditarInscritoAvisoTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/service/TorneoService.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: list · Hero: la tabla de divisiones
+  - Si se corrige el nombre y también la división, y se cancela el aviso del cambio de división, la pantalla dice que no se guardó nada (prueba)
+  - Un inscrito que no puede salir de su división (ya tiene un resultado) no ofrece otra división en «Editar» y dice por qué; el nombre y el club sí se corrigen (prueba)
+  - Capturas en claro y oscuro y design-critic SHIP
+- **Tests:** cancelarElAvisoDiceQueNoSeGuardo, conResultadoEditarNoOfreceOtraDivision
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.torneo.*'`
+- **Next step:** `EditarInscritoAvisoTest`: editar con otra división y cancelar el aviso
+
+## DSK-145 · Detalles de torneo: un solo diálogo de resultado de papel y destinos que sí admiten
+
+- **Type:** fix
+- **Priority:** P2
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §E · docs/design/v7.md §8.4 receta 25 · observaciones de la revisión de DSK-138 y DSK-144
+- **Depends on:** DSK-138, DSK-144
+- **Paths:** central/src/main/java/com/sigebox/central/ui/torneo/ResultadoPapelDialog.java, central/src/main/java/com/sigebox/central/ui/torneo/LlaveScreen.java, central/src/main/java/com/sigebox/central/ui/torneo/SesionesScreen.java, central/src/main/java/com/sigebox/central/ui/torneo/DivisionesScreen.java, central/src/test/java/com/sigebox/central/ui/torneo/DetallesTorneoTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/service/TorneoService.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: la de v7.md §8.4 receta 25 · Hero: el ganador con su esquina
+  - Sesiones usa el mismo diálogo de papel que la Llave, con el ganador y su nombre completo (prueba)
+  - El diálogo dice «Pelea N · división» desde Sesiones y «Semifinal 1 · división» desde la Llave, que nombra por ronda (prueba)
+  - La lista de «Ganador» no muestra una opción vacía recortada
+  - «Editar inscrito» no ofrece una división donde ya no cabe nadie (prueba)
+  - Capturas en claro y oscuro y design-critic SHIP
+- **Tests:** elResultadoDePapelDiceQuePeleaEs, sesionesUsaElMismoDialogoConElNombreCompleto, editarNoOfreceUnaDivisionSinLugar
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.torneo.*'`
+- **Next step:** `DetallesTorneoTest`: abrir el resultado de papel y buscar «Pelea N · división»
+
+## DSK-146 · Restos del tema anterior en oscuro: En vivo, Jueces y barras de desplazamiento
+
+- **Type:** fix
+- **Priority:** P2
+- **Estimate:** 0.25 d
+- **Rubric / Spec:** docs/specs/014-correcciones-uso/pantallas.md, hallazgo 6 · docs/design/v7.md §5.6, §5.7 y §8.4
+- **Depends on:** QA-016
+- **Paths:** central/src/main/resources/com/sigebox/central/v7-envivo.css, central/src/main/resources/com/sigebox/central/v7-jueces.css, central/src/main/resources/com/sigebox/central/v7-shell.css, central/src/test/java/com/sigebox/central/ui/theme/RestosOscuroV7Test.java
+- **Reads:** docs/design/v7.md, central/src/main/resources/com/sigebox/central/v7.css, central/src/main/java/com/sigebox/central/ui/rounds/RoundsScreen.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: las de En vivo y Jueces de v7.md §8 · Hero: no cambia
+  - En vivo en oscuro: el aviso «Juez N sin conexión», las etiquetas «En espera» y «Sin conexión» y el foco del botón principal usan variables -sg7-; nada casi negro ni dorado (prueba)
+  - Jueces en oscuro: la lista «Red de esta laptop» y el ícono sin conexión usan variables -sg7- (prueba)
+  - Las barras de desplazamiento de la central siguen el tema en claro y oscuro (prueba)
+  - No cambian datos, flujo ni textos; las pruebas existentes siguen verdes sin editarlas; capturas en claro y oscuro y design-critic SHIP
+- **Tests:** enVivoOscuroNoUsaColoresAnteriores, juecesOscuroNoUsaColoresAnteriores, lasBarrasDeDesplazamientoSiguenElTema
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.theme.*'`
+- **Next step:** `RestosOscuroV7Test`: abrir En vivo en oscuro y leer el fondo del aviso
+
+## DSK-147 · A 1100 px nada se corta: la dirección de Jueces, la leyenda de En vivo y el encabezado de Divisiones
+
+- **Type:** fix
+- **Priority:** P1
+- **Estimate:** 0.25 d
+- **Rubric / Spec:** docs/design/v7.md §5.17 y §8.2 · observaciones de la revisión de diseño de DSK-146
+- **Depends on:** DSK-146
+- **Paths:** central/src/main/java/com/sigebox/central/ui/setup/SetupScreen.java, central/src/main/java/com/sigebox/central/ui/rounds/RoundsScreen.java, central/src/main/java/com/sigebox/central/ui/torneo/DivisionesScreen.java, central/src/main/resources/com/sigebox/central/v7-divisiones.css, central/src/test/java/com/sigebox/central/ui/theme/VentanaMinimaV7Test.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: las de Jueces, En vivo y Divisiones de v7.md §8 · Hero: no cambia
+  - Jueces a 1100 × 700 muestra completa la dirección con una IP de 15 caracteres y un puerto de 5 cifras: es lo que el juez teclea (prueba)
+  - En vivo a 1100 × 700 no parte las palabras de la leyenda (Enviado, Corregido, Tardío, Calificando) (prueba)
+  - Divisiones a 1100 × 700 muestra completos el eyebrow y el contador de su encabezado (prueba)
+  - Las pruebas existentes siguen verdes sin editarlas; capturas en claro y oscuro y design-critic SHIP
+- **Tests:** laDireccionDeLosJuecesSeLeeCompleta, laLeyendaDeEnVivoNoParteSusPalabras, elEncabezadoDeDivisionesNoSeCorta
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.theme.*' --tests 'com.sigebox.central.ui.setup.*' --tests 'com.sigebox.central.ui.rounds.*' --tests 'com.sigebox.central.ui.torneo.*'`
+- **Next step:** `VentanaMinimaV7Test`: Jueces a 1100 px con «192.168.100.138 : 53079» y comparar el texto pintado
+
+## AND-058 · Box Juez: foco de teclado visible en todos los botones y «JUEZ N» completo con letra grande
+
+- **Type:** fix
+- **Priority:** P2
+- **Estimate:** 0.25 d
+- **Rubric / Spec:** docs/design/v7.md §4.3 y §8.4 · observaciones de las revisiones de AND-056 y AND-057
+- **Depends on:** AND-057
+- **Paths:** android/app/src/main/res/values/themes.xml, android/app/src/main/res/layout/view_top_bar.xml, android/app/src/main/java/com/sigebox/juez/ui/TopBar.java, android/app/src/test/java/com/sigebox/juez/ui/FocoYBarraV7Test.java
+- **Reads:** docs/design/v7.md, android/app/src/main/res/values/colors_v7.xml
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Recipe: las de v7.md §8.1, sin cambiar la composición · Hero: no cambia
+  - Los botones de la app muestran al enfocarlos con teclado un anillo del color del texto con una línea de superficie, en claro y oscuro, nunca dorado (prueba)
+  - Con la letra del sistema al 200 % y a 390 dp de ancho, la barra muestra «JUEZ 2» completo, junto al estado de conexión y el «?», sin encimarse (prueba)
+  - A letra normal la barra no cambia; las pruebas existentes siguen verdes sin editarlas; capturas en claro y oscuro y design-critic SHIP
+- **Tests:** elFocoSeVeEnLosBotonesDeLaApp, juezSeLeeCompletoConLetraAl200
+- **Verify:** `android/gradlew -p android :app:testDebugUnitTest --tests 'com.sigebox.juez.ui.*'`
+- **Next step:** `FocoYBarraV7Test`: barra unida a letra 2x y leer si «JUEZ 2» se recorta

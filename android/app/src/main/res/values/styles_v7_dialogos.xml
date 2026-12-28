@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AND-056 (docs/design/v7.md §5.15 y §8.4, recetas 33 y 34): botones y diálogo v7 de la hoja de ayuda y de «¿La
+     pelea sigue?». Botones de 56 dp con radio 16 en Montserrat ExtraBold: marino relleno o contorno «campo». -->
+<resources>
+    <style name="Widget.Sigebox.V7.Dialogo.Principal" parent="Widget.Sigebox.StillThere.Keep">
+        <item name="android:textAppearance">@style/TextAppearance.Sigebox.V7.Boton</item>
+        <item name="android:fontFamily">@font/montserrat_extrabold</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textColor">@color/v7_boton_principal_texto</item>
+        <item name="backgroundTint">@color/v7_boton_principal_bg</item>
+        <item name="shapeAppearance">@style/Shape.Sigebox.V7.Boton</item>
+        <item name="cornerRadius">16dp</item>
+    </style>
+
+    <style name="Widget.Sigebox.V7.Dialogo.Contorno" parent="Widget.Sigebox.StillThere.Leave">
+        <item name="android:textAppearance">@style/TextAppearance.Sigebox.V7.Boton</item>
+        <item name="android:fontFamily">@font/montserrat_extrabold</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textColor">@color/v7_texto</item>
+        <item name="strokeColor">@color/v7_campo</item>
+        <item name="strokeWidth">1.5dp</item>
+        <item name="shapeAppearance">@style/Shape.Sigebox.V7.Boton</item>
+        <item name="cornerRadius">16dp</item>
+    </style>
+
+    <style name="Shape.Sigebox.V7.Boton" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">16dp</item>
+    </style>
+
+    <style name="ThemeOverlay.Sigebox.V7.Dialogo" parent="ThemeOverlay.Sigebox.StillThere">
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.Sigebox.V7.Dialogo.Principal</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Widget.Sigebox.V7.Dialogo.Contorno</item>
+        <item name="focusRingsEnabled">true</item>
+        <item name="focusRingsOuterStrokeColor">@color/v7_texto</item>
+        <item name="focusRingsOuterStrokeWidth">3dp</item>
+        <item name="focusRingsInnerStrokeColor">@color/v7_superficie</item>
+        <item name="focusRingsInnerStrokeWidth">2dp</item>
+        <item name="focusRingsInnerStrokeInset">3dp</item>
+        <item name="buttonBarStyle">@style/Widget.Sigebox.V7.Dialogo.Botones</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/Sigebox.V7.Dialogo.Titulo</item>
+        <item name="materialAlertDialogBodyTextStyle">@style/Sigebox.V7.Dialogo.Texto</item>
+    </style>
+
+    <!-- Foco de teclado v7 (§8.4): anillo del color del texto (marino en claro, claro en oscuro) con una línea de
+         superficie que lo separa del relleno. Para un botón suelto, en android:theme. -->
+    <style name="ThemeOverlay.Sigebox.V7.Foco" parent="">
+        <item name="focusRingsEnabled">true</item>
+        <item name="focusRingsOuterStrokeColor">@color/v7_texto</item>
+        <item name="focusRingsOuterStrokeWidth">3dp</item>
+        <item name="focusRingsInnerStrokeColor">@color/v7_superficie</item>
+        <item name="focusRingsInnerStrokeWidth">2dp</item>
+        <item name="focusRingsInnerStrokeInset">3dp</item>
+    </style>
+
+    <!-- Sin apilado automático: StillThereDialog los apila siempre, con la acción segura arriba. -->
+    <style name="Widget.Sigebox.V7.Dialogo.Botones" parent="Widget.AppCompat.ButtonBar.AlertDialog">
+        <item name="allowStacking">false</item>
+        <item name="android:paddingStart">0dp</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingEnd">0dp</item>
+        <item name="android:paddingBottom">8dp</item>
+    </style>
+
+    <style name="Sigebox.V7.Dialogo.Titulo" parent="Sigebox.StillThere.Title">
+        <item name="android:textStyle">normal</item>
+        <item name="android:textAppearance">@style/TextAppearance.Sigebox.V7.Titulo</item>
+        <item name="android:fontFamily">@font/montserrat_extrabold</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">22sp</item>
+        <item name="android:textColor">@color/v7_texto</item>
+    </style>
+
+    <style name="Sigebox.V7.Dialogo.Texto" parent="MaterialAlertDialog.Material3.Body.Text">
+        <item name="android:textAppearance">@style/TextAppearance.Sigebox.V7.Texto</item>
+        <item name="android:fontFamily">@font/montserrat_medium</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textColor">@color/v7_texto_2</item>
+    </style>
+</resources>

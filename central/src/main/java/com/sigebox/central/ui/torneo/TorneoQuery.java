@@ -97,7 +97,9 @@ public final class TorneoQuery {
     /** El avance de {@code v}: sale de su llave y de sus combates ({@link CombateService}), si hay servicio. */
     public AvanceDivision avance(String id, VistaDivision v) {
         int n = v.inscritos().size();
-        int tamano = n < 2 ? 0 : Llave.para(n).tamano();
+        // Sorteada, el tamaño es el de su llave: quitar a alguien no la encoge.
+        int tamano = n < 2 ? 0 : torneo.llave(id, v.division().id()).filter(l -> l.semilla() != null)
+                .map(TorneoService.EstadoLlave::tamano).orElseGet(() -> Llave.para(n).tamano());
         if (v.estado() == EstadoDivision.CON_CAMPEON) {
             return new AvanceDivision(Etapa.TERMINADA, tamano, 0, 0, null, nombreDe(v, v.inscritos().get(0).id()), false,
                     false);
@@ -177,6 +179,14 @@ public final class TorneoQuery {
 
         /** Rama, categoría y peso de una división nueva; vacío si se cancela. */
         Optional<String[]> division();
+
+        /**
+         * El motivo (obligatorio) de un cambio con la llave bloqueada, después de decir qué pasa ({@code texto});
+         * {@code accion} es el botón que lo hace. Vacío si se cancela; por omisión no hay diálogo.
+         */
+        default Optional<String> motivo(String titulo, String texto, String accion) {
+            return Optional.empty();
+        }
 
         /** Nuevo nombre de una división; vacío si se cancela. */
         Optional<String> nombre(String actual);
@@ -412,6 +422,15 @@ public final class TorneoQuery {
         @Override
         public boolean confirmar(String titulo, String texto, String accion) {
             return new Modal(titulo, Ui.body(texto), accion).mostrar();
+        }
+
+        @Override
+        public Optional<String> motivo(String titulo, String texto, String accion) {
+            var motivo = new TextField();
+            var conMotivo = javafx.beans.binding.Bindings.createBooleanBinding(
+                    () -> motivo.getText() != null && !motivo.getText().isBlank(), motivo.textProperty());
+            return new Modal(titulo, new VBox(16, Ui.body(texto), Ui.field("Motivo", "Ej. no dio el peso", motivo)),
+                    accion).aceptable(conMotivo).mostrar() ? Optional.of(motivo.getText().strip()) : Optional.empty();
         }
 
         @Override

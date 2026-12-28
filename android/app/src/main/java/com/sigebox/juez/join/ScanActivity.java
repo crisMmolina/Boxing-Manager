@@ -56,6 +56,9 @@ public class ScanActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_scan);
         com.sigebox.juez.ui.Screen.setup(this);
+        // v7: la franja bajo la barra de estado sigue el marino de la cabecera.
+        getWindow().getDecorView().setBackgroundResource(R.color.v7_fondo);
+        findViewById(R.id.status_strip).setBackgroundResource(R.color.v7_cabecera);
         scanner = BarcodeScanning.getClient(
                 new BarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build());
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)

@@ -775,6 +775,7 @@ public final class RoundsScreen {
         leyenda.setAlignment(Pos.CENTER_LEFT);
         for (var estado : List.of("Enviado", "Corregido", "Tardío", "Calificando")) {
             var nombre = Ui.support(estado);
+            nombre.setMinWidth(Region.USE_PREF_SIZE); // a 1100 px se dobla el aviso de la derecha, no la palabra
             var item = new HBox(6, marca(estado), nombre);
             item.setAlignment(Pos.CENTER_LEFT);
             leyenda.getChildren().add(item);
