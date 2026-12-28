@@ -22,6 +22,23 @@ public final class Confirmacion {
     /** Clave de {@code DialogPane.getProperties()}: un nodo (el cuadro de color de la esquina) que va antes del cuerpo. */
     public static final String MARCA = "sigebox.marca";
 
+    /**
+     * Receta 28: el cuadro de color de una esquina con su nombre, en una fila con los dos centrados en vertical. El
+     * cuadro mide 12 px y no se estira; {@code claseCuadro} es {@code corner-red} o {@code corner-blue}.
+     */
+    public static javafx.scene.layout.HBox marca(String nombre, String claseCuadro) {
+        var cuadro = new javafx.scene.layout.Region();
+        cuadro.getStyleClass().add(claseCuadro);
+        cuadro.setMinSize(12, 12);
+        cuadro.setPrefSize(12, 12);
+        cuadro.setMaxSize(12, 12);
+        var fila = new javafx.scene.layout.HBox(8, cuadro, new javafx.scene.control.Label(nombre));
+        // Por la línea de base del texto: el borde inferior del cuadro cae en la base, así el cuadro queda a la altura de
+        // las mayúsculas y no por encima del texto, como con CENTER_LEFT.
+        fila.setAlignment(javafx.geometry.Pos.BASELINE_LEFT);
+        return fila;
+    }
+
     private Confirmacion() {
     }
 
@@ -93,6 +110,7 @@ public final class Confirmacion {
             p.getChildren().remove(combo);
             pane.setContent(null);
             combo.setMaxWidth(Double.MAX_VALUE);
+            com.sigebox.central.ui.theme.ActionMenu.vestirAlAbrir(combo); // receta 30: la lista desplegable, como el menú ⋯
             var etiqueta = pane.getContentText();
             cuerpo = new javafx.scene.layout.VBox(Ui.field(etiqueta == null ? "" : etiqueta, combo));
         } else if (cuerpo != null) {

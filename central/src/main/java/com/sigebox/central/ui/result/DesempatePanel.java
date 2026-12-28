@@ -24,14 +24,14 @@ import javafx.stage.Window;
  * capturar la elección de un teléfono perdido y, con las elecciones divididas a la mitad, decide la central. La
  * pantalla no calcula nada: todo sale de {@link ResultService}.
  */
-final class DesempatePanel {
+public final class DesempatePanel {
 
     private DesempatePanel() {
     }
 
     /** Confirma una acción del desempate; la app usa {@link Confirmacion#of} y las pruebas una respuesta fija. */
     @FunctionalInterface
-    interface Confirma {
+    public interface Confirma {
         boolean confirma(Window owner, String texto, String hacer, String quedarse);
     }
 
@@ -57,9 +57,12 @@ final class DesempatePanel {
         return eligieron + " de " + jueces + (eligieron == 1 ? " jueces eligió" : " jueces eligieron");
     }
 
-    static Node of(ResultService service, String fightId, int jueces, Confirma confirma, Label status,
+    public static Node of(ResultService service, String fightId, int jueces, Confirma confirma, Label status,
             Runnable refresh) {
-        var box = new VBox(12, Ui.cardTitle("Empate: los jueces deben elegir ganador"));
+        // Receta 29: el eyebrow DESEMPATE encima del título de la tarjeta.
+        var eyebrow = new Label("DESEMPATE");
+        eyebrow.getStyleClass().add("eyebrow-desempate");
+        var box = new VBox(12, new VBox(4, eyebrow, Ui.cardTitle("Empate: los jueces deben elegir ganador")));
         box.setId("desempate");
         if (!service.desempatePedido(fightId)) {
             var pedir = Ui.primary("Pedir desempate a los jueces");

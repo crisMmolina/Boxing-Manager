@@ -72,6 +72,8 @@ public final class TerminarEnVivo {
         motivo.setCellFactory(l -> new NameCell<>(TerminationService::label));
         motivo.setButtonCell(new NameCell<>(TerminationService::label));
         var esquina = new ComboBox<>(FXCollections.observableArrayList(Esquina.values()));
+        com.sigebox.central.ui.theme.ActionMenu.vestirAlAbrir(motivo);
+        com.sigebox.central.ui.theme.ActionMenu.vestirAlAbrir(esquina);
         esquina.setCellFactory(l -> new NameCell<>(Labels::of, TerminarEnVivo::cuadroDeEsquina));
         esquina.setButtonCell(new NameCell<>(Labels::of, TerminarEnVivo::cuadroDeEsquina));
         var otro = new TextField();

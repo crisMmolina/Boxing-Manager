@@ -5,6 +5,21 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
+import com.sigebox.central.db.Database;
+import com.sigebox.central.db.PeleaRepository;
+import com.sigebox.central.db.RoundRepository;
+import com.sigebox.central.db.TarjetaFinalRepository;
+import com.sigebox.central.db.TarjetaRoundRepository;
+import com.sigebox.central.service.ResultService;
+import com.sigebox.central.ui.result.DesempatePanel;
+import com.sigebox.core.model.EstadoPelea;
+import com.sigebox.core.model.EstadoRound;
+import com.sigebox.core.model.EstadoTarjeta;
+import com.sigebox.core.model.OrigenTarjeta;
+import com.sigebox.core.model.Pelea;
+import com.sigebox.core.model.Round;
+import com.sigebox.core.model.TarjetaFinal;
+import com.sigebox.core.model.TarjetaRound;
 import com.sigebox.central.service.TerminationService;
 import com.sigebox.central.ui.rounds.Confirmacion;
 import com.sigebox.central.ui.termination.TerminarEnVivo;
@@ -45,6 +60,7 @@ import javafx.scene.control.TextInputDialog;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.Paint;
 import javafx.css.PseudoClass;
@@ -382,6 +398,130 @@ class DialogosV7Test {
         }
     }
 
+    /**
+     * Receta 30: las esquinas de radio 12 del menú no muestran un triángulo del fondo (el de {@code .root}) y el
+     * separador es una línea de 1 px de {@code linea}. La esquina se lee de una captura con la escena transparente.
+     */
+    @Test
+    void esquinasYSeparadorDelMenuV7() throws Exception {
+        for (var mode : Theme.Mode.values()) {
+            var st = FxTest.onFx(() -> {
+                if (Theme.mode() != mode) {
+                    Theme.toggle();
+                }
+                var menu = new ActionMenu("Más acciones de la pelea 3");
+                menu.add("Editar la pelea", () -> { });
+                menu.separator();
+                menu.add("Eliminar", () -> { });
+                var raiz = new BorderPane(menu);
+                raiz.getStyleClass().add("app-root");
+                var s = new Stage();
+                var scene = new Scene(raiz, 1100, 700);
+                Theme.apply(scene);
+                s.setScene(scene);
+                s.show();
+                menu.show();
+                return s;
+            });
+            try {
+                Thread.sleep(300);
+                FxTest.onFx(() -> {
+                    var popup = popupDeMenu();
+                    assertNotNull(popup, "el menú debe abrirse");
+                    var escena = popup.getScene();
+                    escena.getRoot().applyCss();
+                    escena.getRoot().layout();
+                    var lista = caja(popup);
+                    var img = escena.snapshot(null);
+                    int x = (int) Math.round(lista.getMinX()) + 1;
+                    int y = (int) Math.round(lista.getMinY()) + 1;
+                    int alfa = (img.getPixelReader().getArgb(x, y) >>> 24) & 0xff;
+                    assertTrue(alfa < 255, "la esquina del menú (" + mode + ") es opaca: alfa=" + alfa
+                            + ", el fondo de la raíz la tapa");
+                    var linea = popup.lookup(".separator .line");
+                    assertNotNull(linea, "el separador pinta su línea");
+                    assertEquals(1.0, caja(linea).getHeight(), 0.01, "el separador mide 1 px (" + mode + ")");
+                    return null;
+                });
+            } finally {
+                cerrar(st);
+            }
+        }
+    }
+
+    /** Receta 30: la lista desplegable de «Esquina ganadora» es la misma lista que el menú ⋯ (superficie, 40 px, Montserrat). */
+    @Test
+    void listaDesplegableComoElMenuV7() throws Exception {
+        for (var mode : Theme.Mode.values()) {
+            var st = ventana(mode);
+            try {
+                var punto = new TerminationService.Punto(3, "2:10");
+                // La comprobación corre en el hilo de JavaFX dentro del bucle del modal: no hace falta onFx.
+                ModalTest.abrirYActuar(() -> TerminarEnVivo.DIALOGS.ask(st, punto), () -> {
+                    // La esquina solo se habilita con un motivo que la pide: se elige uno antes de abrir su lista.
+                    combo(modal(raiz(st)), MotivoTerminacion.class).getSelectionModel().select(
+                            Arrays.stream(MotivoTerminacion.values()).filter(TerminationService::requiresCorner)
+                                    .findFirst().orElseThrow());
+                    var esquina = combo(modal(raiz(st)), Esquina.class);
+                    esquina.show();
+                    try {
+                    var lista = listaAbierta();
+                    assertNotNull(lista, "la lista desplegable debe abrirse (" + mode + ")");
+                    lista.applyCss();
+                    ((Parent) lista).layout();
+                    assertEquals(hex(token(mode, "-sg7-superficie")), hex(fondo(lista)),
+                            "la lista desplegable tiene la superficie de la guía (" + mode + ")");
+                    var celda = (Labeled) lista.lookup(".list-cell");
+                    assertNotNull(celda, "la lista muestra sus opciones");
+                    celda.applyCss();
+                    assertEquals("Montserrat Medium", celda.getFont().getFamily(), "letra de la opción (" + mode + ")");
+                    assertEquals(14.0, celda.getFont().getSize(), 0.01, "tamaño de la opción (" + mode + ")");
+                    assertEquals(40.0, caja(celda).getHeight(), 0.5, "opción de 40 px (receta 30, " + mode + ")");
+                    } finally {
+                        esquina.hide(); // Esc cierra la lista y no el modal: se oculta antes de volver a `abrirYActuar`
+                    }
+                });
+            } finally {
+                cerrar(st);
+            }
+        }
+    }
+
+    /** La lista de la ventana emergente de una lista desplegable abierta, o null. */
+    private static Node listaAbierta() {
+        for (var w : Window.getWindows()) {
+            if (w instanceof PopupWindow p && p.isShowing() && p.getScene() != null
+                    && p.getScene().getRoot().lookup(".list-view") != null) {
+                return p.getScene().getRoot().lookup(".list-view");
+            }
+        }
+        return null;
+    }
+
+    /** Receta 28: el cuadro de la esquina y su nombre van centrados en la misma línea. */
+    @Test
+    void marcaDeEsquinaCentrada() throws Exception {
+        var st = ventana(Theme.Mode.LIGHT);
+        try {
+            FxTest.onFx(() -> {
+                var fila = Confirmacion.marca("Roja", "corner-red");
+                var raiz = (BorderPane) st.getScene().getRoot();
+                raiz.setCenter(fila);
+                raiz.applyCss();
+                raiz.layout();
+                var cuadro = caja(fila.getChildren().get(0));
+                var texto = (Label) fila.getChildren().get(1);
+                // El borde inferior del cuadro cae en la línea de base del texto: a la altura de sus mayúsculas.
+                double base = caja(texto).getMinY() + texto.getBaselineOffset();
+                assertEquals(base, cuadro.getMaxY(), 1.0,
+                        "el cuadro (" + cuadro.getMinY() + "–" + cuadro.getMaxY() + ") no cae en la base del texto (" + base + ")");
+                return null;
+            });
+        } finally {
+            cerrar(st);
+        }
+    }
+
     /** Receta 30: el menú ⋯ es una superficie con radio 12, borde linea y opciones de 40 px. */
     @Test
     void menuDeAccionesV7() throws Exception {
@@ -472,7 +612,10 @@ class DialogosV7Test {
                                 combo(modal, Esquina.class).getSelectionModel().select(Esquina.AZUL);
                             }, out.resolve("terminar-completo-" + sufijo + ".png")),
                             new Paso(() -> cancelar(modal(raiz(st))).pseudoClassStateChanged(FOCUSED, true),
-                                    out.resolve("terminar-foco-" + sufijo + ".png"))));
+                                    out.resolve("terminar-foco-" + sufijo + ".png")),
+                            new Paso(() -> combo(modal(raiz(st)), Esquina.class).show(),
+                                    out.resolve("lista-esquina-" + sufijo + ".png"), true),
+                            new Paso(() -> combo(modal(raiz(st)), Esquina.class).hide(), null)));
 
                     // Textos reales: RoundsScreen.cierreSinJueces / palabraCierre, TerminationScreen y DescuentosPanel.
                     abrirYCapturar(st, () -> Confirmacion.mostrar(Confirmacion.of(
@@ -507,8 +650,108 @@ class DialogosV7Test {
         }
     }
 
+    /**
+     * Receta 29: la tarjeta de Desempate con el panel real ({@code DesempatePanel.of}) dentro de su tarjeta de Resultado,
+     * en los dos temas a 1100×700: sin pedir, «N de M jueces eligieron», dividido con Roja y Azul, y el menú «Capturar
+     * su elección» abierto. Solo con SIGEBOX_SCREENSHOTS. Datos ficticios.
+     */
+    @Test
+    @EnabledIfEnvironmentVariable(named = "SIGEBOX_SCREENSHOTS", matches = ".+")
+    void capturasDeDesempateV7() throws Exception {
+        var out = Path.of(System.getenv("SIGEBOX_SCREENSHOTS"));
+        Files.createDirectories(out);
+        var dir = Files.createTempDirectory("desempate-v7");
+        for (var mode : Theme.Mode.values()) {
+            var sufijo = mode == Theme.Mode.DARK ? "oscuro" : "claro";
+            capturaDesempate(dir, mode, out.resolve("desempate-sin-pedir-" + sufijo + ".png"), 3, 0, false);
+            capturaDesempate(dir, mode, out.resolve("desempate-n-de-m-" + sufijo + ".png"), 3, 2, false);
+            capturaDesempate(dir, mode, out.resolve("desempate-dividido-" + sufijo + ".png"), 2, 2, false);
+            capturaDesempate(dir, mode, out.resolve("desempate-capturar-menu-" + sufijo + ".png"), 3, 2, true);
+        }
+    }
+
+    private static void capturaDesempate(Path dir, Theme.Mode mode, Path file, int jueces, int eligen, boolean menu)
+            throws Exception {
+        FxTest.onFx(() -> {
+            if (Theme.mode() != mode) {
+                Theme.toggle();
+            }
+            return null;
+        });
+        var f = "P" + jueces + eligen + (menu ? "m" : "") + mode;
+        try (var db = Database.open(dir.resolve(f + ".db"))) {
+            var service = new ResultService(db, new ResultService.Broadcaster() {
+                @Override
+                public void fightEnded(String fightId, MotivoTerminacion reason) {
+                }
+
+                @Override
+                public void fightClosed(String fightId) {
+                }
+            });
+            new PeleaRepository(db).save(new Pelea(f, "Ana Pérez", "Bea Ruiz", 1, jueces, EstadoPelea.TERMINADA,
+                    "2026-12-14"));
+            new RoundRepository(db).save(new Round(f, 1, EstadoRound.CERRADO, 1L, 2L, false));
+            int[][] puntos = jueces == 3 ? new int[][] {{10, 9}, {9, 10}, {10, 10}} : new int[][] {{10, 9}, {9, 10}};
+            for (int j = 0; j < jueces; j++) {
+                new TarjetaRoundRepository(db).save(new TarjetaRound(f, j + 1, 1, puntos[j][0], puntos[j][1],
+                        EstadoTarjeta.ENVIADA, OrigenTarjeta.JUEZ, 1L));
+                new TarjetaFinalRepository(db).save(new TarjetaFinal(f, j + 1, "ab".repeat(32), 1L), "firma");
+            }
+            if (eligen > 0) {
+                service.pedirDesempate(f);
+            }
+            for (int j = 1; j <= eligen; j++) {
+                service.capturarDesempate(f, j, j % 2 == 1 ? Esquina.ROJA : Esquina.AZUL);
+            }
+            var stage = FxTest.onFx(() -> {
+                var card = Ui.card();
+                card.getStyleClass().add("resultado-tarjeta");
+                card.getChildren().add(DesempatePanel.of(service, f, jueces, (o, t, h, q) -> false, new Label(),
+                        () -> { }));
+                card.setMaxWidth(Region.USE_PREF_SIZE); // la tarjeta mide lo suyo, como en la página de Resultado
+                card.setMaxHeight(Region.USE_PREF_SIZE);
+                var root = new StackPane(card);
+                root.setPadding(new javafx.geometry.Insets(24));
+                StackPane.setAlignment(card, javafx.geometry.Pos.TOP_LEFT);
+                root.getStyleClass().add("resultado-v7");
+                var s = new Stage();
+                var scene = new Scene(root, 1100, 700);
+                Theme.apply(scene);
+                s.setScene(scene);
+                s.show();
+                return s;
+            });
+            try {
+                if (menu) {
+                    FxTest.onFx(() -> {
+                        ((Button) stage.getScene().lookup("#capturar-3")).fire();
+                        return null;
+                    });
+                    Thread.sleep(400); // un pulso: la lista pinta su hoja y su diseño
+                    FxTest.onFx(() -> {
+                        var pop = popupDeMenu();
+                        assertNotNull(pop, "el menú «Capturar su elección» debe abrirse");
+                        capturar(pop.getScene(), file);
+                        return null;
+                    });
+                } else {
+                    FxTest.onFx(() -> {
+                        capturar(stage.getScene(), file);
+                        return null;
+                    });
+                }
+            } finally {
+                cerrar(stage);
+            }
+        }
+    }
+
     /** Un paso de captura: una acción sobre el diálogo abierto (o ninguna) y el PNG tras esperar un pulso. */
-    private record Paso(Runnable accion, Path captura) {
+    private record Paso(Runnable accion, Path captura, boolean lista) {
+        Paso(Runnable accion, Path captura) {
+            this(accion, captura, false);
+        }
     }
 
     /**
@@ -535,7 +778,10 @@ class DialogosV7Test {
                     var pausa = new PauseTransition(Duration.millis(250));
                     pausa.setOnFinished(e -> {
                         try {
-                            capturar(st.getScene(), actual.captura());
+                            if (actual.captura() != null) {
+                                // La lista desplegable es otra ventana: se captura su escena, no la del modal.
+                                capturar(actual.lista() ? listaAbierta().getScene() : st.getScene(), actual.captura());
+                            }
                         } catch (Throwable t) {
                             fallo.set(t);
                             ModalTest.cerrarTodo();

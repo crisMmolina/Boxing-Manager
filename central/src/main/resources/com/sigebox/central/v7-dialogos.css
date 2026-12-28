@@ -167,9 +167,56 @@
     -fx-text-fill: -sg7-gris;
 }
 
-/* Separador de la lista (receta 30): la línea es «linea» en claro y en oscuro, no el negro de la hoja por defecto. */
+/* Separador de la lista (receta 30): una línea de 1 px de «linea», con el relleno del menú a sus lados. */
+.context-menu.context-menu .separator {
+    -fx-padding: 5px 14px;
+}
+
 .context-menu.context-menu .separator .line {
     -fx-background-color: -sg7-linea;
     -fx-border-color: transparent;
     -fx-background-insets: 0;
+    -fx-min-height: 1px;
+    -fx-pref-height: 1px;
+    -fx-max-height: 1px;
+}
+
+/* Listas desplegables (receta 30): la misma lista que el menú ⋯. Sus opciones, de 40 px en Montserrat Medium. */
+.combo-box-popup .list-view {
+    -fx-background-color: -sg7-superficie;
+    -fx-background-radius: 12px;
+    -fx-border-color: -sg7-linea;
+    -fx-border-radius: 12px;
+    -fx-border-width: 1px;
+    -fx-padding: 6px;
+}
+
+.combo-box-popup .list-view .virtual-flow,
+.combo-box-popup .list-view .virtual-flow > .clipped-container,
+.combo-box-popup .list-view .virtual-flow > .clipped-container > .sheet {
+    -fx-background-color: transparent;
+}
+
+.combo-box-popup .list-view .list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: -sg7-texto;
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 14px;
+    -fx-padding: 0 14px;
+    -fx-min-height: 40px;
+    -fx-pref-height: 40px;
+    -fx-background-radius: 8px;
+}
+
+.combo-box-popup .list-view .list-cell:hover,
+.combo-box-popup .list-view .list-cell:focused,
+.combo-box-popup .list-view .list-cell:filled:selected {
+    -fx-background-color: -sg7-gris-suave;
+}
+
+/* Eyebrow de la tarjeta de Desempate (receta 29): texto pequeño en «texto-2», encima del título. */
+.eyebrow-desempate {
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 12px;
+    -fx-text-fill: -sg7-texto-2;
 }
