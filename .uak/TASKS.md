@@ -4622,6 +4622,24 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.theme.*' --tests 'com.sigebox.central.ui.setup.*' --tests 'com.sigebox.central.ui.rounds.*' --tests 'com.sigebox.central.ui.torneo.*'`
 - **Next step:** `VentanaMinimaV7Test`: Jueces a 1100 px con «192.168.100.138 : 53079» y comparar el texto pintado
 
+## DSK-148 · Pasar a la siguiente pelea de una cartelera no puede trabar la central
+
+- **Type:** fix
+- **Priority:** P1
+- **Estimate:** 0.25 d
+- **Rubric / Spec:** observación de la revisión de DSK-143 (candados de `FuncionService.siguiente`)
+- **Depends on:** DSK-143
+- **Paths:** central/src/main/java/com/sigebox/central/service/FuncionService.java, central/src/test/java/com/sigebox/central/service/SiguienteSinBloqueoTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/service/FightService.java, central/src/main/java/com/sigebox/central/service/CombateService.java, central/src/main/java/com/sigebox/central/db/Database.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - `FuncionService.siguiente` toma los candados en el orden de `crear`, `abrir` y `CombateService.pelearEnVivo`: `FuncionService`, `FightService` y la base (prueba)
+  - Con otra lectura de `FightService` a la mitad, pasar a la siguiente pelea termina y la pelea queda creada (prueba con límite de tiempo)
+  - La cartelera, los lugares copiados y la bitácora quedan igual que antes
+- **Tests:** pasarALaSiguienteNoSeTrabaConUnaLecturaEnCurso
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.service.*'`
+- **Next step:** `SiguienteSinBloqueoTest`: un hilo dentro de `FightService` y otro en `siguiente`
+
 ## AND-058 · Box Juez: foco de teclado visible en todos los botones y «JUEZ N» completo con letra grande
 
 - **Type:** fix
