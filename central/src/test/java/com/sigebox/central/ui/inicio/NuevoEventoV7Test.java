@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sigebox.central.db.Database;
+import com.sigebox.central.db.PeleaRepository;
 import com.sigebox.central.server.SeatTokens;
 import com.sigebox.central.service.FightService;
 import com.sigebox.central.service.FuncionService;
@@ -12,6 +13,7 @@ import com.sigebox.central.service.FuncionService.Esquinas;
 import com.sigebox.central.ui.theme.FxTest;
 import com.sigebox.central.ui.theme.PageHeader;
 import com.sigebox.central.ui.theme.Theme;
+import com.sigebox.core.model.EstadoPelea;
 import java.awt.image.BufferedImage;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -148,12 +150,29 @@ class NuevoEventoV7Test {
         return new NuevoEventoScreen(funciones, id -> { }).build();
     }
 
-    /** Un evento con una pelea cerrada, una saltada y otra por pelear. */
+    /** Último evento de {@link #cartelera()}: su pelea en curso se cierra con {@link #cerrarEnCurso()}. */
+    private String ultimoEvento;
+
+    /** Un evento con sus cuatro estados: una cerrada, una en curso, una saltada y una por pelear. */
     private Node cartelera() {
-        var id = funciones.crear("Velada Inventada", LocalDate.of(2026, 5, 1), 3, 3, List.of(new Esquinas("Ana Uno", "Bea Dos"),
-                new Esquinas("Carla Tres", "Dora Cuatro"), new Esquinas("Eva Cinco", "Fani Seis"))).id();
-        funciones.saltar(id, 2);
+        var id = funciones.crear("Velada Inventada", LocalDate.of(2026, 5, 1), 3, 3, List.of(
+                new Esquinas("Ana Uno", "Bea Dos"), new Esquinas("Carla Tres", "Dora Cuatro"),
+                new Esquinas("Eva Cinco", "Fani Seis"), new Esquinas("Gus Siete", "Hugo Ocho"))).id();
+        var primera = funciones.siguiente(id);
+        new PeleaRepository(db).updateEstado(primera.id(), EstadoPelea.CERRADA);
+        funciones.siguiente(id);
+        funciones.saltar(id, 3);
+        ultimoEvento = id;
         return new CarteleraScreen(funciones, () -> id).build();
+    }
+
+    /** Solo puede haber una pelea sin cerrar en la base: se cierra la de {@link #cartelera()} para armar otra. */
+    private void cerrarEnCurso() {
+        for (var fila : funciones.cartelera(ultimoEvento)) {
+            if (fila.estado() == FuncionService.Estado.EN_CURSO) {
+                new PeleaRepository(db).updateEstado(fila.peleaId(), EstadoPelea.CERRADA);
+            }
+        }
     }
 
     @Test
@@ -168,6 +187,10 @@ class NuevoEventoV7Test {
                 var crear = boton(raiz, "Crear evento");
                 assertEquals(crear, rojas.get(0));
                 assertEquals(Color.web("#B22234"), fondo(crear));
+                // Cualquier botón que pinte el rojo de acción cuenta, tenga o no la clase.
+                var pintados = todos(raiz).stream().filter(n -> n instanceof Button && Color.web("#B22234").equals(fondo(n)))
+                        .toList();
+                assertEquals(List.of(crear), pintados, "el rojo de acción solo lo pinta Crear evento");
                 assertTrue(crear.localToScene(crear.getBoundsInLocal()).getMaxY() <= 700, "se ve sin desplazarse");
 
                 var header = (PageHeader) todos(raiz).stream().filter(PageHeader.class::isInstance).findFirst().orElseThrow();
@@ -199,13 +222,67 @@ class NuevoEventoV7Test {
     }
 
     @Test
+    void elFocoSeVeConAnilloDeDosPixelesEnCampoYEnAccion() throws Exception {
+        for (var modo : Theme.Mode.values()) {
+            enFx(() -> {
+                tema(modo);
+                var color = Color.web(modo == Theme.Mode.LIGHT ? "#0A1F44" : "#F3F5F9"); // -sg7-texto
+                var stage = new Stage(StageStyle.UNDECORATED);
+                stage.setOpacity(0);
+                var scene = escena(nuevoEvento(), 860, 700);
+                stage.setScene(scene);
+                stage.show();
+                try {
+                    var raiz = scene.getRoot();
+                    var nombre = (TextField) todos(raiz).stream().filter(TextField.class::isInstance).findFirst().orElseThrow();
+                    nombre.requestFocus();
+                    raiz.applyCss();
+                    raiz.layout();
+                    assertTrue(nombre.isFocused(), "el campo Nombre recibe el foco");
+                    assertAnillo(nombre, color, "campo con foco");
+
+                    var crear = boton(raiz, "Crear evento");
+                    crear.requestFocus();
+                    raiz.applyCss();
+                    raiz.layout();
+                    assertTrue(crear.isFocused(), "Crear evento recibe el foco");
+                    assertAnillo(crear, color, "acción con foco");
+                } finally {
+                    stage.close();
+                }
+                return null;
+            });
+        }
+    }
+
+    /** Un borde de 2 px del color dado: el anillo de foco de v7 (§6). */
+    private static void assertAnillo(Node n, Color color, String que) {
+        var borde = ((Region) n).getBorder();
+        assertTrue(borde != null && !borde.getStrokes().isEmpty(), que + ": tiene borde");
+        var trazo = borde.getStrokes().get(0);
+        assertEquals(color, trazo.getTopStroke(), que + ": color del anillo");
+        assertEquals(2.0, trazo.getWidths().getTop(), 0.01, que + ": grosor del anillo");
+    }
+
+    @Test
     void laCarteleraUsaEstadosConPunto() throws Exception {
+        estadosDeLaCartelera(Theme.Mode.LIGHT);
+    }
+
+    @Test
+    void laCarteleraUsaEstadosConPuntoEnOscuro() throws Exception {
+        estadosDeLaCartelera(Theme.Mode.DARK);
+    }
+
+    private void estadosDeLaCartelera(Theme.Mode modo) throws Exception {
         enFx(() -> {
+            tema(modo);
+            boolean claro = modo == Theme.Mode.LIGHT;
             var raiz = escena(cartelera(), 860, 700).getRoot();
             todoEnMontserrat(raiz);
             assertEquals(0, conClase(raiz, "accion-principal").size(), "solo se consulta");
             var filas = conClase(raiz, "cartelera-fila");
-            assertEquals(3, filas.size());
+            assertEquals(4, filas.size());
             var x = filas.stream().map(f -> conClase(f, "cartelera-franja-blue").get(0)).map(f -> f.localToScene(0, 0).getX())
                     .distinct().toList();
             assertEquals(1, x.size(), "las franjas van en la misma columna en todas las filas: " + x);
@@ -214,9 +291,23 @@ class NuevoEventoV7Test {
                 assertEquals(1, conClase(fila, "cartelera-franja-red").size());
                 assertEquals(1, conClase(fila, "cartelera-franja-blue").size());
                 assertEquals(1, conClase(fila, "cartelera-punto").size(), "el estado lleva punto y texto (§5.6)");
+                assertFalse(((Label) conClase(fila, "cartelera-estado").get(0)).getText().isBlank());
             }
-            assertEquals(Color.web("#6A421D"), fondo(conClase(filas.get(1), "cartelera-punto").get(0)), "saltada: ámbar");
-            assertEquals(Color.web("#1F4FA8"), fondo(conClase(filas.get(0), "cartelera-punto").get(0)), "por pelear: azul");
+            // Orden de la fixture: cerrada, en curso, saltada, por pelear. Colores de §5.6 en cada tema.
+            var punto = new Color[] {
+                Color.web(claro ? "#475266" : "#C5CCD8"), // cerrada: gris
+                Color.web(claro ? "#B22234" : "#FF7A8A"), // en curso: rojo-esquina
+                Color.web(claro ? "#6A421D" : "#F2CF7A"), // saltada: ámbar
+                Color.web(claro ? "#1F4FA8" : "#8DB4F0"), // por pelear: azul-esquina
+            };
+            for (int i = 0; i < punto.length; i++) {
+                assertEquals(punto[i], fondo(conClase(filas.get(i), "cartelera-punto").get(0)), "punto de la fila " + (i + 1));
+            }
+            // §5.5: solo la fila en curso va activa, con fondo rojo-suave.
+            assertEquals(Color.web(claro ? "#F7E9EA" : "#3B1A23"), fondo(filas.get(1)), "fila en curso: rojo-suave");
+            for (int i : new int[] {0, 2, 3}) {
+                assertTrue(conClase(filas.get(i), "activa").isEmpty(), "solo la fila en curso va activa");
+            }
             return null;
         });
     }
@@ -241,10 +332,13 @@ class NuevoEventoV7Test {
             var tono = modo == Theme.Mode.LIGHT ? "claro" : "oscuro";
             enFx(() -> {
                 tema(modo);
+                // Ventana de 1280 × 800 o 1100 × 700 menos la barra lateral de 240 px (v7 §5.1): la columna de contenido.
                 for (int ancho : new int[] {1040, 860}) {
+                    int alto = ancho == 1040 ? 800 : 700;
                     var sufijo = "-" + (ancho == 1040 ? "1280" : "1100") + "-" + tono + ".png";
-                    guardar(out.resolve("nuevo-evento" + sufijo), escena(nuevoEvento(), ancho, 700).snapshot(null));
-                    guardar(out.resolve("cartelera" + sufijo), escena(cartelera(), ancho, 700).snapshot(null));
+                    guardar(out.resolve("nuevo-evento" + sufijo), escena(nuevoEvento(), ancho, alto).snapshot(null));
+                    guardar(out.resolve("cartelera" + sufijo), escena(cartelera(), ancho, alto).snapshot(null));
+                    cerrarEnCurso();
                 }
                 var error = escena(nuevoEvento(), 860, 700);
                 ((DatePicker) todos(error.getRoot()).stream().filter(DatePicker.class::isInstance).findFirst().orElseThrow())
