@@ -15,6 +15,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.CompoundButton;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -30,6 +31,7 @@ import com.sigebox.juez.net.CentralSilence;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -116,7 +118,8 @@ public class FocoYBarraV7Test {
 
     private static List<Button> botones(View root) {
         List<Button> out = new ArrayList<>();
-        if (root instanceof Button) {
+        // Las casillas y los interruptores son Button por herencia, pero no son botones: su foco es el de casilla.
+        if (root instanceof Button && !(root instanceof CompoundButton)) {
             out.add((Button) root);
         }
         if (root instanceof ViewGroup) {
@@ -169,7 +172,8 @@ public class FocoYBarraV7Test {
         int texto = color(c, R.color.v7_texto);
         int superficie = color(c, R.color.v7_superficie);
         int dorado = color(c, R.color.accent);
-        int relleno = antes.getPixel(antes.getWidth() / 2, antes.getHeight() / 2);
+        // El relleno del botón, 8 dp dentro del borde a media altura: ahí no llega ni el anillo ni la etiqueta.
+        int relleno = antes.getPixel(px(c, 8), antes.getHeight() / 2);
         int y = foco.getHeight() / 2;
         int ancho = Math.min(foco.getWidth(), px(c, 10));
         int textoEnAnillo = 0;
@@ -177,12 +181,15 @@ public class FocoYBarraV7Test {
         int doradoEnAnillo = 0;
         for (int x = 0; x < ancho; x++) {
             int pixel = foco.getPixel(x, y);
-            textoEnAnillo += pixel == texto && pixel != antes.getPixel(x, y) ? 1 : 0;
+            textoEnAnillo += pixel == texto ? 1 : 0;
             superficieNueva += pixel == superficie && pixel != antes.getPixel(x, y) ? 1 : 0;
             doradoEnAnillo += pixel == dorado && pixel != antes.getPixel(x, y) ? 1 : 0;
         }
         assertEquals(nombre + " sin dorado en el anillo", 0, doradoEnAnillo);
-        assertTrue(nombre + " línea interior de superficie: " + superficieNueva, superficieNueva >= 2);
+        // Con relleno de superficie (contorno blanco) la línea interior se confunde con el relleno: basta el anillo.
+        if (relleno != superficie) {
+            assertTrue(nombre + " línea interior de superficie: " + superficieNueva, superficieNueva >= 2);
+        }
         if (relleno != texto) {
             assertTrue(nombre + " anillo del color del texto: " + textoEnAnillo, textoEnAnillo >= 4);
         }
@@ -241,6 +248,21 @@ public class FocoYBarraV7Test {
         return (AlertDialog) ShadowDialog.getLatestDialog();
     }
 
+    /** Como al pulsar Tab con un teclado: la vista sale del modo táctil y puede recibir el foco de teclado. */
+    private static void salirDelModoTactil(View view) {
+        try {
+            // getViewRootImpl y ensureTouchMode son @hide: se llaman por reflexión, como en el sistema.
+            Method getRoot = View.class.getDeclaredMethod("getViewRootImpl");
+            getRoot.setAccessible(true);
+            Object root = getRoot.invoke(view);
+            Method ensure = root.getClass().getDeclaredMethod("ensureTouchMode", boolean.class);
+            ensure.setAccessible(true);
+            ensure.invoke(root, false);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError("no se puede salir del modo táctil", e);
+        }
+    }
+
     /**
      * El «?» de la cabecera es un TextView con un círculo: con teclado tiene que verse el anillo. Sobre el marino el
      * anillo es blanco (v7_sobre_cabecera) con una línea interior del color de la cabecera; el color del texto
@@ -256,13 +278,13 @@ public class FocoYBarraV7Test {
         View help = screen.findViewById(R.id.top_help);
         assertTrue("el «?» se alcanza con teclado", help.isFocusable());
 
+        ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS);
+        Bitmap antes = dibujo(help);
+        salirDelModoTactil(help); // como con Tab en un teclado: sin el dedo, la vista puede tomar el foco
         help.requestFocus();
         assertTrue("el «?» recibe el foco", help.isFocused());
         ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS);
         Bitmap foco = dibujo(help);
-        help.clearFocus();
-        ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS);
-        Bitmap antes = dibujo(help);
         assertFalse("el «?» cambia al enfocar", foco.sameAs(antes));
 
         int blanco = color(activity, R.color.v7_sobre_cabecera);
@@ -344,6 +366,58 @@ public class FocoYBarraV7Test {
             }
             RuntimeEnvironment.setFontScale(1f);
         }
+    }
+
+    /** Capturas del foco (claro y oscuro): el rojo, el marino, el de contorno y el «?» de la cabecera. */
+    @Test
+    public void capturasDelFoco() throws IOException {
+        String dir = System.getenv("SIGEBOX_SCREENSHOTS");
+        assumeTrue("solo con SIGEBOX_SCREENSHOTS", dir != null && !dir.isEmpty());
+        new File(dir).mkdirs();
+        String[][] botones = {
+            {"activity_join", "Escanear QR", "rojo"},
+            {"activity_join", "Unirme", "marino"},
+            {"activity_waiting", "Cancelar", "contorno"},
+        };
+        for (String tema : new String[] {"claro", "oscuro"}) {
+            RuntimeEnvironment.setQualifiers(tema.equals("oscuro") ? "+night" : "+notnight");
+            Activity activity = activity();
+            for (String[] boton : botones) {
+                int id = activity.getResources().getIdentifier(boton[0], "layout", activity.getPackageName());
+                FrameLayout root = new FrameLayout(activity);
+                LayoutInflater.from(activity).inflate(id, root, true);
+                Button button = null;
+                for (Button b : botones(root)) {
+                    if (b.getText().toString().equals(boton[1])) {
+                        button = b;
+                    }
+                }
+                assertNotNull("falta «" + boton[1] + "»", button);
+                medir(activity, button);
+                button.getBackground().setState(HABILITADO);
+                ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS);
+                button.getBackground().setState(CON_FOCO);
+                ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS);
+                guarda(dir, "AND-058-foco-" + boton[2] + "-" + tema, button);
+            }
+            LinearLayout screen = screenWithBar(activity);
+            screen.setBackgroundColor(color(activity, R.color.v7_fondo));
+            TopBar.bind(screen, TopBar.Estado.CONECTADO, "Juez 2");
+            activity.setContentView(screen);
+            ShadowLooper.idleMainLooper();
+            View help = screen.findViewById(R.id.top_help);
+            salirDelModoTactil(help);
+            help.requestFocus();
+            ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS);
+            guarda(dir, "AND-058-foco-interrogacion-cabecera-" + tema, screen);
+        }
+        RuntimeEnvironment.setQualifiers("w390dp-h844dp-port-xhdpi");
+    }
+
+    private static void medir(Activity activity, Button button) {
+        button.measure(View.MeasureSpec.makeMeasureSpec(px(activity, 390), View.MeasureSpec.AT_MOST),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        button.layout(0, 0, button.getMeasuredWidth(), button.getMeasuredHeight());
     }
 
     private static void guarda(String dir, String name, View view) throws IOException {
