@@ -254,10 +254,15 @@
 .elegir-pelea-lista .list-cell:filled:hover {
     -fx-background-color: -sg7-fondo;
 }
+/* La fila elegida: marino con borde de 2 px en el color del texto (se ve en claro y oscuro: en oscuro, marino sobre
+   la superficie sale a 1.25:1). El relleno baja 2 px en cada lado para que la fila no se mueva al elegirla. */
 .elegir-pelea-lista .list-cell:filled:selected,
 .elegir-pelea-lista .list-cell:filled:selected:hover {
     -fx-background-color: -sg7-marino;
     -fx-text-fill: -sg7-sobre;
+    -fx-border-color: -sg7-texto;
+    -fx-border-width: 2px;
+    -fx-padding: 8px 12px 8px 12px;
 }
 /* Los textos de la fila (Ui.cardTitle, Ui.support, Ui.body) traen su propio color: en la fila elegida van en sobre. */
 .elegir-pelea-lista .list-cell:filled:selected .label {
@@ -291,8 +296,10 @@
 
 /* «Escoger otra pelea» en En vivo: la tarjeta de la pantalla pone -sg-surface-2 en gris-suave y el botón secundario
    lo toma de fondo. Aquí va en contorno, como en Evento y Resultado. */
+/* En vivo: el mismo borde marino que «Escoger otra pelea» en Evento y Resultado (§5.15), no el gris del campo. */
 #en-vivo-escoger-otra {
     -fx-background-color: -sg7-superficie;
+    -fx-border-color: -sg7-marino;
 }
 
 /* El mensaje de la lista vacía o sin resultados (placeholder de la lista de escoger): con aire alrededor. */

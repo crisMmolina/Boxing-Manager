@@ -12,6 +12,7 @@ import java.util.Optional;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
+import javafx.beans.binding.Bindings;
 import javafx.beans.binding.DoubleBinding;
 import javafx.geometry.Pos;
 import javafx.scene.input.KeyCode;
@@ -167,7 +168,7 @@ public final class ElegirPelea {
         var vista = new ListView<PeleaDelEvento>();
         vista.setId("elegir-pelea-lista");
         vista.getStyleClass().add("elegir-pelea-lista");
-        vista.setCellFactory(l -> new Fila());
+        vista.setCellFactory(l -> new Fila(vista));
         vista.setPrefHeight(320);
         // Desde el buscador, la flecha abajo lleva el foco a la lista; Enter y Esc los atiende el diálogo.
         buscar.setOnKeyPressed(e -> {
@@ -244,11 +245,22 @@ public final class ElegirPelea {
 
     /** Una pelea de la lista: número, división y las dos esquinas con su club (el texto dice cuál es cada una). */
     private static final class Fila extends ListCell<PeleaDelEvento> {
+        /** La lista de la que es fila: su ancho, no el de la celda, marca lo que cabe. */
+        private final ListView<PeleaDelEvento> lista;
+
+        Fila(ListView<PeleaDelEvento> lista) {
+            this.lista = lista;
+        }
+
         /**
-         * El ancho útil de la fila. Un texto con ajuste de línea pide su ancho sin cortar y empujaría la lista a un
-         * desplazamiento horizontal: cada texto se limita a este ancho para que se ajuste dentro de la fila.
+         * Lo que cabe en la fila quitándole {@code resta} px (márgenes, punto, relleno). Un texto con ajuste de línea
+         * pide su ancho sin cortar y empujaría la lista a un desplazamiento horizontal, así que cada texto se limita a
+         * este ancho. Nunca negativo: una celda recién creada mide 0, y con un ancho negativo la altura de la fila sale
+         * mal y la lista deja de llenarse (DSK-131, crítica: «hueco» bajo la segunda pelea).
          */
-        private final DoubleBinding ancho = widthProperty().subtract(44);
+        private DoubleBinding anchoMenos(double resta) {
+            return Bindings.createDoubleBinding(() -> Math.max(0, lista.getWidth() - resta), lista.widthProperty());
+        }
 
         @Override
         protected void updateItem(PeleaDelEvento p, boolean vacia) {
@@ -261,7 +273,7 @@ public final class ElegirPelea {
             var numero = Ui.cardTitle("Pelea " + p.numero());
             numero.getStyleClass().add("elegir-numero");
             var division = Ui.support(TorneoQuery.titulo(p.division()));
-            division.maxWidthProperty().bind(ancho.subtract(120));
+            division.maxWidthProperty().bind(anchoMenos(164));
             var cabecera = new HBox(12, numero, division);
             cabecera.setAlignment(Pos.CENTER_LEFT);
             setGraphic(new VBox(4, cabecera, esquina(p.roja().nombre(), p.roja().club(), true),
@@ -274,7 +286,7 @@ public final class ElegirPelea {
         private HBox esquina(String nombre, String club, boolean roja) {
             var texto = (roja ? "Roja: " : "Azul: ") + nombre + (club == null || club.isBlank() ? "" : " · " + club);
             var etiqueta = Ui.body(texto);
-            etiqueta.maxWidthProperty().bind(ancho.subtract(24));
+            etiqueta.maxWidthProperty().bind(anchoMenos(68));
             var fila = new HBox(8, Ui.cornerDot(roja), etiqueta);
             fila.setAlignment(Pos.CENTER_LEFT);
             return fila;

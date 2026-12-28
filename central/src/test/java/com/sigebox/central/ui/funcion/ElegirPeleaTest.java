@@ -2,6 +2,7 @@ package com.sigebox.central.ui.funcion;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -56,6 +57,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -63,7 +65,6 @@ import java.util.Optional;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -74,6 +75,7 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.image.WritableImage;
@@ -403,7 +405,6 @@ class ElegirPeleaTest {
         assertEquals(1, iniciadas[0]);
     }
 
-
     /**
      * DSK-131 (1100 × 700): al sumar «Escoger otra pelea», la acción principal «Iniciar pelea 1» queda en la primera
      * línea de la fila de Evento; si baja de línea, bajan las secundarias.
@@ -447,6 +448,222 @@ class ElegirPeleaTest {
         double primera = alturas.values().stream().min(Double::compare).orElseThrow();
         assertEquals(primera, alturas.get("Iniciar pelea 1"), 0.5,
                 "la principal debe quedar en la primera línea: " + alturas);
+    }
+
+    // ------------------------------------------------------------------ la lista pinta todas (DSK-131, crítica)
+
+    @Test
+    void laListaPintaLasCuatroPeleasSinHuecoA1100() throws Exception {
+        sortear();
+        var lista = flow.porPelear();
+        assertEquals(4, lista.size());
+        medirEnModal(lista, lv -> asertarSinHueco(lv, "cuatro peleas"));
+    }
+
+    @Test
+    void laListaConTreintaPeleasNoDejaHuecoYSeAlcanzanTodas() throws Exception {
+        var lista = peleasSinteticas(30, "Ana Ficticia", "Club Norte", "Berta Ficticia", "Club Sur");
+        medirEnModal(lista, lv -> {
+            asertarSinHueco(lv, "treinta peleas, nombres cortos");
+            lv.scrollTo(29);
+            pintar(lv);
+            assertTrue(filasPintadas(lv).containsKey(29), "la pelea 30 se alcanza bajando la lista");
+        });
+    }
+
+    @Test
+    void conNombresLargosTreintaPeleasNoDejanHueco() throws Exception {
+        var lista = peleasSinteticas(30,
+                "Carla Ficticia de la Gran Montaña Dos Tercera Parte", "Club Deportivo Ficticio de la Región Norte",
+                "Dora Ficticia Cuatro de la Costa Alta Oeste", "Club Oeste Metropolitano Regional Ficticio");
+        medirEnModal(lista, lv -> asertarSinHueco(lv, "treinta peleas, nombres largos"));
+    }
+
+    @Test
+    void despuesDeFiltrarYBorrarElFiltroLaListaSigueSinHueco() throws Exception {
+        sortear();
+        var lista = flow.porPelear();
+        medirEnModal(lista, lv -> {
+            var buscar = (TextField) lv.getScene().lookup(".elegir-pelea-buscar");
+            asertarSinHueco(lv, "antes de filtrar");
+            buscar.setText("sésar");
+            pintar(lv);
+            asertarSinHueco(lv, "filtrada");
+            buscar.setText("");
+            pintar(lv);
+            asertarSinHueco(lv, "al borrar el filtro");
+        });
+    }
+
+    @Test
+    void laFilaElegidaTieneBordeDeTresAUnoContraLaSuperficieEnAmbosTemas() throws Exception {
+        var lista = peleasSinteticas(4, "Ana Ficticia", "Club Norte", "Berta Ficticia", "Club Sur");
+        for (var modo : Theme.Mode.values()) {
+            FxTest.onFx(() -> {
+                if (Theme.mode() != modo) {
+                    Theme.toggle();
+                }
+                return null;
+            });
+            var medida = medirFilaElegida(lista);
+            assertTrue(medida[0] >= 3.0, modo + ": el borde de la fila elegida sale a "
+                    + String.format("%.2f", medida[0]) + ":1 contra la superficie (se pide 3:1)");
+            assertEquals(medida[2], medida[1], 0.5, modo + ": la fila elegida mueve su texto en horizontal");
+            assertEquals(medida[4], medida[3], 0.5, modo + ": la fila elegida mueve su texto en vertical");
+            assertTrue(medida[5] < 0.3, modo + ": el relleno de la fila elegida sigue siendo marino");
+        }
+    }
+
+    /**
+     * Pinta la vista de la lista en una ventana mostrada y mide la fila 0 (elegida) y la 1, en el hilo de JavaFX. Se usa
+     * la misma vista que {@link ElegirPelea#DIALOGS}; el marco del diálogo no cambia el color de la fila.
+     */
+    private static double[] medirFilaElegida(List<PeleaDelEvento> lista) throws Exception {
+        var ventana = ventana(1100, 700);
+        try {
+            return FxTest.onFx(() -> {
+                var vista = ElegirPelea.vista(lista);
+                ventana.getScene().setRoot(vista.nodo());
+                ventana.getScene().getRoot().applyCss();
+                ventana.getScene().getRoot().layout();
+                var lv = vista.lista();
+                var elegida = celda(lv, 0);
+                var otra = celda(lv, 1);
+                var foto = lv.snapshot(new javafx.scene.SnapshotParameters(), null).getPixelReader();
+                var fx = posicionEnLista(lv, elegida, true);
+                var fy = posicionEnLista(lv, elegida, false);
+                var ox = posicionEnLista(lv, otra, true);
+                var oy = posicionEnLista(lv, otra, false);
+                var borde = foto.getColor((int) fx + 1, (int) (fy + elegida.getHeight() / 2));
+                var superficie = foto.getColor((int) ox + 1, (int) (oy + otra.getHeight() / 2));
+                var txtElegida = etiquetaPelea(elegida).localToScene(etiquetaPelea(elegida).getBoundsInLocal());
+                var txtOtra = etiquetaPelea(otra).localToScene(etiquetaPelea(otra).getBoundsInLocal());
+                return new double[] {
+                        contraste(borde, superficie),
+                        txtElegida.getMinX() - fx,
+                        txtOtra.getMinX() - ox,
+                        txtElegida.getMinY() - fy,
+                        txtOtra.getMinY() - oy,
+                        foto.getColor((int) fx + 8, (int) fy + 4).getRed() };
+            });
+        } finally {
+            FxTest.onFx(() -> {
+                ventana.close();
+                return null;
+            });
+        }
+    }
+
+    private static javafx.scene.control.ListCell<?> celda(ListView<?> lv, int indice) {
+        for (var n : lv.lookupAll(".list-cell")) {
+            var c = (javafx.scene.control.ListCell<?>) n;
+            if (c.getIndex() == indice && !c.isEmpty()) {
+                return c;
+            }
+        }
+        throw new AssertionError("la lista no pinta la fila " + indice);
+    }
+
+    /** La etiqueta «Pelea N» de una fila (la primera línea del texto). */
+    private static javafx.scene.control.Label etiquetaPelea(javafx.scene.control.ListCell<?> c) {
+        for (var n : c.lookupAll(".label")) {
+            if (n instanceof javafx.scene.control.Label l && l.getText() != null && l.getText().startsWith("Pelea ")) {
+                return l;
+            }
+        }
+        throw new AssertionError("la fila no tiene su etiqueta «Pelea»");
+    }
+
+    /** Posición izquierda (horizontal) o superior de {@code nodo} dentro de {@code lv}. */
+    private static double posicionEnLista(ListView<?> lv, javafx.scene.Node nodo, boolean horizontal) {
+        var en = nodo.localToScene(nodo.getBoundsInLocal());
+        var lista = lv.localToScene(lv.getBoundsInLocal());
+        return horizontal ? en.getMinX() - lista.getMinX() : en.getMinY() - lista.getMinY();
+    }
+
+    /** Contraste WCAG entre dos colores opacos (1:1 a 21:1). */
+    private static double contraste(javafx.scene.paint.Color a, javafx.scene.paint.Color b) {
+        double la = luminancia(a);
+        double lb = luminancia(b);
+        return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+    }
+
+    private static double luminancia(javafx.scene.paint.Color c) {
+        return 0.2126 * lineal(c.getRed()) + 0.7152 * lineal(c.getGreen()) + 0.0722 * lineal(c.getBlue());
+    }
+
+    private static double lineal(double v) {
+        return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    }
+
+    /** Abre el diálogo real a 1100 × 700 con {@code lista} y corre {@code medir} con la lista ya pintada. */
+    private static void medirEnModal(List<PeleaDelEvento> lista, java.util.function.Consumer<ListView<?>> medir)
+            throws Exception {
+        var ventana = ventana(1100, 700);
+        try {
+            ModalTest.abrirYActuar(() -> ElegirPelea.DIALOGS.elegir(lista), () -> {
+                var lv = (ListView<?>) ventana.getScene().lookup("#elegir-pelea-lista");
+                pintar(lv);
+                medir.accept(lv);
+            });
+        } finally {
+            FxTest.onFx(() -> {
+                ventana.close();
+                return null;
+            });
+        }
+    }
+
+    /** Aplica el estilo y el diseño de la escena: la lista vuelve a repartir sus filas. */
+    private static void pintar(ListView<?> lv) {
+        var raiz = lv.getScene().getRoot();
+        raiz.applyCss();
+        raiz.layout();
+    }
+
+    /** Filas con contenido que la lista pinta ahora: índice y borde inferior, medido dentro de la lista. */
+    private static java.util.Map<Integer, Double> filasPintadas(ListView<?> lv) {
+        var out = new java.util.TreeMap<Integer, Double>();
+        var arriba = lv.localToScene(lv.getBoundsInLocal()).getMinY();
+        for (var n : lv.lookupAll(".list-cell")) {
+            var c = (javafx.scene.control.ListCell<?>) n;
+            if (!c.isEmpty() && c.getItem() != null && c.isVisible() && c.getIndex() >= 0) {
+                out.put(c.getIndex(), c.localToScene(c.getBoundsInLocal()).getMaxY() - arriba);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Sin hueco: si quedan peleas sin pintar después de la última pintada, esa última llega al borde de la lista (con
+     * 40 px de margen). Las pintadas son contiguas desde la primera.
+     */
+    private static void asertarSinHueco(ListView<?> lv, String caso) {
+        var pintadas = filasPintadas(lv);
+        int total = lv.getItems().size();
+        assertFalse(pintadas.isEmpty(), caso + ": la lista no pinta ninguna pelea");
+        int ultima = java.util.Collections.max(pintadas.keySet());
+        assertEquals(pintadas.size(), ultima + 1, caso + ": filas pintadas no contiguas " + pintadas.keySet());
+        if (ultima < total - 1) {
+            double borde = pintadas.get(ultima);
+            assertTrue(borde >= lv.getHeight() - 40,
+                    caso + ": hueco de " + Math.round(lv.getHeight() - borde) + " px bajo la fila " + (ultima + 1)
+                            + " de " + total + " (alto de la lista " + Math.round(lv.getHeight()) + ")");
+        }
+    }
+
+    /** {@code n} peleas por pelear con el mismo nombre base, numeradas desde la 1. */
+    private static List<PeleaDelEvento> peleasSinteticas(int n, String roja, String clubRoja, String azul,
+            String clubAzul) {
+        var out = new ArrayList<PeleaDelEvento>();
+        var division = new TorneoService.Division(1L, "FEMENIL", "SUB 15", "54", "", 1, 4, false);
+        for (int i = 1; i <= n; i++) {
+            out.add(new PeleaDelEvento(i, 1, (long) i, division,
+                    new SesionService.Esquina(i, roja + " " + i, clubRoja),
+                    new SesionService.Esquina(1000L + i, azul + " " + i, clubAzul),
+                    Estado.POR_PELEAR, null, null));
+        }
+        return out;
     }
 
     // ------------------------------------------------------------------ teclado y diálogo real
@@ -561,7 +778,6 @@ class ElegirPeleaTest {
             Thread.sleep(20);
         }
     }
-
 
     // ------------------------------------------------------------------ capturas (SIGEBOX_SCREENSHOTS)
 
