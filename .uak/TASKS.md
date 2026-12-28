@@ -4379,7 +4379,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Priority:** P1
 - **Estimate:** 1 d
 - **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §E · punto 4 · docs/design/v7.md §8 (recetas de QA-016)
-- **Depends on:** QA-016, DSK-132
+- **Depends on:** QA-016
 - **Paths:** central/src/main/java/com/sigebox/central/ui/termination/TerminarEnVivo.java, central/src/main/java/com/sigebox/central/ui/termination/TerminationScreen.java, central/src/main/java/com/sigebox/central/ui/rounds/Confirmacion.java, central/src/main/java/com/sigebox/central/ui/rounds/DescuentosPanel.java, central/src/main/java/com/sigebox/central/ui/result/DesempatePanel.java, central/src/main/java/com/sigebox/central/ui/theme/Modal.java, central/src/main/java/com/sigebox/central/ui/theme/ActionMenu.java, central/src/main/resources/com/sigebox/central/v7-dialogos.css, central/src/test/java/com/sigebox/central/ui/theme/DialogosV7Test.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
