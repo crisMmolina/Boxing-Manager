@@ -126,10 +126,17 @@ class EnVivoClubTest {
             }
         }
 
+        /** El combate que clubes() deja listo, a la espera de su pelea. */
+        private Long combatePendiente;
+
         /** Una pelea en curso con sus jueces (en orden de asiento) y el round 2 abierto. */
         void pelea(String id, String roja, String azul, List<String> jueces) {
             new PeleaRepository(db).save(new Pelea(id, roja, azul, 3, jueces.size(), EstadoPelea.EN_CURSO,
                     "2026-12-01"));
+            if (combatePendiente != null) { // el combate de clubes() apunta a su pelea ya guardada (clave externa)
+                new CombateRepository(db).asignarPelea(combatePendiente, id);
+                combatePendiente = null;
+            }
             var lugares = new LugarJuezRepository(db);
             for (int seat = 1; seat <= jueces.size(); seat++) {
                 lugares.save(new LugarJuez(id, seat, jueces.get(seat - 1), "D-" + seat, "fp",
@@ -150,7 +157,7 @@ class EnVivoClubTest {
             peleadores.save(new PeleadorRow(0, f.id(), azul, clubAzul, "Varonil", "Juvenil", "60 kg", false));
             var combates = new CombateRepository(db);
             long combate = combates.save(new CombateRow(0, division, 1, 1, null, null, null, null, false));
-            combates.asignarPelea(combate, id);
+            combatePendiente = combate; // se asigna en pelea(): la pelea todavía no existe, y crear el evento no debe ver una pelea abierta
         }
 
         /** La pantalla de En vivo; sigue la pelea que diga {@link #actual}. Se llama en el hilo de JavaFX. */
@@ -218,8 +225,8 @@ class EnVivoClubTest {
     @Test
     void enVivoMuestraElClubBajoElNombre() throws Exception {
         try (var p = new Pantalla(dir)) {
-            p.pelea(F, "Marco Reyes", "Luis Vega", JUECES_3);
             p.clubes(F, "Marco Reyes", "Luis Vega", "Club Tlalpan", "Club Coyoacán");
+            p.pelea(F, "Marco Reyes", "Luis Vega", JUECES_3);
             p.actual.set(F);
             FxTest.onFx(() -> {
                 var pantalla = p.pantalla();
@@ -246,8 +253,8 @@ class EnVivoClubTest {
     @Test
     void losClubesNoSeCruzan() throws Exception {
         try (var p = new Pantalla(dir)) {
-            p.pelea(F, "Marco Reyes", "Luis Vega", JUECES_3);
             p.clubes(F, "Marco Reyes", "Luis Vega", "Club Tlalpan", "Club Coyoacán");
+            p.pelea(F, "Marco Reyes", "Luis Vega", JUECES_3);
             p.actual.set(F);
             FxTest.onFx(() -> {
                 var pantalla = p.pantalla();
@@ -298,8 +305,8 @@ class EnVivoClubTest {
     @Test
     void alPasarAUnaPeleaSinClubNoQuedaElAnterior() throws Exception {
         try (var p = new Pantalla(dir)) {
-            p.pelea(F, "Marco Reyes", "Luis Vega", JUECES_3);
             p.clubes(F, "Marco Reyes", "Luis Vega", "Club Tlalpan", "Club Coyoacán");
+            p.pelea(F, "Marco Reyes", "Luis Vega", JUECES_3);
             p.pelea(F2, "Sin Club Roja", "Sin Club Azul", JUECES_3);
             p.actual.set(F);
             var escena = FxTest.onFx(() -> {
@@ -339,8 +346,8 @@ class EnVivoClubTest {
     @Test
     void sinPeleaEnCursoNoQuedaNingunClub() throws Exception {
         try (var p = new Pantalla(dir)) {
-            p.pelea(F, "Marco Reyes", "Luis Vega", JUECES_3);
             p.clubes(F, "Marco Reyes", "Luis Vega", "Club Tlalpan", "Club Coyoacán");
+            p.pelea(F, "Marco Reyes", "Luis Vega", JUECES_3);
             p.actual.set(F);
             var escena = FxTest.onFx(() -> {
                 var e = EnVivoEscena.montar(p.pantalla(), 1280, 800);
@@ -398,9 +405,9 @@ class EnVivoClubTest {
     @Test
     void a1100x700ConCincoJuecesYClubLargoLasTarjetasSiguenAlineadas() throws Exception {
         try (var p = new Pantalla(dir)) {
-            p.pelea(F, "Marco Antonio Reyes Villanueva de la Cruz", "Luis Enrique Vega Ortiz Hernández", JUECES_5);
             p.clubes(F, "Marco Antonio Reyes Villanueva de la Cruz", "Luis Enrique Vega Ortiz Hernández", CLUB_60,
                     CLUB_60);
+            p.pelea(F, "Marco Antonio Reyes Villanueva de la Cruz", "Luis Enrique Vega Ortiz Hernández", JUECES_5);
             p.actual.set(F);
             assertEquals(60, CLUB_60.length());
             var m = medir(p, 1100, 700);
@@ -414,9 +421,9 @@ class EnVivoClubTest {
     @Test
     void conUnaSolaEsquinaConClubLasTarjetasSiguenAlineadas() throws Exception {
         try (var p = new Pantalla(dir)) {
-            p.pelea(F, "Marco Antonio Reyes Villanueva de la Cruz", "Luis Enrique Vega Ortiz Hernández", JUECES_5);
             p.clubes(F, "Marco Antonio Reyes Villanueva de la Cruz", "Luis Enrique Vega Ortiz Hernández", CLUB_60,
                     null);
+            p.pelea(F, "Marco Antonio Reyes Villanueva de la Cruz", "Luis Enrique Vega Ortiz Hernández", JUECES_5);
             p.actual.set(F);
             var m = medir(p, 1100, 700);
             assertTrue(m.alineadas(), "con club en una sola esquina las tarjetas no van alineadas: " + m);
@@ -437,8 +444,8 @@ class EnVivoClubTest {
     /** Con clubes solo en una esquina: botones y «Descuentos» a la misma altura, y la otra esquina reserva su línea. */
     private void alMismoAltoConUnaSolaEsquina(String clubRoja, String clubAzul, String quien) throws Exception {
         try (var p = new Pantalla(dir.resolve(quien))) {
-            p.pelea(F, ROJA_LARGA, AZUL_LARGA, JUECES_5);
             p.clubes(F, ROJA_LARGA, AZUL_LARGA, clubRoja, clubAzul);
+            p.pelea(F, ROJA_LARGA, AZUL_LARGA, JUECES_5);
             p.actual.set(F);
             FxTest.onFx(() -> {
                 var pantalla = p.pantalla();
@@ -489,10 +496,10 @@ class EnVivoClubTest {
             sin.actual.set(F);
             var base = medir(sin, 1100, 700);
             try (var con = new Pantalla(dir.resolve("con"))) {
-                con.pelea(F, "Marco Antonio Reyes Villanueva de la Cruz", "Luis Enrique Vega Ortiz Hernández",
-                        JUECES_5);
                 con.clubes(F, "Marco Antonio Reyes Villanueva de la Cruz", "Luis Enrique Vega Ortiz Hernández",
                         CLUB_60, CLUB_60);
+                con.pelea(F, "Marco Antonio Reyes Villanueva de la Cruz", "Luis Enrique Vega Ortiz Hernández",
+                        JUECES_5);
                 con.actual.set(F);
                 var m = medir(con, 1100, 700);
                 assertTrue(m.desborde() <= base.desborde() + 0.5,
@@ -514,8 +521,8 @@ class EnVivoClubTest {
         var original = FxTest.onFx(Theme::mode);
         try {
             try (var p = new Pantalla(dir.resolve("club"))) {
-                p.pelea(F, ROJA_LARGA, AZUL_LARGA, JUECES_5);
                 p.clubes(F, ROJA_LARGA, AZUL_LARGA, CLUB_60, CLUB_60);
+                p.pelea(F, ROJA_LARGA, AZUL_LARGA, JUECES_5);
                 p.actual.set(F);
                 capturar(out, "01-envivo-1100x700-club-largo", p, 1100, 700);
                 capturar(out, "04-envivo-1280x800-club-largo", p, 1280, 800);
@@ -526,8 +533,8 @@ class EnVivoClubTest {
                 capturar(out, "02-envivo-1100x700-sin-club", p, 1100, 700);
             }
             try (var p = new Pantalla(dir.resolve("una"))) {
-                p.pelea(F, ROJA_LARGA, AZUL_LARGA, JUECES_5);
                 p.clubes(F, ROJA_LARGA, AZUL_LARGA, CLUB_60, null);
+                p.pelea(F, ROJA_LARGA, AZUL_LARGA, JUECES_5);
                 p.actual.set(F);
                 capturar(out, "03-envivo-1100x700-club-solo-roja", p, 1100, 700);
             }
