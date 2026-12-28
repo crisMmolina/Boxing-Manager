@@ -7,6 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import java.util.regex.Pattern;
+import javafx.scene.Group;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.SVGPath;
 import org.junit.jupiter.api.Test;
 
 /** DSK-050: en el tema oscuro el texto secundario se lee (blanco, no gris) y el logo se ve sobre negro. */
@@ -40,26 +43,38 @@ class DarkContrastTest {
     }
 
     @Test
-    void logoOscuroSeVeSobreNegro() {
-        for (var tono : Logo.SOBRE_OSCURO.values()) {
+    void logoOscuroSeVeSobreNegro() throws Exception {
+        for (var pieza : logoEn(Theme.Mode.DARK)) {
             for (var bg : List.of("#0A0A09", "#0E0E0C")) {
+                var tono = hex((Color) pieza.getFill());
                 double c = ThemeTest.contrast(tono, bg);
-                assertTrue(c >= 3.0, tono + " sobre " + bg + " = " + c);
+                assertTrue(c >= 3.0, pieza.getUserData() + " queda en " + tono + " sobre " + bg + " = " + c);
             }
         }
     }
 
     @Test
     void logoClaroNoCambia() throws Exception {
-        FxTest.onFx(() -> {
-            var logo = Logo.sigebox(28);
-            Logo.recolor(new javafx.scene.Group(logo), Theme.Mode.LIGHT);
-            for (var n : logo.lookupAll("*")) {
-                if (n instanceof javafx.scene.shape.SVGPath p) {
-                    assertEquals(javafx.scene.paint.Color.web((String) p.getUserData()), p.getFill());
-                }
-            }
-            return null;
+        for (var pieza : logoEn(Theme.Mode.LIGHT)) {
+            assertEquals(Color.web((String) pieza.getUserData()), pieza.getFill());
+        }
+    }
+
+    /** Las seis piezas del logo dibujado (cuatro de la careta, SIGE y BOX), ya recoloreadas para {@code modo}. */
+    private static List<SVGPath> logoEn(Theme.Mode modo) throws Exception {
+        var piezas = FxTest.onFx(() -> {
+            var raiz = new Group(Logo.sigebox(28));
+            // Pasa antes por el otro tema: así «no cambia nada» no puede dar verde.
+            Logo.recolor(raiz, modo == Theme.Mode.DARK ? Theme.Mode.LIGHT : Theme.Mode.DARK);
+            Logo.recolor(raiz, modo);
+            return raiz.lookupAll("*").stream().filter(SVGPath.class::isInstance).map(SVGPath.class::cast).toList();
         });
+        assertEquals(6, piezas.size(), "piezas del logo");
+        return piezas;
+    }
+
+    private static String hex(Color c) {
+        return String.format("#%02X%02X%02X", Math.round(c.getRed() * 255), Math.round(c.getGreen() * 255),
+                Math.round(c.getBlue() * 255));
     }
 }
