@@ -1,16 +1,16 @@
 # STATE
 
 Phase: execution
-Updated: 1798478664
+Updated: 1798479621
 AVAILABLE: -
-CLAIMED: QA-017 
+CLAIMED: -
 BLOCKED: -
-REVIEW: -
+REVIEW: QA-017 
 INTEGRATED: (255; last 12) ... QA-005 QA-006 QA-007 QA-008 QA-009 QA-010 QA-011 QA-012 QA-013 QA-014 QA-015 QA-016 
 CANCELLED: -
 
 Claims (first 24; status --task ID shows detail):
-QA-017 | CLAIMED | zoe-3 | until 1798493064
+QA-017 | REVIEW | zoe-3 | until 1798566021
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
