@@ -205,7 +205,9 @@ public final class InicioScreen {
         Node acciones = nuevo;
         Label resultado = null;
         if (respaldo != null) {
-            var grupo = new HBox(12, respaldo.boton(), nuevo);
+            var grupo = new HBox(12, respaldo.boton());
+            respaldo.botonRestaurar().ifPresent(grupo.getChildren()::add); // DSK-134
+            grupo.getChildren().add(nuevo);
             grupo.setAlignment(Pos.CENTER_LEFT);
             acciones = grupo;
             resultado = respaldo.estado();

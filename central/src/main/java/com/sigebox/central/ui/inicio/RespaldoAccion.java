@@ -18,6 +18,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import javafx.application.Platform;
 import javafx.beans.property.BooleanProperty;
@@ -43,6 +45,10 @@ public final class RespaldoAccion {
             + "No va cifrado: guárdalo en un USB o en una carpeta local, nunca en una que se sincronice "
             + "(OneDrive, Drive).";
 
+    static final String TITULO_RESTAURAR = "Restaurar respaldo";
+
+    static final String PELEA_ABIERTA = "Hay una pelea sin cerrar. Termínala antes de restaurar.";
+
     /** La copia que está corriendo, si hay una; al cerrar la central se espera a esta. */
     private static final AtomicReference<CompletableFuture<Void>> EN_CURSO = new AtomicReference<>();
 
@@ -54,6 +60,11 @@ public final class RespaldoAccion {
 
         /** Dónde guardar, con el nombre sugerido; vacío si se cancela. */
         Optional<Path> destino(Window owner, String nombre);
+
+        /** Qué respaldo restaurar (DSK-134); vacío si se cancela. */
+        default Optional<Path> respaldo(Window owner) {
+            return Optional.empty();
+        }
     }
 
     /** Los diálogos de la app: el modal de la central y el de archivo del sistema. */
@@ -71,6 +82,14 @@ public final class RespaldoAccion {
             chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Base de datos", "*.db"));
             return Optional.ofNullable(chooser.showSaveDialog(owner)).map(File::toPath);
         }
+
+        @Override
+        public Optional<Path> respaldo(Window owner) {
+            var chooser = new FileChooser();
+            chooser.setTitle(TITULO_RESTAURAR);
+            chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Base de datos", "*.db"));
+            return Optional.ofNullable(chooser.showOpenDialog(owner)).map(File::toPath);
+        }
     };
 
     /** Un solo hilo de fondo para las copias: no bloquea JavaFX ni a los jueces. */
@@ -87,6 +106,8 @@ public final class RespaldoAccion {
     /** Compartido por todas las construcciones de Inicio: una copia en curso deshabilita el botón en cada una. */
     private final BooleanProperty ocupado = new SimpleBooleanProperty(false);
     private Label estado;
+    private BooleanSupplier peleaSinCerrar = () -> false;
+    private Consumer<Path> restaurar;
 
     /** @param origen la base en uso ({@code Database.file()}); nunca se abre para escribir aquí. */
     public RespaldoAccion(Path origen, Dialogos dialogos) {
@@ -109,6 +130,83 @@ public final class RespaldoAccion {
         boton.disableProperty().bind(ocupado);
         boton.setOnAction(e -> iniciar(boton));
         return boton;
+    }
+
+    /**
+     * Activa «Restaurar respaldo» (DSK-134). {@code restaurar} recibe el archivo ya revisado y confirmado; la app cierra
+     * la base, la reemplaza y vuelve a armar la ventana.
+     */
+    public RespaldoAccion conRestaurar(BooleanSupplier peleaSinCerrar, Consumer<Path> restaurar) {
+        this.peleaSinCerrar = peleaSinCerrar;
+        this.restaurar = restaurar;
+        return this;
+    }
+
+    /** El botón «Restaurar respaldo», o vacío si la app no lo activó. Se apaga mientras corre una copia, y al revés. */
+    public Optional<Button> botonRestaurar() {
+        if (restaurar == null) {
+            return Optional.empty();
+        }
+        var boton = Ui.secondary(TITULO_RESTAURAR);
+        boton.setId("inicio-restaurar");
+        boton.setGraphic(Icons.icon("arrow-up", 16));
+        boton.setAccessibleText("Restaurar la base desde un respaldo");
+        boton.disableProperty().bind(ocupado);
+        boton.setOnAction(e -> elegir(boton));
+        return Optional.of(boton);
+    }
+
+    /** Lo que pasó al restaurar, a la vista en Inicio cuando la ventana vuelve a armarse. */
+    public void avisar(boolean exito, String texto) {
+        mostrar(exito ? "respaldo-exito" : "respaldo-fallo", texto, Icons.icon(exito ? "check" : "circle-alert", 16));
+    }
+
+    /** Lo que dice la confirmación: qué trae el archivo, que reemplaza todo y que antes se guarda lo actual. */
+    static String confirmacion(String nombre, int eventos) {
+        return "«" + nombre + "» trae " + (eventos == 1 ? "1 evento" : eventos + " eventos")
+                + ". Reemplaza todo lo que hay ahora en esta central: eventos, peleadores, peleas y resultados. "
+                + "Antes se guarda una copia de la base actual, y al terminar se dice dónde quedó. "
+                + "Los teléfonos de los jueces se desconectan un momento.";
+    }
+
+    private void elegir(Button boton) {
+        if (ocupado.get()) {
+            return;
+        }
+        if (peleaSinCerrar.getAsBoolean()) {
+            avisar(false, PELEA_ABIERTA);
+            return;
+        }
+        var owner = boton.getScene() == null ? null : boton.getScene().getWindow();
+        var elegido = dialogos.respaldo(owner);
+        if (elegido.isEmpty()) {
+            return;
+        }
+        var archivo = elegido.get();
+        ocupado.set(true);
+        mostrar("respaldo-curso", "Revisando el respaldo…", Icons.icon("clock", 16));
+        CompletableFuture.supplyAsync(() -> Respaldo.revisar(origen, archivo), trabajo)
+                .whenComplete((contenido, error) -> Platform.runLater(() -> confirmar(archivo, contenido, error)));
+    }
+
+    private void confirmar(Path archivo, Respaldo.Contenido contenido, Throwable error) {
+        if (error != null) {
+            ocupado.set(false);
+            avisar(false, "No se restauró. " + motivo(error, "Revisa el archivo y vuelve a intentarlo."));
+            return;
+        }
+        var texto = confirmacion(archivo.getFileName().toString(), contenido.eventos());
+        if (!dialogos.confirmar(TITULO_RESTAURAR, texto, "Reemplazar todo")) {
+            ocupado.set(false);
+            estado().setText("");
+            return;
+        }
+        restaurar.accept(archivo); // sigue ocupado: la ventana se vuelve a armar con otra acción
+    }
+
+    private static String motivo(Throwable error, String siNoSeSabe) {
+        var causa = error instanceof CompletionException && error.getCause() != null ? error.getCause() : error;
+        return causa instanceof DbException ? causa.getMessage() : siNoSeSabe;
     }
 
     /** Dónde sale el resultado; el mismo nodo en cada construcción de Inicio. */
@@ -169,9 +267,7 @@ public final class RespaldoAccion {
             mostrar("respaldo-exito", "Respaldo guardado: " + nombre, Icons.icon("check", 16));
             return;
         }
-        var causa = error instanceof CompletionException && error.getCause() != null ? error.getCause() : error;
-        var motivo = causa instanceof DbException ? causa.getMessage() : "Revisa la carpeta y vuelve a intentarlo.";
-        mostrar("respaldo-fallo", "No se guardó el respaldo. " + motivo, Icons.icon("circle-alert", 16));
+        avisar(false, "No se guardó el respaldo. " + motivo(error, "Revisa la carpeta y vuelve a intentarlo."));
     }
 
     private void mostrar(String clase, String texto, Node icono) {

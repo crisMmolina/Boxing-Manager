@@ -25,6 +25,7 @@ public final class Labels {
     /** Tipo de evento de {@code event_log} y {@code funcion_log} → etiqueta. */
     public static final Map<String, String> EVENTOS = Map.ofEntries(
             Map.entry("AVANCE_WO", "Gana por WO en la llave"),
+            Map.entry("BASE_RESTAURADA", "Respaldo restaurado"),
             Map.entry("CARD_CAPTURED", "Tarjeta capturada desde papel"),
             Map.entry("CARD_CORRECTED", "Tarjeta corregida"),
             Map.entry("CARD_OVER_CAPTURE", "Tarjeta del juez sobre una captura"),

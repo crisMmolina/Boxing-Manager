@@ -1,10 +1,12 @@
 package com.sigebox.central;
 
 import com.sigebox.central.db.Database;
+import com.sigebox.central.db.DbException;
 import com.sigebox.core.model.EstadoRound;
 import com.sigebox.core.model.Pelea;
 import com.sigebox.central.db.PeleaRepository;
 import com.sigebox.central.db.RecoveryService;
+import com.sigebox.central.db.Respaldo;
 import com.sigebox.central.export.ExportService;
 import com.sigebox.central.server.JudgeHub;
 import com.sigebox.central.server.JudgeServer;
@@ -49,8 +51,15 @@ import com.sigebox.central.ui.theme.Logo;
 import com.sigebox.central.ui.theme.SideNav;
 import com.sigebox.central.ui.theme.Theme;
 import com.sigebox.central.ui.theme.Ui;
+import java.nio.file.Path;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -154,6 +163,26 @@ public final class App {
         return reporte.conTorneo(peleas, combates, torneo);
     }
 
+    /** Lo que se dice en Inicio tras restaurar (DSK-134). */
+    record Aviso(boolean exito, String texto) {}
+
+    /**
+     * Desconecta con {@code cerrar} y reemplaza {@code base} por {@code archivo}. No lanza: si no se pudo, la base sigue
+     * como estaba y el aviso dice por qué.
+     */
+    static Aviso reemplazar(Path base, Path archivo, Runnable cerrar, LocalDateTime ahora) {
+        try {
+            cerrar.run();
+            var hecho = Respaldo.restaurar(base, archivo, ahora);
+            var eventos = hecho.eventos() == 1 ? "1 evento" : hecho.eventos() + " eventos";
+            return new Aviso(true, "Respaldo restaurado: " + eventos + ". La base anterior quedó en " + hecho.previa());
+        } catch (DbException e) {
+            return new Aviso(false, "No se restauró y la base sigue como estaba. " + e.getMessage());
+        } catch (RuntimeException e) {
+            return new Aviso(false, "No se restauró y la base sigue como estaba. Vuelve a intentarlo.");
+        }
+    }
+
     /** Pantalla después de la carga: los términos si no están aceptados; si no, Inicio. */
     static String firstScreen(TermsGate gate) {
         return gate.firstScreen(InicioScreen.ID);
@@ -170,7 +199,25 @@ public final class App {
         private volatile JudgeServer server;
 
         /** Lo que deja la carga; {@code serverError} si la conexión local no arrancó (la app sigue). */
-        private record Loaded(SeatTokens tokens, String serverError) {}
+        private record Loaded(SeatTokens tokens, String serverError, Aviso restauracion) {}
+
+        private final Path base;
+        /** Los diálogos de respaldo; las pruebas ponen respuestas fijas. */
+        RespaldoAccion.Dialogos dialogos = RespaldoAccion.DIALOGOS;
+        private final int puerto;
+        /** La restauración en curso (DSK-134); cerrar la ventana la espera, para no cortarla a la mitad. */
+        private volatile CompletableFuture<Void> restaurando = CompletableFuture.completedFuture(null);
+
+        /** La que abre {@link Application#launch}: la base del usuario y el puerto de los jueces. */
+        public Window() {
+            this(Database.defaultDir().resolve("sigebox.db"), JudgeServer.DEFAULT_PORT);
+        }
+
+        /** Para pruebas: otra base y otro puerto. */
+        Window(Path base, int puerto) {
+            this.base = base;
+            this.puerto = puerto;
+        }
 
         @Override
         public void start(Stage stage) {
@@ -192,19 +239,47 @@ public final class App {
 
         /** Fuera del hilo de JavaFX: abre y migra la base, reconstruye la pelea activa y arranca el servidor. */
         private Loaded load() {
-            stop(); // un reintento empieza limpio
-            db = Database.openDefault();
+            return load(null);
+        }
+
+        private Loaded load(Aviso restauracion) {
+            cerrar(); // un reintento empieza limpio
+            db = Database.open(base);
             new RecoveryService(db).load();
             var tokens = new SeatTokens(); // uno solo: lo emite la pantalla de pelea y lo valida el servidor
             hub = new JudgeHub(db, tokens, LiveRefresh.EVENTS);
             String serverError = null;
             try {
-                server = JudgeServer.start(hub, JudgeServer.DEFAULT_PORT);
+                server = JudgeServer.start(hub, puerto);
             } catch (RuntimeException e) {
                 serverError = "No se pudo iniciar la conexión local. Revisa que la computadora esté en la red "
                         + "del evento.";
             }
-            return new Loaded(tokens, serverError);
+            return new Loaded(tokens, serverError, restauracion);
+        }
+
+        /**
+         * DSK-134: cambia la base por el respaldo ya confirmado. Primero va la pantalla de carga, así ninguna pantalla
+         * lee la base mientras se cambia; luego se cierra todo, se reemplaza y la ventana se arma de nuevo. Si no se
+         * pudo, se arma con la base de siempre y dice por qué.
+         */
+        private void restaurar(Scene scene, Path archivo) {
+            scene.getAccelerators().clear();
+            var curso = new CompletableFuture<Void>();
+            restaurando = curso;
+            var aviso = new Aviso[1]; // «Reintentar» solo vuelve a abrir la base: no restaura dos veces
+            var splash = new Splash<Loaded>(() -> {
+                try {
+                    if (aviso[0] == null) {
+                        aviso[0] = reemplazar(base, archivo, this::cerrar, LocalDateTime.now());
+                    }
+                    return load(aviso[0]);
+                } finally {
+                    curso.complete(null);
+                }
+            }, loaded -> main(scene, loaded));
+            scene.setRoot(splash);
+            splash.start();
         }
 
         /** Arma la ventana principal en la misma escena (el tema y los atajos viven en ella). */
@@ -297,7 +372,7 @@ public final class App {
             // DSK-133: «Guardar respaldo» copia la base en uso con VACUUM INTO, sin frenar una pelea en vivo.
             InicioScreen.register(screens, new InicioQuery(db, service, delEvento), service,
                     id -> show(screens, root, content, id), () -> peleas.findActive().isPresent(),
-                    new RespaldoAccion(db.file(), RespaldoAccion.DIALOGOS));
+                    respaldo(scene, loaded, () -> peleas.findActive().isPresent()));
             SesionesScreen.register(screens, torneo, sesiones, id -> show(screens, root, content, id),
                     SesionesScreen.acciones(() -> show(screens, root, content, JUECES)));
             var current = new String[1];
@@ -324,6 +399,16 @@ public final class App {
                 var msg = loaded.serverError();
                 Platform.runLater(() -> Ui.toast(content, msg));
             }
+        }
+
+        /** «Guardar respaldo» y «Restaurar respaldo» de Inicio, con lo que pasó si se acaba de restaurar. */
+        private RespaldoAccion respaldo(Scene scene, Loaded loaded, BooleanSupplier peleaSinCerrar) {
+            var accion = new RespaldoAccion(db.file(), dialogos)
+                    .conRestaurar(peleaSinCerrar, archivo -> restaurar(scene, archivo));
+            if (loaded.restauracion() != null) {
+                accion.avisar(loaded.restauracion().exito(), loaded.restauracion().texto());
+            }
+            return accion;
         }
 
         /** Spec 006: avance del evento ("2 de 5"), pasos hechos con ✓ y punto en vivo si hay un round abierto. */
@@ -359,6 +444,18 @@ public final class App {
         public void stop() {
             // DSK-133: una copia en curso termina antes de cerrar la base, con un límite de 30 s; sin copia no espera.
             RespaldoAccion.esperarCopiaEnCurso(java.time.Duration.ofSeconds(30));
+            try {
+                restaurando.get(30, TimeUnit.SECONDS); // DSK-134: el cambio de base termina antes de salir
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            } catch (ExecutionException | TimeoutException e) {
+                // Se cierra igual: el reemplazo es atómico, así que queda la base de antes o la restaurada.
+            }
+            cerrar();
+        }
+
+        /** Servidor, hub y base, en ese orden. */
+        private void cerrar() {
             if (server != null) {
                 server.close();
                 server = null;
