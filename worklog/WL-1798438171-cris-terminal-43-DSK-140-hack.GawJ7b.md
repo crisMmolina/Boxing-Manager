@@ -11,3 +11,4 @@
 ## History
 - 1798438171 | CLAIMED | cris-terminal-43 | claim; next: Traer origin/borrador/dsk-140, uak red, Verify, capturas y critic; falta allow --tests de cris; lessons shown #34,#32,#29,#28,#27,#24,#23 | Harness: unknown | Model: unknown
 - 1798439061 | REVIEW | cris-terminal-43 | done; PR none; evidence: Suite central completa en e8b28378: ui 785 pruebas 0 fallos, resto 497 pruebas 0 fallos; MarcaNuevaTest rojo antes y verde despues; design-critic SHIP e8b28378 · existing tests changed with a human's approval (cris) · red at 367d0eb:     org.opentest4j.AssertionFailedError at MarcaNuevaTest.java:97; reviewer: - | Harness: unknown | Model: unknown
+- 1798439221 | REVIEW | cris-terminal-31 | review; reject; SHA e8b28378c729eb452761bcc37406a02ce74a961d; reviewer cris-terminal-31; cause test-does-not-test (checks unknown) | Harness: claude-code | Model: claude-opus-5-6
