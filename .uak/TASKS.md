@@ -4435,7 +4435,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 1 d
 - **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §E · puntos 7 y 11 · elección de DSN-012
 - **Depends on:** DSN-012, QA-016, DSK-132
-- **Paths:** central/src/main/java/com/sigebox/central/ui/theme/Logo.java, central/src/main/java/com/sigebox/central/ui/theme/SideNav.java, central/src/main/java/com/sigebox/central/ui/splash/Splash.java, central/src/main/java/com/sigebox/central/export/SvgLogo.java, central/src/main/java/com/sigebox/central/App.java, central/src/main/resources/com/sigebox/central/ui/theme/, central/build.gradle.kts, central/packaging/, docs/design/logo/, docs/design/v7.md, central/src/test/java/com/sigebox/central/MarcaNuevaTest.java
+- **Paths:** central/src/main/java/com/sigebox/central/ui/theme/Logo.java, central/src/main/java/com/sigebox/central/ui/theme/SideNav.java, central/src/main/java/com/sigebox/central/ui/splash/Splash.java, central/src/main/java/com/sigebox/central/export/SvgLogo.java, central/src/main/java/com/sigebox/central/App.java, central/src/main/resources/com/sigebox/central/ui/theme/, central/build.gradle.kts, central/packaging/, docs/design/logo/, docs/design/v7.md, central/src/test/java/com/sigebox/central/MarcaNuevaTest.java, central/src/main/java/com/sigebox/central/ui/theme/Ui.java, central/src/main/java/com/sigebox/central/export/ExportService.java, central/src/main/resources/com/sigebox/central/app.css, central/src/test/java/com/sigebox/central/ui/theme/ShellV7Test.java, central/src/test/java/com/sigebox/central/ui/theme/ComponentsTest.java, central/src/test/java/com/sigebox/central/ui/theme/DarkContrastTest.java, central/src/test/java/com/sigebox/central/ui/theme/ThemeToggleTest.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
   - El dibujo sale de `docs/design/logo/opciones/elegido.svg` (DSN-012)
@@ -4443,7 +4443,7 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
   - La barra lateral y la de Inicio no se descuadran a 1100×700 ni en oscuro
   - `docs/design/logo/` y v7.md §4 describen el dibujo nuevo; `SvgLogo` cambia en la misma tarea porque `MarcaV7Test` lo compara con el SVG maestro
   - Capturas de cada lugar, en claro y oscuro, y design-critic SHIP
-  - Las pruebas que fijan el dibujo anterior (`BoxCentralBrandTest`, `SplashTest`, `MarcaV7Test`) necesitan `allow --tests` de cris: listarlas
+  - Las pruebas que fijan los guantes y el ring (`ShellV7Test`, `ComponentsTest`, `DarkContrastTest`, `ThemeToggleTest`) cambian solo en lo del dibujo y necesitan `allow --tests` de cris; `BoxCentralBrandTest`, `SplashTest` y `MarcaV7Test` pasan sin cambios
 - **Tests:** laBarraYElArranqueUsanElDibujoElegido, laVentanaTieneIcono, elInstaladorLlevaElIcono
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.MarcaNuevaTest' --tests 'com.sigebox.central.export.*' --tests 'com.sigebox.central.ui.splash.*' --tests 'com.sigebox.central.ui.theme.*'`
 - **Next step:** `MarcaNuevaTest`: comparar `Logo` con `docs/design/logo/sigebox.svg`
