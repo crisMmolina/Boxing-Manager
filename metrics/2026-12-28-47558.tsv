@@ -6,6 +6,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1798414978	merge	DSK-145	0	-	110000	cris-terminal-40	claude-code
 1798414987	status	-	0	-	3000	-	claude-code
 1798414996	learn	-	0	-	3000	cris-terminal-40	claude-code
@@ -213,3 +214,6 @@
 1798450085	status	DSK-134	0	-	1000	cris-terminal-31	claude-code
 1798450086	hook-digest	-	0	-	5000	-	claude-code
 1798451190	status	-	0	-	8000	-	claude-code
+1798454266	status	-	0	-	12000	-	claude-code
+1798454286	status	DSK-139	0	-	2000	-	claude-code
+1798454289	status	-	0	-	1000	-	claude-code
