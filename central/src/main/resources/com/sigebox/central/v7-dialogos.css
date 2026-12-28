@@ -198,7 +198,7 @@
 }
 
 .combo-box-popup .list-view .list-cell {
-    -fx-background-color: transparent;
+    -fx-background-color: -sg7-superficie;
     -fx-text-fill: -sg7-texto;
     -fx-font-family: "Montserrat Medium";
     -fx-font-size: 14px;
@@ -212,6 +212,7 @@
 .combo-box-popup .list-view .list-cell:focused,
 .combo-box-popup .list-view .list-cell:filled:selected {
     -fx-background-color: -sg7-gris-suave;
+    -fx-text-fill: -sg7-texto; /* el texto de la opción señalada es el de la guía, no el blanco de la hoja base */
 }
 
 /* Eyebrow de la tarjeta de Desempate (receta 29): texto pequeño en «texto-2», encima del título. */

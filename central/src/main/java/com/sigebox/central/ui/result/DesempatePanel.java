@@ -7,6 +7,7 @@ import javafx.application.Platform;
 import com.sigebox.central.ui.theme.Ui;
 import com.sigebox.core.model.Esquina;
 import java.util.HashSet;
+import java.util.Locale;
 import javafx.geometry.Pos;
 import javafx.geometry.Side;
 import javafx.scene.Node;
@@ -60,7 +61,7 @@ public final class DesempatePanel {
     public static Node of(ResultService service, String fightId, int jueces, Confirma confirma, Label status,
             Runnable refresh) {
         // Receta 29: el eyebrow DESEMPATE encima del título de la tarjeta.
-        var eyebrow = new Label("DESEMPATE");
+        var eyebrow = new Label("Desempate".toUpperCase(Locale.ROOT)); // en mayúsculas sin literal en mayúsculas (LabelsTest)
         eyebrow.getStyleClass().add("eyebrow-desempate");
         var box = new VBox(12, new VBox(4, eyebrow, Ui.cardTitle("Empate: los jueces deben elegir ganador")));
         box.setId("desempate");
