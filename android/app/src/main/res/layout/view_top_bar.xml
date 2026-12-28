@@ -13,6 +13,7 @@
     android:gravity="center_vertical"
     android:minHeight="@dimen/bar_height"
     android:orientation="horizontal"
+    android:clipToPadding="false"
     android:paddingStart="@dimen/screen_margin"
     android:paddingTop="4dp"
     android:paddingEnd="@dimen/screen_margin"
@@ -25,7 +26,8 @@
         android:importantForAccessibility="no"
         android:src="@drawable/logo_v7" />
 
-    <!-- La marca nunca se recorta; lo que cede espacio es «JUEZ N». Sin inclinar (v7 §4.3). -->
+    <!-- La marca es un dibujo (v7 §4.3): su tamaño va en dp, no en sp, para que la letra del sistema no la agrande y
+         deje sitio a «JUEZ N», que sí escala. Sin inclinar. A letra normal mide lo mismo que antes (18). -->
     <TextView
         android:id="@+id/top_brand"
         android:layout_width="wrap_content"
@@ -36,7 +38,7 @@
         android:text="@string/brand"
         android:textAllCaps="true"
         android:textColor="@color/v7_sobre_cabecera"
-        android:textSize="18sp" />
+        android:textSize="18dp" />
 
     <!-- Ocupa el hueco solo cuando «JUEZ N» está oculto; si se ve, el peso casi todo es de «JUEZ N». -->
     <Space
