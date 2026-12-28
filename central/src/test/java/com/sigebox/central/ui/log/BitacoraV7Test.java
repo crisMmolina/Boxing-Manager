@@ -346,6 +346,65 @@ class BitacoraV7Test {
         });
     }
 
+    /** Cargando (v7 §8.4): el esqueleto usa la línea v7 en los dos temas, no el gris cálido de la v5. */
+    @Test
+    void elEsqueletoDeCargaUsaLaLineaV7EnLosDosTemas() throws Exception {
+        for (var modo : Theme.Mode.values()) {
+            var linea = Color.web(modo == Theme.Mode.LIGHT ? "#E5E9EE" : "#2A4470");
+            enFx(() -> {
+                if (Theme.mode() != modo) {
+                    Theme.toggle();
+                }
+                var raiz = ventana(LogScreen.build(new LogQuery(db), lectura -> { })); // la lectura no llega
+                var bloques = conClase(raiz, "skeleton-line");
+                assertFalse(bloques.isEmpty(), "falta el esqueleto de carga");
+                for (var bloque : bloques) {
+                    assertEquals(linea, fondo((Region) bloque), modo + ": el esqueleto");
+                }
+                return null;
+            });
+        }
+    }
+
+    /** Error (§8.4, §5.15): «Reintentar» es el contorno v7 de Términos, en reposo y con foco, en los dos temas. */
+    @Test
+    void reintentarEsElContornoV7EnLosDosTemas() throws Exception {
+        var rota = Database.open(dir.resolve("rota-boton.db"));
+        var consulta = new LogQuery(rota);
+        rota.close();
+        for (var modo : Theme.Mode.values()) {
+            boolean claro = modo == Theme.Mode.LIGHT;
+            var superficie = Color.web(claro ? "#FFFFFF" : "#132B52");
+            var campo = Color.web(claro ? "#6B7385" : "#8794AD");
+            var texto = Color.web(claro ? "#0A1F44" : "#F3F5F9");
+            enFx(() -> {
+                if (Theme.mode() != modo) {
+                    Theme.toggle();
+                }
+                return null;
+            });
+            var pantalla = enFx(() -> LogScreen.build(consulta, LiveRefresh.DIRECT));
+            enFx(() -> null); // el aviso llega en el hilo de JavaFX
+            enFx(() -> {
+                var raiz = ventana(pantalla);
+                var b = boton(raiz, "Reintentar");
+                assertEquals(superficie, fondo(b), modo + ": relleno");
+                assertEquals(campo, (Color) b.getBorder().getStrokes().get(0).getTopStroke(), modo + ": borde");
+                assertEquals(texto, b.getTextFill(), modo + ": texto");
+                assertEquals(1.5, b.getBorder().getStrokes().get(0).getWidths().getTop(), 0.01, "borde de 1,5 px");
+                var ventanaReal = new Stage(); // el foco solo se pinta con la escena mostrada
+                ventanaReal.setScene(raiz.getScene());
+                ventanaReal.show();
+                b.requestFocus();
+                medir(raiz);
+                assertEquals(texto, (Color) b.getBorder().getStrokes().get(0).getTopStroke(), modo + ": foco");
+                assertEquals(2, b.getBorder().getStrokes().get(0).getWidths().getTop(), 0.01, "foco de 2 px");
+                ventanaReal.close();
+                return null;
+            });
+        }
+    }
+
     /** Error con datos en pantalla: el aviso queda encima y la tabla conserva lo que ya mostraba. */
     @Test
     void conDatosUnFalloNoVaciaLaTabla() throws Exception {
@@ -531,8 +590,15 @@ class BitacoraV7Test {
             cerrada.close();
             try (var vacia = Database.open(dir.resolve("vacia.db"))) { // sin eventos: otra base, sin los de arriba
                 for (var modo : Theme.Mode.values()) {
-                    write(out.resolve("bitacora-error-1100x700-" + (modo == Theme.Mode.LIGHT ? "claro" : "oscuro") + ".png"),
+                    var tema = modo == Theme.Mode.LIGHT ? "claro" : "oscuro";
+                    write(out.resolve("bitacora-error-1100x700-" + tema + ".png"),
                             capturar(modo, 1100, 700, () -> LogScreen.build(consultaCerrada, LiveRefresh.DIRECT),
+                                    NADA, LogScreen.ID));
+                    write(out.resolve("bitacora-error-reintentar-foco-1100x700-" + tema + ".png"),
+                            capturar(modo, 1100, 700, () -> LogScreen.build(consultaCerrada, LiveRefresh.DIRECT),
+                                    raiz -> boton(raiz, "Reintentar").requestFocus(), LogScreen.ID));
+                    write(out.resolve("bitacora-cargando-1100x700-" + tema + ".png"),
+                            capturar(modo, 1100, 700, () -> LogScreen.build(new LogQuery(vacia), lectura -> { }),
                                     NADA, LogScreen.ID));
                     var sufijo = "1100x700-" + (modo == Theme.Mode.LIGHT ? "claro" : "oscuro");
                     write(out.resolve("bitacora-vacia-" + sufijo + ".png"),
@@ -544,6 +610,9 @@ class BitacoraV7Test {
                     write(out.resolve("terminos-foco-" + sufijo + ".png"),
                             capturar(modo, 1100, 700, this::terminos,
                                     raiz -> boton(raiz, "No acepto (salir)").requestFocus(), TermsScreen.ID));
+                    write(out.resolve("terminos-marcada-" + sufijo + ".png"),
+                            capturar(modo, 1100, 700, this::terminos,
+                                    raiz -> deTipo(raiz, CheckBox.class).get(0).setSelected(true), TermsScreen.ID));
                     write(out.resolve("bitacora-tabla-foco-" + sufijo + ".png"),
                             capturar(modo, 1100, 700, () -> bitacora(12),
                                     raiz -> deTipo(raiz, TableView.class).get(0).requestFocus(), LogScreen.ID));

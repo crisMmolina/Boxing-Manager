@@ -217,6 +217,32 @@
 .bitacora-v7 .bitacora-aviso .label { -fx-text-fill: -sg7-ambar; }
 .bitacora-v7 .bitacora-aviso .icon-shape { -fx-stroke: -sg7-ambar; }
 
+/* §5.15 Secundario, como en Términos: contorno de 1,5 px «campo» sobre superficie; el foco es texto de 2 px. */
+.bitacora-v7 .button.secondary {
+    -fx-background-color: -sg7-superficie;
+    -fx-background-insets: 0;
+    -fx-background-radius: 14px;
+    -fx-border-color: -sg7-campo;
+    -fx-border-width: 1.5px;
+    -fx-border-insets: 0;
+    -fx-border-radius: 14px;
+    -fx-text-fill: -sg7-texto;
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 14px;
+    -fx-font-weight: normal;
+    -fx-min-height: 44px;
+}
+.bitacora-v7 .button.secondary:hover { -fx-background-color: -sg7-fondo; }
+.bitacora-v7 .button.secondary:focused {
+    -fx-border-color: -sg7-texto;
+    -fx-border-width: 2px;
+    -fx-border-insets: -4px;
+    -fx-border-radius: 18px;
+}
+
+/* Cargando: el esqueleto usa la línea v7 en los dos temas (§8.4), no el gris cálido de la v5. */
+.bitacora-v7 .skeleton { -fx-background-color: -sg7-linea; }
+
 /* ---------- 18. Términos ---------- */
 
 .terminos-v7 .label.screen-title {
