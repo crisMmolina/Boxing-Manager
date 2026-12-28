@@ -47,15 +47,25 @@ public final class Database implements AutoCloseable {
                 Files.createDirectories(parent);
             }
             var connection = DriverManager.getConnection("jdbc:sqlite:" + file.toAbsolutePath());
-            try (Statement st = connection.createStatement()) {
-                st.execute("PRAGMA journal_mode=WAL");
-                st.execute("PRAGMA synchronous=FULL");
-                st.execute("PRAGMA foreign_keys=ON");
-                st.execute("PRAGMA busy_timeout=5000");
+            try {
+                try (Statement st = connection.createStatement()) {
+                    st.execute("PRAGMA journal_mode=WAL");
+                    st.execute("PRAGMA synchronous=FULL");
+                    st.execute("PRAGMA foreign_keys=ON");
+                    st.execute("PRAGMA busy_timeout=5000");
+                }
+                var db = new Database(file, connection);
+                db.migrate();
+                return db;
+            } catch (SQLException | RuntimeException e) {
+                // Si no se pudo abrir, el archivo queda libre: en Windows, tomado, ya no se podría borrar (DSK-152).
+                try {
+                    connection.close();
+                } catch (SQLException alCerrar) {
+                    e.addSuppressed(alCerrar);
+                }
+                throw e;
             }
-            var db = new Database(file, connection);
-            db.migrate();
-            return db;
         } catch (SQLException | IOException e) {
             throw new DbException("no se pudo abrir " + file, e);
         }
