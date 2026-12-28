@@ -17,6 +17,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1798415610	bb	-	0	-	14477	zoe-1	claude-code
 1798415785	red	AND-058	0	-	44696	zoe-7	claude-code
 1798416474	integrate	AND-056	0	-	58040	zoe-6	claude-code
@@ -85,3 +86,9 @@
 1798433843	inbox	-	0	-	57806	zoe-7	claude-code
 1798434520	done	DSK-131	0	-	498108	zoe-8	claude-code
 1798434621	red	DSK-148	0	-	361750	zoe-7	claude-code
+1798435299	review	DSK-131	0	-	372139	zoe-1	claude-code
+1798435481	review	DSK-148	0	-	383620	zoe-2	claude-code
+1798435613	review	DSK-148	130	-	288649	zoe-2	claude-code
+1798435653	review	DSK-131	0	-	374245	zoe-1	claude-code
+1798436061	review	DSK-131	0	-	331702	zoe-1	claude-code
+1798436090	done	DSK-148	0	-	1053252	zoe-7	claude-code
