@@ -19,6 +19,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1798414978	merge	DSK-145	0	-	110000	cris-terminal-40	claude-code
 1798414987	status	-	0	-	3000	-	claude-code
 1798414996	learn	-	0	-	3000	cris-terminal-40	claude-code
@@ -315,3 +316,27 @@
 1798481798	merge	DSK-151	0	-	393000	cris-terminal-45	claude-code
 1798481809	status	DSK-151	0	-	2000	cris-terminal-46	claude-code
 1798482960	red	DSK-150	0	-	5000	cris-terminal-46	claude-code
+1798482960	hook-digest	-	0	-	3000	-	claude-code
+1798483020	done	DSK-150	0	-	10000	cris-terminal-46	claude-code
+1798483034	review	DSK-150	0	-	5000	cris-terminal-31	claude-code
+1798483042	status	DSK-150	0	-	1000	cris-terminal-31	claude-code
+1798483361	review	DSK-150	0	-	7000	cris-terminal-31	claude-code
+1798483769	status	DSK-150	0	-	7000	cris-terminal-46	claude-code
+1798483776	inbox	-	0	-	2000	cris-terminal-46	claude-code
+1798483778	done	DSK-150	0	-	11000	cris-terminal-46	claude-code
+1798483789	inbox	-	0	-	6000	cris-terminal-46	claude-code
+1798483799	review	DSK-150	0	-	6000	cris-terminal-31	claude-code
+1798484014	review	DSK-150	0	-	7000	cris-terminal-31	claude-code
+1798484038	status	-	0	-	3000	-	claude-code
+1798484070	merge	DSK-150	0	-	581000	cris-terminal-46	claude-code
+1798484651	status	-	0	-	4000	-	claude-code
+1798484707	lint	-	0	-	42000	-	claude-code
+1798485013	status	DSK-152	0	-	4000	cris-terminal-47	claude-code
+1798485018	claim	DSK-152	0	-	9000	cris-terminal-47	claude-code
+1798485027	inbox	-	0	-	2000	cris-terminal-47	claude-code
+1798485867	red	DSK-152	0	-	6000	cris-terminal-47	claude-code
+1798485068	hook-digest	-	0	-	2000	-	claude-code
+1798485080	done	DSK-152	0	-	10000	cris-terminal-47	claude-code
+1798485104	review	DSK-152	0	-	5000	cris-terminal-31	claude-code
+1798485109	status	DSK-152	0	-	1000	cris-terminal-31	claude-code
+1798485177	review	DSK-152	0	-	6000	cris-terminal-31	claude-code
