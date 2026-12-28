@@ -149,7 +149,10 @@ public final class PeleasDelEvento {
      * esquinas.
      */
     public synchronized Optional<PeleaDelEvento> siguiente(String evento) {
-        return peleas(evento).stream().filter(PeleasDelEvento::porPelearAhora).findFirst();
+        return peleas(evento).stream()
+                .filter(p -> p.estado() == Estado.POR_PELEAR && p.peleaId() == null && p.roja() != null
+                        && p.azul() != null)
+                .findFirst();
     }
 
     /**

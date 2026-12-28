@@ -223,7 +223,10 @@ public final class ElegirPelea {
                 e.consume();
             }
         });
+        // El mensaje de lista vacía o sin resultados va dentro de la lista, como su placeholder.
         var estado = Ui.support(lista.isEmpty() ? "No hay combates por pelear en las divisiones sorteadas." : "");
+        estado.getStyleClass().add("elegir-vacio");
+        vista.setPlaceholder(estado);
         vista.getItems().setAll(lista);
         if (!lista.isEmpty()) {
             vista.getSelectionModel().selectFirst();
@@ -237,7 +240,7 @@ public final class ElegirPelea {
             estado.setText(filtradas.isEmpty() && !lista.isEmpty()
                     ? "Sin resultados para «" + nuevo.strip() + "»." : "");
         });
-        return new Vista(new VBox(12, buscar, vista, estado), buscar, vista, estado);
+        return new Vista(new VBox(12, buscar, vista), buscar, vista, estado);
     }
 
     /**
