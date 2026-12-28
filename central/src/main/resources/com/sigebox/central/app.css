@@ -58,7 +58,7 @@
     -fx-border-width: 0px 0px 1px 0px;
 }
 
-/* §3.6 Marca: guantes + SIGEBOX; en la barra, SIGEBOX en dorado */
+/* Marca: la careta (DSN-012) + «Box Central»; en la barra negra, el nombre en su acento */
 .brand-name {
     -fx-font-family: "Montserrat ExtraBold";
     -fx-font-weight: bold;

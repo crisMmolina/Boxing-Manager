@@ -1,42 +1,39 @@
-# Logo SIGEBOX (DSN-011, spec 013)
+# Logo SIGEBOX (DSN-012, spec 014)
 
-Un ring visto desde arriba, con la esquina roja arriba a la izquierda y la azul abajo a la derecha. Redibujado sobre la propuesta de `docs/specs/013-rediseno-v7/referencias/marca.pdf`.
+Una careta de box vista de frente: casco marino, pómulo rojo a la izquierda y azul a la derecha, como las esquinas de la pelea. La eligió cris entre las opciones de `opciones/` (opción B). El dibujo original es `opciones/elegido.svg`; los demás archivos lo copian tal cual y le suman la palabra o el fondo.
 
 | Archivo | Uso |
 |---|---|
 | `sigebox.svg` | Logo completo sobre fondo claro (Blanco o Niebla) |
-| `sigebox-sobre-marino.svg` | Logo completo sobre Marino |
-| `box-juez-icono.svg` | Ícono de Box Juez: ring blanco sobre Rojo esquina |
-| `box-central-icono.svg` | Ícono de Box Central: ring marino sobre Blanco |
+| `sigebox-sobre-marino.svg` | Logo completo sobre fondo oscuro |
+| `box-juez-icono.svg` | Ícono de Box Juez: careta blanca con el pómulo derecho marino, sobre Rojo esquina |
+| `box-central-icono.svg` | Ícono de Box Central: la careta sobre Blanco |
 
-`guantes-colgando.svg` es el logo anterior (ver `docs/design/CREDITOS.md`).
+`guantes-colgando.svg` es el primer logo (ver `docs/design/CREDITOS.md`); ya no se usa. El ring de DSN-011 está en el historial de Git.
 
 ## Colores
 
-| Nombre | Hex | En el logo |
-|---|---|---|
-| Rojo esquina | `#B22234` | esquina roja, «BOX», fondo del ícono de Box Juez |
-| Azul esquina | `#1F4FA8` | esquina azul |
-| Marino | `#0A1F44` | «SIGE» y cuerdas sobre claro, fondo oscuro |
-| Blanco | `#FFFFFF` | «SIGE» y cuerdas sobre Marino, fondo del ícono de Box Central |
-| Niebla | `#F3F5F9` | fondo claro admitido (no va dentro del dibujo) |
+| Nombre | Hex | Sobre oscuro | En el logo |
+|---|---|---|---|
+| Marino | `#0A1F44` | `#FFFFFF` | casco, frente y «SIGE» |
+| Rojo esquina | `#B22234` | `#FF7A8A` | pómulo rojo, «BOX», fondo del ícono de Box Juez |
+| Azul esquina | `#1F4FA8` | `#8DB4F0` | pómulo azul |
+| Niebla | `#F3F5F9` | | fondo claro admitido (no va dentro del dibujo) |
 
 No se usan otros colores, degradados ni transparencias.
-
-**Diferencias con la maqueta.** Sobre Marino, la maqueta aclara el rojo y el azul y deja gris la cuerda interior. Aquí van los hex de la marca y la cuerda interior es sólida y más delgada. Con eso el contraste sobre Marino es bajo: «BOX» y la esquina roja **2.45:1**, la esquina azul **2.12:1** (el punto marino del ícono de Box Juez sobre rojo, 2.45:1). Un logotipo no está obligado a cumplir WCAG, pero no uses ese rojo sobre Marino para texto de la app.
 
 ## Tamaño mínimo y espacio
 
 - Logo completo: 120 px de ancho en pantalla; 30 mm impreso (sin probar en papel).
-- Debajo de eso usa solo el ring (grupo `ring`, caja `0 0 53 53`): mínimo 24 px.
-- Ícono: mínimo 24 px.
-- Deja libre alrededor, por lo menos, el diámetro de una esquina de color (13 unidades de 240 × 53).
-- No lo estires, gires ni recolorees, y no intercambies las esquinas.
+- Debajo de eso usa solo la careta (grupo `careta`, caja `0 0 64 64`): mínimo 16 px.
+- Ícono: mínimo 16 px.
+- Deja libre alrededor, por lo menos, el ancho de un pómulo (21 unidades de 250 × 64).
+- No lo estires, gires ni recolorees, y no intercambies los pómulos.
 
 ## Para convertirlo
 
 - Solo `<path>` con comandos absolutos `M L C Z` y relleno plano: sin `<text>`, fuentes, trazos (`stroke`) ni `transform`. Cada `d` se puede copiar tal cual a un VectorDrawable, a un `SVGPath` de JavaFX o a un PDF.
-- Los huecos van en sentido contrario al contorno: se ven bien con la regla `nonZero` (la de fábrica) o `evenOdd`.
+- La careta no lleva huecos. Los de las letras van en sentido contrario al contorno: se ven bien con la regla `nonZero` (la de fábrica) o `evenOdd`.
 - Las letras se trazaron a mano sobre la maqueta (que usa Montserrat); no se incrusta ninguna fuente.
-- **Ícono adaptable de Android** (lienzo 108 × 108): `fondo` es la capa de fondo y `frente` la del símbolo, que cabe dentro del círculo seguro de 66. No redondees las esquinas: la máscara la pone el teléfono.
-- **Ícono de escritorio** (ventana de la central): recorta a `viewBox="18 18 72 72"` para que el ring no se vea chico.
+- **Ícono adaptable de Android** (lienzo 108 × 108): `fondo` es la capa de fondo y `frente-icono` la del símbolo, que cabe dentro del círculo seguro de 66. No redondees las esquinas: la máscara la pone el teléfono.
+- **Ícono de escritorio** (ventana e instalador de la central): `Logo.icono` pone la careta al 76 % sobre un cuadrado blanco redondeado. `central/packaging/box-central.ico` se rehace con `SIGEBOX_ICONO=1 central/gradlew -p central test --tests 'com.sigebox.central.MarcaNuevaTest'`.

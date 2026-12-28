@@ -32,7 +32,7 @@ class ThemeToggleTest {
             Theme.followSystem();
             var nav = new SideNav(Nav.STEPS, Nav.LINKS, "rounds", id -> { });
             var body = new Label("Texto");
-            var pageLogo = Logo.node(40, false);
+            var pageLogo = Logo.careta(40);
             var root = new BorderPane(new VBox(body, pageLogo));
             root.getStyleClass().add("app-root");
             root.setLeft(nav);
@@ -45,7 +45,7 @@ class ThemeToggleTest {
             for (int i = 0; i < 4; i++) {
                 root.applyCss();
                 var navLogo = (Group) nav.lookup(".logo");
-                out.add(Theme.mode() + " body=" + body.getTextFill() + " nav=" + marino(navLogo) + " page=" + outline(pageLogo));
+                out.add(Theme.mode() + " body=" + body.getTextFill() + " nav=" + marino(navLogo) + " page=" + marino(pageLogo));
                 Theme.toggle();
             }
             stage.close();
@@ -56,10 +56,9 @@ class ThemeToggleTest {
         for (var line : got) {
             boolean dark = line.startsWith("DARK");
             String ink = dark ? "0xf5f3eeff" : "0x111110ff";
-            // la barra lateral v7 sigue al tema: el marino del logo SIGEBOX pasa a blanco en oscuro; el de la página, igual que antes
-            String page = dark ? "0xe8e4dcff" : "0x000000ff";
-            String nav = dark ? "0xffffffff" : "0x0a1f44ff";
-            assertEquals(line.substring(0, line.indexOf(' ')) + " body=" + ink + " nav=" + nav + " page=" + page, line);
+            // el logo sigue al tema en la barra y en la página: el marino pasa a blanco en oscuro
+            String logo = dark ? "0xffffffff" : "0x0a1f44ff";
+            assertEquals(line.substring(0, line.indexOf(' ')) + " body=" + ink + " nav=" + logo + " page=" + logo, line);
         }
     }
 
@@ -88,7 +87,7 @@ class ThemeToggleTest {
         });
     }
 
-    /** Relleno del primer trazo marino del logo SIGEBOX v7 (cuerdas del ring). */
+    /** Relleno del primer trazo marino del logo SIGEBOX v7 (el casco). */
     private static String marino(Node n) {
         if (n instanceof SVGPath p && Logo.MARINO.equals(p.getUserData())) {
             return String.valueOf(p.getFill());
@@ -96,21 +95,6 @@ class ThemeToggleTest {
         if (n instanceof Parent parent) {
             for (var c : parent.getChildrenUnmodifiable()) {
                 var r = marino(c);
-                if (r != null) {
-                    return r;
-                }
-            }
-        }
-        return null;
-    }
-
-    private static String outline(Node n) {
-        if (n instanceof SVGPath p && Logo.OUTLINE.equals(p.getUserData())) {
-            return String.valueOf(p.getFill());
-        }
-        if (n instanceof Parent parent) {
-            for (var c : parent.getChildrenUnmodifiable()) {
-                var r = outline(c);
                 if (r != null) {
                     return r;
                 }

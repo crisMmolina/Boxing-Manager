@@ -5,7 +5,6 @@ import com.sigebox.central.ui.theme.Theme;
 import com.sigebox.central.ui.theme.Ui;
 import java.util.concurrent.Callable;
 import java.util.function.Consumer;
-import javafx.animation.Animation;
 import javafx.animation.FadeTransition;
 import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
@@ -24,7 +23,7 @@ import javafx.scene.transform.Rotate;
 import javafx.util.Duration;
 
 /**
- * Pantalla de carga (DESIGN v4 §5.1): logo de 200 px, SIGEBOX, progreso indeterminado y "Abriendo la base…".
+ * Pantalla de carga (DESIGN v4 §5.1): la careta (DSN-012) de 160 px, SIGEBOX, progreso indeterminado y "Abriendo la base…".
  * El trabajo (abrir y migrar la base, reconstruir la pelea activa) corre fuera del hilo de JavaFX; la pantalla
  * dura al menos 600 ms. Si falla, el logo queda quieto, el error se lee en español y "Reintentar" vuelve a
  * intentarlo. Si pasa de 3 s, aparece una línea de apoyo.
@@ -56,11 +55,11 @@ public final class Splash<T> extends StackPane {
         this.work = work;
         this.onReady = onReady;
         getStyleClass().addAll("splash", "app-root");
-        art = Logo.node(200, false);
-        // El eje está donde cuelgan los cordones: arriba al centro del dibujo.
+        art = Logo.careta(160);
+        // El eje está abajo al centro, como una cabeza que se inclina.
         var b = art.getLayoutBounds();
         tilt.setPivotX(b.getMinX() + b.getWidth() / 2);
-        tilt.setPivotY(b.getMinY());
+        tilt.setPivotY(b.getMaxY());
         art.getTransforms().add(tilt);
         var name = new Label("SIGEBOX");
         name.getStyleClass().add("brand-name");
@@ -85,14 +84,10 @@ public final class Splash<T> extends StackPane {
             fade.setToValue(1);
             fade.play();
         } else {
-            // Entra con un giro de −8° a 0° en 420 ms y luego un vaivén de ±2° cada 1.6 s (§3.7).
+            // Entra con un giro de −8° a 0° en 420 ms y se queda quieta: la careta no cuelga de nada.
             swing = new Timeline(
                     new KeyFrame(Duration.ZERO, new KeyValue(tilt.angleProperty(), -8)),
-                    new KeyFrame(Duration.millis(420), new KeyValue(tilt.angleProperty(), 0, Interpolator.EASE_OUT)),
-                    new KeyFrame(Duration.millis(820), new KeyValue(tilt.angleProperty(), 2, Interpolator.EASE_BOTH)),
-                    new KeyFrame(Duration.millis(1620), new KeyValue(tilt.angleProperty(), -2, Interpolator.EASE_BOTH)),
-                    new KeyFrame(Duration.millis(2020), new KeyValue(tilt.angleProperty(), 0, Interpolator.EASE_BOTH)));
-            swing.setCycleCount(Animation.INDEFINITE);
+                    new KeyFrame(Duration.millis(420), new KeyValue(tilt.angleProperty(), 0, Interpolator.EASE_OUT)));
             swing.play();
         }
     }
@@ -156,12 +151,12 @@ public final class Splash<T> extends StackPane {
         return retry;
     }
 
-    /** Animación del balanceo, o {@code null} con movimiento reducido. */
+    /** Animación de entrada, o {@code null} con movimiento reducido. */
     public Timeline swing() {
         return swing;
     }
 
-    /** Detiene el balanceo (al terminar, al fallar o al salir). */
+    /** Detiene la animación (al terminar, al fallar o al salir). */
     public void stopMotion() {
         if (swing != null) {
             swing.stop();
