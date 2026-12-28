@@ -98,33 +98,27 @@ class ComponentsTest {
 
     @Test
     void logoIsTheBundledCopyOfTheChosenSvg() throws IOException {
-        var original = Files.readAllBytes(Path.of("..", "docs", "design", "logo", "guantes-colgando.svg"));
-        try (var in = Logo.class.getResourceAsStream(Logo.RESOURCE)) {
-            assertNotNull(in, Logo.RESOURCE);
-            assertArrayEquals(original, in.readAllBytes(), "el logo empaquetado debe ser idéntico al de docs/design");
+        var original = Files.readString(Path.of("..", "docs", "design", "logo", "opciones", "elegido.svg"));
+        assertEquals(4, Logo.caretaShapes().size());
+        for (var s : Logo.caretaShapes()) {
+            assertTrue(original.contains("fill=\"" + s.fill() + "\" d=\"" + s.d() + "\""), "la careta debe ser idéntica a la elegida");
         }
     }
 
     @Test
-    void logoShapesKeepTheirOwnColors() throws IOException {
-        var shapes = Logo.shapes(Logo.svg());
-        assertEquals(11, shapes.size());
-        assertEquals("#000000", shapes.get(0).fill());
-        assertEquals(8, shapes.stream().filter(s -> s.fill().equalsIgnoreCase("#ff1800")).count());
-        assertTrue(shapes.stream().allMatch(s -> s.d().startsWith("m") || s.d().startsWith("M")));
-        // Versión chica de la barra (§3.6): sin los brillos.
-        var small = Logo.small(shapes);
-        assertEquals(9, small.size());
-        assertTrue(small.stream().noneMatch(s -> s.fill().equalsIgnoreCase("#fff7f9")));
+    void logoShapesKeepTheirOwnColors() {
+        assertEquals(List.of("#0A1F44", "#0A1F44", "#B22234", "#1F4FA8"),
+                Logo.caretaShapes().stream().map(Logo.Shape::fill).toList());
+        assertTrue(Logo.sigeboxShapes().stream().allMatch(s -> s.d().startsWith("M")));
     }
 
     @Test
     void logoNodeIsScaledToTheRequestedHeight() throws Exception {
         FxTest.onFx(() -> {
-            var logo = Logo.node(28, true);
+            var logo = Logo.careta(28);
             assertTrue(logo.getStyleClass().contains("logo"));
             assertEquals(28, logo.getBoundsInParent().getHeight(), 0.5);
-            assertEquals(9, all(logo).stream().filter(n -> n instanceof SVGPath).count());
+            assertEquals(4, all(logo).stream().filter(n -> n instanceof SVGPath).count());
             assertTrue(logo.isMouseTransparent());
             return null;
         });
