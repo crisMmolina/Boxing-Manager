@@ -482,8 +482,9 @@ public final class FuncionScreen {
         papel.setOnAction(e -> ir.accept(SesionesScreen.ID));
         start.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
         papel.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+        var escoger = ElegirPelea.boton(flow, status::setText);
         // En una ventana angosta los botones bajan de línea en vez de cortarse.
-        var actions = new javafx.scene.layout.FlowPane(12, 12, papel, start);
+        var actions = new javafx.scene.layout.FlowPane(12, 12, escoger, papel, start);
         actions.setAlignment(Pos.CENTER_LEFT);
         // Nombres arriba y botones debajo: así la tarjeta cabe en la ventana mínima (1100 × 700) junto a la base.
         var nombres = new VBox(8, red, blue);

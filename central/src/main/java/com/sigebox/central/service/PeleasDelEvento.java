@@ -3,6 +3,7 @@ package com.sigebox.central.service;
 import com.sigebox.central.db.CombateRepository;
 import com.sigebox.central.db.Database;
 import com.sigebox.central.db.DivisionRepository;
+import com.sigebox.central.db.PeleaRepository;
 import com.sigebox.central.service.SesionService.Esquina;
 import com.sigebox.core.torneo.Avance;
 import com.sigebox.core.torneo.ResultadoCombate;
@@ -153,6 +154,45 @@ public final class PeleasDelEvento {
                 .filter(p -> p.estado() == Estado.POR_PELEAR && p.peleaId() == null && p.roja() != null
                         && p.azul() != null)
                 .findFirst();
+    }
+
+    /**
+     * Los combates que se pueden pelear ya, en el orden del evento: con sus dos esquinas, sin resultado y sin pelea.
+     * La siguiente es la primera; el operador puede escoger cualquier otra (spec 014 §C).
+     */
+    public synchronized List<PeleaDelEvento> porPelear(String evento) {
+        return peleas(evento).stream()
+                .filter(p -> p.combateId() != null && p.estado() == Estado.POR_PELEAR && p.peleaId() == null
+                        && p.roja() != null && p.azul() != null)
+                .toList();
+    }
+
+    /** {@code true} si hay una pelea sin cerrar, de este evento o de otro: la central admite una a la vez. */
+    public boolean conPeleaSinCerrar() {
+        return new PeleaRepository(db).findActive().isPresent();
+    }
+
+    /**
+     * La división de la última pelea en vivo del evento: sus jueces siguen unidos si la que empieza es de la misma
+     * ({@link CombateService#pelearEnVivo}). Vacía si el evento todavía no pelea en vivo.
+     */
+    public Optional<Long> divisionEnVivo(String evento) {
+        return db.inTransaction(c -> {
+            try (var ps = c.prepareStatement("""
+                    SELECT d.id
+                    FROM combate c
+                    JOIN division d ON d.id = c.division_id
+                    JOIN fight f ON f.id = c.fight_id
+                    WHERE d.funcion_id = ?
+                    ORDER BY f.created_ms DESC, f.rowid DESC
+                    LIMIT 1
+                    """)) {
+                ps.setString(1, evento);
+                try (var rs = ps.executeQuery()) {
+                    return rs.next() ? Optional.of(rs.getLong(1)) : Optional.<Long>empty();
+                }
+            }
+        });
     }
 
     /** El avance «N de M» del evento (ver {@link Progreso}). */

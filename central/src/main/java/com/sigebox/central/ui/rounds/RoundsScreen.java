@@ -121,6 +121,14 @@ public final class RoundsScreen {
                 terminar, presencias, numeroDePelea));
     }
 
+    /** DSK-131: como el anterior; sin pelea activa muestra lo que da {@code sinPelea} (la siguiente y «Escoger otra»). */
+    public static void register(Screens<Node> screens, RoundService service, DescuentoService descuentos,
+            Supplier<String> fightId, Runnable onFinish, TerminarEnVivo terminar, JudgeHub.Presencias presencias,
+            Function<String, Optional<Integer>> numeroDePelea, Supplier<Optional<Node>> sinPelea) {
+        screens.register(ID, "En vivo", () -> build(service, descuentos, DescuentosPanel.DIALOGS, fightId, onFinish,
+                terminar, presencias, numeroDePelea, sinPelea));
+    }
+
     /** {@code Ctrl+Enter}: pulsa el botón principal del tablero dentro de {@code scope}, si está. */
     public static boolean firePrimary(Node scope) {
         if (scope.lookup("#" + PRIMARY_ID) instanceof Button b && !b.isDisabled()) {
@@ -176,6 +184,16 @@ public final class RoundsScreen {
     static Node build(RoundService service, DescuentoService descuentos, DescuentosPanel.Ask ask,
             Supplier<String> fightId, Runnable onFinish, TerminarEnVivo terminar, JudgeHub.Presencias presencias,
             Function<String, Optional<Integer>> numeroDePelea) {
+        return build(service, descuentos, ask, fightId, onFinish, terminar, presencias, numeroDePelea, Optional::empty);
+    }
+
+    /**
+     * DSK-131: sin pelea activa, {@code sinPelea} ocupa el lugar del tablero, que no tendría nada que mostrar. Vacío
+     * (un evento a mano o sin peleas por pelear), el tablero apagado sigue diciendo qué falta.
+     */
+    static Node build(RoundService service, DescuentoService descuentos, DescuentosPanel.Ask ask,
+            Supplier<String> fightId, Runnable onFinish, TerminarEnVivo terminar, JudgeHub.Presencias presencias,
+            Function<String, Optional<Integer>> numeroDePelea, Supplier<Optional<Node>> sinPelea) {
         // Encabezado v7 (docs/design/v7.md §5.3): el estado de la pelea arriba y «Terminar pelea» a la derecha.
         var header = new PageHeader("Pelea en curso"); // título v7 (docs/design/v7.md); el eyebrow dice la sección y el número
         // La pantalla existe antes que su contenido: acomodar a los jueces mide cuánto ocupa entera.
@@ -257,6 +275,10 @@ public final class RoundsScreen {
 
         var aviso = aviso();
         var next = Ui.next(NO_FIGHT);
+        var tablero = new VBox(12);
+        var hueco = new VBox();
+        mostrar(hueco, false); // vacío no deja su espacio encima del tablero
+        var yaOfrecido = new boolean[1]; // se arma al quedarse sin pelea, no en cada refresco: el botón sigue pulsable
         // La antigüedad de cada juez cambia cada segundo: se escribe en su etiqueta, sin redibujar la tarjeta.
         var estados = new HashMap<Integer, Label>();
         // Solo se redibuja con otro dato: el refresco no debe quitar el botón de ayuda bajo el cursor.
@@ -336,7 +358,25 @@ public final class RoundsScreen {
                 if (panel != null) {
                     panel.clear();
                 }
+                if (!yaOfrecido[0]) {
+                    yaOfrecido[0] = true;
+                    var oferta = sinPelea.get();
+                    oferta.ifPresentOrElse(hueco.getChildren()::setAll, hueco.getChildren()::clear);
+                    mostrar(hueco, oferta.isPresent());
+                    mostrar(tablero, oferta.isEmpty());
+                    mostrar(end, oferta.isEmpty());
+                }
+                if (!hueco.getChildren().isEmpty()) {
+                    Ui.next(next, "Inicia la siguiente pelea o escoge otra.");
+                }
                 return;
+            }
+            if (yaOfrecido[0]) {
+                yaOfrecido[0] = false;
+                hueco.getChildren().clear();
+                mostrar(hueco, false);
+                mostrar(tablero, true);
+                mostrar(end, true);
             }
             var numero = numeroDePelea.apply(f).orElse(null);
             header.eyebrow(numero == null ? "En vivo" : "En vivo · Pelea " + numero);
@@ -422,7 +462,8 @@ public final class RoundsScreen {
 
         // Arriba, lo que se pulsa y se mira en una fila: la esquina Roja, el round y la esquina Azul (v7 §8.2).
         Node arriba = panel == null ? ronda : tres(panel.esquina(Esquina.ROJA), ronda, panel.esquina(Esquina.AZUL));
-        root.getChildren().addAll(header, aviso, next, new VBox(12, arriba, matriz));
+        tablero.getChildren().addAll(arriba, matriz);
+        root.getChildren().addAll(header, aviso, next, hueco, tablero);
         root.getStyleClass().add("screen");
         root.setPadding(new Insets(20));
         // Detener el refresco cuando la pantalla deja de estar en la escena.

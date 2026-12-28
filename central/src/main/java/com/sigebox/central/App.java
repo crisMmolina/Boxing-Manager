@@ -21,6 +21,7 @@ import com.sigebox.central.service.TerminationService;
 import com.sigebox.central.service.TorneoService;
 import com.sigebox.central.ui.LiveRefresh;
 import com.sigebox.central.ui.Screens;
+import com.sigebox.central.ui.funcion.ElegirPelea;
 import com.sigebox.central.ui.funcion.FuncionFlow;
 import com.sigebox.central.ui.funcion.FuncionQuery;
 import com.sigebox.central.ui.funcion.FuncionScreen;
@@ -106,9 +107,16 @@ public final class App {
     public static void enVivo(Screens<Node> screens, Database db, JudgeHub hub, RoundService rounds,
             Supplier<String> fightId, Runnable onFinish, TerminarEnVivo terminar,
             Function<String, Optional<Integer>> numeroDePelea) {
+        enVivo(screens, db, hub, rounds, fightId, onFinish, terminar, numeroDePelea, Optional::empty);
+    }
+
+    /** DSK-131: sin pelea activa, En vivo ofrece lo que da {@code sinPelea}: la siguiente y «Escoger otra pelea». */
+    public static void enVivo(Screens<Node> screens, Database db, JudgeHub hub, RoundService rounds,
+            Supplier<String> fightId, Runnable onFinish, TerminarEnVivo terminar,
+            Function<String, Optional<Integer>> numeroDePelea, Supplier<Optional<Node>> sinPelea) {
         var descuentos = new DescuentoService(db, LiveRefresh.EVENTS, System::currentTimeMillis);
         RoundsScreen.register(screens, rounds, descuentos, fightId, onFinish, terminar, hub.presencias(),
-                numeroDePelea);
+                numeroDePelea, sinPelea);
     }
 
     /**
@@ -240,11 +248,11 @@ public final class App {
             // DSK-082: Sesiones, la ronda de todo el evento; «Pelear en vivo» lleva a Jueces con la pelea creada.
             var sesiones = new SesionService(db, torneo.torneo(), combates);
             var delEvento = new PeleasDelEvento(db, torneo.torneo(), combates, sesiones, service);
-            flow.conTorneo(delEvento, combates);
+            flow.conTorneo(delEvento, combates).alEmpezar(() -> show(screens, root, content, JUECES));
             setup.alNumeroDePelea(delEvento::numero); // DSK-103: «PASO 2 DE 4 · PELEA N» con el número de Sesiones
             // DSK-104: En vivo dice «En vivo · Pelea N» con el mismo número (se registra aquí, con delEvento ya creado).
             enVivo(screens, db, hub, rounds, fightId, () -> show(screens, root, content, ResultStepScreen.ID),
-                    terminar, delEvento::numero);
+                    terminar, delEvento::numero, () -> ElegirPelea.tarjeta(flow));
             // DSK-070: el reporte del evento es la exportación principal, en Evento y en Resultado.
             var reporte = reporteDelEvento(new ReporteDelEvento(service, results::sheet, export, flow::funcionId),
                     delEvento, combates, torneo.torneo());

@@ -16,6 +16,7 @@ public final class FuncionFlow {
     private final FuncionQuery query;
     private PeleasDelEvento peleas;
     private CombateService combates;
+    private Runnable alEmpezar = () -> { };
 
     public FuncionFlow(FuncionService service, FuncionQuery query) {
         this.service = service;
@@ -49,6 +50,42 @@ public final class FuncionFlow {
             return combates.pelearEnVivo(id, siguiente.combateId());
         }
         return service.siguiente(id);
+    }
+
+    /**
+     * Inicia el combate escogido, que no tiene que ser el siguiente en orden (spec 014 §C). Es el mismo camino que
+     * {@link #start()}.
+     *
+     * @throws IllegalStateException si no hay evento, el combate no está listo o hay una pelea sin cerrar
+     */
+    public Pelea start(long combateId) {
+        var id = funcionId().orElseThrow(() -> new IllegalStateException("no hay un evento"));
+        return combates.pelearEnVivo(id, combateId);
+    }
+
+    /** Adónde se va cuando empieza una pelea escogida en {@link ElegirPelea} (la ventana lo conecta con Jueces). */
+    public FuncionFlow alEmpezar(Runnable ir) {
+        this.alEmpezar = ir;
+        return this;
+    }
+
+    void empezada() {
+        alEmpezar.run();
+    }
+
+    /** Los combates que se pueden escoger (ver {@link PeleasDelEvento#porPelear}). */
+    public List<PeleaDelEvento> porPelear() {
+        return peleas == null ? List.of() : funcionId().map(peleas::porPelear).orElse(List.of());
+    }
+
+    /** {@code true} si hay una pelea sin cerrar: no se puede escoger otra. */
+    public boolean conPeleaSinCerrar() {
+        return peleas != null && peleas.conPeleaSinCerrar();
+    }
+
+    /** La división cuyos jueces siguen unidos (ver {@link PeleasDelEvento#divisionEnVivo}). */
+    public Optional<Long> divisionDeLosJueces() {
+        return peleas == null ? Optional.empty() : funcionId().flatMap(peleas::divisionEnVivo);
     }
 
     // ------------------------------------------------------------------ las peleas del evento (spec 012 §D)

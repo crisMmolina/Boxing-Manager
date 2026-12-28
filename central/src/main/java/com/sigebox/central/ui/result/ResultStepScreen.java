@@ -7,6 +7,7 @@ import com.sigebox.central.service.PeleasDelEvento;
 import com.sigebox.central.service.ResultService;
 import com.sigebox.central.ui.Labels;
 import com.sigebox.central.ui.Screens;
+import com.sigebox.central.ui.funcion.ElegirPelea;
 import com.sigebox.central.ui.funcion.FuncionFlow;
 import com.sigebox.central.ui.funcion.FuncionView;
 import com.sigebox.central.ui.theme.Cifra;
@@ -704,7 +705,8 @@ public final class ResultStepScreen {
         return torneo.flow().siguientePelea().map(p -> new Siguiente(p.numero() + "/" + p.combateId(),
                 "Inicia la siguiente pelea o captúrala en papel.",
                 () -> siguienteDelEvento(torneo.flow(), p, startNext, torneo.alPapel(), status),
-                () -> datosDeLaSiguiente(torneo.flow(), p, "Sigue: pelea " + p.numero()),
+                () -> conEscoger(torneo.flow(), datosDeLaSiguiente(torneo.flow(), p, "Sigue: pelea " + p.numero()),
+                        status),
                 () -> accionesDeLaSiguiente(p, startNext, torneo.alPapel(), status)));
     }
 
@@ -746,7 +748,16 @@ public final class ResultStepScreen {
     static List<Node> siguienteDelEvento(FuncionFlow flow, PeleasDelEvento.PeleaDelEvento pelea, Runnable startNext,
             Runnable alPapel, Label status) {
         var out = new ArrayList<>(datosDeLaSiguiente(flow, pelea, "Pelea " + pelea.numero() + " del evento"));
-        out.add(accionesDeLaSiguiente(pelea, startNext, alPapel, status));
+        var acciones = accionesDeLaSiguiente(pelea, startNext, alPapel, status);
+        acciones.getChildren().add(ElegirPelea.boton(flow, status::setText));
+        out.add(acciones);
+        return out;
+    }
+
+    /** Debajo del resultado recién cerrado, los datos de la siguiente y «Escoger otra pelea» (spec 014 §C). */
+    private static List<Node> conEscoger(FuncionFlow flow, List<Node> datos, Label status) {
+        var out = new ArrayList<>(datos);
+        out.add(ElegirPelea.boton(flow, status::setText));
         return out;
     }
 
