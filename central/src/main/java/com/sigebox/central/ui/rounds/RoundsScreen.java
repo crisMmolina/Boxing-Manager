@@ -5,6 +5,7 @@ import com.sigebox.central.server.JudgeHub.Enlace;
 import com.sigebox.central.service.DescuentoService;
 import com.sigebox.central.service.PeleasDelEvento;
 import com.sigebox.central.service.RoundService;
+import com.sigebox.central.ui.LiveRefresh;
 import com.sigebox.central.ui.Screens;
 import com.sigebox.central.ui.help.HelpButton;
 import com.sigebox.central.ui.termination.TerminarEnVivo;
@@ -22,6 +23,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -242,7 +244,7 @@ public final class RoundsScreen {
         iniciarSiguiente.getStyleClass().add("accion-principal");
         iniciarSiguiente.setId("en-vivo-iniciar-siguiente");
         var escogerOtra = Ui.secondary("Escoger otra pelea");
-        escogerOtra.setId("en-vivo-escoger-otra");
+        escogerOtra.setId("en-vivo-escoger-otra"); // el color de contorno va en v7-evento.css (la tarjeta lo pinta gris)
         var siguienteBox = new HBox(12, iniciarSiguiente, escogerOtra);
         siguienteBox.setAlignment(Pos.CENTER_LEFT);
         siguienteBox.setVisible(false);
@@ -308,6 +310,8 @@ public final class RoundsScreen {
 
         var aviso = aviso();
         var next = Ui.next(NO_FIGHT);
+        // DSK-131: la siguiente pelea la lee LiveRefresh fuera del hilo de JavaFX; el refresco solo la pinta.
+        var siguienteLeida = new AtomicReference<Optional<PeleasDelEvento.PeleaDelEvento>>(Optional.empty());
         // La antigüedad de cada juez cambia cada segundo: se escribe en su etiqueta, sin redibujar la tarjeta.
         var estados = new HashMap<Integer, Label>();
         // Solo se redibuja con otro dato: el refresco no debe quitar el botón de ayuda bajo el cursor.
@@ -368,7 +372,8 @@ public final class RoundsScreen {
             if (f == null) {
                 header.eyebrow("Sin pelea activa"); // el eyebrow pone el encabezado en v7 aunque no haya pelea
                 drawn[0] = null;
-                Ui.next(next, NO_FIGHT);
+                Ui.next(next, siguienteLeida.get().isPresent() ? "Inicia la siguiente pelea o escoge otra."
+                        : NO_FIGHT);
                 action.setText("Abrir round");
                 action.setTooltip(null);
                 action.getProperties().remove(CLOSES_ROUND);
@@ -388,7 +393,7 @@ public final class RoundsScreen {
                     // DSK-131: «Abrir round» no aplica sin pelea: lo sustituyen la siguiente y «Escoger otra pelea».
                     action.setVisible(false);
                     action.setManaged(false);
-                    var sig = proxima.siguiente().get();
+                    var sig = siguienteLeida.get();
                     iniciarSiguiente.setText(sig.map(p -> "Iniciar pelea " + p.numero()).orElse("Iniciar pelea"));
                     siguienteBox.setVisible(sig.isPresent());
                     siguienteBox.setManaged(sig.isPresent());
@@ -487,6 +492,12 @@ public final class RoundsScreen {
         timer.setCycleCount(Animation.INDEFINITE);
         timer.play();
         refresh.run();
+        if (proxima != null) {
+            LiveRefresh.watch(root, LiveRefresh.BACKGROUND, proxima.siguiente(), sig -> {
+                siguienteLeida.set(sig);
+                refresh.run();
+            });
+        }
 
         // Arriba, lo que se pulsa y se mira en una fila: la esquina Roja, el round y la esquina Azul (v7 §8.2).
         Node arriba = panel == null ? ronda : tres(panel.esquina(Esquina.ROJA), ronda, panel.esquina(Esquina.AZUL));
