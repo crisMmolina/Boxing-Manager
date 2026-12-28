@@ -251,6 +251,8 @@
 }
 .cartelera-v7 .label.cartelera-numero { -fx-min-width: 28px; }
 .cartelera-v7 .label.cartelera-sin-peleas { -fx-text-fill: -sg7-texto-2; -fx-padding: 8px 0 8px 0; }
+/* Mientras llega la lectura: el skeleton usa la línea de v7 y no el cálido -sg-skeleton (§8.4). Solo en esta pantalla. */
+.cartelera-v7 .skeleton { -fx-background-color: -sg7-linea; }
 .cartelera-v7 .cartelera-fila.activa { -fx-background-color: -sg7-rojo-suave; }
 .cartelera-v7 .cartelera-fila.activa > .label.cartelera-numero { -fx-text-fill: -sg7-rojo-esquina; }
 .cartelera-v7 .label.cartelera-estado { -fx-font-size: 13px; }

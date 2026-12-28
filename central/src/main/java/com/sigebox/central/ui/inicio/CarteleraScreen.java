@@ -49,6 +49,7 @@ public final class CarteleraScreen {
             return pantalla(titulo("Cartelera".toUpperCase(Locale.ROOT)), Ui.next("Elige un evento en Inicio."));
         }
         var root = pantalla(titulo("Cartelera".toUpperCase(Locale.ROOT)), Skeleton.lines(3));
+        root.setMaxWidth(900); // como en main: la cartelera no se estira más de 900 px
         LiveRefresh.watch(root, reads, () -> new Snapshot(funciones.funcion(id), funciones.cartelera(id)),
                 s -> LiveRefresh.swap(root, view(s)));
         return root;
