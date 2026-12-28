@@ -797,17 +797,19 @@ public final class ResultStepScreen {
         var papel = Ui.secondary("Capturar en papel");
         papel.setId("capturar-en-papel");
         papel.setOnAction(e -> alPapel.run());
-        var actions = new HBox(12, start, papel);
+        var actions = new HBox(12, start);
         actions.setAlignment(Pos.CENTER_LEFT);
         if (escoger == null) {
+            actions.getChildren().add(papel);
             return actions;
         }
-        // DSK-131: «Escoger otra pelea» junto a la siguiente; con una pelea sin cerrar, apagado y con su motivo debajo.
+        // DSK-131: el mismo orden que en Evento: Iniciar · Escoger otra pelea · Capturar en papel. Con una pelea sin
+        // cerrar, «Escoger otra» queda apagada y con su motivo debajo.
         var otra = Ui.secondary("Escoger otra pelea");
         otra.setId("resultado-escoger-otra");
         otra.setDisable(flow.hayPeleaSinCerrar());
         otra.setOnAction(e -> escoger.accept(aviso -> status.setText(aviso)));
-        actions.getChildren().add(otra);
+        actions.getChildren().addAll(otra, papel);
         return new VBox(8, actions, Ui.why("Cierra la pelea en vivo antes de escoger otra.", otra));
     }
 
