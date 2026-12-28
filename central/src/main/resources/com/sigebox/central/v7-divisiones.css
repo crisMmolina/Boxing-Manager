@@ -238,3 +238,9 @@
     -fx-font-family: "Montserrat ExtraBold";
     -fx-font-size: 18px;
 }
+
+/* DSK-147 · A 1100 px los tres botones dejan poco ancho: el eyebrow y el contador pasan a otro renglón, sin cortarse. */
+.divisiones-v7 .page-header.v7 .page-eyebrow,
+.divisiones-v7 .page-header.v7 .page-context {
+    -fx-wrap-text: true;
+}
