@@ -146,20 +146,26 @@ class MarcaEnArchivosTest {
         }
     }
 
-    /** El dato de la derecha se achica y, si ni así cabe, se corta: nunca llega al nombre de la app. */
+    /** El dato de la derecha se achica, luego baja a dos renglones y solo entonces se corta: nunca llega al de la app. */
     @Test
     void elMembreteNoSeEncimaConElTitulo() {
         var corto = HojaMembretada.ajustar("Pelea 12", 300);
-        assertEquals("Pelea 12", corto.texto());
+        assertEquals(List.of("Pelea 12"), corto.renglones());
         assertEquals(16, corto.cuerpo());
         for (float ancho : new float[] {300, 420}) {
-            for (var s : List.of(LARGO, LARGO + " · " + LARGO, "Femenil · Sub 15 · 54 kg · Grupo especial inventado")) {
+            for (var s : List.of(LARGO, LARGO + " · " + LARGO, "Femenil · Sub 15 · 54 kg · Grupo especial inventado",
+                    "Sinespacios".repeat(20))) {
                 var r = HojaMembretada.ajustar(s, ancho);
-                assertTrue(HojaMembretada.MONTSERRAT_EXTRABOLD.getWidthPoint(r.texto(), r.cuerpo()) <= ancho, s);
+                assertTrue(r.renglones().size() <= 2, s);
+                for (var renglon : r.renglones()) {
+                    assertTrue(HojaMembretada.MONTSERRAT_EXTRABOLD.getWidthPoint(renglon, r.cuerpo()) <= ancho, renglon);
+                }
                 assertTrue(r.cuerpo() >= 10, "se lee impreso");
-                assertTrue(r.texto().equals(s) || r.texto().endsWith("..."), r.texto());
+                var todo = String.join(" ", r.renglones());
+                assertTrue(todo.equals(s) || todo.endsWith("..."), todo);
             }
         }
+        assertEquals(LARGO, String.join(" ", HojaMembretada.ajustar(LARGO, 420).renglones()), "completo, en dos renglones");
     }
 
     /** Archivos para abrir y revisar a mano, con un nombre de evento largo. */
