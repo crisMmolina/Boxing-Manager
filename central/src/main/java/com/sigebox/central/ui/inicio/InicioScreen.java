@@ -92,6 +92,7 @@ public final class InicioScreen {
     private Runnable onTerminos = () -> { };
     private FuncionService funciones;
     private BooleanSupplier peleaSinCerrar = () -> false;
+    private RespaldoAccion respaldo;
 
     /** Un evento de la lista con su avance («1 de 3 peleas») y su estado, y si se puede abrir. */
     private record Fila(InicioQuery.Evento evento, String avance, String estado) {}
@@ -124,9 +125,15 @@ public final class InicioScreen {
      */
     public static Routes register(Screens<Node> screens, InicioQuery query, FuncionService funciones,
             Consumer<String> go, BooleanSupplier peleaSinCerrar) {
+        return register(screens, query, funciones, go, peleaSinCerrar, null);
+    }
+
+    /** Como {@link #register(Screens, InicioQuery, FuncionService, Consumer, BooleanSupplier)}, con «Guardar respaldo». */
+    public static Routes register(Screens<Node> screens, InicioQuery query, FuncionService funciones,
+            Consumer<String> go, BooleanSupplier peleaSinCerrar, RespaldoAccion respaldo) {
         var routes = new Routes(query, funciones, go);
         var inicio = new InicioScreen(query, routes::open, routes::nuevo, LiveRefresh.BACKGROUND)
-                .conTerminos(routes::terminos).conEventos(funciones);
+                .conTerminos(routes::terminos).conEventos(funciones).conRespaldo(respaldo);
         if (peleaSinCerrar != null) {
             inicio.peleaSinCerrar = peleaSinCerrar;
         }
@@ -136,6 +143,12 @@ public final class InicioScreen {
         var cartelera = new CarteleraScreen(funciones, routes::abierto, LiveRefresh.BACKGROUND);
         screens.register(CarteleraScreen.ID, "Cartelera", cartelera::build);
         return routes;
+    }
+
+    /** «Guardar respaldo» de Inicio (DSK-133); con {@code null}, Inicio no lo muestra. */
+    public InicioScreen conRespaldo(RespaldoAccion respaldo) {
+        this.respaldo = respaldo;
+        return this;
     }
 
     /** Qué hace «Términos» de la barra superior; sin llamarlo, no hace nada. */
@@ -185,11 +198,26 @@ public final class InicioScreen {
         var subtitulo = new Label("Abre un evento o crea uno nuevo.");
         subtitulo.getStyleClass().add("inicio-subtitulo");
         var textos = new VBox(2, titulo, subtitulo);
-        var head = new HBox(16, textos, Ui.grow(), nuevo);
+        // DSK-133: «Guardar respaldo» va junto a «Nuevo evento»; su resultado aparece bajo el encabezado.
+        Node acciones = nuevo;
+        Label resultado = null;
+        if (respaldo != null) {
+            var grupo = new HBox(12, respaldo.boton(), nuevo);
+            grupo.setAlignment(Pos.CENTER_LEFT);
+            acciones = grupo;
+            resultado = respaldo.estado();
+            resultado.managedProperty().bind(resultado.visibleProperty());
+            resultado.visibleProperty().bind(resultado.textProperty().isNotEmpty());
+        }
+        var head = new HBox(16, textos, Ui.grow(), acciones);
         head.setAlignment(Pos.CENTER_LEFT);
         var lista = new VBox(24, Skeleton.lines(3));
         lista.getStyleClass().add("inicio-lista");
-        var root = new VBox(24, barra(), head, lista);
+        var root = new VBox(24, barra(), head);
+        if (resultado != null) {
+            root.getChildren().add(resultado);
+        }
+        root.getChildren().add(lista);
         root.getStyleClass().add("inicio");
         root.setMaxWidth(900);
         LiveRefresh.watch(root, reads, this::leer, leido -> {
