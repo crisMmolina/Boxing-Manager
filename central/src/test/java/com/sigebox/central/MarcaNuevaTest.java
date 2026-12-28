@@ -45,6 +45,7 @@ class MarcaNuevaTest {
     @BeforeAll
     static void fx() throws Exception {
         FxTest.start();
+        Theme.loadFonts();
     }
 
     /** Las rutas de un SVG del diseño, en orden. */
@@ -266,10 +267,11 @@ class MarcaNuevaTest {
     }
 
     private static BufferedImage imagen(Image i) {
-        int px = (int) i.getWidth();
-        var out = new BufferedImage(px, px, BufferedImage.TYPE_INT_ARGB);
-        for (int y = 0; y < px; y++) {
-            for (int x = 0; x < px; x++) {
+        int ancho = (int) i.getWidth();
+        int alto = (int) i.getHeight();
+        var out = new BufferedImage(ancho, alto, BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < alto; y++) {
+            for (int x = 0; x < ancho; x++) {
                 out.setRGB(x, y, i.getPixelReader().getArgb(x, y));
             }
         }
