@@ -457,21 +457,13 @@ class DialogosV7Test {
             return s;
         });
         try {
-            FxTest.onFx(() -> {
-                var m = (ActionMenu) ((BorderPane) menu.getScene().getRoot()).getCenter();
-                m.show();
-                return null;
-            });
-            FxTest.onFx(() -> {
-                var popup = popupDeMenu();
-                assertNotNull(popup, "el menú debe abrirse");
+            conMenuAbierto(() -> abrirAcciones(menu), popup -> {
                 var etiqueta = (Labeled) popup.lookup(".menu-item .label");
                 assertNotNull(etiqueta, "la opción debe tener su etiqueta");
                 etiqueta.applyCss();
                 assertEquals("Montserrat Medium", etiqueta.getFont().getFamily(),
                         "la opción del menú se pinta en " + etiqueta.getFont().getFamily() + " " + etiqueta.getFont().getStyle());
                 assertEquals(14.0, etiqueta.getFont().getSize(), 0.01, "tamaño de la opción (receta 30)");
-                return null;
             });
         } finally {
             cerrar(menu);
@@ -521,14 +513,10 @@ class DialogosV7Test {
                 Theme.apply(scene);
                 s.setScene(scene);
                 s.show();
-                menu.show();
                 return s;
             });
             try {
-                Thread.sleep(300);
-                FxTest.onFx(() -> {
-                    var popup = popupDeMenu();
-                    assertNotNull(popup, "el menú debe abrirse");
+                conMenuAbierto(() -> abrirAcciones(st), popup -> {
                     var escena = popup.getScene();
                     escena.getRoot().applyCss();
                     escena.getRoot().layout();
@@ -542,7 +530,6 @@ class DialogosV7Test {
                     var linea = popup.lookup(".separator .line");
                     assertNotNull(linea, "el separador pinta su línea");
                     assertEquals(1.0, caja(linea).getHeight(), 0.01, "el separador mide 1 px (" + mode + ")");
-                    return null;
                 });
             } finally {
                 cerrar(st);
@@ -672,17 +659,7 @@ class DialogosV7Test {
                 return s;
             });
             try {
-                FxTest.onFx(() -> {
-                    var menu = (ActionMenu) ((BorderPane) st.getScene().getRoot()).getCenter();
-                    menu.show();
-                    return null;
-                });
-                FxTest.onFx(() -> {
-                    var popup = popupDeMenu();
-                    assertNotNull(popup, "el menú ⋯ debe abrir su lista; ventanas: " + Window.getWindows().stream()
-                            .map(w -> w.getClass().getSimpleName() + (w.isShowing() ? "" : "(oculta)")
-                                    + (w.getScene() == null ? "" : w.getScene().getRoot().getStyleClass().toString()))
-                            .toList());
+                conMenuAbierto(() -> abrirAcciones(st), popup -> {
                     var raiz = popup.getScene().getRoot();
                     raiz.applyCss();
                     raiz.layout();
@@ -704,7 +681,6 @@ class DialogosV7Test {
                     assertEquals(hex(token(mode, "-sg7-texto")), hex(texto(opcion.lookup(".label"))),
                             "texto de la opción " + mode);
                     ((ActionMenu) ((BorderPane) st.getScene().getRoot()).getCenter()).hide();
-                    return null;
                 });
             } finally {
                 cerrar(st);
@@ -895,17 +871,8 @@ class DialogosV7Test {
                     });
                     assertNull(fallo.get(), "la captura de la confirmación falló");
                 } else if (pulsa == Pulsa.MENU) {
-                    FxTest.onFx(() -> {
-                        ((Button) stage.getScene().lookup("#capturar-3")).fire();
-                        return null;
-                    });
-                    Thread.sleep(400); // un pulso: la lista pinta su hoja y su diseño
-                    FxTest.onFx(() -> {
-                        var pop = popupDeMenu();
-                        assertNotNull(pop, "el menú «Capturar su elección» debe abrirse");
-                        capturar(pop.getScene(), file);
-                        return null;
-                    });
+                    conMenuAbierto(() -> ((Button) stage.getScene().lookup("#capturar-3")).fire(),
+                            pop -> capturar(pop.getScene(), file));
                 } else {
                     FxTest.onFx(() -> {
                         capturar(stage.getScene(), file);
@@ -1031,17 +998,8 @@ class DialogosV7Test {
                 return s;
             });
             try {
-                FxTest.onFx(() -> {
-                    ((Button) st.getScene().lookup(".button")).fire();
-                    return null;
-                });
-                Thread.sleep(400); // un pulso: la lista pinta su hoja y su diseño
-                FxTest.onFx(() -> {
-                    var pop = popupDeMenu();
-                    assertNotNull(pop, "el menú de exportar debe abrirse");
-                    capturar(pop.getScene(), out.resolve("exportar-menu-" + sufijo + ".png"));
-                    return null;
-                });
+                conMenuAbierto(() -> ((Button) st.getScene().lookup(".button")).fire(),
+                        pop -> capturar(pop.getScene(), out.resolve("exportar-menu-" + sufijo + ".png")));
             } finally {
                 cerrar(st);
             }
@@ -1075,17 +1033,11 @@ class DialogosV7Test {
             Theme.apply(scene);
             s.setScene(scene);
             s.show();
-            menu.show();
             return s;
         });
         try {
-            Thread.sleep(400); // un pulso para que la lista pinte su hoja y su diseño
-            FxTest.onFx(() -> {
-                var popup = popupDeMenu();
-                assertNotNull(popup, "el menú debe abrirse para capturarlo");
-                capturar(popup.getScene(), archivo);
-                return null;
-            });
+            conMenuAbierto(() -> abrirAcciones(st),
+                    popup -> capturar(popup.getScene(), archivo));
         } finally {
             cerrar(st);
         }
@@ -1220,6 +1172,47 @@ class DialogosV7Test {
         return modal.lookupAll(".combo-box").stream().filter(ComboBox.class::isInstance).map(n -> (ComboBox<E>) n)
                 .filter(c -> !c.getItems().isEmpty() && tipo.isInstance(c.getItems().get(0))).findFirst()
                 .orElseThrow(() -> new AssertionError("falta el selector de " + tipo.getSimpleName()));
+    }
+
+    /**
+     * Abre un menú y corre {@code comprobar} en el hilo de JavaFX cuando su lista ya se ve en dos vueltas seguidas (así
+     * tiene su hoja y su diseño). Si la ventana recién abierta toma el foco y lo cierra, lo vuelve a abrir. No usa una
+     * espera fija: el tiempo de una máquina no alcanza en otra.
+     */
+    private static void conMenuAbierto(Runnable abrir, java.util.function.Consumer<Node> comprobar) throws Exception {
+        long limite = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(10);
+        var visto = new Node[1];
+        while (true) {
+            boolean hecho = FxTest.onFx(() -> {
+                var popup = popupDeMenu();
+                if (popup == null) {
+                    abrir.run();
+                    return false;
+                }
+                if (popup != visto[0]) {
+                    visto[0] = popup;
+                    return false;
+                }
+                comprobar.accept(popup);
+                return true;
+            });
+            if (hecho) {
+                return;
+            }
+            assertTrue(System.nanoTime() < limite, "el menú debe abrirse");
+            Thread.sleep(50);
+        }
+    }
+
+    /**
+     * Abre el menú ⋯ del centro de la ventana. Si {@code show()} llegó antes de que el botón tuviera su skin, queda
+     * marcado como abierto sin lista y otro {@code show()} no hace nada: por eso primero se cierra.
+     */
+    private static void abrirAcciones(Stage st) {
+        var menu = (ActionMenu) ((BorderPane) st.getScene().getRoot()).getCenter();
+        menu.hide();
+        menu.applyCss();
+        menu.show();
     }
 
     /** La lista de un menú abierto: el nodo {@code context-menu} dentro de la ventana emergente. */
