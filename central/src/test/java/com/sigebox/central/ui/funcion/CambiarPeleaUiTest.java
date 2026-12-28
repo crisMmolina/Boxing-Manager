@@ -17,13 +17,23 @@ import com.sigebox.central.service.PeleasDelEvento.PeleaDelEvento;
 import com.sigebox.central.service.ResultService;
 import com.sigebox.central.service.RoundService;
 import com.sigebox.central.service.SesionService;
+import com.sigebox.central.service.TerminationService;
 import com.sigebox.central.service.TorneoService;
 import com.sigebox.central.ui.Screens;
+import com.sigebox.central.ui.inicio.Nav;
 import com.sigebox.central.ui.rounds.RoundsScreen;
 import com.sigebox.central.ui.setup.SetupScreen;
+import com.sigebox.central.ui.termination.TerminarEnVivo;
 import com.sigebox.central.ui.theme.FxTest;
-import com.sigebox.core.torneo.FilaConcentrado;
+import com.sigebox.central.ui.theme.ModalTest;
+import com.sigebox.central.ui.theme.SideNav;
+import com.sigebox.central.ui.theme.Theme;
 import com.sigebox.core.model.MotivoTerminacion;
+import com.sigebox.core.torneo.FilaConcentrado;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -31,16 +41,26 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.control.Labeled;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.image.WritableImage;
+import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
+import javafx.stage.Window;
+import javax.imageio.ImageIO;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
@@ -66,6 +86,7 @@ class CambiarPeleaUiTest {
     private FightService fights;
     private JudgeHub hub;
     private RoundService rounds;
+    private ResultService resultados;
     private FuncionFlow flow;
     private final List<Scene> escenas = new ArrayList<>();
     private final List<String> errores = new ArrayList<>();
@@ -120,7 +141,7 @@ class CambiarPeleaUiTest {
         fights = new FightService(db, tokens, () -> LocalDate.of(2026, 12, 20));
         hub = new JudgeHub(db, tokens, ServerEvents.NONE, Duration.ofSeconds(30), () -> 100_000L);
         fights.puerta(hub);
-        var combates = new CombateService(db, torneo, fights, new ResultService(db, new ResultService.Broadcaster() {
+        resultados = new ResultService(db, new ResultService.Broadcaster() {
             @Override
             public void fightEnded(String fightId, MotivoTerminacion reason) {
             }
@@ -128,7 +149,8 @@ class CambiarPeleaUiTest {
             @Override
             public void fightClosed(String fightId) {
             }
-        }));
+        });
+        var combates = new CombateService(db, torneo, fights, resultados);
         rounds = new RoundService(db, new RoundService.Broadcaster() {
             @Override
             public void roundOpened(String fightId, int round) {
@@ -169,22 +191,32 @@ class CambiarPeleaUiTest {
 
     private Parent jueces(ElegirPelea.Cambio cambio) throws Exception {
         return FxTest.onFx(() -> {
-            var setup = new SetupScreen(fights, hub, 8765, () -> { }, Runnable::run);
-            setup.alCambiarPelea(cambio);
-            var screens = new Screens<Node>();
-            setup.register(screens, "jueces", "Jueces");
-            return montar(screens.show("jueces"));
+            return montar(pantallaJueces(cambio));
         });
+    }
+
+    private Node pantallaJueces(ElegirPelea.Cambio cambio) {
+        var setup = new SetupScreen(fights, hub, 8765, () -> { }, Runnable::run);
+        setup.alCambiarPelea(cambio);
+        var screens = new Screens<Node>();
+        setup.register(screens, "jueces", "Jueces");
+        return screens.show("jueces");
     }
 
     private Parent enVivo(ElegirPelea.Cambio cambio) throws Exception {
         return FxTest.onFx(() -> {
-            var screens = new Screens<Node>();
-            Consumer<Consumer<String>> nada = aviso -> { };
-            RoundsScreen.register(screens, rounds, null, () -> fights.active().map(p -> p.id()).orElse(null), () -> { },
-                    null, null, id -> Optional.empty(), new RoundsScreen.Proxima(flow::siguientePelea, nada, nada, cambio));
-            return montar(screens.show(RoundsScreen.ID));
+            return montar(pantallaEnVivo(cambio));
         });
+    }
+
+    private Node pantallaEnVivo(ElegirPelea.Cambio cambio) {
+        var screens = new Screens<Node>();
+        Consumer<Consumer<String>> nada = aviso -> { };
+        var terminar = new TerminarEnVivo(TerminationService.forHub(db, hub), resultados, (o, p) -> Optional.empty(),
+                id -> { });
+        RoundsScreen.register(screens, rounds, null, () -> fights.active().map(p -> p.id()).orElse(null), () -> { },
+                terminar, null, id -> Optional.empty(), new RoundsScreen.Proxima(flow::siguientePelea, nada, nada, cambio));
+        return screens.show(RoundsScreen.ID);
     }
 
     private static Optional<Button> boton(Parent raiz) {
@@ -214,6 +246,32 @@ class CambiarPeleaUiTest {
 
         assertTrue(boton(jueces(cambio)).isEmpty(), "con un round abierto, Jueces ya no lo ofrece");
         assertTrue(boton(enVivo(cambio)).isEmpty(), "ni En vivo");
+    }
+
+    /** A 1100 px, la ventana mínima, ni los nombres ni los dos botones quedan cortados con «...». */
+    @Test
+    void enLaVentanaMinimaElEncabezadoDeJuecesNoSeCorta() throws Exception {
+        flow.start();
+        var cortados = FxTest.onFx(() -> {
+            Theme.loadFonts();
+            var pantalla = pantallaJueces(cambio(new Dialogos("Femenil", true)));
+            var pagina = new ScrollPane(pantalla); // como en la app: el alto no aprieta la página
+            pagina.setFitToWidth(true);
+            var raiz = new StackPane(pagina);
+            var escena = new Scene(raiz, 780, 700); // el ancho útil de la ventana de 1100 sin la barra lateral
+            escenas.add(escena);
+            Theme.apply(escena);
+            raiz.applyCss();
+            raiz.layout();
+            var out = new ArrayList<String>();
+            for (var n : pantalla.lookup(".page-header").lookupAll(".text")) {
+                if (n instanceof javafx.scene.text.Text t && t.getText().endsWith("...")) {
+                    out.add(t.getText());
+                }
+            }
+            return out;
+        });
+        assertEquals(List.of(), cortados);
     }
 
     @Test
@@ -289,5 +347,118 @@ class CambiarPeleaUiTest {
             assertTrue(otra.contains("«Femenil · Sub 15 · 54 kg» vuelven a Unirse"), otra);
             return null;
         });
+    }
+
+    @Test
+    @EnabledIfEnvironmentVariable(named = "SIGEBOX_SCREENSHOTS", matches = ".+")
+    void capturasDeCambiarPelea() throws Exception {
+        var out = Path.of(System.getenv("SIGEBOX_SCREENSHOTS"));
+        Files.createDirectories(out);
+        FxTest.onFx(() -> {
+            Theme.loadFonts();
+            Theme.setReducedMotion(true);
+            return null;
+        });
+        flow.start();
+        var otra = flow.porPelear().get(0);
+        var cambio = cambio(new Dialogos("Femenil", true));
+        for (var modo : Theme.Mode.values()) {
+            tema(modo);
+            for (var tamano : List.of(new int[] {1280, 800}, new int[] {1100, 700})) {
+                var sufijo = "-" + tamano[0] + "x" + tamano[1] + (modo == Theme.Mode.LIGHT ? "-claro" : "-oscuro") + ".png";
+                foto(out.resolve("jueces-cambiar" + sufijo), tamano, "jueces", () -> pantallaJueces(cambio));
+                foto(out.resolve("en-vivo-cambiar" + sufijo), tamano, RoundsScreen.ID, () -> pantallaEnVivo(cambio));
+                dialogo(out.resolve("confirmar-misma" + sufijo), tamano, otra, Optional.empty());
+                dialogo(out.resolve("confirmar-otra" + sufijo), tamano, otra, Optional.of("Varonil · Sub 17 · 60 kg"));
+            }
+        }
+        tema(Theme.Mode.LIGHT);
+    }
+
+    private static void tema(Theme.Mode modo) throws Exception {
+        FxTest.onFx(() -> {
+            if (Theme.mode() != modo) {
+                Theme.toggle();
+            }
+            return null;
+        });
+    }
+
+    /** La pantalla con su barra lateral, en una escena del tamaño dado y con el tema actual. */
+    private static void foto(Path archivo, int[] tamano, String paso, Supplier<Node> pantalla) throws Exception {
+        var img = FxTest.onFx(() -> {
+            var root = new BorderPane();
+            root.getStyleClass().add("app-root");
+            var bar = new SideNav(Nav.STEPS_CON_TORNEO, Nav.LINKS, RoundsScreen.ID, id -> { });
+            Nav.apply(bar, paso);
+            bar.showProgress("Copa inventada", 0, 4);
+            root.setLeft(bar);
+            var node = pantalla.get();
+            node.getStyleClass().add("screen");
+            var page = new VBox(node);
+            page.getStyleClass().add("content");
+            var scroll = new ScrollPane(page);
+            scroll.setFitToWidth(true);
+            scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+            root.setCenter(scroll);
+            var scene = new Scene(root, tamano[0], tamano[1]);
+            Theme.apply(scene);
+            for (int i = 0; i < 2; i++) { // En vivo se acomoda según su ancho en la segunda pasada
+                root.applyCss();
+                root.layout();
+            }
+            var foto = scene.snapshot(null);
+            scene.setRoot(new StackPane());
+            return foto;
+        });
+        guardarPng(img, archivo);
+    }
+
+    private static void dialogo(Path archivo, int[] tamano, PeleaDelEvento nueva, Optional<String> division)
+            throws Exception {
+        var ventana = ventana(tamano[0], tamano[1]);
+        try {
+            ModalTest.abrirYActuar(() -> ElegirPelea.DIALOGS.confirmarCambioDePelea(nueva, division),
+                    () -> guardarPng(ventana.getScene().snapshot(null), archivo));
+        } finally {
+            FxTest.onFx(() -> {
+                ventana.close();
+                return null;
+            });
+        }
+    }
+
+    private static Stage ventana(double ancho, double alto) throws Exception {
+        return FxTest.onFx(() -> {
+            for (var w : List.copyOf(Window.getWindows())) {
+                if (w instanceof Stage s && s.isShowing()) {
+                    s.close();
+                }
+            }
+            var raiz = new BorderPane();
+            raiz.getStyleClass().add("app-root");
+            raiz.setCenter(new Label("Pantalla de fondo"));
+            var escena = new Scene(raiz, ancho, alto);
+            Theme.apply(escena);
+            var st = new Stage();
+            st.setScene(escena);
+            st.show();
+            return st;
+        });
+    }
+
+    private static void guardarPng(WritableImage img, Path archivo) {
+        var buf = new BufferedImage((int) img.getWidth(), (int) img.getHeight(), BufferedImage.TYPE_INT_ARGB);
+        var px = img.getPixelReader();
+        for (int y = 0; y < buf.getHeight(); y++) {
+            for (int x = 0; x < buf.getWidth(); x++) {
+                buf.setRGB(x, y, px.getArgb(x, y));
+            }
+        }
+        try {
+            ImageIO.write(buf, "png", archivo.toFile());
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 }

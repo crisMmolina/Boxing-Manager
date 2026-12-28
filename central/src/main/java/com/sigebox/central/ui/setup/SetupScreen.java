@@ -510,6 +510,7 @@ public final class SetupScreen {
         int pending = fights.pendingSeats(fightId, connected);
         var start = Ui.primary("Iniciar pelea →");
         start.getStyleClass().add("accion-principal");
+        start.setMinWidth(Region.USE_PREF_SIZE); // junto a «Cambiar pelea» no se corta en la ventana mínima
         start.setDisable(pending > 0);
         start.setOnAction(e -> onStart.run());
         start.getProperties().put(Ui.WHY, aviso);
