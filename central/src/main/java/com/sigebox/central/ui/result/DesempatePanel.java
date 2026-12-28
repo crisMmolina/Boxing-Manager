@@ -83,7 +83,9 @@ public final class DesempatePanel {
         }
         var eligieron = new HashSet<Integer>();
         veredicto.elecciones().forEach(e -> eligieron.add(e.juez()));
-        var progreso = Ui.support(progreso(eligieron.size(), jueces));
+        // Receta 29: la cifra de jueces que ya eligieron es lo que se lee primero; su propia clase, la más pesada.
+        var progreso = new Label(progreso(eligieron.size(), jueces));
+        progreso.getStyleClass().add("desempate-progreso");
         progreso.setId("desempate-progreso");
         box.getChildren().add(progreso);
         for (int juez = 1; juez <= jueces; juez++) {

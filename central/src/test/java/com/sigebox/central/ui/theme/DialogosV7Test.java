@@ -2,6 +2,7 @@ package com.sigebox.central.ui.theme;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
@@ -12,6 +13,7 @@ import com.sigebox.central.db.TarjetaFinalRepository;
 import com.sigebox.central.db.TarjetaRoundRepository;
 import com.sigebox.central.service.ResultService;
 import com.sigebox.central.ui.result.DesempatePanel;
+import com.sigebox.central.ui.result.Exportar;
 import com.sigebox.core.model.EstadoPelea;
 import com.sigebox.core.model.EstadoRound;
 import com.sigebox.core.model.EstadoTarjeta;
@@ -501,25 +503,51 @@ class DialogosV7Test {
     /** Receta 28: el cuadro de la esquina y su nombre van centrados en la misma línea. */
     @Test
     void marcaDeEsquinaCentrada() throws Exception {
-        var st = ventana(Theme.Mode.LIGHT);
-        try {
-            FxTest.onFx(() -> {
-                var fila = Confirmacion.marca("Roja", "corner-red");
-                var raiz = (BorderPane) st.getScene().getRoot();
-                raiz.setCenter(fila);
-                raiz.applyCss();
-                raiz.layout();
-                var cuadro = caja(fila.getChildren().get(0));
-                var texto = (Label) fila.getChildren().get(1);
-                // El borde inferior del cuadro cae en la línea de base del texto: a la altura de sus mayúsculas.
-                double base = caja(texto).getMinY() + texto.getBaselineOffset();
-                assertEquals(base, cuadro.getMaxY(), 1.0,
-                        "el cuadro (" + cuadro.getMinY() + "–" + cuadro.getMaxY() + ") no cae en la base del texto (" + base + ")");
-                return null;
-            });
-        } finally {
-            cerrar(st);
+        for (var mode : Theme.Mode.values()) {
+            var st = ventana(mode);
+            try {
+                FxTest.onFx(() -> {
+                    var fila = Confirmacion.marca("Roja", "corner-red");
+                    var raiz = (BorderPane) st.getScene().getRoot();
+                    raiz.setCenter(fila);
+                    raiz.applyCss();
+                    raiz.layout();
+                    var cuadro = caja(fila.getChildren().get(0));
+                    var t = caja(fila.getChildren().get(1));
+                    var px = st.getScene().snapshot(null).getPixelReader();
+                    // Fondo: un píxel a la derecha del texto. Tinta: la R mayúscula, sin la o ni la j.
+                    int fondo = px.getArgb((int) Math.ceil(t.getMaxX()) + 6, (int) Math.floor(t.getMinY()) + 1);
+                    int xIni = (int) Math.floor(t.getMinX());
+                    int filaTop = Integer.MAX_VALUE;
+                    int filaBase = Integer.MIN_VALUE;
+                    for (int y = (int) Math.floor(t.getMinY()); y < (int) Math.ceil(t.getMaxY()); y++) {
+                        for (int x = xIni; x < xIni + 6; x++) {
+                            if (diferencia(px.getArgb(x, y), fondo) > 90) {
+                                filaTop = Math.min(filaTop, y);
+                                filaBase = Math.max(filaBase, y);
+                            }
+                        }
+                    }
+                    assertTrue(filaTop <= filaBase, "no se encuentra la tinta de la R (" + mode + ")");
+                    double centroMayusculas = (filaTop + filaBase + 1) / 2.0;
+                    double centroCuadro = (cuadro.getMinY() + cuadro.getMaxY()) / 2.0;
+                    assertEquals(centroMayusculas, centroCuadro, 1.0,
+                            "el centro del cuadro (" + centroCuadro + ") no cae en el de las mayúsculas ("
+                                    + centroMayusculas + ") (" + mode + ")");
+                    return null;
+                });
+            } finally {
+                cerrar(st);
+            }
         }
+    }
+
+    private static int diferencia(int argb, int fondo) {
+        int d = 0;
+        for (int shift = 0; shift <= 16; shift += 8) {
+            d += Math.abs(((argb >> shift) & 0xff) - ((fondo >> shift) & 0xff));
+        }
+        return d;
     }
 
     /** Receta 30: el menú ⋯ es una superficie con radio 12, borde linea y opciones de 40 px. */
@@ -611,7 +639,7 @@ class DialogosV7Test {
                                                 .findFirst().orElseThrow());
                                 combo(modal, Esquina.class).getSelectionModel().select(Esquina.AZUL);
                             }, out.resolve("terminar-completo-" + sufijo + ".png")),
-                            new Paso(() -> cancelar(modal(raiz(st))).pseudoClassStateChanged(FOCUSED, true),
+                            new Paso(() -> cancelar(modal(raiz(st))).requestFocus(),
                                     out.resolve("terminar-foco-" + sufijo + ".png")),
                             new Paso(() -> combo(modal(raiz(st)), Esquina.class).show(),
                                     out.resolve("lista-esquina-" + sufijo + ".png"), true),
@@ -663,22 +691,32 @@ class DialogosV7Test {
         var dir = Files.createTempDirectory("desempate-v7");
         for (var mode : Theme.Mode.values()) {
             var sufijo = mode == Theme.Mode.DARK ? "oscuro" : "claro";
-            capturaDesempate(dir, mode, out.resolve("desempate-sin-pedir-" + sufijo + ".png"), 3, 0, false);
-            capturaDesempate(dir, mode, out.resolve("desempate-n-de-m-" + sufijo + ".png"), 3, 2, false);
-            capturaDesempate(dir, mode, out.resolve("desempate-dividido-" + sufijo + ".png"), 2, 2, false);
-            capturaDesempate(dir, mode, out.resolve("desempate-capturar-menu-" + sufijo + ".png"), 3, 2, true);
+            capturaDesempate(dir, mode, out.resolve("desempate-sin-pedir-" + sufijo + ".png"), 3, 0, Pulsa.NADA);
+            capturaDesempate(dir, mode, out.resolve("desempate-n-de-m-" + sufijo + ".png"), 3, 2, Pulsa.NADA);
+            capturaDesempate(dir, mode, out.resolve("desempate-dividido-" + sufijo + ".png"), 2, 2, Pulsa.NADA);
+            capturaDesempate(dir, mode, out.resolve("desempate-capturar-menu-" + sufijo + ".png"), 3, 2, Pulsa.MENU);
+            // Las confirmaciones reales: el diálogo abierto por cada acción, con la misma marca y textos que la app.
+            capturaDesempate(dir, mode, out.resolve("desempate-confirmar-pedir-" + sufijo + ".png"), 3, 0, Pulsa.PEDIR);
+            capturaDesempate(dir, mode, out.resolve("desempate-confirmar-decidir-" + sufijo + ".png"), 2, 2,
+                    Pulsa.DECIDIR);
+            capturaDesempate(dir, mode, out.resolve("desempate-confirmar-capturar-" + sufijo + ".png"), 3, 2,
+                    Pulsa.CAPTURAR);
         }
     }
 
-    private static void capturaDesempate(Path dir, Theme.Mode mode, Path file, int jueces, int eligen, boolean menu)
+    /** Qué se pulsa en la tarjeta de Desempate antes de capturar: nada, el menú «Capturar su elección», o una acción. */
+    private enum Pulsa { NADA, MENU, PEDIR, DECIDIR, CAPTURAR }
+
+    private static void capturaDesempate(Path dir, Theme.Mode mode, Path file, int jueces, int eligen, Pulsa pulsa)
             throws Exception {
+        var fallo = new AtomicReference<Throwable>();
         FxTest.onFx(() -> {
             if (Theme.mode() != mode) {
                 Theme.toggle();
             }
             return null;
         });
-        var f = "P" + jueces + eligen + (menu ? "m" : "") + mode;
+        var f = "P" + jueces + eligen + pulsa + mode;
         try (var db = Database.open(dir.resolve(f + ".db"))) {
             var service = new ResultService(db, new ResultService.Broadcaster() {
                 @Override
@@ -704,10 +742,27 @@ class DialogosV7Test {
             for (int j = 1; j <= eligen; j++) {
                 service.capturarDesempate(f, j, j % 2 == 1 ? Esquina.ROJA : Esquina.AZUL);
             }
+            DesempatePanel.Confirma confirma = (o, texto, hacer, quedarse) -> {
+                // Con la confirmación abierta, se captura su escena y se cierra con Esc (como cancelarla).
+                var alert = Confirmacion.of(texto, hacer, quedarse);
+                alert.initOwner(o);
+                var pausa = new PauseTransition(Duration.millis(350));
+                pausa.setOnFinished(e -> {
+                    try {
+                        capturar(o.getScene(), file);
+                    } catch (Throwable t) {
+                        fallo.set(t);
+                    } finally {
+                        ModalTest.cerrarTodo();
+                    }
+                });
+                pausa.play();
+                return Confirmacion.acepta(Confirmacion.mostrar(alert));
+            };
             var stage = FxTest.onFx(() -> {
                 var card = Ui.card();
                 card.getStyleClass().add("resultado-tarjeta");
-                card.getChildren().add(DesempatePanel.of(service, f, jueces, (o, t, h, q) -> false, new Label(),
+                card.getChildren().add(DesempatePanel.of(service, f, jueces, confirma, new Label(),
                         () -> { }));
                 card.setMaxWidth(Region.USE_PREF_SIZE); // la tarjeta mide lo suyo, como en la página de Resultado
                 card.setMaxHeight(Region.USE_PREF_SIZE);
@@ -723,7 +778,19 @@ class DialogosV7Test {
                 return s;
             });
             try {
-                if (menu) {
+                if (pulsa == Pulsa.PEDIR || pulsa == Pulsa.DECIDIR || pulsa == Pulsa.CAPTURAR) {
+                    FxTest.onFx(() -> {
+                        if (pulsa == Pulsa.PEDIR) {
+                            ((Button) stage.getScene().lookup("#pedir-desempate")).fire();
+                        } else if (pulsa == Pulsa.DECIDIR) {
+                            ((Button) stage.getScene().lookup("#decide-azul")).fire();
+                        } else {
+                            ((Button) stage.getScene().lookup("#capturar-3")).getContextMenu().getItems().get(0).fire();
+                        }
+                        return null;
+                    });
+                    assertNull(fallo.get(), "la captura de la confirmación falló");
+                } else if (pulsa == Pulsa.MENU) {
                     FxTest.onFx(() -> {
                         ((Button) stage.getScene().lookup("#capturar-3")).fire();
                         return null;
@@ -827,16 +894,57 @@ class DialogosV7Test {
         d.setContentText("Round");
         d.getDialogPane().getButtonTypes().setAll(new ButtonType("No aplicar", ButtonBar.ButtonData.CANCEL_CLOSE),
                 new ButtonType("Aplicar \u22121 a Roja en el round 1", ButtonBar.ButtonData.OK_DONE));
-        var cuadro = new Region();
-        cuadro.getStyleClass().add("corner-red");
-        cuadro.setMaxWidth(Region.USE_PREF_SIZE);
-        cuadro.setMaxHeight(Region.USE_PREF_SIZE);
-        d.getDialogPane().getProperties().put(Confirmacion.MARCA,
-                new javafx.scene.layout.HBox(8, cuadro, new Label("Roja")));
+        d.getDialogPane().getProperties().put(Confirmacion.MARCA, Confirmacion.marca("Roja", "corner-red"));
         return Theme.dialog(d);
     }
 
-    /** Anular un descuento como {@code DescuentosPanel.motivoDialog}, con su pregunta real. */
+    /**
+     * Receta 30 en el grupo de exportar (Resultado): {@code Exportar.menu} abierto con PDF, CSV y Excel, en los dos
+     * temas. Solo con SIGEBOX_SCREENSHOTS. Datos ficticios.
+     */
+    @Test
+    @EnabledIfEnvironmentVariable(named = "SIGEBOX_SCREENSHOTS", matches = ".+")
+    void capturaDelMenuExportarV7() throws Exception {
+        var out = Path.of(System.getenv("SIGEBOX_SCREENSHOTS"));
+        Files.createDirectories(out);
+        for (var mode : Theme.Mode.values()) {
+            var sufijo = mode == Theme.Mode.DARK ? "oscuro" : "claro";
+            var st = FxTest.onFx(() -> {
+                if (Theme.mode() != mode) {
+                    Theme.toggle();
+                }
+                var boton = Exportar.menu(Ui.secondary("Exportar"), () -> "resultado-pelea-3", () -> new byte[0],
+                        () -> new byte[0], () -> new byte[0], new Label(), Exportar.DIALOGO);
+                var raiz = new StackPane(boton);
+                raiz.getStyleClass().add("app-root");
+                raiz.setPadding(new javafx.geometry.Insets(24));
+                StackPane.setAlignment(boton, javafx.geometry.Pos.TOP_LEFT);
+                var s = new Stage();
+                var scene = new Scene(raiz, 1100, 700);
+                Theme.apply(scene);
+                s.setScene(scene);
+                s.show();
+                return s;
+            });
+            try {
+                FxTest.onFx(() -> {
+                    ((Button) st.getScene().lookup(".button")).fire();
+                    return null;
+                });
+                Thread.sleep(400); // un pulso: la lista pinta su hoja y su diseño
+                FxTest.onFx(() -> {
+                    var pop = popupDeMenu();
+                    assertNotNull(pop, "el menú de exportar debe abrirse");
+                    capturar(pop.getScene(), out.resolve("exportar-menu-" + sufijo + ".png"));
+                    return null;
+                });
+            } finally {
+                cerrar(st);
+            }
+        }
+    }
+
+    /** Anular un descuento como {@code DescuentosPanel.motivoDialog(ROJA, …)}, con su pregunta real y su marca. */
     private static TextInputDialog motivoAnular() {
         var d = new TextInputDialog();
         d.setTitle("Anular descuento");
@@ -844,6 +952,7 @@ class DialogosV7Test {
         d.setContentText("Motivo");
         d.getDialogPane().getButtonTypes().setAll(new ButtonType("No anular", ButtonBar.ButtonData.CANCEL_CLOSE),
                 new ButtonType("Anular descuento", ButtonBar.ButtonData.OK_DONE));
+        d.getDialogPane().getProperties().put(Confirmacion.MARCA, Confirmacion.marca("Roja", "corner-red"));
         return Theme.dialog(d);
     }
 
@@ -854,9 +963,9 @@ class DialogosV7Test {
             }
             var menu = new ActionMenu("Más acciones de la pelea 3");
             menu.add("Editar la pelea", () -> { });
-            menu.add("Anular resultado", () -> { });
             menu.separator();
-            menu.add("Eliminar", () -> { });
+            menu.add("Quitar", () -> { });
+            menu.add("Dar de baja", () -> { });
             var s = new Stage();
             var scene = new Scene(new BorderPane(menu), 1100, 700);
             Theme.apply(scene);

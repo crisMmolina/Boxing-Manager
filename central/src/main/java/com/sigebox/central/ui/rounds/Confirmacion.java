@@ -33,9 +33,8 @@ public final class Confirmacion {
         cuadro.setPrefSize(12, 12);
         cuadro.setMaxSize(12, 12);
         var fila = new javafx.scene.layout.HBox(8, cuadro, new javafx.scene.control.Label(nombre));
-        // Por la línea de base del texto: el borde inferior del cuadro cae en la base, así el cuadro queda a la altura de
-        // las mayúsculas y no por encima del texto, como con CENTER_LEFT.
-        fila.setAlignment(javafx.geometry.Pos.BASELINE_LEFT);
+        // Centrados en vertical: el cuadro y el texto comparten el centro de la fila.
+        fila.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         return fila;
     }
 

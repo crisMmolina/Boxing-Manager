@@ -41,6 +41,14 @@
     -fx-border-width: 2px;
 }
 
+/* El foco no cambia el tamaño del botón ni le come la separación: la hoja base (v5) saca el anillo 4 px fuera y
+   con radio 18 px. Aquí el anillo cae dentro del botón, con su radio de 14 px (§5.15). */
+.modal .button:focused,
+.resultado-v7 .button:focused {
+    -fx-border-insets: 0;
+    -fx-border-radius: 14px;
+}
+
 /* Deshabilitada: colores propios y sin opacidad (§5.15), nunca rojo pálido. */
 .modal .button.accion-principal:disabled {
     -fx-background-color: -sg7-gris-suave;
@@ -74,6 +82,23 @@
     -fx-opacity: 1;
 }
 
+/* Cuerpo del modal en la tinta v7 (§2.1, §8.4), no la tinta v5 de la hoja base: texto en «texto», las etiquetas de
+   campo y los avisos de apoyo en «texto-2». Las etiquetas no tocan el texto de los botones (no son .label). */
+.modal .label {
+    -fx-text-fill: -sg7-texto;
+}
+
+.modal .label.field-label,
+.modal .label.support {
+    -fx-text-fill: -sg7-texto-2;
+}
+
+/* Texto seleccionado en los campos del modal: marino con texto «sobre» (§8.4), no el dorado de la hoja base. */
+.modal .text-field {
+    -fx-highlight-fill: -sg7-marino;
+    -fx-highlight-text-fill: -sg7-sobre;
+}
+
 /* Cuadro de color de la esquina (recetas 27 y 28): rojo solo en la Roja, azul solo en la Azul. */
 .modal .corner-red,
 .modal .corner-blue {
@@ -105,6 +130,8 @@
 .button.secondary.terminar-pelea:focused {
     -fx-border-color: -sg7-texto;
     -fx-border-width: 2px;
+    -fx-border-insets: 0;
+    -fx-border-radius: 14px;
 }
 
 .button.secondary.terminar-pelea:disabled {
@@ -126,10 +153,20 @@
     -fx-text-fill: -sg7-azul-esquina;
 }
 
-.button.secondary.corner-red:focused,
+/* Foco de Roja y Azul: el anillo texto por fuera y el contorno de su color por dentro, así la esquina se sigue
+   leyendo como roja o azul, y el botón no cambia de tamaño. */
+.button.secondary.corner-red:focused {
+    -fx-border-color: -sg7-texto, -sg7-rojo-esquina;
+    -fx-border-width: 2px, 1.5px;
+    -fx-border-insets: 0, 2px;
+    -fx-border-radius: 14px, 12px;
+}
+
 .button.secondary.corner-blue:focused {
-    -fx-border-color: -sg7-texto;
-    -fx-border-width: 2px;
+    -fx-border-color: -sg7-texto, -sg7-azul-esquina;
+    -fx-border-width: 2px, 1.5px;
+    -fx-border-insets: 0, 2px;
+    -fx-border-radius: 14px, 12px;
 }
 
 /* ---------- 30. Menú ⋯ y listas de acciones (popup de ActionMenu y ContextMenu) ---------- */
@@ -215,9 +252,16 @@
     -fx-text-fill: -sg7-texto; /* el texto de la opción señalada es el de la guía, no el blanco de la hoja base */
 }
 
-/* Eyebrow de la tarjeta de Desempate (receta 29): texto pequeño en «texto-2», encima del título. */
-.eyebrow-desempate {
-    -fx-font-family: "Montserrat Medium";
+/* Eyebrow de la tarjeta de Desempate (receta 29, §3.2): ExtraBold pequeño en «texto-2», encima del título. */
+.label.eyebrow-desempate {
+    -fx-font-family: "Montserrat ExtraBold";
     -fx-font-size: 12px;
     -fx-text-fill: -sg7-texto-2;
+}
+
+/* La cifra «N de M jueces eligieron» (receta 29): el texto más pesado de la tarjeta, en «texto». */
+.label.desempate-progreso {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 24px;
+    -fx-text-fill: -sg7-texto;
 }

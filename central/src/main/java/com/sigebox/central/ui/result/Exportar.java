@@ -1,11 +1,13 @@
 package com.sigebox.central.ui.result;
 
+import com.sigebox.central.ui.theme.ActionMenu;
 import com.sigebox.central.ui.theme.Icons;
 import com.sigebox.central.ui.theme.Ui;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.List;
 import java.util.function.Supplier;
+import javafx.application.Platform;
 import javafx.geometry.Pos;
 import javafx.geometry.Side;
 import javafx.scene.control.Button;
@@ -57,6 +59,12 @@ public final class Exportar {
                 item("CSV", "csv", boton, nombre, csv, status, guardar),
                 item("Excel", "xlsx", boton, nombre, xlsx, status, guardar));
         boton.setContextMenu(menu);
+        // Receta 30: la lista de exportar es una lista de acciones, con la misma hoja que el menú ⋯.
+        menu.showingProperty().addListener((o, antes, abierto) -> {
+            if (abierto) {
+                Platform.runLater(ActionMenu::vestirListasDeMenu);
+            }
+        });
         boton.setOnAction(e -> {
             if (boton.getScene() != null && boton.getScene().getWindow() != null) {
                 menu.show(boton, Side.BOTTOM, 0, 4);
