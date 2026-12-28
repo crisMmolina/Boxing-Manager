@@ -231,12 +231,47 @@ class DialogosV7Test {
                             var anillo = mode == Theme.Mode.DARK ? token(mode, "-sg7-texto") : token(mode, "-sg7-marino");
                             assertEquals(hex(anillo), hex(borde(esperar)), "anillo de foco del Cancelar " + mode);
                             assertEquals(2.0, grosor(esperar), 0.01, "anillo de foco de 2 px");
+                            assertEquals(javafx.geometry.Insets.EMPTY,
+                                    ((Region) esperar).getBorder().getStrokes().get(0).getInsets(),
+                                    "el anillo cae dentro del botón: con foco no crece " + mode);
                             assertTrue(contraste(hex(borde(esperar)), fondo) >= 3.0, "foco sobre superficie " + mode);
                         });
             } finally {
                 cerrar(st);
             }
         }
+    }
+
+    /** §8.4: el texto seleccionado se distingue del campo (≥3:1) y se lee (≥4.5:1) en los dos temas, sin dorado. */
+    @Test
+    void seleccionDeTextoSeDistingueEnLosDosTemas() throws Exception {
+        for (var mode : Theme.Mode.values()) {
+            var st = ventana(mode);
+            try {
+                ModalTest.abrirYActuar(() -> Confirmacion.mostrar(motivoAnular()), () -> {
+                    var campo = modal(raiz(st)).lookup(".text-field");
+                    var seleccion = hex(estilo(campo, "-fx-highlight-fill"));
+                    assertTrue(contraste(seleccion, hex(token(mode, "-sg7-superficie"))) >= 3.0,
+                            "selección " + seleccion + " sobre el campo " + mode);
+                    assertTrue(contraste(hex(estilo(campo, "-fx-highlight-text-fill")), seleccion) >= 4.5,
+                            "texto seleccionado " + mode);
+                });
+            } finally {
+                cerrar(st);
+            }
+        }
+    }
+
+    /** El color que el CSS le puso a una propiedad de {@code n} que no tiene getter público. */
+    private static Color estilo(Node n, String propiedad) {
+        for (var meta : n.getCssMetaData()) {
+            if (meta.getProperty().equals(propiedad)) {
+                @SuppressWarnings("unchecked")
+                var m = (javafx.css.CssMetaData<Node, ?>) meta;
+                return color((Paint) m.getStyleableProperty(n).getValue());
+            }
+        }
+        throw new AssertionError("sin la propiedad " + propiedad);
     }
 
     /** Receta 26: los campos del modal van en superficie con borde campo; alineados con el título, sin sangría. */
@@ -766,10 +801,12 @@ class DialogosV7Test {
                         () -> { }));
                 card.setMaxWidth(Region.USE_PREF_SIZE); // la tarjeta mide lo suyo, como en la página de Resultado
                 card.setMaxHeight(Region.USE_PREF_SIZE);
-                var root = new StackPane(card);
-                root.setPadding(new javafx.geometry.Insets(24));
+                var pagina = new StackPane(card);
+                pagina.setPadding(new javafx.geometry.Insets(24));
                 StackPane.setAlignment(card, javafx.geometry.Pos.TOP_LEFT);
-                root.getStyleClass().add("resultado-v7");
+                pagina.getStyleClass().add("resultado-v7");
+                var root = new BorderPane(pagina); // como en la app: el modal queda fuera de la página de Resultado
+                root.getStyleClass().add("app-root");
                 var s = new Stage();
                 var scene = new Scene(root, 1100, 700);
                 Theme.apply(scene);

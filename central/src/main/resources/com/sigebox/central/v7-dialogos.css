@@ -44,7 +44,9 @@
 /* El foco no cambia el tamaño del botón ni le come la separación: la hoja base (v5) saca el anillo 4 px fuera y
    con radio 18 px. Aquí el anillo cae dentro del botón, con su radio de 14 px (§5.15). */
 .modal .button:focused,
-.resultado-v7 .button:focused {
+.modal .button.secondary:focused,
+.resultado-v7 .button:focused,
+.resultado-v7 .button.secondary:focused {
     -fx-border-insets: 0;
     -fx-border-radius: 14px;
 }
@@ -93,10 +95,11 @@
     -fx-text-fill: -sg7-texto-2;
 }
 
-/* Texto seleccionado en los campos del modal: marino con texto «sobre» (§8.4), no el dorado de la hoja base. */
+/* Texto seleccionado en los campos del modal: marino en claro y claro en oscuro, donde marino no se distingue del
+   campo (1.2:1); nunca el dorado de la hoja base (§8.4). */
 .modal .text-field {
-    -fx-highlight-fill: -sg7-marino;
-    -fx-highlight-text-fill: -sg7-sobre;
+    -fx-highlight-fill: -sg7-texto;
+    -fx-highlight-text-fill: -sg7-superficie;
 }
 
 /* Cuadro de color de la esquina (recetas 27 y 28): rojo solo en la Roja, azul solo en la Azul. */
