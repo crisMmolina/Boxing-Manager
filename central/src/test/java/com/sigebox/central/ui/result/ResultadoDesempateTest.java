@@ -163,7 +163,7 @@ class ResultadoDesempateTest {
         service.capturarDesempate(F, 2, Esquina.AZUL);
         var root = FxTest.onFx(this::screen);
         var panel = FxTest.onFx(() -> textos(root.lookup("#desempate")));
-        assertEquals(List.of("Empate: los jueces deben elegir ganador", "2 de 3 jueces eligieron", "Juez 3",
+        assertEquals(List.of("DESEMPATE", "Empate: los jueces deben elegir ganador", "2 de 3 jueces eligieron", "Juez 3",
                 "Capturar su elección"), panel);
         assertNull(FxTest.onFx(() -> root.lookup("#cerrar-pelea")));
 
