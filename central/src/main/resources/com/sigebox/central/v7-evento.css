@@ -294,3 +294,9 @@
 #en-vivo-escoger-otra {
     -fx-background-color: -sg7-superficie;
 }
+
+/* El mensaje de la lista vacía o sin resultados (placeholder de la lista de escoger): con aire alrededor. */
+.elegir-pelea-lista .elegir-vacio {
+    -fx-padding: 24px;
+    -fx-text-alignment: center;
+}
