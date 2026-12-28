@@ -14,3 +14,4 @@
 - 1798417991 | CLAIMED | cris-terminal-33 | heartbeat; lease until 1798432391 | Harness: claude-code | Model: claude-sonnet-5-6
 - 1798420400 | CLAIMED | zoe | handover; cris-terminal-33 → zoe-5 by zoe | Harness: claude-code | Model: claude-opus-5-6
 - 1798424323 | REVIEW | zoe-5 | done; PR https://github.com/crisMmolina/Boxing-Manager/pull/355; evidence: log, terms, help y theme verdes; ui.* completa verde sobre la union con main (34d2c92); 34 capturas; design-critic SHIP 34d2c92; reviewer: - | Harness: unknown | Model: unknown
+- 1798424760 | REVIEW | zoe-1 | review; approve; SHA 34d2c92e8a56ba469dc8242c8ec61c5d2984145d; reviewer zoe-1 (checks green) | Harness: claude-code | Model: claude-haiku-5-5
