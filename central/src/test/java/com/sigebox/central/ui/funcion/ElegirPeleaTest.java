@@ -3,9 +3,11 @@ package com.sigebox.central.ui.funcion;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-
+import static org.junit.jupiter.api.Assertions.fail;
 import com.sigebox.central.db.Database;
 import com.sigebox.central.db.FuncionRepository;
 import com.sigebox.central.db.LugarJuezRepository;
@@ -17,9 +19,9 @@ import com.sigebox.central.server.SeatTokens;
 import com.sigebox.central.service.CombateService;
 import com.sigebox.central.service.FightService;
 import com.sigebox.central.service.FuncionService;
+import com.sigebox.central.service.PeleasDelEvento;
 import com.sigebox.central.service.PeleasDelEvento.Estado;
 import com.sigebox.central.service.PeleasDelEvento.PeleaDelEvento;
-import com.sigebox.central.service.PeleasDelEvento;
 import com.sigebox.central.service.ResultService;
 import com.sigebox.central.service.RoundService;
 import com.sigebox.central.service.SesionService;
@@ -31,6 +33,7 @@ import com.sigebox.central.ui.result.ReporteDelEvento;
 import com.sigebox.central.ui.result.ResultStepScreen;
 import com.sigebox.central.ui.rounds.RoundsScreen;
 import com.sigebox.central.ui.theme.FxTest;
+import com.sigebox.central.ui.theme.ModalTest;
 import com.sigebox.central.ui.theme.SideNav;
 import com.sigebox.central.ui.theme.Theme;
 import com.sigebox.central.ui.torneo.TorneoQuery;
@@ -47,20 +50,38 @@ import com.sigebox.core.model.Round;
 import com.sigebox.core.model.TarjetaRound;
 import com.sigebox.core.torneo.FilaConcentrado;
 import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.Callable;
 import java.util.concurrent.Executor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
+import javafx.css.PseudoClass;
+import javafx.event.Event;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextField;
+import javafx.scene.image.WritableImage;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
+import javafx.stage.Window;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -232,6 +253,9 @@ class ElegirPeleaTest {
         }, () -> Optional.of(siguiente), aviso -> acciones.add("iniciar"), aviso -> acciones.add("escoger"));
 
         var botones = FxTest.onFx(() -> botones(screens.show(RoundsScreen.ID)));
+        // La siguiente pelea llega en segundo plano y se pinta en FX: se espera a que aparezca.
+        esperarEnFx(() -> botones.stream().anyMatch(b -> ("Iniciar pelea " + siguiente.numero()).equals(b.getText())
+                && b.isVisible()));
 
         var escoger = botones.stream().filter(b -> b.getText().equals("Escoger otra pelea")).findFirst();
         assertTrue(escoger.isPresent(), "En vivo sin pelea debe ofrecer «Escoger otra pelea»");
@@ -378,6 +402,120 @@ class ElegirPeleaTest {
     }
 
 
+    // ------------------------------------------------------------------ teclado y diálogo real
+
+    @Test
+    void elegirConFlechasYEnter() throws Exception {
+        sortear();
+        var lista = flow.porPelear();
+        var escogida = escogerEn(lista, escena -> {
+            enfocar(escena, "#elegir-pelea-lista");
+            tecla(escena.getFocusOwner(), KeyCode.DOWN);
+            tecla(escena.getFocusOwner(), KeyCode.ENTER);
+        });
+        assertEquals(Optional.of(lista.get(1)), escogida, "la flecha abajo mueve la selección y Enter la escoge");
+    }
+
+    @Test
+    void escCancelaElDialogoYNoCreaNada() throws Exception {
+        sortear();
+        var lista = flow.porPelear();
+        var escogida = escogerEn(lista, escena -> tecla(masFoco(escena), KeyCode.ESCAPE));
+        assertEquals(Optional.empty(), escogida);
+        assertEquals(0, peleasCreadas());
+    }
+
+    @Test
+    void flechaAbajoDesdeElBuscadorPasaALaLista() throws Exception {
+        sortear();
+        var lista = flow.porPelear();
+        var foco = new AtomicReference<Node>();
+        var escogida = escogerEn(lista, escena -> {
+            enfocar(escena, ".elegir-pelea-buscar");
+            tecla(escena.getFocusOwner(), KeyCode.DOWN);
+            foco.set(escena.getFocusOwner());
+            tecla(escena.getFocusOwner(), KeyCode.ENTER);
+        });
+        assertEquals("elegir-pelea-lista", foco.get().getId(), "la flecha abajo lleva el foco a la lista");
+        assertEquals(Optional.of(lista.get(0)), escogida);
+    }
+
+    @Test
+    void enterEnElBuscadorEscogeLaDelFiltro() throws Exception {
+        sortear();
+        var lista = flow.porPelear();
+        var escogida = escogerEn(lista, escena -> {
+            enfocar(escena, ".elegir-pelea-buscar");
+            ((TextField) escena.getFocusOwner()).setText("sésar");
+            tecla(escena.getFocusOwner(), KeyCode.ENTER);
+        });
+        assertEquals(Optional.of(lista.stream()
+                .filter(p -> ElegirPelea.normal(p.roja().nombre()).contains("sesar")).findFirst().orElseThrow()),
+                escogida);
+    }
+
+    /** Abre el diálogo real de escoger en una ventana de la app, lo maneja con {@code teclas} y devuelve lo escogido. */
+    private static Optional<PeleaDelEvento> escogerEn(List<PeleaDelEvento> lista, Consumer<Scene> teclas)
+            throws Exception {
+        var ventana = ventana(1280, 800);
+        try {
+            return ModalTest.abrirYActuar(() -> ElegirPelea.DIALOGS.elegir(lista),
+                    () -> teclas.accept(ventana.getScene()));
+        } finally {
+            FxTest.onFx(() -> {
+                ventana.close();
+                return null;
+            });
+        }
+    }
+
+    /** Una ventana de la app con el tema actual; cierra antes las que hubiera abiertas, para que el modal caiga aquí. */
+    private static Stage ventana(double ancho, double alto) throws Exception {
+        return FxTest.onFx(() -> {
+            for (var w : List.copyOf(Window.getWindows())) {
+                if (w instanceof Stage s && s.isShowing()) {
+                    s.close();
+                }
+            }
+            var raiz = new BorderPane();
+            raiz.getStyleClass().add("app-root");
+            raiz.setCenter(new Label("Pantalla de fondo"));
+            var escena = new Scene(raiz, ancho, alto);
+            Theme.apply(escena);
+            var st = new Stage();
+            st.setScene(escena);
+            st.show();
+            return st;
+        });
+    }
+
+    private static void enfocar(Scene escena, String selector) {
+        var nodo = escena.lookup(selector);
+        assertNotNull(nodo, selector);
+        nodo.requestFocus();
+        assertSame(nodo, escena.getFocusOwner(), selector);
+    }
+
+    private static Node masFoco(Scene escena) {
+        return escena.getFocusOwner() != null ? escena.getFocusOwner() : escena.getRoot();
+    }
+
+    private static void tecla(Node destino, KeyCode codigo) {
+        Event.fireEvent(destino, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", codigo, false, false, false, false));
+    }
+
+    /** Espera a que {@code cumple} sea cierto en el hilo de JavaFX: las lecturas de la pantalla van en segundo plano. */
+    private static void esperarEnFx(Callable<Boolean> cumple) throws Exception {
+        var limite = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (!Boolean.TRUE.equals(FxTest.onFx(cumple))) {
+            if (System.nanoTime() > limite) {
+                fail("la pantalla no llegó a su estado en 10 s");
+            }
+            Thread.sleep(20);
+        }
+    }
+
+
     // ------------------------------------------------------------------ capturas (SIGEBOX_SCREENSHOTS)
 
     /**
@@ -399,8 +537,10 @@ class ElegirPeleaTest {
         var torneo = new TorneoQuery(db, flow::funcionId);
         torneo.conCombates(combates);
         var lista = flow.porPelear();
-        var anterior = "Femenil · SUB 15 · 54 kg";
-        var nueva = "Varonil · SUB 17 · 60 kg";
+        // Las divisiones reales del sorteo, con el texto que muestra la app (no uno escrito a mano).
+        var anterior = TorneoQuery.titulo(lista.get(0).division());
+        var nueva = TorneoQuery.titulo(lista.stream().filter(p -> TorneoQuery.titulo(p.division()).contains("Varonil"))
+                .findFirst().orElseThrow().division());
         var reporte = new ReporteDelEvento(funciones, resultados::sheet, new ExportService(), flow::funcionId);
 
         for (var modo : Theme.Mode.values()) {
@@ -423,8 +563,11 @@ class ElegirPeleaTest {
                         reporte);
                 escribir(out.resolve("evento-escoger-" + sufijoTamano + ".png"), tamano,
                         () -> pantallas.show(FuncionScreen.ID), true, esc -> { });
-                escribir(out.resolve("en-vivo-sin-pelea-" + sufijoTamano + ".png"), tamano,
-                        () -> pantallas.show(RoundsScreen.ID), true, esc -> { });
+                escribirCuando(out.resolve("en-vivo-sin-pelea-" + sufijoTamano + ".png"), tamano,
+                        () -> pantallas.show(RoundsScreen.ID), true, esc -> { }, esc -> {
+                            var otra = esc.lookup("#en-vivo-escoger-otra");
+                            return otra != null && otra.isVisible();
+                        });
                 escribir(out.resolve("resultado-escoger-" + sufijoTamano + ".png"), tamano,
                         () -> pantallas.show(ResultStepScreen.ID), true, esc -> { });
                 escribir(out.resolve("lista-datos-" + sufijoTamano + ".png"), tamano,
@@ -441,13 +584,23 @@ class ElegirPeleaTest {
                 }, false, esc -> { });
                 escribir(out.resolve("lista-vacia-" + sufijoTamano + ".png"), tamano,
                         () -> ElegirPelea.vista(List.of()).nodo(), false, esc -> { });
+                // El anillo de foco se fuerza con su pseudo-clase: una captura sin ventana activa no lo muestra.
+                var enfocado = PseudoClass.getPseudoClass("focused");
                 escribir(out.resolve("lista-foco-" + sufijoTamano + ".png"), tamano, () -> {
                     var v = ElegirPelea.vista(lista);
                     v.lista().getSelectionModel().select(1);
+                    v.lista().pseudoClassStateChanged(enfocado, true);
                     return v.nodo();
-                }, false, esc -> esc.lookup("#elegir-pelea-lista").requestFocus());
-                escribir(out.resolve("aviso-division-" + sufijoTamano + ".png"), tamano,
-                        () -> ElegirPelea.avisoDeDivision(anterior, nueva), false, esc -> { });
+                }, false, esc -> { });
+                escribir(out.resolve("lista-foco-buscar-" + sufijoTamano + ".png"), tamano, () -> {
+                    var v = ElegirPelea.vista(lista);
+                    v.buscar().pseudoClassStateChanged(enfocado, true);
+                    return v.nodo();
+                }, false, esc -> { });
+                capturarDialogo(out.resolve("dialogo-escoger-" + sufijoTamano + ".png"), tamano,
+                        () -> ElegirPelea.DIALOGS.elegir(lista));
+                capturarDialogo(out.resolve("dialogo-aviso-" + sufijoTamano + ".png"), tamano,
+                        () -> ElegirPelea.DIALOGS.confirmarCambioDeDivision(anterior, nueva));
             }
         }
         FxTest.onFx(() -> {
@@ -475,9 +628,18 @@ class ElegirPeleaTest {
      * Guarda una captura: la pantalla con su barra lateral (si {@code conBarra}) o solo el contenido, en una escena
      * del tamaño dado y con el tema actual. {@code alMostrar} corre con la escena ya armada (por ejemplo, para el foco).
      */
-    private static void escribir(Path archivo, int[] tamano, java.util.function.Supplier<Node> contenido,
-            boolean conBarra, java.util.function.Consumer<Scene> alMostrar) throws Exception {
-        var img = FxTest.onFx(() -> {
+    private static void escribir(Path archivo, int[] tamano, Supplier<Node> contenido, boolean conBarra,
+            Consumer<Scene> alMostrar) throws Exception {
+        escribirCuando(archivo, tamano, contenido, conBarra, alMostrar, null);
+    }
+
+    /**
+     * Como {@link #escribir}, pero espera a que {@code listo} sea cierto antes de la foto: la pantalla En vivo pinta
+     * la siguiente pelea cuando llega su lectura en segundo plano.
+     */
+    private static void escribirCuando(Path archivo, int[] tamano, Supplier<Node> contenido, boolean conBarra,
+            Consumer<Scene> alMostrar, Predicate<Scene> listo) throws Exception {
+        var escena = FxTest.onFx(() -> {
             var root = new BorderPane();
             root.getStyleClass().add("app-root");
             if (conBarra) {
@@ -502,11 +664,40 @@ class ElegirPeleaTest {
             alMostrar.accept(scene);
             root.applyCss();
             root.layout();
-            var foto = scene.snapshot(null);
+            return scene;
+        });
+        if (listo != null) {
+            esperarEnFx(() -> listo.test(escena));
+        }
+        var img = FxTest.onFx(() -> {
+            var raiz = escena.getRoot();
+            raiz.applyCss();
+            raiz.layout();
+            var foto = escena.snapshot(null);
             // Sacar la pantalla de la escena detiene sus refrescos periódicos antes de cerrar la base.
-            scene.setRoot(new javafx.scene.layout.StackPane());
+            escena.setRoot(new StackPane());
             return foto;
         });
+        guardarPng(img, archivo);
+    }
+
+    /**
+     * Captura el diálogo real ({@link ElegirPelea.Dialogos}) encima de una ventana de la app: {@code abrir} lo abre y la
+     * foto se toma con el modal ya visible.
+     */
+    private static <T> void capturarDialogo(Path archivo, int[] tamano, Supplier<T> abrir) throws Exception {
+        var ventana = ventana(tamano[0], tamano[1]);
+        try {
+            ModalTest.abrirYActuar(abrir, () -> guardarPng(ventana.getScene().snapshot(null), archivo));
+        } finally {
+            FxTest.onFx(() -> {
+                ventana.close();
+                return null;
+            });
+        }
+    }
+
+    private static void guardarPng(WritableImage img, Path archivo) {
         var buf = new BufferedImage((int) img.getWidth(), (int) img.getHeight(), BufferedImage.TYPE_INT_ARGB);
         var px = img.getPixelReader();
         for (int y = 0; y < buf.getHeight(); y++) {
@@ -514,7 +705,11 @@ class ElegirPeleaTest {
                 buf.setRGB(x, y, px.getArgb(x, y));
             }
         }
-        ImageIO.write(buf, "png", archivo.toFile());
+        try {
+            ImageIO.write(buf, "png", archivo.toFile());
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     // ------------------------------------------------------------------ ayudas
