@@ -3,16 +3,23 @@ package com.sigebox.central.db;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sigebox.central.db.FuncionRepository.FuncionRow;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AccessDeniedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -123,6 +130,76 @@ class RespaldoTest {
     void elNombreSugeridoTraeFechaYHora() {
         var ahora = LocalDateTime.of(2026, 12, 27, 19, 5);
         assertEquals("sigebox-respaldo-2026-12-27-1905.db", Respaldo.nombreSugerido(ahora));
+    }
+
+    /** Sin permiso o sin espacio, el mensaje lo dice y no lleva rutas. Sin tocar permisos reales. */
+    @Test
+    void sinEspacioOSinPermisoLoDiceElMensaje() {
+        var lleno = Respaldo.traducir(new SQLException("database or disk is full", null, 13));
+        assertEquals("No hay espacio suficiente en el disco.", lleno.getMessage());
+        var lleno2 = Respaldo.traducir(new SQLException("otro texto", null, 13));
+        assertEquals("No hay espacio suficiente en el disco.", lleno2.getMessage(), "el código 13 es SQLITE_FULL");
+
+        var permiso = Respaldo.traducir(new AccessDeniedException(dir.resolve("Ni'ño de la mesa").toString()));
+        assertEquals("No hay permiso para escribir en esa carpeta.", permiso.getMessage());
+        assertFalse(permiso.getMessage().contains(dir.toString()), "el mensaje no lleva rutas");
+    }
+
+    /**
+     * Mientras la central escribe (otra conexión, con datos suficientes), el respaldo termina sin error, la copia pasa
+     * integrity_check y las escrituras avanzan durante la copia: ni el respaldo frena a la central ni la central
+     * espera al respaldo (busy_timeout de 5 s; la prueba exige menos de 2 s por escritura).
+     */
+    @Test
+    void unRespaldoNoFrenaLasEscriturasDeLaCentral() throws Exception {
+        var base = dir.resolve("sigebox.db");
+        try (var db = Database.open(base)) {
+            var repo = new FuncionRepository(db);
+            db.inTransaction(c -> {
+                for (int i = 0; i < 20_000; i++) {
+                    repo.save(new FuncionRow("f-" + i, "Velada ficticia " + i, "2026-05-01", 6, 3));
+                }
+                return null;
+            });
+
+            var escrituras = new AtomicInteger();
+            var peorNanos = new AtomicLong();
+            var fallo = new AtomicReference<Throwable>();
+            var parar = new AtomicBoolean(false);
+            var central = new Thread(() -> {
+                try {
+                    for (int i = 0; !parar.get(); i++) {
+                        long t0 = System.nanoTime();
+                        repo.save(new FuncionRow("viva-" + i, "Pelea en vivo " + i, "2026-05-02", 4, 3));
+                        peorNanos.accumulateAndGet(System.nanoTime() - t0, Math::max);
+                        escrituras.incrementAndGet();
+                    }
+                } catch (Throwable t) {
+                    fallo.set(t);
+                }
+            });
+            central.start();
+            for (int i = 0; i < 1000 && escrituras.get() < 3 && fallo.get() == null; i++) {
+                Thread.sleep(10);
+            }
+
+            int antes = escrituras.get();
+            var copia = dir.resolve("copia.db");
+            Respaldo.guardar(base, copia);
+            int durante = escrituras.get() - antes;
+
+            parar.set(true);
+            central.join(10_000);
+            assertNull(fallo.get(), "la central no debe fallar mientras se respalda");
+            assertFalse(central.isAlive());
+            assertTrue(durante > 0, "las escrituras deben avanzar durante la copia");
+            assertTrue(peorNanos.get() < 2_000_000_000L, "ninguna escritura espera al respaldo");
+
+            try (var respaldo = Database.open(copia)) {
+                assertEquals("ok", respaldo.pragma("integrity_check"));
+                assertTrue(new FuncionRepository(respaldo).find("f-19999").isPresent());
+            }
+        }
     }
 
     /** Ningún temporal de {@link Respaldo} queda en la carpeta de la prueba. */

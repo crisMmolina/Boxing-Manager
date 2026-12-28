@@ -1,12 +1,14 @@
 package com.sigebox.central.db;
 
 import java.io.IOException;
+import java.nio.channels.FileChannel;
 import java.nio.file.AccessDeniedException;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
@@ -88,6 +90,11 @@ public final class Respaldo {
     }
 
     private static void mover(Path temporal, Path fin) throws IOException {
+        // La copia va a disco antes de tener su nombre final: si se saca el USB al ver «Respaldo guardado», el archivo
+        // ya está completo.
+        try (FileChannel canal = FileChannel.open(temporal, StandardOpenOption.WRITE)) {
+            canal.force(true);
+        }
         try {
             Files.move(temporal, fin, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
         } catch (AtomicMoveNotSupportedException e) {
@@ -124,7 +131,8 @@ public final class Respaldo {
         }
     }
 
-    private static DbException traducir(Exception e) {
+    /** El mensaje que ve la mesa para un fallo de escritura; sin rutas. Visible en el paquete para sus pruebas. */
+    static DbException traducir(Exception e) {
         var texto = e.getMessage() == null ? "" : e.getMessage().toLowerCase(Locale.ROOT);
         boolean lleno = e instanceof SQLException se && se.getErrorCode() == SQLITE_FULL
                 || texto.contains("no space left") || texto.contains("not enough space")
