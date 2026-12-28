@@ -4225,15 +4225,17 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 1 d
 - **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §C · punto 3
 - **Depends on:** DSK-130, DSK-131
-- **Paths:** central/src/main/java/com/sigebox/central/service/FightService.java, central/src/main/java/com/sigebox/central/service/CombateService.java, central/src/main/java/com/sigebox/central/server/JudgeHub.java, central/src/main/java/com/sigebox/central/db/PeleaRepository.java, central/src/main/java/com/sigebox/central/db/CombateRepository.java, central/src/main/java/com/sigebox/central/db/LugarJuezRepository.java, central/src/main/java/com/sigebox/central/ui/rounds/RoundsScreen.java, central/src/main/java/com/sigebox/central/ui/setup/SetupScreen.java, central/src/main/java/com/sigebox/central/ui/funcion/ElegirPelea.java, central/src/main/java/com/sigebox/central/App.java, central/src/test/java/com/sigebox/central/service/CambiarPeleaTest.java, central/src/test/java/com/sigebox/central/it/CambiarPeleaIT.java
+- **Paths:** central/src/main/java/com/sigebox/central/service/FightService.java, central/src/main/java/com/sigebox/central/service/CombateService.java, central/src/main/java/com/sigebox/central/server/JudgeHub.java, central/src/main/java/com/sigebox/central/db/PeleaRepository.java, central/src/main/java/com/sigebox/central/db/CombateRepository.java, central/src/main/java/com/sigebox/central/db/LugarJuezRepository.java, central/src/main/java/com/sigebox/central/ui/rounds/RoundsScreen.java, central/src/main/java/com/sigebox/central/ui/setup/SetupScreen.java, central/src/main/java/com/sigebox/central/ui/funcion/ElegirPelea.java, central/src/main/java/com/sigebox/central/App.java, central/src/main/java/com/sigebox/central/ui/funcion/FuncionFlow.java, central/src/main/java/com/sigebox/central/service/RoundService.java, central/src/main/java/com/sigebox/central/ui/Labels.java, central/src/test/java/com/sigebox/central/service/CambiarPeleaTest.java, central/src/test/java/com/sigebox/central/it/CambiarPeleaIT.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
   - Con la pelea creada y ningún round abierto, Jueces y En vivo ofrecen «Cambiar pelea» con confirmación
   - El combate descartado vuelve a «por pelear» y la bitácora conserva lo ocurrido
   - Con un round abierto o una tarjeta recibida, la opción no existe y el servicio la rechaza
   - Con `judge-sim`, los jueces aprobados de la misma división quedan en la pelea nueva y califican; de otra división, vuelven a Unirse
+  - El cambio es una sola operación: si falla, la pelea y sus jueces quedan como estaban; la pelea descartada queda cerrada sin resultado y no se borra (prueba)
+  - Un teléfono sin conexión durante el cambio pasa a la pelea nueva al volver (misma división) o vuelve a Unirse (otra); el que esperaba aprobación recibe que su código ya no sirve (prueba)
   - Ninguna calificación enviada se pierde; revisión de `security-reviewer` si cambia `JudgeHub`
-- **Tests:** cambiarAntesDelPrimerRoundDejaElCombatePorPelear, conUnRoundAbiertoNoSeCambia, losJuecesSiguenALaPeleaNueva
+- **Tests:** cambiarAntesDelPrimerRoundDejaElCombatePorPelear, conUnRoundAbiertoNoSeCambia, losJuecesSiguenALaPeleaNueva, siFallaElCambioNoCambiaNada, elTelefonoSinConexionPasaALaPeleaNueva, elQueEsperabaAprobacionRecibeQueSuCodigoNoSirve
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.service.*' --tests 'com.sigebox.central.it.*' --tests 'com.sigebox.central.ui.rounds.*'`
 - **Next step:** `CambiarPeleaTest`: `pelearEnVivo`, pedir el cambio y leer `fight_id` del combate
 
