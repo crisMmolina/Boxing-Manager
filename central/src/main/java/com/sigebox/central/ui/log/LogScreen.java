@@ -114,7 +114,7 @@ public final class LogScreen {
         // el detalle baja de renglón y se lee completo; la pelea cede con «…», para que la fila siga en 48 px (§5.5).
         fija(table.getColumns().get(0), 152);
         table.getColumns().get(1).setMinWidth(130);
-        table.getColumns().get(1).setPrefWidth(300);
+        table.getColumns().get(1).setPrefWidth(200);
         fight.setConverter(new StringConverter<>() { // muestra el nombre; el valor sigue siendo el id
             @Override
             public String toString(String id) {
@@ -140,7 +140,7 @@ public final class LogScreen {
         var detalle = conTooltip(column("Detalle", e -> sinIds(
                 Labels.mensaje(e.tipo(), e.detalle()).replace("función ", "evento "), nombres.get())), true);
         detalle.setMinWidth(130);
-        detalle.setPrefWidth(300);
+        detalle.setPrefWidth(400);
         table.getColumns().add(detalle);
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         VBox.setVgrow(table, Priority.ALWAYS);
@@ -314,6 +314,9 @@ public final class LogScreen {
         columna.setCellFactory(c -> new javafx.scene.control.TableCell<>() {
             {
                 setWrapText(baja);
+                if (baja) {
+                    getStyleClass().add("bitacora-detalle");
+                }
             }
 
             /** La fila pregunta sin ancho: la celda responde con el de su columna, donde el texto se parte. */
