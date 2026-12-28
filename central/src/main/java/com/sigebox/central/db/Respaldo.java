@@ -157,6 +157,72 @@ public final class Respaldo {
         }
     }
 
+    /** Cuánto espacio libre tiene el disco de una ruta. Las pruebas lo cambian; en la central es el disco real. */
+    interface EspacioLibre {
+        long de(Path ruta) throws IOException;
+    }
+
+    static EspacioLibre espacioLibre = ruta -> Files.getFileStore(ruta).getUsableSpace();
+
+    /** Prefijo de la carpeta temporal de cada restauración (la crea {@link #preparar}). */
+    static final String PREFIJO_TEMPORAL = "sigebox-restaurar-";
+
+    /** Tiempo sin tocarse a partir del cual una carpeta temporal de restauración se da por abandonada. */
+    static final java.time.Duration EDAD_RESTO = java.time.Duration.ofHours(3);
+
+    /**
+     * Barrido de arranque: borra las carpetas {@code sigebox-restaurar-*} de {@code tmp} que llevan más de
+     * {@link #EDAD_RESTO} sin tocarse. Solo nombres que empiezan por el prefijo y carpetas reales (no enlaces). Las
+     * recientes se dejan, porque otra central podría estar restaurando. Lo que no se pueda borrar se deja, y nada de
+     * esto impide abrir la central. Devuelve cuántas carpetas quitó.
+     */
+    public static int barrerRestosTemporales(Path tmp, java.time.Instant ahora) {
+        int quitadas = 0;
+        try (var entradas = Files.newDirectoryStream(tmp)) {
+            for (var p : entradas) {
+                try {
+                    var nombre = p.getFileName().toString();
+                    if (!nombre.startsWith(PREFIJO_TEMPORAL)
+                            || !Files.isDirectory(p, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+                        continue;
+                    }
+                    var modificada = Files.getLastModifiedTime(p, java.nio.file.LinkOption.NOFOLLOW_LINKS).toInstant();
+                    if (modificada.isAfter(ahora.minus(EDAD_RESTO))) {
+                        continue;
+                    }
+                    borrarCarpeta(p);
+                    if (!Files.exists(p, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+                        quitadas++;
+                    }
+                } catch (IOException | RuntimeException e) {
+                    // Esta carpeta se deja; la siguiente se intenta igual.
+                }
+            }
+        } catch (IOException | RuntimeException e) {
+            // Sin carpeta temporal legible, no hay nada que barrer.
+        }
+        return quitadas;
+    }
+
+    /** Margen libre que se pide además de los tamaños del respaldo y de la base: 64 MB. */
+    private static final long MARGEN_DISCO = 64L * 1024 * 1024;
+
+    /**
+     * Antes de copiar, hace falta sitio: para el respaldo y su copia de trabajo (carpeta temporal), y para la copia previa
+     * junto a la base (de su tamaño). Si no hay, se rechaza antes de tocar nada.
+     */
+    private static void comprobarEspacio(Path respaldo, Path base) throws IOException {
+        long tamanoRespaldo = Files.size(respaldo);
+        long tamanoBase = Files.isRegularFile(base) ? Files.size(base) : 0;
+        long libreTemporal = espacioLibre.de(Path.of(System.getProperty("java.io.tmpdir")));
+        long libreBase = espacioLibre.de(base.getParent());
+        if (libreTemporal < tamanoRespaldo + MARGEN_DISCO || libreBase < tamanoBase + MARGEN_DISCO) {
+            long hacenFalta = (tamanoRespaldo + tamanoBase) / (1024 * 1024) + 64;
+            throw new DbException("No hay espacio libre en el disco para restaurar: hacen falta unos "
+                    + hacenFalta + " MB libres (respaldo, copia de trabajo y copia previa). No se restauró nada.", null);
+        }
+    }
+
     /** Borra el temporal que esta copia creó, y su {@code -journal} si lo hubiera. Nada más. */
     private static void borrar(Path temporal) {
         for (var p : List.of(temporal, temporal.resolveSibling(temporal.getFileName() + "-journal"))) {
@@ -252,7 +318,8 @@ public final class Respaldo {
             if (Files.size(real) == 0) {
                 throw new DbException("El archivo está vacío. No se restauró nada.", null);
             }
-            carpeta = Files.createTempDirectory("sigebox-restaurar-");
+            comprobarEspacio(real, baseEnUso.toAbsolutePath().normalize());
+            carpeta = Files.createTempDirectory(PREFIJO_TEMPORAL);
             var copia = carpeta.resolve("respaldo.db");
             Files.copy(real, copia);
             var chequeo = validar(copia, carpeta);
@@ -542,16 +609,21 @@ public final class Respaldo {
             try (var st = c.createStatement()) {
                 st.execute("PRAGMA trusted_schema = OFF");
             }
-            int version = versionDelEsquema(c);
-            if (version > Database.MIGRATIONS.size()) {
+            // Primero la estructura: el esquema entero (tablas, índices, triggers, vistas) se compara con el de cada versión
+            // conocida, sin consultar datos del archivo. Lo que no coincide se rechaza sin ejecutarlo ni leerlo.
+            int version = versionPorEstructura(c, carpeta);
+            if (version == 0) {
+                throw rechazoPorEstructura(c);
+            }
+            // Solo ahora, con la estructura ya comprobada, se lee la versión registrada: debe coincidir con ella.
+            int registrada = entero(c, "SELECT COALESCE(MAX(version), 0) FROM schema_version");
+            if (registrada > Database.MIGRATIONS.size()) {
                 throw new DbException("Este respaldo es de una versión más nueva de SIGEBOX. "
                         + "Actualiza la central antes de restaurarlo. No se restauró nada.", null);
             }
-            // Se compara el esquema entero (tablas, índices, triggers, vistas) con el de su versión: lo que sobre se rechaza
-            // sin ejecutarlo. Nada del archivo ajeno se ejecuta antes de esta comparación.
-            if (!esquemaDe(c).equals(esquemaDeReferencia(version, carpeta))) {
-                throw new DbException("No es un respaldo de SIGEBOX: su estructura no es la de una versión conocida. "
-                        + "No se restauró nada.", null);
+            if (registrada != version) {
+                throw new DbException("No es un respaldo de SIGEBOX: su historial de versiones no cuadra con su "
+                        + "estructura. No se restauró nada.", null);
             }
             if (!"ok".equals(primeraFila(c, "PRAGMA integrity_check"))) {
                 throw new DbException("El respaldo está dañado y no se puede restaurar. No se restauró nada.", null);
@@ -570,19 +642,51 @@ public final class Respaldo {
         }
     }
 
-    private static int versionDelEsquema(Connection c) throws SQLException {
-        if (entero(c, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'schema_version'") == 0) {
-            throw new DbException("No es un respaldo de SIGEBOX. No se restauró nada.", null);
+    /**
+     * La versión cuyo esquema es exactamente el de este archivo, o 0. Solo compara la estructura (sqlite_master); no lee
+     * ninguna tabla del archivo, ni {@code schema_version}.
+     */
+    private static int versionPorEstructura(Connection c, Path carpeta) throws SQLException {
+        var actual = esquemaDe(c);
+        for (int version = 1; version <= Database.MIGRATIONS.size(); version++) {
+            if (actual.equals(esquemaDeReferencia(version, carpeta))) {
+                return version;
+            }
         }
-        int version = entero(c, "SELECT COALESCE(MAX(version), 0) FROM schema_version");
-        if (version < 1) {
-            throw new DbException("No es un respaldo de SIGEBOX. No se restauró nada.", null);
+        return 0;
+    }
+
+    /**
+     * Rechazo de un archivo cuya estructura no es la de ninguna versión conocida. Solo si {@code schema_version} es una
+     * tabla normal se lee su versión, para decir que es de una versión más nueva; una tabla generada o virtual no se lee.
+     */
+    private static DbException rechazoPorEstructura(Connection c) throws SQLException {
+        if (tablaNormal(c, "schema_version")) {
+            int version = entero(c, "SELECT COALESCE(MAX(version), 0) FROM schema_version");
+            if (version > Database.MIGRATIONS.size()) {
+                return new DbException("Este respaldo es de una versión más nueva de SIGEBOX. "
+                        + "Actualiza la central antes de restaurarlo. No se restauró nada.", null);
+            }
         }
-        return version;
+        return new DbException("No es un respaldo de SIGEBOX: su estructura no es la de una versión conocida. "
+                + "No se restauró nada.", null);
+    }
+
+    /** Verdadero si {@code tabla} existe y su definición es una tabla normal: sin columnas generadas ni virtual. */
+    private static boolean tablaNormal(Connection c, String tabla) throws SQLException {
+        try (var st = c.createStatement();
+                var rs = st.executeQuery("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = '" + tabla + "'")) {
+            if (!rs.next() || rs.getString(1) == null) {
+                return false;
+            }
+            var sql = rs.getString(1).trim().toLowerCase(Locale.ROOT);
+            return sql.startsWith("create table") && !sql.contains(" as (") && !sql.contains("generated");
+        }
     }
 
     private static List<String> esquemaDeReferencia(int version, Path carpeta) throws SQLException {
-        var referencia = carpeta.resolve("referencia.db");
+        // Un archivo por versión: cada una se construye desde cero y ninguna pisa a otra.
+        var referencia = carpeta.resolve("referencia-" + version + ".db");
         try (Connection r = DriverManager.getConnection("jdbc:sqlite:" + referencia)) {
             try (var st = r.createStatement()) {
                 st.execute(DDL_VERSIONES);
@@ -648,7 +752,7 @@ public final class Respaldo {
         try (var arbol = Files.walk(carpeta)) {
             arbol.sorted(Comparator.reverseOrder()).forEach(Respaldo::borrarArchivo);
         } catch (IOException e) {
-            // Carpeta temporal del sistema: si queda algo, el sistema lo limpia.
+            // Si queda algo, lo quita el barrido de arranque (barrerRestosTemporales) en el siguiente arranque.
         }
     }
 

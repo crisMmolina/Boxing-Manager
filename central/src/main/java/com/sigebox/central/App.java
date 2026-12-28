@@ -255,6 +255,9 @@ public final class App {
 
         @Override
         public void start(Stage stage) {
+            // Restos de restauraciones que no terminaron (traen datos de menores): se quitan al arrancar, sin impedirlo.
+            Respaldo.barrerRestosTemporales(java.nio.file.Path.of(System.getProperty("java.io.tmpdir")),
+                    java.time.Instant.now());
             Theme.loadFonts();
             Theme.followSystem();
             var scene = new Scene(new StackPane(), 1280, 800);

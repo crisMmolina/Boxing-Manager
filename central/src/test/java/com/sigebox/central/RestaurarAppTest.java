@@ -1,6 +1,7 @@
 package com.sigebox.central;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
@@ -10,6 +11,7 @@ import com.sigebox.central.db.DbException;
 import com.sigebox.central.db.FuncionRepository;
 import com.sigebox.central.db.Respaldo;
 import com.sigebox.central.db.TarjetaRoundRepository;
+import com.sigebox.central.server.Conn;
 import com.sigebox.central.server.JudgeHub;
 import com.sigebox.central.server.JudgeServer;
 import com.sigebox.central.server.SeatTokens;
@@ -27,7 +29,13 @@ import com.sigebox.central.ui.inicio.RespaldoAccion;
 import com.sigebox.central.ui.theme.FxTest;
 import com.sigebox.central.ui.theme.SideNav;
 import com.sigebox.central.ui.theme.Theme;
+import com.sigebox.core.protocol.Challenge;
 import com.sigebox.core.protocol.CodeUnknown;
+import com.sigebox.core.protocol.DeviceProof;
+import com.sigebox.core.protocol.Hello;
+import com.sigebox.core.protocol.Join;
+import com.sigebox.core.protocol.State;
+import com.sigebox.core.protocol.SubmitRound;
 import com.sigebox.core.protocol.JoinApproved;
 import com.sigebox.core.protocol.JoinRejected;
 import com.sigebox.core.protocol.Message;
@@ -42,6 +50,9 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.WebSocket;
 import java.nio.file.Files;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.spec.ECGenParameterSpec;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -841,6 +852,133 @@ class RestaurarAppTest {
         judges.add(viejo);
         esperarRechazo(viejo);
         assertTrue(viejo.phase() != SimJudge.Phase.APPROVED, "el código viejo no aprueba al teléfono");
+    }
+
+    /**
+     * Revisión (punto 4), a nivel de socket: el teléfono de la base anterior se corta al restaurar, su HELLO se cierra y
+     * su tarjeta no se guarda; el mismo teléfono con código nuevo y aprobación sí entra.
+     */
+    @Test
+    void elTelefonoRevocadoNoEntraNiMandaTarjetasYElMismoConCodigoNuevoSi() throws Exception {
+        var pelea = fights.create("Rojo de prueba", "Azul de prueba", 3, 3).id();
+        var a = Telefono.nuevo("telefono-A");
+        var c1 = new ConexionFalsa();
+        hub.onOpen(c1);
+        hub.onMessage(c1.id(), Messages.encode(a.join(pelea, 1, tokens.issue(pelea, 1), c1.nonce())));
+        await(() -> c1.recibio(JoinApproved.class), "el teléfono entra con su código");
+        setEstado(pelea, "EN_CURSO");
+        var respaldo = dir.resolve("respaldo-revocado.db");
+        Respaldo.guardar(db.file(), respaldo);
+        setEstado(pelea, "CERRADA");
+        try (var r = Respaldo.preparar(respaldo, db.file())) {
+            Respaldo.restaurar(r, db, App.candadoRestauracion(db, hub, combates, fights, torneo, tokens));
+        }
+        await(() -> c1.cerrada != null, "la conexión del teléfono de la base anterior se corta al restaurar");
+
+        var c2 = new ConexionFalsa();
+        hub.onOpen(c2);
+        hub.onMessage(c2.id(), Messages.encode(a.hello(pelea, 1, c2.nonce())));
+        assertTrue(c2.cerrada != null, "el HELLO del teléfono revocado se cierra");
+        assertFalse(c2.recibio(State.class), "el teléfono revocado no recibe STATE");
+        hub.onMessage(c2.id(), Messages.encode(new SubmitRound(pelea, 1, 1, 10, 9)));
+        assertTrue(new TarjetaRoundRepository(db).byPelea(pelea).isEmpty(), "su tarjeta no se guarda");
+
+        var c3 = new ConexionFalsa();
+        hub.onOpen(c3);
+        hub.onMessage(c3.id(), Messages.encode(a.join(pelea, 1, tokens.issue(pelea, 1), c3.nonce())));
+        await(() -> c3.recibio(JoinApproved.class), "el mismo teléfono con código nuevo entra aprobado");
+    }
+
+    /** Revisión (punto 5): mientras se restaura, «Nuevo evento» también está apagado, y vuelve al terminar. */
+    @Test
+    void mientrasSeRestauraNuevoEventoEstaApagado() throws Throwable {
+        try (var base = baseNueva("nuevo-apagado.db", true, false)) {
+            var respaldo = respaldoCon(dir.resolve("nuevo-apagado-r.db"), "ev-1");
+            var suelta = new CountDownLatch(1);
+            Respaldo.Candado candado = trabajo -> {
+                esperar(suelta);
+                trabajo.run();
+            };
+            var accion = new RespaldoAccion(base.file(), new Dialogo(respaldo, true))
+                    .restaurando(base, candado, () -> { });
+            var ventana = ventana(consulta(base), accion, new int[] {1100, 700});
+            try {
+                pulsar(ventana);
+                esperarTexto(accion.estado(), "Restaurando el respaldo");
+                var nuevo = FxTest.onFx(() -> (Button) ventana.getScene().lookup("#inicio-nuevo"));
+                assertTrue(FxTest.onFx(() -> nuevo.isDisable()), "«Nuevo evento» se apaga mientras se restaura");
+                suelta.countDown();
+                esperarTexto(accion.estado(), "Base restaurada");
+                assertFalse(FxTest.onFx(() -> nuevo.isDisable()), "«Nuevo evento» vuelve a encenderse al terminar");
+            } finally {
+                suelta.countDown();
+                cerrarStage(ventana);
+            }
+        }
+    }
+
+    /** Un teléfono de prueba: llave propia, y los mensajes firmados como los manda el teléfono real. */
+    private record Telefono(KeyPair llave, String dispositivo) {
+        static Telefono nuevo(String dispositivo) throws Exception {
+            var g = KeyPairGenerator.getInstance("EC");
+            g.initialize(new ECGenParameterSpec("secp256r1"));
+            return new Telefono(g.generateKeyPair(), dispositivo);
+        }
+
+        String clave() {
+            return DeviceProof.encodePublicKey(llave.getPublic());
+        }
+
+        Join join(String pelea, int asiento, String token, String nonce) {
+            return new Join(pelea, asiento, token, "Juez Ficticio", dispositivo, clave(), nonce,
+                    DeviceProof.sign(llave.getPrivate(), DeviceProof.joinText(pelea, asiento, token, dispositivo, nonce)));
+        }
+
+        Hello hello(String pelea, int asiento, String nonce) {
+            return new Hello(pelea, asiento, dispositivo, nonce,
+                    DeviceProof.sign(llave.getPrivate(), DeviceProof.helloText(pelea, asiento, dispositivo, nonce)));
+        }
+    }
+
+    /** Una conexión falsa: recoge lo que la central manda y registra si la cierra. */
+    private static final class ConexionFalsa implements Conn {
+        private static final AtomicInteger NUMERO = new AtomicInteger();
+        private final String id = "falsa-" + NUMERO.incrementAndGet();
+        private final List<Message> enviados = new CopyOnWriteArrayList<>();
+        private volatile Integer cerrada;
+
+        @Override
+        public String id() {
+            return id;
+        }
+
+        @Override
+        public void send(String texto) {
+            enviados.add(Messages.decode(texto));
+        }
+
+        @Override
+        public void close(int codigo, String razon) {
+            cerrada = codigo;
+        }
+
+        String nonce() {
+            return ((Challenge) enviados.get(0)).nonce();
+        }
+
+        boolean recibio(Class<?> tipo) {
+            return enviados.stream().anyMatch(tipo::isInstance);
+        }
+    }
+
+    /** Pone la pelea en el estado dado en la base viva (para preparar un respaldo o abrir la restauración). */
+    private void setEstado(String pelea, String estado) {
+        db.inTransaction(c -> {
+            try (var st = c.createStatement()) {
+                st.executeUpdate("UPDATE fight SET state = '" + estado + "' WHERE id = '" + pelea + "'");
+            }
+            return null;
+        });
     }
 
     private static TreeMap<Integer, Script.Plan> plans() {

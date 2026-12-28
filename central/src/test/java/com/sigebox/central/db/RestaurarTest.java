@@ -553,6 +553,74 @@ class RestaurarTest {
         }
     }
 
+    /**
+     * Revisión (punto 3): un {@code schema_version} generado que falla al leerse se rechaza por estructura. Antes de
+     * comparar la estructura no se consulta nada del archivo, así que el mensaje no puede ser el de «está dañado».
+     */
+    @Test
+    void unSchemaVersionGeneradoSeRechazaPorEstructuraSinConsultarlo() throws Exception {
+        var respaldo = respaldoCon(dir.resolve("generado.db"), "ev-1");
+        try (var c = DriverManager.getConnection("jdbc:sqlite:" + respaldo); var st = c.createStatement()) {
+            st.execute("DROP TABLE schema_version");
+            st.execute("CREATE TABLE schema_version (version INTEGER AS (abs(-9223372036854775808)) VIRTUAL, "
+                    + "name TEXT, applied_ms INTEGER)");
+        }
+        var base = respaldoCon(dir.resolve("sigebox.db"), "ev-1");
+        var error = assertThrows(DbException.class, () -> Respaldo.preparar(respaldo, base).close());
+        assertTrue(error.getMessage().contains("estructura"), error.getMessage());
+    }
+
+    /** Revisión (punto 3): una tabla virtual llamada schema_version no se toma por una versión «más nueva». */
+    @Test
+    void unaTablaVirtualLlamadaSchemaVersionNoSeTomaPorVersionNueva() throws Exception {
+        var respaldo = respaldoCon(dir.resolve("virtual.db"), "ev-1");
+        try (var c = DriverManager.getConnection("jdbc:sqlite:" + respaldo); var st = c.createStatement()) {
+            st.execute("DROP TABLE schema_version");
+            st.execute("CREATE VIRTUAL TABLE schema_version USING fts5(version)");
+            st.execute("INSERT INTO schema_version(version) VALUES ('99')");
+        }
+        var base = respaldoCon(dir.resolve("sigebox.db"), "ev-1");
+        var error = assertThrows(DbException.class, () -> Respaldo.preparar(respaldo, base).close());
+        assertTrue(error.getMessage().contains("estructura"), error.getMessage());
+        assertFalse(error.getMessage().contains("más nueva"), error.getMessage());
+    }
+
+    /** Revisión (punto 2): sin espacio para la copia y la copia previa, se rechaza antes de copiar nada. */
+    @Test
+    void sinEspacioEnDiscoSeRechazaAntesDeCopiar() throws Exception {
+        var respaldo = respaldoCon(dir.resolve("respaldo.db"), "ev-1");
+        var base = respaldoCon(dir.resolve("sigebox.db"), "ev-1");
+        Respaldo.espacioLibre = ruta -> 1L;
+        try {
+            var error = assertThrows(DbException.class, () -> Respaldo.preparar(respaldo, base).close());
+            assertTrue(error.getMessage().contains("espacio"), error.getMessage());
+        } finally {
+            Respaldo.espacioLibre = ruta -> java.nio.file.Files.getFileStore(ruta).getUsableSpace();
+        }
+    }
+
+    /**
+     * Revisión (punto 1): al arrancar se borran las carpetas sigebox-restaurar-* viejas de la carpeta temporal. Las
+     * recientes (otra central podría estar restaurando), las de otro nombre y las que no son carpetas se dejan.
+     */
+    @Test
+    void alArrancarSeBarrenLasCarpetasTemporalesDeRestauracionViejas() throws Exception {
+        var tmp = dir.resolve("tmp");
+        Files.createDirectories(tmp);
+        var vieja = Files.createDirectories(tmp.resolve("sigebox-restaurar-111"));
+        Files.writeString(vieja.resolve("respaldo.db"), "datos de un menor");
+        var reciente = Files.createDirectories(tmp.resolve("sigebox-restaurar-222"));
+        var otra = Files.createDirectories(tmp.resolve("otra-app-333"));
+        var ahora = java.time.Instant.now();
+        var hace4h = java.nio.file.attribute.FileTime.from(ahora.minus(java.time.Duration.ofHours(4)));
+        Files.setLastModifiedTime(vieja, hace4h);
+        Files.setLastModifiedTime(otra, hace4h);
+        assertEquals(1, Respaldo.barrerRestosTemporales(tmp, ahora));
+        assertFalse(Files.exists(vieja), "la carpeta vieja de restauración se borra");
+        assertTrue(Files.exists(reciente), "una carpeta reciente se deja: otra central podría estar restaurando");
+        assertTrue(Files.exists(otra), "una carpeta de otro nombre no se toca");
+    }
+
     private static String migracion(int i) throws IOException {
         try (var in = RestaurarTest.class.getResourceAsStream("/db/" + Database.MIGRATIONS.get(i))) {
             return new String(in.readAllBytes(), StandardCharsets.UTF_8);

@@ -270,3 +270,11 @@
     -fx-cursor: default;
 }
 #inicio-nuevo:disabled .icon-shape { -fx-stroke: -sg7-gris; }
+
+/* DSK-134: la tarjeta «Aún no hay eventos» usa la superficie v7 también en oscuro (no el fondo viejo de .card). */
+.inicio .card.empty-state {
+    -fx-background-color: -sg7-superficie;
+}
+.inicio .card.empty-state .empty-badge {
+    -fx-background-color: -sg7-gris-suave;
+}

@@ -19,6 +19,8 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.scene.control.Button;
 import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
@@ -196,6 +198,10 @@ public final class InicioScreen {
         nuevo.getStyleClass().add("accion-principal"); // v7 §5.3: la única acción roja de la pantalla
         nuevo.setGraphic(Icons.icon("plus", 16));
         nuevo.setOnAction(e -> onNuevo.run());
+        // «Nuevo evento» también se apaga mientras se restaura un respaldo: crear un evento en medio cambiaría la base.
+        var bloqueoNuevo = new SimpleBooleanProperty(false);
+        nuevo.disableProperty().bind(bloqueoNuevo.or(respaldo == null
+                ? new SimpleBooleanProperty(false) : respaldo.ocupadoProperty()));
         var titulo = Ui.screenTitle(mayusculas("Eventos"));
         titulo.getStyleClass().add("inicio-titulo");
         var subtitulo = new Label("Abre un evento o crea uno nuevo.");
@@ -242,7 +248,7 @@ public final class InicioScreen {
                     : "Abre un evento o crea uno nuevo.");
             List<Node> motivoAhora = leido.bloqueada() ? List.of(motivo) : List.of();
             LiveRefresh.swap(aviso, motivoAhora);
-            pintarNuevo(nuevo, leido.bloqueada());
+            pintarNuevo(nuevo, bloqueoNuevo, leido.bloqueada());
             LiveRefresh.swap(lista, secciones(leido));
         });
         return root;
@@ -252,8 +258,8 @@ public final class InicioScreen {
      * «+ Nuevo evento» se apaga con una pelea sin cerrar (DSK-143, la misma regla que «Abrir»). Apagado no es rojo: se
      * quita la clase de la acción roja, así no queda un rojo pálido (v7 §5.15).
      */
-    private static void pintarNuevo(Button nuevo, boolean bloqueada) {
-        nuevo.setDisable(bloqueada);
+    private static void pintarNuevo(Button nuevo, BooleanProperty bloqueoNuevo, boolean bloqueada) {
+        bloqueoNuevo.set(bloqueada); // el apagado lo combina con «restaurando» (ver build)
         if (bloqueada) {
             nuevo.getStyleClass().remove("accion-principal");
         } else if (!nuevo.getStyleClass().contains("accion-principal")) {

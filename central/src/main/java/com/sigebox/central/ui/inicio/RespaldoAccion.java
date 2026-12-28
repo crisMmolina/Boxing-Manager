@@ -121,6 +121,11 @@ public final class RespaldoAccion {
     private final Supplier<LocalDateTime> ahora;
     /** Compartido por todas las construcciones de Inicio: una copia en curso deshabilita el botón en cada una. */
     private final BooleanProperty ocupado = new SimpleBooleanProperty(false);
+
+    /** Verdadero mientras se revisa, confirma o restaura un respaldo: Inicio apaga con él «Nuevo evento». */
+    public BooleanProperty ocupadoProperty() {
+        return ocupado;
+    }
     private Label estado;
     /** Base viva, candado de la sección crítica y aviso al terminar; los pone {@link #restaurando}. */
     private Database db;
