@@ -56,7 +56,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executor;
@@ -401,6 +403,51 @@ class ElegirPeleaTest {
         assertEquals(1, iniciadas[0]);
     }
 
+
+    /**
+     * DSK-131 (1100 × 700): al sumar «Escoger otra pelea», la acción principal «Iniciar pelea 1» queda en la primera
+     * línea de la fila de Evento; si baja de línea, bajan las secundarias.
+     */
+    @Test
+    void enEventoA1100LaPrincipalQuedaEnLaPrimeraLinea() throws Exception {
+        sortear();
+        var torneo = new TorneoQuery(db, flow::funcionId);
+        torneo.conCombates(combates);
+        var pantallas = new Screens<Node>();
+        FuncionScreen.register(pantallas, flow, () -> { }, null, torneo, id -> { }, aviso -> { });
+        Map<String, Double> alturas = FxTest.onFx(() -> {
+            var raiz = new BorderPane();
+            raiz.getStyleClass().add("app-root");
+            // Como la captura de Evento: con la barra lateral, que le quita ancho a la fila.
+            var bar = new SideNav(Nav.STEPS_CON_TORNEO, Nav.LINKS, RoundsScreen.ID, id -> { });
+            Nav.apply(bar, FuncionScreen.ID);
+            bar.showProgress("Copa inventada", 0, 0);
+            raiz.setLeft(bar);
+            var pagina = pantallas.show(FuncionScreen.ID);
+            pagina.getStyleClass().add("screen");
+            var page = new VBox(pagina);
+            page.getStyleClass().add("content");
+            var scroll = new ScrollPane(page);
+            scroll.setFitToWidth(true);
+            scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+            raiz.setCenter(scroll);
+            var escena = new Scene(raiz, 1100, 700);
+            Theme.apply(escena);
+            raiz.applyCss();
+            raiz.layout();
+            var medidas = new HashMap<String, Double>();
+            for (var b : botones(pagina)) {
+                if (List.of("Iniciar pelea 1", "Escoger otra pelea", "Capturar en papel").contains(b.getText())) {
+                    medidas.put(b.getText(), b.localToScene(b.getBoundsInLocal()).getMinY());
+                }
+            }
+            return medidas;
+        });
+        assertEquals(3, alturas.size(), alturas.toString());
+        double primera = alturas.values().stream().min(Double::compare).orElseThrow();
+        assertEquals(primera, alturas.get("Iniciar pelea 1"), 0.5,
+                "la principal debe quedar en la primera línea: " + alturas);
+    }
 
     // ------------------------------------------------------------------ teclado y diálogo real
 
