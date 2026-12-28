@@ -93,6 +93,8 @@ public final class FuncionService {
     /**
      * Crea el evento con su nombre, su fecha y sus peleas. Sin nombre se guarda {@code null}; una esquina
      * vacía queda como "Esquina roja N" o "Esquina azul N", con N fijo desde la creación.
+     *
+     * @throws IllegalStateException si hay una pelea sin cerrar: no se guarda nada y el evento abierto sigue igual
      */
     public synchronized Funcion crear(String nombre, LocalDate fecha, int baseRounds, int baseJueces,
             List<Esquinas> cartelera) {
@@ -116,13 +118,16 @@ public final class FuncionService {
 
     private Funcion guardarNueva(String nombre, LocalDate fecha, int baseRounds, int baseJueces, List<CardRow> rows) {
         var f = new Funcion(newId(), nombre, fecha.toString(), baseRounds, baseJueces);
-        db.inTransaction(c -> {
-            repo.save(new FuncionRepository.FuncionRow(f.id(), nombre, f.fecha(), baseRounds, baseJueces));
-            repo.replaceCard(f.id(), rows);
-            repo.log(f.id(), "FUNCION_CREADA", baseRounds + " rounds, " + baseJueces + " jueces, "
-                    + rows.size() + " peleas");
-            return null;
-        });
+        synchronized (fights) {
+            db.inTransaction(c -> {
+                sinPeleaSinCerrar(); // DSK-143: antes de guardar nada
+                repo.save(new FuncionRepository.FuncionRow(f.id(), nombre, f.fecha(), baseRounds, baseJueces));
+                repo.replaceCard(f.id(), rows);
+                repo.log(f.id(), "FUNCION_CREADA", baseRounds + " rounds, " + baseJueces + " jueces, "
+                        + rows.size() + " peleas");
+                return null;
+            });
+        }
         return f;
     }
 
@@ -134,16 +139,29 @@ public final class FuncionService {
      */
     public synchronized void abrir(String funcionId) {
         funcion(funcionId); // existe
-        db.inTransaction(c -> {
-            if (repo.abierto().filter(funcionId::equals).isPresent()) {
+        synchronized (fights) {
+            db.inTransaction(c -> {
+                if (repo.abierto().filter(funcionId::equals).isPresent()) {
+                    return null;
+                }
+                sinPeleaSinCerrar();
+                repo.abrir(funcionId);
                 return null;
-            }
-            if (peleas.findActive().isPresent()) {
-                throw new IllegalStateException("hay una pelea sin cerrar: ciérrala antes de abrir otro evento");
-            }
-            repo.abrir(funcionId);
-            return null;
-        });
+            });
+        }
+    }
+
+    /**
+     * La regla de «Abrir» (DSK-128) y de «Crear evento» (DSK-143): con una pelea sin cerrar no se cambia de evento.
+     * Quien llama la tiene que correr dentro de su transacción y bajo el candado de {@link FightService}, así una pelea
+     * que empieza a la vez no se cuela entre la comprobación y el guardado.
+     *
+     * @throws IllegalStateException si hay una pelea sin cerrar
+     */
+    private void sinPeleaSinCerrar() {
+        if (peleas.findActive().isPresent()) {
+            throw new IllegalStateException("hay una pelea sin cerrar: ciérrala antes de abrir otro evento");
+        }
     }
 
     private static String esquina(String text, String what, String vacia) {
