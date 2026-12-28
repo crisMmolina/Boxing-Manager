@@ -16,6 +16,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1798414978	merge	DSK-145	0	-	110000	cris-terminal-40	claude-code
 1798414987	status	-	0	-	3000	-	claude-code
 1798414996	learn	-	0	-	3000	cris-terminal-40	claude-code
@@ -261,3 +262,25 @@
 1798477124	status	DSK-141	0	-	9000	-	claude-code
 1798477150	status	DSK-139	0	-	8000	-	claude-code
 1798477966	status	-	0	-	4000	-	claude-code
+1798479690	status	DSK-139	0	-	11000	-	claude-code
+1798480467
+1798479701	status	QA-017	1	-	2000	-	claude-code
+1798479702	status	QA-017	0	-	1000	cris-terminal-45	claude-code
+1798479707	status	QA-017	0	-	1000	-	claude-code
+1798479709	status	-	0	-	1000	-	claude-code
+1798479725	review	QA-017	3	review-locked	3000	cris-terminal-31	claude-code
+1798479734	msg	-	0	-	4000	cris-terminal-44	claude-code
+1798479820	lint	-	0	-	45000	-	claude-code
+1798480467	plan	-	2	no-identity	0	-	claude-code
+1798479878	msg	-	0	-	5000	cris-terminal-44	claude-code
+1798479906	msg	-	0	-	4000	cris-terminal-44	claude-code
+1798479911	status	-	0	-	2000	-	claude-code
+1798480052	status	-	0	-	4000	-	claude-code
+1798480116	status	DSK-151	0	-	2000	cris-terminal-45	claude-code
+1798480120	claim	DSK-151	0	-	7000	cris-terminal-45	claude-code
+1798480128	inbox	-	0	-	2000	cris-terminal-45	claude-code
+1798480165	status	DSK-151	0	-	5000	cris-terminal-45	claude-code
+1798480196	lint	-	0	-	41000	-	claude-code
+1798480467	red	DSK-151	0	-	10000	cris-terminal-45	claude-code
+1798480417	inbox	-	0	-	3000	cris-terminal-45	claude-code
+1798480467	red	DSK-151	0	-	4000	cris-terminal-45	claude-code
