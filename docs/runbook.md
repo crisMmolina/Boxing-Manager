@@ -145,8 +145,8 @@ No hace falta cerrar la pelea en vivo para respaldar: la copia incluye lo últim
 **Restaurar un respaldo** (cambia de laptop, o la base se dañó): en **Inicio**, arriba a la derecha, **Restaurar respaldo**.
 
 1. Termina la pelea en curso: con una pelea sin cerrar no se restaura.
-2. Elige el archivo. La central lo revisa y dice cuántos eventos trae. Uno dañado, ajeno o de una versión más nueva se rechaza sin tocar nada.
-3. Confirma con **Reemplazar todo**. Se cambia **toda** la base: eventos, peleadores, peleas y resultados. Los teléfonos se desconectan unos segundos y vuelven solos.
+2. Elige el archivo. La central lo revisa y dice cuántos eventos trae. Uno dañado, ajeno o de una versión más nueva se rechaza sin tocar nada. Si se guardó a media pelea, lo que los jueces enviaron después no está: compáralo con sus teléfonos o el papel.
+3. Confirma con **Reemplazar todo**. Se cambia **toda** la base: eventos, peleadores, peleas y resultados. Los teléfonos se desconectan unos segundos y vuelven solos. Los que ya estaban aprobados en el respaldo entran sin pedir permiso: compara su huella en **Jueces**.
 4. Lee el aviso: dice cuántos eventos quedaron y dónde está la copia de la base anterior (`sigebox-antes-de-restaurar-AAAA-MM-DD-HHmmss.db`, junto a `sigebox.db`).
 
 **Para deshacerlo**, restaura esa copia. Bórrala cuando ya no haga falta: lleva los mismos datos personales que la base. La restauración queda en la Bitácora.

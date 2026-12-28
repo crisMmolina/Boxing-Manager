@@ -62,6 +62,11 @@ public final class RespaldoAccion {
         /** Dónde guardar, con el nombre sugerido; vacío si se cancela. */
         Optional<Path> destino(Window owner, String nombre);
 
+        /** Como {@link #confirmar}, para reemplazar toda la base: Enter no acepta y el foco empieza en «Cancelar». */
+        default boolean confirmarReemplazo(String titulo, String texto, String accion) {
+            return confirmar(titulo, texto, accion);
+        }
+
         /** Qué respaldo restaurar (DSK-134); vacío si se cancela. */
         default Optional<Path> respaldo(Window owner) {
             return Optional.empty();
@@ -82,6 +87,11 @@ public final class RespaldoAccion {
             chooser.setInitialFileName(nombre);
             chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Base de datos", "*.db"));
             return Optional.ofNullable(chooser.showSaveDialog(owner)).map(File::toPath);
+        }
+
+        @Override
+        public boolean confirmarReemplazo(String titulo, String texto, String accion) {
+            return new Modal(titulo, Ui.body(texto), accion).seguro("Cancelar").mostrar();
         }
 
         @Override
@@ -166,12 +176,27 @@ public final class RespaldoAccion {
         mostrar(exito ? "respaldo-exito" : "respaldo-fallo", texto, Icons.icon(exito ? "check" : "circle-alert", 16));
     }
 
-    /** Lo que dice la confirmación: qué trae el archivo, que reemplaza todo y que antes se guarda lo actual. */
-    static String confirmacion(String nombre, int eventos) {
-        return "«" + nombre + "» trae " + (eventos == 1 ? "1 evento" : eventos + " eventos")
-                + ". Reemplaza todo lo que hay ahora en esta central: eventos, peleadores, peleas y resultados. "
+    /**
+     * Lo que dice la confirmación: qué trae el archivo, que reemplaza todo y que antes se guarda lo actual; y si aplica,
+     * lo que puede faltarle y que sus jueces ya entran aprobados.
+     */
+    static String confirmacion(String nombre, Respaldo.Contenido c) {
+        var texto = new StringBuilder("«" + nombre + "» trae " + (c.eventos() == 1 ? "1 evento" : c.eventos() + " eventos")
+                + ". Reemplaza todo lo que hay ahora en esta central: eventos, peleadores, peleas y resultados.\n\n"
                 + "Antes se guarda una copia de la base actual, y al terminar se dice dónde quedó. "
-                + "Los teléfonos de los jueces se desconectan un momento.";
+                + "Los teléfonos de los jueces se desconectan un momento.");
+        if (c.peleaSinCerrar()) {
+            texto.append("\n\nSe guardó con una pelea sin cerrar: lo que los jueces enviaron después de la copia no está.");
+        }
+        if (c.jueces() > 0) {
+            texto.append("\n\nTrae teléfonos de jueces ya aprobados, que entran sin pedir permiso. "
+                    + "Compara la huella de cada uno en Jueces.");
+        }
+        if (c.aMano()) {
+            texto.append("\n\nNo parece hecho con «Guardar respaldo». Si se copió con la central abierta, puede faltarle "
+                    + "lo último.");
+        }
+        return texto.toString();
     }
 
     private void elegir(Button boton) {
@@ -200,13 +225,28 @@ public final class RespaldoAccion {
             avisar(false, "No se restauró. " + motivo(error, "Revisa el archivo y vuelve a intentarlo."));
             return;
         }
-        var texto = confirmacion(archivo.getFileName().toString(), contenido.eventos());
-        if (!dialogos.confirmar(TITULO_RESTAURAR, texto, "Reemplazar todo")) {
+        if (empezoUnaPelea()) { // pudo empezar mientras se revisaba el archivo
+            return;
+        }
+        var texto = confirmacion(archivo.getFileName().toString(), contenido);
+        if (!dialogos.confirmarReemplazo(TITULO_RESTAURAR, texto, "Reemplazar todo")) {
             ocupado.set(false);
             estado().setText("");
             return;
         }
+        if (empezoUnaPelea()) { // y mientras se leía la pregunta: no se desconecta a los jueces en balde
+            return;
+        }
         restaurar.accept(archivo); // sigue ocupado: la ventana se vuelve a armar con otra acción
+    }
+
+    private boolean empezoUnaPelea() {
+        if (!peleaSinCerrar.getAsBoolean()) {
+            return false;
+        }
+        ocupado.set(false);
+        avisar(false, PELEA_ABIERTA);
+        return true;
     }
 
     private static String motivo(Throwable error, String siNoSeSabe) {

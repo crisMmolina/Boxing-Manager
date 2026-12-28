@@ -199,6 +199,74 @@ class RestaurarTest {
         rechaza(huerfana, "dañado");
     }
 
+    /** SQLite no distingue mayúsculas en el tipo, y lo que se llama «sqlite_…» suele saltarse las revisiones. */
+    @Test
+    void unTriggerOIndiceDisfrazadoSeRechaza() throws Exception {
+        var casos = List.of(
+                new String[] {"CREATE TRIGGER t AFTER INSERT ON round_card BEGIN UPDATE round_card SET red = 0, blue = 10; END",
+                    "UPDATE sqlite_master SET type = 'TRIGGER' WHERE name = 't'"},
+                new String[] {"CREATE TRIGGER t AFTER INSERT ON round_card BEGIN UPDATE round_card SET red = 0, blue = 10; END",
+                    "UPDATE sqlite_master SET type = 'TRIGGER', name = 'sqlite_x', "
+                            + "sql = replace(sql, 'TRIGGER t ', 'TRIGGER sqlite_x ') WHERE name = 't'"},
+                new String[] {"CREATE UNIQUE INDEX i ON round_card (fight_id)",
+                    "UPDATE sqlite_master SET name = 'sqlite_x', sql = replace(sql, 'INDEX i ', 'INDEX sqlite_x ') WHERE name = 'i'"});
+        for (int i = 0; i < casos.size(); i++) {
+            var alterado = Files.copy(respaldo("a"), dir.resolve("alterado-" + i + ".db"));
+            sql(alterado, casos.get(i)[0], "PRAGMA writable_schema=ON", casos.get(i)[1]);
+            rechaza(alterado, "");
+        }
+    }
+
+    @Test
+    void unDatoQueLaCentralNoSabeLeerSeRechaza() throws Exception {
+        var estado = respaldo("a");
+        sql(estado, "INSERT INTO fight (id, red_corner, blue_corner, rounds, judges, state, date, created_ms) VALUES "
+                + "('p1', 'Ana Ficticia', 'Berta Ficticia', 3, 3, 'CERRADA', '2026-05-01', 1)",
+                "INSERT INTO round (fight_id, number, state) VALUES ('p1', 1, 'BASURA')");
+        rechaza(estado, "dañado");
+        var contador = respaldo("a", "b");
+        sql(contador, "INSERT INTO event_log (type, time_ms) VALUES ('SORTEO', 1)",
+                "UPDATE sqlite_sequence SET seq = " + Long.MAX_VALUE);
+        rechaza(contador, "dañado");
+    }
+
+    /** Lo que la mesa debe saber antes de reemplazar. */
+    @Test
+    void revisarDiceLoQuePuedeFaltarYQuienEntraAprobado() throws Exception {
+        var base = conEventos(base(), "actual");
+        assertEquals(new Respaldo.Contenido(1, false, 0, false), Respaldo.revisar(base, respaldo("a")));
+        var origen = conEventos(dir.resolve("a-media-pelea.db"), "a", "b");
+        sql(origen, "INSERT INTO fight (id, red_corner, blue_corner, rounds, judges, state, date, created_ms) VALUES "
+                + "('p1', 'Ana Ficticia', 'Berta Ficticia', 3, 3, 'EN_CURSO', '2026-05-01', 1)",
+                "INSERT INTO judge_seat (fight_id, number, name, public_key, connection, approved_by, approved_ms) VALUES "
+                        + "('p1', 1, 'Juez Ficticio', 'llave', 'DESCONECTADO', 'mesa', 1)",
+                "INSERT INTO judge_seat (fight_id, number, connection) VALUES ('p1', 2, 'DESCONECTADO')");
+        var guardado = dir.resolve("guardado.db");
+        Respaldo.guardar(origen, guardado);
+        assertEquals(new Respaldo.Contenido(2, true, 1, false), Respaldo.revisar(base, guardado));
+        // La misma base copiada a mano, sin su -wal.
+        var mano = Files.copy(origen, dir.resolve("a-mano.db"));
+        assertEquals(new Respaldo.Contenido(2, true, 1, true), Respaldo.revisar(base, mano));
+    }
+
+    @Test
+    void alArrancarSeBorranSoloLosTemporalesViejosPropios() throws Exception {
+        var base = conEventos(base(), "actual");
+        var carpeta = base.getParent();
+        var ahora = java.time.Instant.parse("2026-05-03T12:00:00Z");
+        var ayer = java.nio.file.attribute.FileTime.from(ahora.minus(java.time.Duration.ofHours(25)));
+        for (var n : List.of(".sigebox-respaldo-1.tmp", ".sigebox-respaldo-1.tmp-wal", "sigebox-respaldo-2026-05-01-1000.db",
+                "sigebox-antes-de-restaurar-2026-05-01-100000.db", "nota.tmp")) {
+            Files.setLastModifiedTime(Files.writeString(carpeta.resolve(n), "x"), ayer);
+        }
+        Files.setLastModifiedTime(Files.writeString(carpeta.resolve(".sigebox-respaldo-2.tmp"), "x"),
+                java.nio.file.attribute.FileTime.from(ahora.minusSeconds(60)));
+        Respaldo.limpiarTemporales(base, ahora);
+        assertEquals(List.of(".sigebox-respaldo-2.tmp", "nota.tmp", "sigebox-antes-de-restaurar-2026-05-01-100000.db",
+                "sigebox-respaldo-2026-05-01-1000.db", "sigebox.db"), enLaCarpeta());
+        Respaldo.limpiarTemporales(dir.resolve("no-existe").resolve("sigebox.db"), ahora); // primer arranque
+    }
+
     @Test
     void unEsquemaMasNuevoSeRechazaYUnoAnteriorSeActualiza() throws Exception {
         var nuevo = respaldo("a");

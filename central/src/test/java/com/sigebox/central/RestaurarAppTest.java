@@ -247,13 +247,37 @@ class RestaurarAppTest {
         assertNull(previa());
     }
 
+    /** Una pelea que empieza con la pregunta en pantalla: no se desconecta a los jueces para luego rechazarlo. */
+    @Test
+    void siEmpiezaUnaPeleaMientrasPreguntaNoSeDesconectaNada() throws Exception {
+        abrir();
+        var antes = FxTest.onFx(this::raiz);
+        dialogos.alConfirmar(() -> {
+            peleaSinCerrar();
+            return null;
+        });
+        restaurar();
+        esperar(() -> aviso().equals("Hay una pelea sin cerrar. Termínala antes de restaurar.") && !boton().isDisabled());
+        assertEquals(1, dialogos.preguntas.size());
+        assertEquals(antes, FxTest.onFx(this::raiz), "la ventana no se volvió a armar");
+        assertNull(previa());
+    }
+
+    private void peleaSinCerrar() {
+        try (var db = Database.open(base)) {
+            db.inTransaction(c -> c.createStatement().executeUpdate("INSERT INTO fight (id, red_corner, blue_corner, "
+                    + "rounds, judges, state, date, created_ms) VALUES ('p1', 'Ana Ficticia', 'Berta Ficticia', 3, 3, "
+                    + "'EN_CURSO', '2026-05-01', 1)"));
+        }
+    }
+
     @Test
     void siLaBaseNoSeSueltaElAvisoLoDice() {
         var aviso = App.reemplazar(base, dialogos.archivo, () -> {
-            throw new IllegalStateException("no cierra");
+            throw new com.sigebox.central.db.DbException("no se pudo cerrar " + base, null);
         }, LocalDateTime.of(2026, 5, 1, 18, 0));
         assertFalse(aviso.exito());
-        assertFalse(aviso.texto().contains("no cierra"), "sin detalles internos");
+        assertFalse(aviso.texto().contains(base.toString()), "sin rutas: " + aviso.texto());
     }
 
     /** Capturas de Inicio con los dos botones y con el resultado, a 1100 y 1280 en los dos temas. */

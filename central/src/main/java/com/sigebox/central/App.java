@@ -173,6 +173,11 @@ public final class App {
     static Aviso reemplazar(Path base, Path archivo, Runnable cerrar, LocalDateTime ahora) {
         try {
             cerrar.run();
+        } catch (RuntimeException e) { // su mensaje puede llevar la ruta de la base
+            return new Aviso(false, "No se restauró y la base sigue como estaba. No se pudo cerrar la base; "
+                    + "vuelve a intentarlo.");
+        }
+        try {
             var hecho = Respaldo.restaurar(base, archivo, ahora);
             var eventos = hecho.eventos() == 1 ? "1 evento" : hecho.eventos() + " eventos";
             return new Aviso(true, "Respaldo restaurado: " + eventos + ". La base anterior quedó en " + hecho.previa());
@@ -244,6 +249,7 @@ public final class App {
 
         private Loaded load(Aviso restauracion) {
             cerrar(); // un reintento empieza limpio
+            Respaldo.limpiarTemporales(base, java.time.Instant.now());
             db = Database.open(base);
             new RecoveryService(db).load();
             var tokens = new SeatTokens(); // uno solo: lo emite la pantalla de pelea y lo valida el servidor

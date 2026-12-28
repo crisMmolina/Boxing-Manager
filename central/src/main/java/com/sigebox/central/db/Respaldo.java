@@ -6,7 +6,10 @@ import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AccessDeniedException;
 import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.DirectoryIteratorException;
+import java.nio.file.FileSystemException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -14,6 +17,8 @@ import java.nio.file.StandardOpenOption;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -55,6 +60,8 @@ public final class Respaldo {
 
     private static final int SQLITE_FULL = 13;
     private static final int SQLITE_BUSY = 5;
+    private static final int INTENTOS = 10;
+    private static final long ESPERA_MS = 300;
     private static final int BUSY_TIMEOUT_MS = 5000;
     private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmm", Locale.ROOT);
 
@@ -107,8 +114,14 @@ public final class Respaldo {
         }
     }
 
-    /** Lo que trae un respaldo ya revisado. */
-    public record Contenido(int eventos) { }
+    /**
+     * Lo que trae un respaldo ya revisado, para decirlo antes de reemplazar.
+     *
+     * @param peleaSinCerrar se guardó a media pelea: lo que llegó después de la copia no está
+     * @param jueces lugares con un teléfono ya aprobado, que entra sin volver a aprobarse
+     * @param aMano no parece hecho con «Guardar respaldo»: puede ser una copia de {@code sigebox.db} sin su {@code -wal}
+     */
+    public record Contenido(int eventos, boolean peleaSinCerrar, int jueces, boolean aMano) { }
 
     /** Una restauración hecha: cuántos eventos quedaron y dónde está la copia de la base que había. */
     public record Restaurado(int eventos, Path previa) { }
@@ -121,7 +134,8 @@ public final class Respaldo {
         Path candidata = null;
         try {
             candidata = copiarJuntoA(base, archivo);
-            return new Contenido(preparar(candidata, null));
+            boolean aMano = enWal(candidata);
+            return preparar(candidata, null, aMano);
         } catch (IOException | SQLException e) {
             throw traducir(e);
         } finally {
@@ -140,14 +154,14 @@ public final class Respaldo {
         boolean hecho = false;
         try {
             candidata = copiarJuntoA(base, archivo);
-            preparar(candidata, null); // se rechaza antes de copiar la base actual
+            preparar(candidata, null, false); // se rechaza antes de copiar la base actual
             sinPeleaAbierta(base);
             var destino = nombrePrevia(base, ahora);
             guardar(base, destino);
             previa = destino;
-            int eventos = preparar(candidata, previa.getFileName().toString());
+            int eventos = preparar(candidata, previa.getFileName().toString(), false).eventos();
             sacarDeWal(base);
-            mover(candidata, base.toRealPath());
+            instalar(candidata, base.toRealPath());
             hecho = true;
             return new Restaurado(eventos, previa);
         } catch (IOException | SQLException e) {
@@ -201,15 +215,16 @@ public final class Respaldo {
      * Revisa la copia, la lleva al esquema actual y cuenta sus eventos. Con {@code previa} anota además la restauración
      * en su bitácora. La deja cerrada y sin {@code -wal}, lista para moverse.
      */
-    private static int preparar(Path candidata, String previa) throws SQLException {
+    private static Contenido preparar(Path candidata, String previa, boolean aMano) throws SQLException {
         revisarAntesDeAbrir(candidata);
-        int eventos;
+        Contenido contenido;
         try (var db = Database.open(candidata)) { // aplica las migraciones que le falten
             if (!esquema(db).equals(esquemaEsperado())) {
                 throw new DbException(AJENO, null);
             }
-            new RecoveryService(db).load(); // lo mismo que hará la central al abrirla
-            eventos = db.inTransaction(c -> {
+            boolean peleaSinCerrar = new RecoveryService(db).load().isPresent(); // como hará la central al abrirla
+            leerTodo(db);
+            contenido = db.inTransaction(c -> {
                 if (previa != null) {
                     try (var ps = c.prepareStatement("INSERT INTO event_log (fight_id, type, detail, time_ms) "
                             + "VALUES (NULL, 'BASE_RESTAURADA', ?, ?)")) {
@@ -218,7 +233,9 @@ public final class Respaldo {
                         ps.executeUpdate();
                     }
                 }
-                return Integer.parseInt(valor(c, "SELECT COUNT(*) FROM funcion"));
+                return new Contenido(Integer.parseInt(valor(c, "SELECT COUNT(*) FROM funcion")), peleaSinCerrar,
+                        Integer.parseInt(valor(c, "SELECT COUNT(*) FROM judge_seat WHERE public_key IS NOT NULL "
+                                + "AND approved_ms IS NOT NULL")), aMano);
             });
         } catch (DbException e) {
             throw AJENO.equals(e.getMessage()) ? e : new DbException(DANADO, e);
@@ -226,7 +243,38 @@ public final class Respaldo {
             throw new DbException(DANADO, e);
         }
         sacarDeWal(candidata);
-        return eventos;
+        return contenido;
+    }
+
+    /** Lee cada pelea con sus rounds, lugares y tarjetas: un estado desconocido se descubre aquí y no en una pantalla. */
+    private static void leerTodo(Database db) {
+        var ids = db.inTransaction(c -> {
+            var out = new ArrayList<String>();
+            try (var st = c.createStatement(); var rs = st.executeQuery("SELECT id FROM fight")) {
+                while (rs.next()) {
+                    out.add(rs.getString(1));
+                }
+            }
+            return out;
+        });
+        var peleas = new PeleaRepository(db);
+        var rounds = new RoundRepository(db);
+        var lugares = new LugarJuezRepository(db);
+        var tarjetas = new TarjetaRoundRepository(db);
+        for (var id : ids) {
+            peleas.find(id);
+            rounds.byPelea(id);
+            lugares.byPelea(id);
+            tarjetas.byPelea(id);
+        }
+    }
+
+    /** Los bytes 18 y 19 del encabezado valen 2 en una base en WAL y 1 en un respaldo de {@code VACUUM INTO}. */
+    private static boolean enWal(Path archivo) throws IOException {
+        try (var in = Files.newInputStream(archivo)) {
+            var inicio = in.readNBytes(20);
+            return inicio.length == 20 && (inicio[18] == 2 || inicio[19] == 2);
+        }
     }
 
     /** De solo lectura y antes de migrar: así un archivo vacío o ajeno no se convierte en una base válida. */
@@ -240,7 +288,7 @@ public final class Respaldo {
             if (!"ok".equals(valor(c, "PRAGMA integrity_check(1)"))) {
                 throw new DbException(DANADO, null);
             }
-            if (valor(c, "SELECT 1 FROM sqlite_master WHERE type IN ('trigger', 'view') OR sql LIKE 'CREATE VIRTUAL%'") != null
+            if (valor(c, "SELECT 1 FROM sqlite_master WHERE type NOT IN ('table', 'index') OR sql LIKE 'CREATE VIRTUAL%'") != null
                     || valor(c, "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'schema_version'") == null) {
                 throw new DbException(AJENO, null);
             }
@@ -258,7 +306,10 @@ public final class Respaldo {
             if (versiones.isEmpty() || !versiones.equals(Database.MIGRATIONS.subList(0, versiones.size()))) {
                 throw new DbException(AJENO, null);
             }
-            if (valor(c, "PRAGMA foreign_key_check") != null) {
+            // Un contador al tope impediría guardar la siguiente tarjeta o línea de la bitácora.
+            boolean contadores = valor(c, "SELECT 1 FROM sqlite_master WHERE name = 'sqlite_sequence'") != null;
+            if (valor(c, "PRAGMA foreign_key_check") != null || contadores && valor(c,
+                    "SELECT 1 FROM sqlite_sequence WHERE typeof(seq) <> 'integer' OR seq NOT BETWEEN 0 AND " + (1L << 53)) != null) {
                 throw new DbException(DANADO, null);
             }
         } catch (SQLException e) {
@@ -266,12 +317,15 @@ public final class Respaldo {
         }
     }
 
-    /** Tablas e índices con su definición, sin espacios de más. */
+    /**
+     * Todo {@code sqlite_master} con su definición, sin espacios de más. Incluye lo que se llama {@code sqlite_…}: ahí
+     * se puede esconder un trigger o un índice que cambie o frene las tarjetas.
+     */
     private static Map<String, String> esquema(Database db) {
         return db.inTransaction(c -> {
             var out = new TreeMap<String, String>();
             try (var st = c.createStatement(); var rs = st.executeQuery(
-                    "SELECT type || ' ' || name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite\\_%' ESCAPE '\\'")) {
+                    "SELECT type || ' ' || name || ' ' || tbl_name, sql FROM sqlite_master")) {
                 while (rs.next()) {
                     out.put(rs.getString(1), String.valueOf(rs.getString(2)).replaceAll("\\s+", " "));
                 }
@@ -293,6 +347,52 @@ public final class Respaldo {
             }
         } catch (IOException e) {
             throw traducir(e);
+        }
+    }
+
+    /**
+     * Pone la base restaurada en su lugar. En Windows un antivirus o el indexador puede tener abierto el archivo un
+     * momento: se reintenta unos segundos y, si sigue ocupado, la base queda como estaba.
+     */
+    private static void instalar(Path candidata, Path base) throws IOException {
+        for (int intento = 1; ; intento++) {
+            try {
+                mover(candidata, base);
+                return;
+            } catch (AtomicMoveNotSupportedException e) {
+                throw e;
+            } catch (FileSystemException e) {
+                if (intento == INTENTOS) {
+                    throw new DbException(EN_USO, e);
+                }
+            }
+            try {
+                Thread.sleep(ESPERA_MS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new DbException(EN_USO, e);
+            }
+        }
+    }
+
+    /**
+     * Al arrancar, antes de abrir la base: borra de su carpeta los temporales de una restauración que un apagón dejó a
+     * medias. Llevan toda la base y nadie más los borra. Solo los propios, y de más de un día.
+     */
+    public static void limpiarTemporales(Path base, Instant ahora) {
+        var carpeta = base.toAbsolutePath().getParent();
+        if (carpeta == null || !Files.isDirectory(carpeta)) {
+            return;
+        }
+        try (var viejos = Files.newDirectoryStream(carpeta, TEMPORAL + "*.tmp*")) {
+            for (var p : viejos) {
+                if (Files.isRegularFile(p, LinkOption.NOFOLLOW_LINKS)
+                        && Files.getLastModifiedTime(p).toInstant().isBefore(ahora.minus(Duration.ofDays(1)))) {
+                    borrar(p);
+                }
+            }
+        } catch (IOException | DirectoryIteratorException e) {
+            // No impide abrir la central; se vuelve a intentar en el siguiente arranque.
         }
     }
 
