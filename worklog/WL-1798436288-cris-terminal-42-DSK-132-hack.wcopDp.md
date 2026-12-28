@@ -11,3 +11,4 @@
 ## History
 - 1798436288 | CLAIMED | cris-terminal-42 | claim; next: Traer origin/borrador/dsk-132, resolver ElegirPelea.java, uak red y Verify; lessons shown #34,#32,#29,#27,#23 | Harness: unknown | Model: unknown
 - 1798437092 | REVIEW | cris-terminal-42 | done; PR none; evidence: Verify BUILD SUCCESSFUL; suite central completa en 6c3e6b54: ui 785 pruebas 0 fallos, resto 488 pruebas 0 fallos; CambiarPeleaIT con judge-sim; security-reviewer SHIP 6c3e6b54; design-critic SHIP 6c3e6b54 · red at c9965aa:     org.opentest4j.AssertionFailedError at CambiarPeleaTest.java:415; reviewer: - | Harness: unknown | Model: unknown
+- 1798437397 | REVIEW | cris-terminal-31 | review; approve; SHA 6c3e6b5474bf050d2eabdfd68f2362c2191fb9cd; reviewer cris-terminal-31 (checks unknown) | Harness: claude-code | Model: claude-opus-5-6
