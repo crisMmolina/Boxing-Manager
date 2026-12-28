@@ -4341,13 +4341,14 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 1 d
 - **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §E · punto 4 · docs/design/v7.md §8 (recetas de QA-016)
 - **Depends on:** QA-016, DSK-128
-- **Paths:** central/src/main/java/com/sigebox/central/ui/inicio/NuevoEventoScreen.java, central/src/main/java/com/sigebox/central/ui/inicio/CarteleraScreen.java, central/src/main/java/com/sigebox/central/ui/theme/Stepper.java, central/src/main/resources/com/sigebox/central/v7-evento-nuevo.css, central/src/test/java/com/sigebox/central/ui/inicio/NuevoEventoV7Test.java
+- **Paths:** central/src/main/java/com/sigebox/central/ui/inicio/NuevoEventoScreen.java, central/src/main/java/com/sigebox/central/ui/inicio/CarteleraScreen.java, central/src/main/java/com/sigebox/central/ui/theme/Stepper.java, central/src/main/resources/com/sigebox/central/v7-evento-nuevo.css, central/src/test/java/com/sigebox/central/ui/inicio/NuevoEventoV7Test.java, central/src/test/java/com/sigebox/central/ui/ScreensTourTest.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
   - Recipe: la de v7.md §8 para cada pantalla · Hero: el de la receta
   - Nuevo evento y Cartelera siguen la guía v7: tokens, Montserrat, componentes §5, una sola acción roja
   - No cambia estructura de datos, flujo ni textos de funciones; las pruebas existentes siguen verdes sin editarlas (si una fija el estilo viejo, reportarla)
   - Estados vacío, cargando y error; foco visible y teclado; capturas en claro y oscuro y design-critic SHIP
+  - `ScreensTourTest` admite los títulos y encabezados v7 de DSK-136 y DSK-137 (ANTES, BITÁCORA, CARTELERA, CERRADA, CERRADAS, DATOS, DETALLE, EMPEZAR, HORA, INICIO, NUEVO, TIPO), como en DSK-102; ninguna otra aserción cambia
 - **Tests:** nuevoEventoTieneUnaSolaAccionRoja, laCarteleraUsaEstadosConPunto
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.inicio.*'`
 - **Next step:** `NuevoEventoV7Test`: contar botones primarios
