@@ -74,7 +74,9 @@ public final class TerminationScreen {
             esquina.setDisable(m != null && !TerminationService.requiresCorner(m) && m != MotivoTerminacion.OTRO);
         });
 
-        var terminar = Ui.primary("Terminar pelea");
+        // §5.15: «Terminar pelea» en contorno campo, sin rojo; el rojo queda en la acción del modal de confirmación.
+        var terminar = Ui.secondary("Terminar pelea");
+        terminar.getStyleClass().add("terminar-pelea");
         terminar.setDisable(true); // hasta saber si hay pelea
         var why = Ui.why(START_FIRST, terminar);
         terminar.setOnAction(e -> {

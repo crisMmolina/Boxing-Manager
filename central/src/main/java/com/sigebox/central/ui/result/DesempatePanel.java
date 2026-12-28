@@ -2,6 +2,8 @@ package com.sigebox.central.ui.result;
 
 import com.sigebox.central.service.ResultService;
 import com.sigebox.central.ui.rounds.Confirmacion;
+import com.sigebox.central.ui.theme.ActionMenu;
+import javafx.application.Platform;
 import com.sigebox.central.ui.theme.Ui;
 import com.sigebox.core.model.Esquina;
 import java.util.HashSet;
@@ -97,6 +99,11 @@ final class DesempatePanel {
         var boton = Ui.secondary("Capturar su elección");
         boton.setId("capturar-" + juez);
         var menu = new ContextMenu();
+        menu.showingProperty().addListener((o, antes, abierto) -> {
+            if (abierto) {
+                Platform.runLater(ActionMenu::vestirListasDeMenu); // receta 30: la misma lista que el menú ⋯
+            }
+        });
         for (var esquina : Esquina.values()) {
             var item = new MenuItem(nombre(esquina));
             item.setOnAction(e -> hacer(boton, confirma, status, refresh,
@@ -118,6 +125,8 @@ final class DesempatePanel {
             Label status, Runnable refresh) {
         var boton = Ui.secondary(nombre(esquina));
         boton.setId("decide-" + nombre(esquina).toLowerCase());
+        // v7 receta 29: contorno del color de su esquina (v7-dialogos.css), sin relleno de color.
+        boton.getStyleClass().add(esquina == Esquina.ROJA ? "corner-red" : "corner-blue");
         boton.setOnAction(e -> hacer(boton, confirma, status, refresh,
                 "Ganará " + nombre(esquina) + " y el acta dirá que el desempate lo decidió la central.",
                 "La central decide", "Desempate decidido por la central.",

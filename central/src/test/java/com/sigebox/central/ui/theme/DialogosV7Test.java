@@ -1,0 +1,488 @@
+package com.sigebox.central.ui.theme;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+
+import com.sigebox.central.service.TerminationService;
+import com.sigebox.central.ui.rounds.Confirmacion;
+import com.sigebox.central.ui.termination.TerminarEnVivo;
+import com.sigebox.core.model.Esquina;
+import com.sigebox.core.model.MotivoTerminacion;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.function.Supplier;
+import java.util.regex.Pattern;
+import javafx.geometry.Point2D;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.ChoiceDialog;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Dialog;
+import javafx.scene.control.Label;
+import javafx.scene.control.Labeled;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.TextField;
+import javafx.scene.control.TextInputDialog;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.Region;
+import javafx.scene.paint.Color;
+import javafx.scene.paint.Paint;
+import javafx.css.PseudoClass;
+import javafx.stage.PopupWindow;
+import javafx.stage.Stage;
+import javafx.stage.Window;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+/**
+ * DSK-139 · Rediseño v7 de «Terminar pelea», las confirmaciones, el desempate y el menú ⋯ (docs/design/v7.md §8.4,
+ * recetas 26 a 30). Mide lo que se pinta (fondos, bordes, texto, radio, opacidad y foco) en los dos temas, con los
+ * tokens {@code -sg7-*} de la guía §2.1, y no los lee del CSS para que la prueba no siga al archivo.
+ */
+class DialogosV7Test {
+
+    private static final PseudoClass FOCUSED = PseudoClass.getPseudoClass("focused");
+    private static final Pattern LITERAL = Pattern.compile("#[0-9A-Fa-f]{3,8}\\b|rgba?\\(|hsla?\\(");
+    private static final String TITULO_TERMINAR = "Se termina en el round 3 (2:10) y se cierra con su resultado.";
+
+    private Theme.Mode original;
+
+    @BeforeAll
+    static void fx() throws Exception {
+        FxTest.start();
+    }
+
+    @BeforeEach
+    void guardarTema() {
+        original = Theme.mode();
+        Theme.setReducedMotion(true); // sin fundido: la opacidad que se mide es la del estado final
+    }
+
+    @AfterEach
+    void restaurarTema() throws Exception {
+        FxTest.onFx(() -> {
+            if (Theme.mode() != original) {
+                Theme.toggle();
+            }
+            Theme.setReducedMotion(null);
+            return null;
+        });
+    }
+
+    // ---- Pruebas ----
+
+    /** Recetas 26 y 27: «Terminar pelea» abre el Modal v7 (no una ventana), con su pregunta y su esquina. */
+    @Test
+    void terminarPeleaUsaElModalV7() throws Exception {
+        for (var mode : Theme.Mode.values()) {
+            var st = ventana(mode);
+            try {
+                var punto = new TerminationService.Punto(3, "2:10");
+                int ventanas = FxTest.onFx(ModalTest::ventanas);
+                ModalTest.abrirYActuar(() -> TerminarEnVivo.DIALOGS.ask(st, punto), () -> {
+                    var raiz = raiz(st);
+                    var modal = modal(raiz);
+                    assertNotNull(modal, "Terminar pelea debe abrir un .modal (" + mode + ")");
+                    assertEquals(ventanas, ModalTest.ventanas(), "Terminar pelea no debe abrir una ventana (" + mode + ")");
+                    assertEquals(TITULO_TERMINAR, titulo(raiz), "el título dice qué pasa (" + mode + ")");
+                    assertEquals(hex(token(mode, "-sg7-superficie")), hex(fondo(modal)), "superficie de la caja");
+                    assertEquals(16.0, radio(modal), 0.01, "radio de la caja (receta 26)");
+
+                    var volver = cancelar(modal);
+                    assertEquals(hex(token(mode, "-sg7-campo")), hex(borde(volver)), "contorno de Cancelar es campo");
+                    assertEquals(1.5, grosor(volver), 0.01, "contorno de Cancelar de 1,5 px");
+                    assertEquals(hex(token(mode, "-sg7-texto")), hex(texto(volver)), "texto de Cancelar");
+
+                    var terminar = boton(modal, "Terminar pelea");
+                    assertTrue(terminar.isDisabled(), "sin motivo, Terminar pelea está deshabilitada");
+                    assertEquals(hex(token(mode, "-sg7-gris-suave")), hex(fondo(terminar)),
+                            "deshabilitada: fondo gris-suave, no rojo pálido");
+                    assertEquals(hex(token(mode, "-sg7-gris")), hex(texto(terminar)), "deshabilitada: texto gris");
+                    assertEquals(1.0, opacidad(terminar), 0.001, "deshabilitada sin opacidad (§5.15)");
+
+                    // Motivo que pide esquina y la esquina Roja: su cuadro de color va en la elección (receta 27).
+                    var motivo = combo(modal, MotivoTerminacion.class);
+                    motivo.getSelectionModel().select(Arrays.stream(MotivoTerminacion.values())
+                            .filter(TerminationService::requiresCorner).findFirst().orElseThrow());
+                    var esquina = combo(modal, Esquina.class);
+                    esquina.getSelectionModel().select(Esquina.ROJA);
+                    raiz.applyCss();
+                    raiz.layout();
+                    Node cuadro = ((ListCell<?>) esquina.getButtonCell()).getGraphic();
+                    assertNotNull(cuadro, "la esquina ganadora no lleva su cuadro de color (" + mode + ")");
+                    assertTrue(cuadro.getStyleClass().contains("corner-red"), "cuadro de la Roja: " + cuadro.getStyleClass());
+                    assertEquals(hex(token(mode, "-sg7-rojo-esquina")), hex(fondo(cuadro)), "color del cuadro de la Roja");
+                    assertEquals(hex(token(mode, "-sg7-superficie")), hex(fondo(modal)), "superficie tras elegir");
+                });
+            } finally {
+                cerrar(st);
+            }
+        }
+    }
+
+    /** Receta 28 y §5.15: en cada confirmación hay como mucho una acción roja; deshabilitada no es roja. */
+    @Test
+    void todasLasConfirmacionesTienenUnaAccionPrincipal() throws Exception {
+        for (var mode : Theme.Mode.values()) {
+            var st = ventana(mode);
+            try {
+                for (var habilitada : List.of(true, false)) {
+                    for (var caso : casos()) {
+                        ModalTest.abrirYActuar(() -> {
+                            var dialogo = caso.dialogo().get();
+                            dialogo.getDialogPane().getButtonTypes().stream()
+                                    .filter(t -> t.getButtonData() == ButtonBar.ButtonData.OK_DONE)
+                                    .findFirst()
+                                    .map(t -> dialogo.getDialogPane().lookupButton(t))
+                                    .ifPresent(n -> n.setDisable(!habilitada));
+                            return Confirmacion.mostrar(dialogo);
+                        }, () -> {
+                            var raiz = raiz(st);
+                            var modal = modal(raiz);
+                            var nombre = caso.nombre() + (habilitada ? " habilitada" : " deshabilitada") + " (" + mode + ")";
+                            assertNotNull(modal, "debe abrirse el modal: " + nombre);
+                            assertEquals(1, modal.lookupAll(".accion-principal").size(), "una sola acción principal: " + nombre);
+                            var accion = boton(modal, caso.hacer());
+                            var rojas = modal.lookupAll(".button").stream()
+                                    .filter(n -> n instanceof Button b && hex(token(mode, "-sg7-rojo-accion")).equals(hex(fondo(b))))
+                                    .count();
+                            if (habilitada) {
+                                assertEquals(1, rojas, "la acción habilitada es la única roja: " + nombre);
+                                assertEquals(hex(token(mode, "-sg7-rojo-accion")), hex(fondo(accion)), nombre);
+                                assertEquals(1.0, opacidad(accion), 0.001, nombre);
+                            } else {
+                                assertEquals(0, rojas, "deshabilitada no pinta rojo: " + nombre);
+                                assertEquals(hex(token(mode, "-sg7-gris-suave")), hex(fondo(accion)), nombre);
+                                assertEquals(hex(token(mode, "-sg7-gris")), hex(texto(accion)), nombre);
+                                assertEquals(1.0, opacidad(accion), 0.001, nombre);
+                            }
+                        });
+                    }
+                }
+            } finally {
+                cerrar(st);
+            }
+        }
+    }
+
+    /** §2.3 y recetas 26 a 28: texto y bordes del modal cumplen AA; el foco es marino (claro en oscuro). */
+    @Test
+    void contrasteDelModalV7EnLosDosTemas() throws Exception {
+        for (var mode : Theme.Mode.values()) {
+            var st = ventana(mode);
+            try {
+                ModalTest.abrirYActuar(() -> Confirmacion.mostrar(Confirmacion.of("¿Cerrar el round 2 sin tarjeta del Juez 3?",
+                        "Cerrar round", "Esperar")), () -> {
+                            var raiz = raiz(st);
+                            var modal = modal(raiz);
+                            var fondo = hex(token(mode, "-sg7-superficie"));
+                            assertTrue(contraste(hex(texto(raiz.lookup(".modal-titulo"))), fondo) >= 4.5,
+                                    "título sobre superficie " + mode);
+                            var esperar = boton(modal, "Esperar");
+                            assertTrue(contraste(hex(texto(esperar)), fondo) >= 4.5, "Cancelar " + mode);
+                            assertTrue(contraste(hex(borde(esperar)), fondo) >= 3.0, "contorno de Cancelar " + mode);
+                            var cerrar = boton(modal, "Cerrar round");
+                            assertTrue(contraste(hex(texto(cerrar)), hex(fondo(cerrar))) >= 4.5, "acción " + mode);
+                            // Foco: anillo marino en claro y claro en oscuro (-sg7-texto), 2 px, sobre la superficie.
+                            esperar.pseudoClassStateChanged(FOCUSED, true);
+                            raiz.applyCss();
+                            var anillo = mode == Theme.Mode.DARK ? token(mode, "-sg7-texto") : token(mode, "-sg7-marino");
+                            assertEquals(hex(anillo), hex(borde(esperar)), "anillo de foco del Cancelar " + mode);
+                            assertEquals(2.0, grosor(esperar), 0.01, "anillo de foco de 2 px");
+                            assertTrue(contraste(hex(borde(esperar)), fondo) >= 3.0, "foco sobre superficie " + mode);
+                        });
+            } finally {
+                cerrar(st);
+            }
+        }
+    }
+
+    /** Receta 26: los campos del modal van en superficie con borde campo; alineados con el título, sin sangría. */
+    @Test
+    void camposDelModalAlineadosConElTitulo() throws Exception {
+        for (var mode : Theme.Mode.values()) {
+            var st = ventana(mode);
+            try {
+                ModalTest.abrirYActuar(() -> Confirmacion.mostrar(Confirmacion.palabra("Escribe TERMINAR para confirmar",
+                        "Terminar pelea", "Volver")), () -> {
+                            var raiz = raiz(st);
+                            var modal = modal(raiz);
+                            assertNotNull(modal, "palabra debe abrir un .modal; hijos de la raíz: "
+                                    + raiz.getChildrenUnmodifiable() + " ventanas: " + Window.getWindows().stream()
+                                    .map(w -> w.getClass().getSimpleName() + ":" + (w.getScene() == null ? "-"
+                                            : w.getScene().getRoot().getStyleClass() + ":" + w.getScene().getRoot()
+                                                    .getChildrenUnmodifiable().size()))
+                                    .toList() + " modalesAbiertos=" + ModalTest.modalAbierto(st.getScene()));
+                            var campo = (TextField) modal.lookup(".text-field");
+                            assertNotNull(campo, "falta el campo de la palabra");
+                            var x = pantalla(raiz.lookup(".modal-titulo")).getX();
+                            assertEquals(x, pantalla(campo).getX(), 0.5, "el campo empieza donde el título (" + mode + ")");
+                            assertEquals(hex(token(mode, "-sg7-superficie")), hex(fondo(campo)), "fondo del campo " + mode);
+                            // Sin foco: borde campo de 1,5 px. Con foco (el campo abre enfocado): anillo texto de 2 px.
+                            if (campo.isFocused()) {
+                                assertEquals(hex(token(mode, "-sg7-texto")), hex(borde(campo)), "anillo del campo " + mode);
+                                assertEquals(2.0, grosor(campo), 0.01, "anillo del campo de 2 px");
+                            } else {
+                                assertEquals(hex(token(mode, "-sg7-campo")), hex(borde(campo)), "borde del campo " + mode);
+                                assertEquals(1.5, grosor(campo), 0.01, "borde del campo de 1,5 px");
+                            }
+                        });
+            } finally {
+                cerrar(st);
+            }
+        }
+    }
+
+    /** Receta 30: el menú ⋯ es una superficie con radio 12, borde linea y opciones de 40 px. */
+    @Test
+    void menuDeAccionesV7() throws Exception {
+        for (var mode : Theme.Mode.values()) {
+            var st = FxTest.onFx(() -> {
+                if (Theme.mode() != mode) {
+                    Theme.toggle();
+                }
+                var menu = new ActionMenu("Más acciones de la pelea 3");
+                menu.add("Editar la pelea", () -> { });
+                menu.add("Anular resultado", () -> { });
+                menu.separator();
+                menu.add("Eliminar", () -> { });
+                var raiz = new BorderPane(menu);
+                raiz.getStyleClass().add("app-root");
+                var s = new Stage();
+                var scene = new Scene(raiz, 1100, 700);
+                Theme.apply(scene);
+                s.setScene(scene);
+                s.show();
+                return s;
+            });
+            try {
+                FxTest.onFx(() -> {
+                    var menu = (ActionMenu) ((BorderPane) st.getScene().getRoot()).getCenter();
+                    menu.show();
+                    return null;
+                });
+                FxTest.onFx(() -> {
+                    var popup = popupDeMenu();
+                    assertNotNull(popup, "el menú ⋯ debe abrir su lista; ventanas: " + Window.getWindows().stream()
+                            .map(w -> w.getClass().getSimpleName() + (w.isShowing() ? "" : "(oculta)")
+                                    + (w.getScene() == null ? "" : w.getScene().getRoot().getStyleClass().toString()))
+                            .toList());
+                    var raiz = popup.getScene().getRoot();
+                    raiz.applyCss();
+                    raiz.layout();
+                    assertNotNull(fondo(popup), "el menú no pinta su fondo; árbol: " + arbol(raiz, ""));
+                    assertNotNull(borde(popup), "el menú no pinta su borde");
+                    assertEquals(hex(token(mode, "-sg7-superficie")), hex(fondo(popup)), "superficie del menú " + mode);
+                    assertEquals(12.0, radio(popup), 0.01, "radio del menú (receta 30)");
+                    assertEquals(hex(token(mode, "-sg7-linea")), hex(borde(popup)), "borde del menú");
+                    var opcion = popup.lookup(".menu-item");
+                    assertNotNull(opcion, "falta una opción del menú");
+                    assertTrue(opcion.getBoundsInParent().getHeight() >= 40.0,
+                            "opción de 40 px: " + opcion.getBoundsInParent().getHeight());
+                    assertEquals(hex(token(mode, "-sg7-texto")), hex(texto(opcion.lookup(".label"))),
+                            "texto de la opción " + mode);
+                    ((ActionMenu) ((BorderPane) st.getScene().getRoot()).getCenter()).hide();
+                    return null;
+                });
+            } finally {
+                cerrar(st);
+            }
+        }
+    }
+
+    /** La hoja nueva no lleva colores literales y el rojo y el azul solo van en su esquina o en la acción principal. */
+    @Test
+    void hojaDialogosV7SinLiteralesNiRojoFueraDeSuEsquina() throws Exception {
+        var css = ThemeTest.read(ThemeV7Test.DIR + "v7-dialogos.css");
+        var sinComentarios = ThemeV7Test.sinComentarios(css);
+        assertFalse(LITERAL.matcher(sinComentarios).find(), "colores literales en v7-dialogos.css");
+        assertEquals(List.of(), ThemeV7Test.fueraDeSuEsquina(css), "v7-dialogos.css");
+    }
+
+    // ---- Ayudas ----
+
+    private record Caso(String nombre, Supplier<Dialog<?>> dialogo, String hacer) {
+    }
+
+    /** Las confirmaciones de §8.4 que este módulo construye: aviso, palabra, elección y motivo. */
+    private static List<Caso> casos() {
+        return List.of(
+                new Caso("aviso de cerrar round", () -> Confirmacion.of("¿Cerrar el round 2 sin tarjeta del Juez 3?",
+                        "Cerrar round", "Esperar"), "Cerrar round"),
+                new Caso("aviso de terminar", () -> Confirmacion.of("¿Terminar la pelea por Corte en el round 3?",
+                        "Terminar pelea", "Volver"), "Terminar pelea"),
+                new Caso("palabra", () -> Confirmacion.palabra("Escribe TERMINAR para confirmar", "Terminar pelea",
+                        "Volver"), "Terminar pelea"),
+                new Caso("elección de descuento", () -> {
+                    var d = new ChoiceDialog<>(1, List.of(1, 2, 3));
+                    d.getDialogPane().getButtonTypes().setAll(new ButtonType("No aplicar", ButtonBar.ButtonData.CANCEL_CLOSE),
+                            new ButtonType("Aplicar \u22121 a Roja en el round 1", ButtonBar.ButtonData.OK_DONE));
+                    return Theme.dialog(d);
+                }, "Aplicar \u22121 a Roja en el round 1"),
+                new Caso("motivo de anular", () -> {
+                    var d = Theme.dialog(new TextInputDialog());
+                    d.getDialogPane().getButtonTypes().setAll(new ButtonType("No anular", ButtonBar.ButtonData.CANCEL_CLOSE),
+                            new ButtonType("Anular descuento", ButtonBar.ButtonData.OK_DONE));
+                    return d;
+                }, "Anular descuento"));
+    }
+
+    /** Una ventana de la app con su tema: la raíz lleva {@code app-root}, como la de App. */
+    private static Stage ventana(Theme.Mode mode) throws Exception {
+        return FxTest.onFx(() -> {
+            if (Theme.mode() != mode) {
+                Theme.toggle();
+            }
+            var raiz = new BorderPane(new Label("Pantalla de fondo"));
+            raiz.getStyleClass().add("app-root");
+            var s = new Stage();
+            var scene = new Scene(raiz, 1100, 700);
+            Theme.apply(scene);
+            s.setScene(scene);
+            s.show();
+            return s;
+        });
+    }
+
+    private static void cerrar(Stage st) throws Exception {
+        FxTest.onFx(() -> {
+            st.close();
+            return null;
+        });
+    }
+
+    private static Parent raiz(Stage st) {
+        var raiz = st.getScene().getRoot();
+        raiz.applyCss();
+        raiz.layout();
+        return (Parent) raiz;
+    }
+
+    private static Node modal(Node raiz) {
+        return raiz.lookup(".modal");
+    }
+
+    private static String titulo(Node raiz) {
+        return ((Labeled) raiz.lookup(".modal-titulo")).getText();
+    }
+
+    /** El botón de cancelar del modal (el de la clase {@code modal-cancelar}), sea cual sea su texto. */
+    private static Button cancelar(Node modal) {
+        return modal.lookupAll(".modal-cancelar").stream().filter(Button.class::isInstance).map(Button.class::cast)
+                .findFirst().orElseThrow(() -> new AssertionError("falta el botón de cancelar del modal"));
+    }
+
+    /** Árbol de nodos con sus clases, para ver dónde pinta cada uno (solo para los mensajes de fallo). */
+    private static String arbol(Node n, String sangria) {
+        var out = new StringBuilder(sangria + n.getClass().getSimpleName() + n.getStyleClass() + "\n");
+        if (n instanceof Parent p && sangria.length() < 12) {
+            for (var hijo : p.getChildrenUnmodifiable()) {
+                out.append(arbol(hijo, sangria + "  "));
+            }
+        }
+        return out.toString();
+    }
+
+    private static Button boton(Node modal, String texto) {
+        return modal.lookupAll(".button").stream().filter(Button.class::isInstance).map(Button.class::cast)
+                .filter(b -> texto.equals(b.getText())).findFirst()
+                .orElseThrow(() -> new AssertionError("falta el botón «" + texto + "»"));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <E> ComboBox<E> combo(Node modal, Class<E> tipo) {
+        return modal.lookupAll(".combo-box").stream().filter(ComboBox.class::isInstance).map(n -> (ComboBox<E>) n)
+                .filter(c -> !c.getItems().isEmpty() && tipo.isInstance(c.getItems().get(0))).findFirst()
+                .orElseThrow(() -> new AssertionError("falta el selector de " + tipo.getSimpleName()));
+    }
+
+    /** La lista de un menú abierto: el nodo {@code context-menu} dentro de la ventana emergente. */
+    private static Node popupDeMenu() {
+        for (var w : Window.getWindows()) {
+            if (w instanceof PopupWindow p && p.isShowing() && p.getScene() != null) {
+                // El envoltorio (CSSBridge) también lleva la clase; la lista pintada es la que no contiene otra.
+                for (var n : p.getScene().getRoot().lookupAll(".context-menu")) {
+                    if (n.lookupAll(".context-menu").size() == 1) {
+                        return n;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Valor de un token de la guía §2.1 en el tema dado (columna 3 = claro, 4 = oscuro). */
+    private static Color token(Theme.Mode mode, String nombre) {
+        try {
+            Map<String, String> tokens = ThemeV7Test.tokensDeLaGuia(mode == Theme.Mode.DARK ? 4 : 3);
+            return Color.web(tokens.get(nombre));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static Color color(Paint p) {
+        return p instanceof Color c ? c : null;
+    }
+
+    private static Color fondo(Node n) {
+        if (!(n instanceof Region r) || r.getBackground() == null || r.getBackground().getFills().isEmpty()) {
+            return null;
+        }
+        return color(r.getBackground().getFills().get(0).getFill());
+    }
+
+    private static double radio(Node n) {
+        return ((Region) n).getBackground().getFills().get(0).getRadii().getTopLeftHorizontalRadius();
+    }
+
+    private static Color borde(Node n) {
+        if (!(n instanceof Region r) || r.getBorder() == null || r.getBorder().getStrokes().isEmpty()) {
+            return null;
+        }
+        return color(r.getBorder().getStrokes().get(0).getTopStroke());
+    }
+
+    private static double grosor(Node n) {
+        return ((Region) n).getBorder().getStrokes().get(0).getWidths().getTop();
+    }
+
+    private static Color texto(Node n) {
+        return n instanceof Labeled l ? color(l.getTextFill()) : null;
+    }
+
+    private static double opacidad(Node n) {
+        double o = 1;
+        for (Node c = n; c != null; c = c.getParent()) {
+            o *= c.getOpacity();
+        }
+        return o;
+    }
+
+    private static Point2D pantalla(Node n) {
+        return n.localToScene(0, 0);
+    }
+
+    private static String hex(Color c) {
+        if (c == null) {
+            throw new AssertionError("el nodo no tiene color pintado (fondo, borde o texto ausentes)");
+        }
+        return String.format("#%02X%02X%02X", Math.round(c.getRed() * 255), Math.round(c.getGreen() * 255),
+                Math.round(c.getBlue() * 255));
+    }
+
+    private static double contraste(String a, String b) {
+        return ThemeTest.contrast(a, b);
+    }
+}

@@ -72,8 +72,8 @@ public final class TerminarEnVivo {
         motivo.setCellFactory(l -> new NameCell<>(TerminationService::label));
         motivo.setButtonCell(new NameCell<>(TerminationService::label));
         var esquina = new ComboBox<>(FXCollections.observableArrayList(Esquina.values()));
-        esquina.setCellFactory(l -> new NameCell<>(Labels::of));
-        esquina.setButtonCell(new NameCell<>(Labels::of));
+        esquina.setCellFactory(l -> new NameCell<>(Labels::of, TerminarEnVivo::cuadroDeEsquina));
+        esquina.setButtonCell(new NameCell<>(Labels::of, TerminarEnVivo::cuadroDeEsquina));
         var otro = new TextField();
 
         var dialog = Theme.dialog(new Dialog<ButtonType>());
@@ -113,18 +113,32 @@ public final class TerminarEnVivo {
         return Optional.of(new Eleccion(m, otro.isDisabled() ? null : otro.getText(), g));
     };
 
-    /** Muestra el nombre visible de un valor, nunca su código. */
+    /** Cuadro de color de la esquina (receta 27): rojo para la Roja, azul para la Azul. */
+    private static javafx.scene.Node cuadroDeEsquina(Esquina esquina) {
+        var cuadro = new javafx.scene.layout.Region();
+        cuadro.getStyleClass().add(esquina == Esquina.ROJA ? "corner-red" : "corner-blue");
+        return cuadro;
+    }
+
+    /** Muestra el nombre visible de un valor, nunca su código; con {@code marca}, también su cuadro de color. */
     private static final class NameCell<T> extends ListCell<T> {
         private final Function<T, String> name;
+        private final Function<T, javafx.scene.Node> marca;
 
         NameCell(Function<T, String> name) {
+            this(name, null);
+        }
+
+        NameCell(Function<T, String> name, Function<T, javafx.scene.Node> marca) {
             this.name = name;
+            this.marca = marca;
         }
 
         @Override
         protected void updateItem(T item, boolean empty) {
             super.updateItem(item, empty);
             setText(empty || item == null ? null : name.apply(item));
+            setGraphic(empty || item == null || marca == null ? null : marca.apply(item));
         }
     }
 }

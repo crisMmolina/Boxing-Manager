@@ -317,6 +317,12 @@ final class DescuentosPanel {
         var aplicar = new ButtonType(aplicarTexto(esquina, actual), ButtonBar.ButtonData.OK_DONE);
         dialog.getDialogPane().getButtonTypes().setAll(new ButtonType("No aplicar", ButtonBar.ButtonData.CANCEL_CLOSE),
                 aplicar);
+        if (esquina != null) {
+            // Receta 28: el descuento lleva el cuadro de color de su esquina, encima de la consecuencia.
+            var cuadro = new javafx.scene.layout.Region();
+            cuadro.getStyleClass().add(esquina == Esquina.ROJA ? "corner-red" : "corner-blue");
+            dialog.getDialogPane().getProperties().put(Confirmacion.MARCA, cuadro);
+        }
         var boton = (Button) dialog.getDialogPane().lookupButton(aplicar);
         dialog.selectedItemProperty().addListener((o, a, round) -> {
             if (round != null) {
