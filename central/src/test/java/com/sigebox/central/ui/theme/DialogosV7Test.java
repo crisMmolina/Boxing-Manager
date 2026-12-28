@@ -10,14 +10,24 @@ import com.sigebox.central.ui.rounds.Confirmacion;
 import com.sigebox.central.ui.termination.TerminarEnVivo;
 import com.sigebox.core.model.Esquina;
 import com.sigebox.core.model.MotivoTerminacion;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.io.IOException;
-import java.io.UncheckedIOException;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
+import javax.imageio.ImageIO;
+import javafx.animation.PauseTransition;
+import javafx.application.Platform;
 import javafx.geometry.Point2D;
+import javafx.util.Duration;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -44,6 +54,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
 /**
  * DSK-139 · Rediseño v7 de «Terminar pelea», las confirmaciones, el desempate y el menú ⋯ (docs/design/v7.md §8.4,
@@ -244,6 +255,26 @@ class DialogosV7Test {
         }
     }
 
+    /** Receta 28: la pregunta va de título y la consecuencia, en el cuerpo (sin palabras nuevas). */
+    @Test
+    void laPreguntaEsElTituloDeLaConfirmacion() throws Exception {
+        var st = ventana(Theme.Mode.LIGHT);
+        try {
+            ModalTest.abrirYActuar(() -> Confirmacion.mostrar(Confirmacion.of(
+                    "¿Terminar la pelea por KO en el round 3? Se cierra con su resultado y no se puede deshacer.",
+                    "Terminar pelea", "Volver")), () -> {
+                        var raiz = raiz(st);
+                        assertEquals("¿Terminar la pelea por KO en el round 3?", titulo(raiz), "el título es la pregunta");
+                        var textos = modal(raiz).lookupAll(".label").stream().filter(Labeled.class::isInstance)
+                                .map(n -> ((Labeled) n).getText()).toList();
+                        assertTrue(textos.contains("Se cierra con su resultado y no se puede deshacer."),
+                                "el cuerpo es la consecuencia: " + textos);
+                    });
+        } finally {
+            cerrar(st);
+        }
+    }
+
     /** Receta 30: el menú ⋯ es una superficie con radio 12, borde linea y opciones de 40 px. */
     @Test
     void menuDeAccionesV7() throws Exception {
@@ -301,6 +332,199 @@ class DialogosV7Test {
         }
     }
 
+    /**
+     * Capturas para el crítico (SIGEBOX_SCREENSHOTS): cada receta con sus estados, en claro y oscuro, a 1280×800 y
+     * 1100×700, con el {@link Modal} real. El render de JavaFX se sincroniza en un pulso, así que cada estado se
+     * captura tras una pausa corta. El descuento replica la forma de {@code DescuentosPanel.rondaDialog}, que es
+     * paquete privado, con la misma marca de esquina.
+     */
+    @Test
+    @EnabledIfEnvironmentVariable(named = "SIGEBOX_SCREENSHOTS", matches = ".+")
+    void capturasDeDialogosV7() throws Exception {
+        var out = Path.of(System.getenv("SIGEBOX_SCREENSHOTS"));
+        Files.createDirectories(out);
+        for (var mode : Theme.Mode.values()) {
+            for (var tam : List.of(new double[] {1280, 800}, new double[] {1100, 700})) {
+                var sufijo = (mode == Theme.Mode.DARK ? "oscuro" : "claro") + "-" + (int) tam[0] + "x" + (int) tam[1];
+                var st = ventana(mode, tam[0], tam[1]);
+                try {
+                    var punto = new TerminationService.Punto(3, "2:10");
+                    abrirYCapturar(st, () -> TerminarEnVivo.DIALOGS.ask(st, punto), List.of(
+                            new Paso(null, out.resolve("terminar-incompleto-" + sufijo + ".png")),
+                            new Paso(() -> {
+                                var modal = modal(raiz(st));
+                                combo(modal, MotivoTerminacion.class).getSelectionModel().select(
+                                        Arrays.stream(MotivoTerminacion.values()).filter(TerminationService::requiresCorner)
+                                                .findFirst().orElseThrow());
+                                combo(modal, Esquina.class).getSelectionModel().select(Esquina.AZUL);
+                            }, out.resolve("terminar-completo-" + sufijo + ".png")),
+                            new Paso(() -> cancelar(modal(raiz(st))).pseudoClassStateChanged(FOCUSED, true),
+                                    out.resolve("terminar-foco-" + sufijo + ".png"))));
+
+                    abrirYCapturar(st, () -> Confirmacion.mostrar(Confirmacion.of(
+                            "¿Cerrar el round 2 sin tarjeta del Juez 3?", "Cerrar round", "Esperar")), List.of(
+                            new Paso(null, out.resolve("aviso-" + sufijo + ".png"))));
+
+                    abrirYCapturar(st, () -> {
+                        var aviso = Confirmacion.of("¿Cerrar el round 2 sin tarjeta del Juez 3?", "Cerrar round", "Esperar");
+                        aviso.getDialogPane().lookupButton(aviso.getDialogPane().getButtonTypes().stream()
+                                .filter(t -> t.getButtonData() == ButtonBar.ButtonData.OK_DONE).findFirst().orElseThrow())
+                                .setDisable(true);
+                        return Confirmacion.mostrar(aviso);
+                    }, List.of(new Paso(null, out.resolve("aviso-deshabilitado-" + sufijo + ".png"))));
+
+                    abrirYCapturar(st, () -> Confirmacion.mostrar(Confirmacion.palabra(
+                            "Escribe TERMINAR para confirmar", "Terminar pelea", "Volver")), List.of(
+                            new Paso(null, out.resolve("palabra-" + sufijo + ".png"))));
+
+                    abrirYCapturar(st, () -> Confirmacion.mostrar(Confirmacion.of(
+                            "¿Terminar la pelea por una lesión que obligó a detener el combate en el round doce?",
+                            "Terminar pelea", "Volver")), List.of(
+                            new Paso(null, out.resolve("nombre-largo-" + sufijo + ".png"))));
+
+                    abrirYCapturar(st, () -> Confirmacion.mostrar(descuento()), List.of(
+                            new Paso(null, out.resolve("descuento-" + sufijo + ".png"))));
+
+                    capturarMenu(mode, out.resolve("menu-" + sufijo + ".png"));
+                } finally {
+                    cerrar(st);
+                }
+            }
+        }
+    }
+
+    /** Un paso de captura: una acción sobre el diálogo abierto (o ninguna) y el PNG tras esperar un pulso. */
+    private record Paso(Runnable accion, Path captura) {
+    }
+
+    /**
+     * Abre el diálogo con {@code abrir} en el bucle anidado del modal y aplica cada paso capturando tras una pausa.
+     * Al terminar, cierra con Esc para que {@code abrir} devuelva el control.
+     */
+    private static void abrirYCapturar(Stage st, Supplier<?> abrir, List<Paso> pasos) throws Exception {
+        var fallo = new AtomicReference<Throwable>();
+        var fin = new CountDownLatch(1);
+        FxTest.start();
+        Platform.runLater(() -> {
+            var siguiente = new int[] {0};
+            Runnable[] paso = new Runnable[1];
+            paso[0] = () -> {
+                try {
+                    if (siguiente[0] >= pasos.size()) {
+                        ModalTest.cerrarTodo();
+                        return;
+                    }
+                    var actual = pasos.get(siguiente[0]++);
+                    if (actual.accion() != null) {
+                        actual.accion().run();
+                    }
+                    var pausa = new PauseTransition(Duration.millis(250));
+                    pausa.setOnFinished(e -> {
+                        try {
+                            capturar(st.getScene(), actual.captura());
+                        } catch (Throwable t) {
+                            fallo.set(t);
+                            ModalTest.cerrarTodo();
+                        }
+                        paso[0].run();
+                    });
+                    pausa.play();
+                } catch (Throwable t) {
+                    fallo.set(t);
+                    ModalTest.cerrarTodo();
+                }
+            };
+            var primera = new PauseTransition(Duration.millis(250));
+            primera.setOnFinished(e -> paso[0].run());
+            primera.play();
+            try {
+                abrir.get();
+            } catch (Throwable t) {
+                fallo.set(t);
+            } finally {
+                fin.countDown();
+            }
+        });
+        if (!fin.await(60, TimeUnit.SECONDS)) {
+            throw new AssertionError("la captura no terminó");
+        }
+        if (fallo.get() instanceof Error err) {
+            throw err;
+        }
+        if (fallo.get() != null) {
+            throw new AssertionError(fallo.get());
+        }
+    }
+
+    /** Un descuento como el de {@code DescuentosPanel}: elección de round, cuadro de la Roja y botón rojo. */
+    private static Dialog<Integer> descuento() {
+        var d = new ChoiceDialog<>(1, List.of(1, 2, 3));
+        d.setTitle("Descuento");
+        d.setHeaderText("¿Aplicar −1 a Roja en el round 1?");
+        d.setContentText("Round");
+        d.getDialogPane().getButtonTypes().setAll(new ButtonType("No aplicar", ButtonBar.ButtonData.CANCEL_CLOSE),
+                new ButtonType("Aplicar \u22121 a Roja en el round 1", ButtonBar.ButtonData.OK_DONE));
+        var cuadro = new Region();
+        cuadro.getStyleClass().add("corner-red");
+        cuadro.setMaxWidth(Region.USE_PREF_SIZE);
+        cuadro.setMaxHeight(Region.USE_PREF_SIZE);
+        d.getDialogPane().getProperties().put(Confirmacion.MARCA,
+                new javafx.scene.layout.HBox(8, cuadro, new Label("Roja")));
+        return Theme.dialog(d);
+    }
+
+    private static void capturarMenu(Theme.Mode mode, Path archivo) throws Exception {
+        var st = FxTest.onFx(() -> {
+            if (Theme.mode() != mode) {
+                Theme.toggle();
+            }
+            var menu = new ActionMenu("Más acciones de la pelea 3");
+            menu.add("Editar la pelea", () -> { });
+            menu.add("Anular resultado", () -> { });
+            menu.separator();
+            menu.add("Eliminar", () -> { });
+            var s = new Stage();
+            var scene = new Scene(new BorderPane(menu), 1100, 700);
+            Theme.apply(scene);
+            s.setScene(scene);
+            s.show();
+            menu.show();
+            return s;
+        });
+        try {
+            Thread.sleep(400); // un pulso para que la lista pinte su hoja y su diseño
+            FxTest.onFx(() -> {
+                var popup = popupDeMenu();
+                assertNotNull(popup, "el menú debe abrirse para capturarlo");
+                capturar(popup.getScene(), archivo);
+                return null;
+            });
+        } finally {
+            cerrar(st);
+        }
+    }
+
+    private static void capturar(Scene escena, Path archivo) {
+        escena.getRoot().applyCss();
+        escena.getRoot().layout();
+        var img = escena.snapshot(null);
+        int w = (int) img.getWidth();
+        int h = (int) img.getHeight();
+        var buf = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+        var px = img.getPixelReader();
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                buf.setRGB(x, y, px.getArgb(x, y));
+            }
+        }
+        try {
+            Files.createDirectories(archivo.getParent());
+            ImageIO.write(buf, "png", archivo.toFile());
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
     /** La hoja nueva no lleva colores literales y el rojo y el azul solo van en su esquina o en la acción principal. */
     @Test
     void hojaDialogosV7SinLiteralesNiRojoFueraDeSuEsquina() throws Exception {
@@ -340,6 +564,10 @@ class DialogosV7Test {
 
     /** Una ventana de la app con su tema: la raíz lleva {@code app-root}, como la de App. */
     private static Stage ventana(Theme.Mode mode) throws Exception {
+        return ventana(mode, 1100, 700);
+    }
+
+    private static Stage ventana(Theme.Mode mode, double ancho, double alto) throws Exception {
         return FxTest.onFx(() -> {
             if (Theme.mode() != mode) {
                 Theme.toggle();
@@ -347,7 +575,7 @@ class DialogosV7Test {
             var raiz = new BorderPane(new Label("Pantalla de fondo"));
             raiz.getStyleClass().add("app-root");
             var s = new Stage();
-            var scene = new Scene(raiz, 1100, 700);
+            var scene = new Scene(raiz, ancho, alto);
             Theme.apply(scene);
             s.setScene(scene);
             s.show();

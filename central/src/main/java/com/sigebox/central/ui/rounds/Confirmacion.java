@@ -98,7 +98,14 @@ public final class Confirmacion {
         } else if (cuerpo != null) {
             pane.setContent(null); // el nodo pasa al modal: un nodo solo puede estar en un lugar
         } else {
-            var texto = Ui.body(pane.getContentText() == null ? "" : pane.getContentText());
+            var contenido = pane.getContentText() == null ? "" : pane.getContentText();
+            // Receta 28: la pregunta es el título y la consecuencia, el cuerpo. Solo se parte en «? »; no cambia palabras.
+            if (dialog instanceof Alert && (encabezado == null || encabezado.isBlank()) && contenido.indexOf("? ") > 0) {
+                var corte = contenido.indexOf("? ");
+                titulo = contenido.substring(0, corte + 1);
+                contenido = contenido.substring(corte + 2);
+            }
+            var texto = Ui.body(contenido);
             texto.setWrapText(true);
             cuerpo = texto;
         }

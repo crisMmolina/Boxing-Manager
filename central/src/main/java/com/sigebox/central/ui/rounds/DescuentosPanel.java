@@ -318,10 +318,14 @@ final class DescuentosPanel {
         dialog.getDialogPane().getButtonTypes().setAll(new ButtonType("No aplicar", ButtonBar.ButtonData.CANCEL_CLOSE),
                 aplicar);
         if (esquina != null) {
-            // Receta 28: el descuento lleva el cuadro de color de su esquina, encima de la consecuencia.
+            // Receta 28: el descuento lleva el cuadro de color de su esquina y su nombre, encima de la consecuencia.
             var cuadro = new javafx.scene.layout.Region();
             cuadro.getStyleClass().add(esquina == Esquina.ROJA ? "corner-red" : "corner-blue");
-            dialog.getDialogPane().getProperties().put(Confirmacion.MARCA, cuadro);
+            cuadro.setMaxWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+            cuadro.setMaxHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
+            var marca = new javafx.scene.layout.HBox(8, cuadro, new javafx.scene.control.Label(Labels.of(esquina)));
+            marca.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+            dialog.getDialogPane().getProperties().put(Confirmacion.MARCA, marca);
         }
         var boton = (Button) dialog.getDialogPane().lookupButton(aplicar);
         dialog.selectedItemProperty().addListener((o, a, round) -> {
