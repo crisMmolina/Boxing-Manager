@@ -4526,14 +4526,17 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 0.25 d
 - **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §D · ADR 0011 · observación de la revisión de DSK-128
 - **Depends on:** DSK-128, DSK-133
-- **Paths:** central/src/main/java/com/sigebox/central/service/FuncionService.java, central/src/main/java/com/sigebox/central/ui/inicio/InicioScreen.java, central/src/test/java/com/sigebox/central/ui/inicio/EventoNuevoConPeleaTest.java
-- **Reads:** central/src/main/java/com/sigebox/central/db/FuncionRepository.java, central/src/main/java/com/sigebox/central/ui/inicio/NuevoEventoScreen.java
+- **Paths:** central/src/main/java/com/sigebox/central/service/FuncionService.java, central/src/main/java/com/sigebox/central/ui/inicio/InicioScreen.java, central/src/test/java/com/sigebox/central/ui/inicio/EventoNuevoConPeleaTest.java, central/src/main/java/com/sigebox/central/ui/inicio/NuevoEventoScreen.java, central/src/main/resources/com/sigebox/central/v7-inicio.css, docs/adr/0011-evento-abierto.md, central/src/test/java/com/sigebox/central/ui/LiveRefreshTest.java, central/src/test/java/com/sigebox/central/ui/rounds/EnVivoAjusteTest.java, central/src/test/java/com/sigebox/central/ui/rounds/EnVivoClubTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/db/FuncionRepository.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
   - Recipe: list · Hero: la tarjeta En curso
   - Con una pelea sin cerrar, crear un evento se rechaza en `FuncionService` con la misma regla de «Abrir»: no guarda nada y el evento abierto sigue siendo el mismo (prueba)
   - En Inicio, «+ Nuevo evento» queda deshabilitado mientras hay una pelea sin cerrar y dice por qué, con el mismo texto que «Abrir»; al cerrar la pelea se habilita (prueba)
   - Capturas en claro y oscuro y design-critic SHIP
+  - Si «Nuevo evento» ya estaba abierta, Crear dice que hay una pelea sin cerrar y conserva lo escrito (prueba)
+  - El ADR 0011 dice la regla nueva: con una pelea sin cerrar no se crea otro evento
+  - `LiveRefreshTest`, `EnVivoAjusteTest` y `EnVivoClubTest` solo cambian el orden de sus datos (crean el evento antes de abrir la pelea); ninguna aserción cambia
 - **Tests:** crearConUnaPeleaSinCerrarNoCambiaElEventoAbierto, inicioDicePorQueNoSePuedeCrearOtroEvento
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.inicio.*' --tests 'com.sigebox.central.service.*'`
 - **Next step:** `EventoNuevoConPeleaTest`: con una pelea activa, crear otro evento y leer el abierto
