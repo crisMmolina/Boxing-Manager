@@ -541,6 +541,25 @@ class CambiarPeleaTest {
         assertTrue(uno.cerrada);
     }
 
+    /** El cambio ya se guardó: si la bitácora falla después (p. ej. disco lleno), todos se enteran igual. */
+    @Test
+    void siFallaLaBitacoraElOtroPendienteTambienSeEntera() throws Exception {
+        var vieja = combates.pelearEnVivo(EVENTO, combate(divisionA, 1, 1));
+        var uno = new Telefono(1).unirse(vieja.id(), codigo(vieja.id(), 1));
+        var dos = new Telefono(2).unirse(vieja.id(), codigo(vieja.id(), 2));
+        db.inTransaction(c -> {
+            try (var st = c.createStatement()) {
+                return st.execute("CREATE TRIGGER sin_bitacora BEFORE INSERT ON event_log WHEN NEW.type = 'JOIN_REJECTED' "
+                        + "BEGIN SELECT RAISE(ABORT, 'disco lleno'); END");
+            }
+        });
+
+        combates.cambiarPelea(EVENTO, vieja.id(), combate(divisionA, 1, 2));
+
+        assertEquals(1, uno.de(JoinRejected.class).size());
+        assertEquals(1, dos.de(JoinRejected.class).size());
+    }
+
     /** Un nombre pegado desde Excel puede traer caracteres que no se ven y que el protocolo no admite. */
     @Test
     void unNombreDeDivisionConCaracteresInvisiblesNoDejaSinAviso() throws Exception {

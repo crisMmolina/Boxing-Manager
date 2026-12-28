@@ -588,7 +588,10 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
             }
             var key = new SeatKey(fightId, l.numero());
             sinLugar(holders.remove(key), key);
-            setConexion(fightId, l.numero(), EstadoConexion.RECHAZADO);
+            try {
+                setConexion(fightId, l.numero(), EstadoConexion.RECHAZADO);
+            } catch (RuntimeException e) { // el lugar queda sin marcar, pero la pelea cerrada no aprueba a nadie
+            }
         }
     }
 
@@ -601,7 +604,10 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
         } catch (RuntimeException e) { // el cambio ya se guardó y la pelea cerrada no aprueba a nadie
             cerrar(espera);
         }
-        log.append(key.fightId(), "JOIN_REJECTED", "lugar " + key.seat() + " · la pelea se cambió");
+        try {
+            log.append(key.fightId(), "JOIN_REJECTED", "lugar " + key.seat() + " · la pelea se cambió");
+        } catch (RuntimeException e) { // sin bitácora (p. ej. disco lleno) los demás se avisan igual
+        }
     }
 
     /**
@@ -622,7 +628,7 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
                         clubDe(db, next.id(), next.esquinaRoja()), clubDe(db, next.id(), next.esquinaAzul())));
                 logSeat(s, "NEXT_FIGHT_SENT", seat == null ? "sin lugar" : "lugar " + seat);
             } catch (RuntimeException e) {
-                sinAviso(s, "NEXT_FIGHT");
+                sinAviso(s, "siguiente pelea");
             }
         }
     }
@@ -656,7 +662,7 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
                 send(s, finDeDivision(fightId, division));
                 logSeat(s, "DIVISION_ENDED_SENT", division);
             } catch (RuntimeException e) {
-                sinAviso(s, "DIVISION_ENDED");
+                sinAviso(s, "fin de división");
             }
         }
     }
