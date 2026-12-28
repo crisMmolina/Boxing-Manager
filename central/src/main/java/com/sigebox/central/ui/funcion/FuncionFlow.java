@@ -45,7 +45,7 @@ public final class FuncionFlow {
     public Pelea start() {
         var id = funcionId().orElseThrow(() -> new IllegalStateException("no hay un evento"));
         if (esTorneo()) {
-            var siguiente = peleas.siguiente(id)
+            var siguiente = peleas.porPelear(id).stream().findFirst()
                     .orElseThrow(() -> new IllegalStateException("el evento no tiene una siguiente pelea"));
             return combates.pelearEnVivo(id, siguiente.combateId());
         }
@@ -140,7 +140,8 @@ public final class FuncionFlow {
 
     /** La siguiente pelea del evento (ver {@link PeleasDelEvento#siguiente}); vacía si no hay o no es torneo. */
     public Optional<PeleaDelEvento> siguientePelea() {
-        return esTorneo() ? funcionId().flatMap(peleas::siguiente) : Optional.empty();
+        // La elección de Evento (DSK-131) usa la misma regla que porPelear: solo combates del torneo.
+        return esTorneo() ? funcionId().flatMap(id -> peleas.porPelear(id).stream().findFirst()) : Optional.empty();
     }
 
     /**
