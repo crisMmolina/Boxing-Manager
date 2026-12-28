@@ -98,7 +98,10 @@ class ScreensTourTest {
             "RECIBIDAS", "AVANZAR", "RESULTADO", "FINAL", "GANA", "EMPATE", "DECISIÓN", "DESC", "TOTAL", "GANADOR",
             "CERRAR", "SIGUIENTE", "BASE", "EVENTO",
             // DSK-102: encabezados de «Peleas del evento» y títulos de Divisiones (spec 013, decisión de cris)
-            "ESTADO", "DIVISIÓN", "DIVISIONES"));
+            "ESTADO", "DIVISIÓN", "DIVISIONES",
+            // DSK-137: títulos y encabezados en mayúsculas de Nuevo evento y Cartelera (v7 §8.4); cubren también DSK-136
+            "ANTES", "BITÁCORA", "CARTELERA", "CERRADA", "CERRADAS", "DATOS", "DETALLE", "EMPEZAR", "HORA", "INICIO",
+            "NUEVO", "TIPO"));
 
     private static final List<String> decodedQrs = new ArrayList<>();
     private static final List<String> shownCodes = new ArrayList<>();
