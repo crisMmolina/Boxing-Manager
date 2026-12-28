@@ -547,7 +547,7 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
      */
     public synchronized void fightClosed(String fightId) {
         tokens.forget(fightId);
-        rechazarCandidatos(fightId, JoinRejected.Reason.REJECTED);
+        rechazarCandidatos(fightId);
         boolean lastOfEvent = lastOfEvent(fightId);
         for (var s : approvedSessions(fightId)) {
             send(s, new FightClosed(fightId));
@@ -558,13 +558,13 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
     }
 
     /** DSK-055: ningún cambio de teléfono queda por aprobar en una pelea cerrada. */
-    private void rechazarCandidatos(String fightId, JoinRejected.Reason motivo) {
+    private void rechazarCandidatos(String fightId) {
         candidates.entrySet().removeIf(e -> {
             if (!e.getKey().fightId().equals(fightId)) {
                 return false;
             }
             var c = e.getValue().session();
-            send(c, new JoinRejected(fightId, e.getKey().seat(), motivo));
+            send(c, new JoinRejected(fightId, e.getKey().seat(), JoinRejected.Reason.REJECTED));
             sessions.remove(c.conn.id());
             c.conn.close(1000, "fight closed");
             return true;
@@ -578,20 +578,30 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
      */
     @Override
     public synchronized void peleaDescartada(String fightId) {
-        candidates.keySet().stream().filter(k -> k.fightId().equals(fightId))
-                .forEach(k -> log.append(fightId, "JOIN_REJECTED", "lugar " + k.seat() + " · la pelea se cambió"));
-        rechazarCandidatos(fightId, JoinRejected.Reason.TOKEN_INVALID);
+        for (var key : candidates.keySet().stream().filter(k -> k.fightId().equals(fightId)).toList()) {
+            var espera = candidates.remove(key);
+            sinLugar(espera.session(), key);
+        }
         for (var l : lugares.byPelea(fightId)) {
             if (l.aprobadoEnMs() != null || l.conexion() == EstadoConexion.RECHAZADO) {
                 continue;
             }
+            var key = new SeatKey(fightId, l.numero());
+            sinLugar(holders.remove(key), key);
             setConexion(fightId, l.numero(), EstadoConexion.RECHAZADO);
-            log.append(fightId, "JOIN_REJECTED", "lugar " + l.numero() + " · la pelea se cambió");
-            var espera = holders.remove(new SeatKey(fightId, l.numero()));
-            if (espera != null) {
-                rejectAndDrop(espera, fightId, l.numero(), JoinRejected.Reason.TOKEN_INVALID);
-            }
         }
+    }
+
+    /** Dice a quien esperaba {@code key} que su código ya no sirve; si falla uno, los demás se avisan igual. */
+    private void sinLugar(Session espera, SeatKey key) {
+        try {
+            if (espera != null) {
+                rejectAndDrop(espera, key.fightId(), key.seat(), JoinRejected.Reason.TOKEN_INVALID);
+            }
+        } catch (RuntimeException e) { // el cambio ya se guardó y la pelea cerrada no aprueba a nadie
+            cerrar(espera);
+        }
+        log.append(key.fightId(), "JOIN_REJECTED", "lugar " + key.seat() + " · la pelea se cambió");
     }
 
     /**
@@ -623,7 +633,15 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
             logSeat(s, "CONTROL_REJECTED", aviso);
         } catch (RuntimeException e) { // sin bitácora (p. ej. disco lleno) los demás teléfonos se avisan igual
         }
-        s.conn.close(1011, "control rejected"); // error del servidor: el teléfono reintenta
+        cerrar(s);
+    }
+
+    /** Cierra como error del servidor, para que el teléfono reintente; si la conexión ya no existe, no pasa nada. */
+    private static void cerrar(Session s) {
+        try {
+            s.conn.close(1011, "control rejected");
+        } catch (RuntimeException e) { // ya estaba cerrada
+        }
     }
 
     /**
@@ -1130,6 +1148,7 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
         // pelea cerrada (sin totales ni ganador) y luego NEXT_FIGHT; la conexión sigue abierta, ligada a la pelea
         // cerrada y sin tomar el lugar, hasta que el teléfono cierre o venza HANDOFF_GRACE.
         s.authenticated = true;
+        unauthenticated.remove(s.conn.id());
         s.approved = true;
         s.handoff = true;
         s.fightId = lugar.peleaId();
@@ -1199,9 +1218,16 @@ public final class JudgeHub implements AutoCloseable, FightService.Puerta {
         return log.byPelea(fightId).stream().anyMatch(e -> FightService.DESCARTADA.equals(e.tipo()));
     }
 
-    /** El protocolo admite 120 caracteres: un nombre de división más largo se recorta en vez de dejar sin aviso. */
+    /**
+     * El protocolo admite 120 caracteres y ninguno invisible (llegan al pegar desde Excel): el nombre de la división se
+     * limpia y se recorta en vez de dejar al teléfono sin aviso.
+     */
     private static DivisionEnded finDeDivision(String fightId, String division) {
-        return new DivisionEnded(fightId, division.length() > 120 ? division.substring(0, 119) + "…" : division);
+        var limpio = division.replaceAll("[\\p{Cc}\\p{Cf}]", "").strip();
+        if (limpio.isEmpty()) {
+            limpio = "Tu división";
+        }
+        return new DivisionEnded(fightId, limpio.length() > 120 ? limpio.substring(0, 119) + "…" : limpio);
     }
 
     private boolean consumeNonce(Session s, String nonce) {

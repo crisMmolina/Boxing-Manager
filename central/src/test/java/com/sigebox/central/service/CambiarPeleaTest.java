@@ -463,6 +463,14 @@ class CambiarPeleaTest {
         hub.onMessage(uno.id, Messages.encode(new SubmitFinalCard(vieja.id(), 1, hash, firma)));
 
         assertEquals(Ack.Error.FIGHT_NOT_ACTIVE, uno.de(Ack.class).get(0).error());
+        // Un lugar que quedó esperando (p. ej. por un cierre forzado a la mitad) tampoco se aprueba.
+        db.inTransaction(c -> {
+            try (var st = c.createStatement()) {
+                return st.executeUpdate("UPDATE judge_seat SET approved_ms = NULL, connection = 'PENDIENTE' WHERE fight_id = '"
+                        + vieja.id() + "'");
+            }
+        });
+        assertFalse(hub.approve(vieja.id(), 1));
         assertEquals(List.of(), new TarjetaFinalRepository(db).byPelea(vieja.id()));
     }
 
@@ -518,5 +526,37 @@ class CambiarPeleaTest {
         assertFalse(trabado, "los dos hilos se quedaron esperándose\n" + donde);
         lector.join(5_000);
         assertNull(fallo.get());
+    }
+
+    @Test
+    void unPendienteQueFallaNoDejaSinAvisoAlOtro() throws Exception {
+        var vieja = combates.pelearEnVivo(EVENTO, combate(divisionA, 1, 1));
+        var uno = new Telefono(1).unirse(vieja.id(), codigo(vieja.id(), 1));
+        var dos = new Telefono(2).unirse(vieja.id(), codigo(vieja.id(), 2));
+        uno.roto = true;
+
+        combates.cambiarPelea(EVENTO, vieja.id(), combate(divisionA, 1, 2));
+
+        assertEquals(1, dos.de(JoinRejected.class).size());
+        assertTrue(uno.cerrada);
+    }
+
+    /** Un nombre pegado desde Excel puede traer caracteres que no se ven y que el protocolo no admite. */
+    @Test
+    void unNombreDeDivisionConCaracteresInvisiblesNoDejaSinAviso() throws Exception {
+        var nombre = "Femenil" + (char) 0x200B + " 54" + (char) 7;
+        db.inTransaction(c -> {
+            try (var ps = c.prepareStatement("UPDATE division SET nombre = ? WHERE id = ?")) {
+                ps.setString(1, nombre);
+                ps.setLong(2, divisionA);
+                return ps.executeUpdate();
+            }
+        });
+        var vieja = combates.pelearEnVivo(EVENTO, combate(divisionA, 1, 1));
+        var uno = aprobado(vieja.id(), 1);
+
+        combates.cambiarPelea(EVENTO, vieja.id(), combate(divisionB, 1, 1));
+
+        assertEquals("Femenil 54", uno.de(DivisionEnded.class).get(0).division());
     }
 }
