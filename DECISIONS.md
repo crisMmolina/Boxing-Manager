@@ -312,3 +312,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1798407941 | allow | cris | test change: DSK-128 | Why: Un evento anterior ahora se abre y se continua, ya no es solo consulta
 - 1798409017 | DSK-133 | Exito y fallo con icono y color distintos | Why: Critic P1
 - 1798420595 | deadline queue-lock/hack.duGqGF-cris-terminal-42-DSK-147/1798419779 | HUMAN | Lock lease expired; revalidate before merging
+- 1798422615 | allow | zoe | test change: DSK-137 | Why: ScreensTourTest admite 12 titulos v7 de DSK-136 y DSK-137
