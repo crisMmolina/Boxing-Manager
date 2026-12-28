@@ -4640,6 +4640,25 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.service.*'`
 - **Next step:** `SiguienteSinBloqueoTest`: un hilo dentro de `FightService` y otro en `siguiente`
 
+## DSK-149 · Un teléfono que vuelve de una pelea ya cerrada se entera de que cambió la división
+
+- **Type:** fix
+- **Priority:** P1
+- **Estimate:** 0.25 d
+- **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md §C · criterio 6 de DSK-132 · observación de su revisión
+- **Depends on:** DSK-132
+- **Paths:** central/src/main/java/com/sigebox/central/server/JudgeHub.java, central/src/test/java/com/sigebox/central/server/VolverTrasCambioTest.java
+- **Reads:** core/schemas/README.md, central/src/main/java/com/sigebox/central/service/CombateService.java, central/src/main/java/com/sigebox/central/db/LugarJuezRepository.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Un juez aprobado en una pelea cerrada con resultado se queda sin conexión; su lugar se copia a la siguiente de la división y esa se cambia por una de otra división: al volver recibe `DIVISION_ENDED` y puede Unirse de nuevo (prueba)
+  - Si la pelea nueva es de la misma división, sigue recibiendo `NEXT_FIGHT`; si todavía no hay otra en vivo, no se le avisa antes de tiempo (prueba)
+  - Solo se avisa a la misma llave que tenía el lugar; ningún juez ve tarjetas de otro y ninguna calificación enviada se pierde
+  - El protocolo no cambia; revisión de `security-reviewer` porque toca `JudgeHub`
+- **Tests:** elQueVuelveDeUnaPeleaCerradaSeEnteraDelCambioDeDivision, siLaNuevaEsDeLaMismaDivisionPasaAElla
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.server.*' --tests 'com.sigebox.central.it.CambiarPeleaIT' --tests 'com.sigebox.central.service.CambiarPeleaTest'`
+- **Next step:** `VolverTrasCambioTest`: cerrar A, desconectar, poner B, cambiar a C de otra división y mandar `HELLO(A)`
+
 ## AND-058 · Box Juez: foco de teclado visible en todos los botones y «JUEZ N» completo con letra grande
 
 - **Type:** fix
