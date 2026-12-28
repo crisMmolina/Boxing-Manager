@@ -146,6 +146,25 @@ class MarcaEnArchivosTest {
         }
     }
 
+    /** Las etiquetas de la columna A («Fecha y hora») caben junto a su dato, y las esquinas son las de la marca. */
+    @Test
+    void elExcelNoCortaSusEtiquetasNiUsaColoresViejos() throws Exception {
+        for (var libro : libros(LARGO).entrySet()) {
+            var partes = partes(libro.getValue());
+            var ancho = Pattern.compile("<col min=\"1\" max=\"1\" width=\"([0-9.]+)\"")
+                    .matcher(texto(partes.get("xl/worksheets/sheet1.xml")));
+            assertTrue(ancho.find() && Double.parseDouble(ancho.group(1)) >= 14, libro.getKey() + ": columna A");
+            var b = Pattern.compile("<col min=\"2\" max=\"2\" width=\"([0-9.]+)\"")
+                    .matcher(texto(partes.get("xl/worksheets/sheet1.xml")));
+            assertTrue(b.find() && Double.parseDouble(b.group(1)) <= 50,
+                    libro.getKey() + ": un nombre largo no estira la columna B");
+            var estilos = texto(partes.get("xl/styles.xml"));
+            for (var viejo : List.of("FF9F2241", "FF266CB4", "FFE8E6E1")) {
+                assertTrue(!estilos.contains(viejo), libro.getKey() + ": " + viejo);
+            }
+        }
+    }
+
     /** El dato de la derecha se achica, luego baja a dos renglones y solo entonces se corta: nunca llega al de la app. */
     @Test
     void elMembreteNoSeEncimaConElTitulo() {

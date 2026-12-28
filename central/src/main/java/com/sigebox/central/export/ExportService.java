@@ -133,9 +133,9 @@ public final class ExportService {
     }
 
     /** ARGB de las esquinas para la plantilla de Excel: Rojo y Azul de la marca v7, encabezado en Niebla. */
-    private static final String XLSX_RED = "FFB22234";
-    private static final String XLSX_BLUE = "FF1F4FA8";
-    private static final String XLSX_HEAD = "FFF3F5F9";
+    static final String XLSX_RED = "FFB22234";
+    static final String XLSX_BLUE = "FF1F4FA8";
+    static final String XLSX_HEAD = "FFF3F5F9";
 
     /** El logo y, debajo, los datos de la pelea; devuelve cuántas filas ocupó. */
     private static int summarySheet(Worksheet ws, ResultSheet sheet) {

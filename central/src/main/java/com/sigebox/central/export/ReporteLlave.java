@@ -190,6 +190,8 @@ public record ReporteLlave(String evento, String division, String fecha, int ins
 
     private void hoja(Worksheet ws) {
         int desde = SvgLogo.enExcel(ws);
+        ws.width(0, 16);
+        ws.width(1, 16); // un evento de nombre largo se extiende sobre las celdas vacías, no estira la columna
         if (soloCampeon()) {
             String[][] filas = {{"Evento", evento}, {"División", division}, {"Fecha", fecha},
                 {"Inscritos", String.valueOf(inscritos)}, {"Campeón", campeon},

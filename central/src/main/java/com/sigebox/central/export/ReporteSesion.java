@@ -358,7 +358,7 @@ public record ReporteSesion(String evento, int sesion, String fechaHora, List<Fi
 
     private static final List<String> COLUMNAS = List.of("Orden", "Pelea", "División", "Roja", "Club roja", "Azul",
             "Club azul", "Ganador", "Esquina ganadora", "Método", "Decisión", "Papel");
-    private static final double[] ANCHOS = {8, 8, 28, 30, 28, 30, 28, 30, 16, 9, 14, 8};
+    private static final double[] ANCHOS = {16, 8, 28, 30, 28, 30, 28, 30, 16, 9, 14, 8};
 
     /** Excel: una hoja «Sesión N» con el evento, la sesión y la fecha arriba, y una fila por combate. */
     public byte[] xlsx() {
@@ -391,11 +391,11 @@ public record ReporteSesion(String evento, int sesion, String fechaHora, List<Fi
             ws.value(head, c, COLUMNAS.get(c));
             var style = ws.style(head, c).bold().horizontalAlignment("center");
             if (c == 3 || c == 4) {
-                style.fillColor("FF9F2241").fontColor(org.dhatim.fastexcel.Color.WHITE);
+                style.fillColor(ExportService.XLSX_RED).fontColor(org.dhatim.fastexcel.Color.WHITE);
             } else if (c == 5 || c == 6) {
-                style.fillColor("FF266CB4").fontColor(org.dhatim.fastexcel.Color.WHITE);
+                style.fillColor(ExportService.XLSX_BLUE).fontColor(org.dhatim.fastexcel.Color.WHITE);
             } else {
-                style.fillColor("FFE8E6E1");
+                style.fillColor(ExportService.XLSX_HEAD);
             }
             style.set();
             ws.width(c, ANCHOS[c]);

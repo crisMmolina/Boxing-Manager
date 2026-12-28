@@ -112,6 +112,7 @@ public record ReporteAvance(String evento, String division, String fecha, List<R
                 var wb = new Workbook(out, "Box Central", "1.0");
                 var ws = wb.newWorksheet("Avance");
                 int desde = SvgLogo.enExcel(ws);
+                ws.width(1, 24); // el nombre largo del evento no estira la columna «Ronda»
                 ws.value(desde, 0, "Evento");
                 ws.value(desde, 1, evento);
                 ws.value(desde + 1, 0, "Fecha");
@@ -151,6 +152,8 @@ public record ReporteAvance(String evento, String division, String fecha, List<R
             String[][] arriba = {{"Evento", evento}, {"División", division}, {"Fecha", fecha},
                 {"Combates", String.valueOf(combates.size())}, {"Campeón", campeon == null ? "En curso" : campeon}};
             int desde = SvgLogo.enExcel(ws);
+            ws.width(0, 16);
+            ws.width(1, 16);
             for (int i = 0; i < arriba.length; i++) {
                 ws.value(desde + i, 0, arriba[i][0]);
                 ws.value(desde + i, 1, arriba[i][1]);
