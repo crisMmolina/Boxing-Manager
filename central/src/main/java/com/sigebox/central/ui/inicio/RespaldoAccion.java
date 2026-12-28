@@ -1,5 +1,6 @@
 package com.sigebox.central.ui.inicio;
 
+import com.sigebox.central.db.Database;
 import com.sigebox.central.db.DbException;
 import com.sigebox.central.db.Respaldo;
 import com.sigebox.central.ui.theme.Icons;
@@ -24,6 +25,7 @@ import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.layout.Region;
 import javafx.scene.control.Label;
 import javafx.stage.FileChooser;
 import javafx.stage.Window;
@@ -44,7 +46,7 @@ public final class RespaldoAccion {
             + "(OneDrive, Drive).";
 
     /** La copia que está corriendo, si hay una; al cerrar la central se espera a esta. */
-    private static final AtomicReference<CompletableFuture<Void>> EN_CURSO = new AtomicReference<>();
+    private static final AtomicReference<CompletableFuture<?>> EN_CURSO = new AtomicReference<>();
 
     /** Diálogos de la acción; la app usa {@link #DIALOGOS} y las pruebas pasan respuestas fijas. */
     public interface Dialogos {
@@ -54,6 +56,16 @@ public final class RespaldoAccion {
 
         /** Dónde guardar, con el nombre sugerido; vacío si se cancela. */
         Optional<Path> destino(Window owner, String nombre);
+
+        /** Qué respaldo restaurar; vacío si se cancela. Sin implementar, no hay restauración. */
+        default Optional<Path> origen(Window owner) {
+            return Optional.empty();
+        }
+
+        /** Como {@link #confirmar}, con la opción segura en {@code cancelar} y el foco en ella. */
+        default boolean confirmarPeligroso(String titulo, String texto, String accion, String cancelar) {
+            return confirmar(titulo, texto, accion);
+        }
     }
 
     /** Los diálogos de la app: el modal de la central y el de archivo del sistema. */
@@ -71,7 +83,40 @@ public final class RespaldoAccion {
             chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Base de datos", "*.db"));
             return Optional.ofNullable(chooser.showSaveDialog(owner)).map(File::toPath);
         }
+
+        @Override
+        public Optional<Path> origen(Window owner) {
+            var chooser = new FileChooser();
+            chooser.setTitle(TITULO_RESTAURAR);
+            chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Respaldo de SIGEBOX", "*.db"));
+            return Optional.ofNullable(chooser.showOpenDialog(owner)).map(File::toPath);
+        }
+
+        @Override
+        public boolean confirmarPeligroso(String titulo, String texto, String accion, String cancelar) {
+            return new Modal(titulo, Ui.body(texto), accion).seguro(cancelar).mostrar();
+        }
     };
+
+    static final String TITULO_RESTAURAR = "Restaurar respaldo";
+
+    /** Título del diálogo de confirmación (recibo 28). */
+    static final String TITULO_DIALOGO = "¿Restaurar este respaldo?";
+
+    /** La acción roja del diálogo de confirmación (recibo 28). */
+    static final String ACCION_DIALOGO = "Restaurar respaldo";
+
+    /**
+     * Lo que dice el diálogo antes de restaurar, en tres párrafos cortos: qué reemplaza, qué se guarda antes y qué datos
+     * personales trae.
+     */
+    static String avisoRestaurar(int eventos) {
+        return "Reemplaza todo lo que hay ahora en la central (eventos, peleas y resultados) por este respaldo, "
+                + "que trae " + Respaldo.cuantosEventos(eventos) + ".\n\n"
+                + "Antes se guarda una copia de la base actual junto a la base, con la fecha y la hora.\n\n"
+                + "El respaldo tiene datos personales de los peleadores (nombre, club, categoría, peso y resultados, "
+                + "también de menores) y de los jueces.";
+    }
 
     /** Un solo hilo de fondo para las copias: no bloquea JavaFX ni a los jueces. */
     private static final Executor FONDO = Executors.newSingleThreadExecutor(r -> {
@@ -86,7 +131,27 @@ public final class RespaldoAccion {
     private final Supplier<LocalDateTime> ahora;
     /** Compartido por todas las construcciones de Inicio: una copia en curso deshabilita el botón en cada una. */
     private final BooleanProperty ocupado = new SimpleBooleanProperty(false);
+
+    /** Verdadero mientras Inicio ve una pelea sin cerrar: «Restaurar respaldo» se apaga, igual que «Nuevo evento». */
+    private final BooleanProperty peleaSinCerrar = new SimpleBooleanProperty(false);
+
+    /**
+     * Lo fija Inicio con el mismo dato que apaga «Nuevo evento». Solo es el apagado de la pantalla: el servicio sigue
+     * rechazando la restauración si hay una pelea abierta.
+     */
+    public void peleaSinCerrar(boolean hay) {
+        peleaSinCerrar.set(hay);
+    }
+
+    /** Verdadero mientras se revisa, confirma o restaura un respaldo: Inicio apaga con él «Nuevo evento». */
+    public BooleanProperty ocupadoProperty() {
+        return ocupado;
+    }
     private Label estado;
+    /** Base viva, candado de la sección crítica y aviso al terminar; los pone {@link #restaurando}. */
+    private Database db;
+    private Respaldo.Candado candado;
+    private Runnable alRestaurar = () -> { };
 
     /** @param origen la base en uso ({@code Database.file()}); nunca se abre para escribir aquí. */
     public RespaldoAccion(Path origen, Dialogos dialogos) {
@@ -106,6 +171,7 @@ public final class RespaldoAccion {
         boton.setId("inicio-respaldo");
         boton.setGraphic(Icons.icon("arrow-down", 16));
         boton.setAccessibleText("Guardar respaldo de la base");
+        boton.setMinWidth(Region.USE_PREF_SIZE);
         boton.disableProperty().bind(ocupado);
         boton.setOnAction(e -> iniciar(boton));
         return boton;
@@ -120,6 +186,101 @@ public final class RespaldoAccion {
             estado.setMaxWidth(Double.MAX_VALUE);
         }
         return estado;
+    }
+
+    /**
+     * Activa «Restaurar respaldo» contra la base viva. {@code candado} corre la restauración con los candados de servicios
+     * y hub; {@code alRestaurar} lleva la app a la base restaurada (en el hilo de JavaFX).
+     */
+    public RespaldoAccion restaurando(Database db, Respaldo.Candado candado, Runnable alRestaurar) {
+        this.db = db;
+        this.candado = candado;
+        this.alRestaurar = alRestaurar;
+        return this;
+    }
+
+    /** El botón «Restaurar respaldo», junto a «Guardar respaldo». Sin {@link #restaurando} no hace nada. */
+    public Button restaurarBoton() {
+        var boton = Ui.secondary("Restaurar respaldo");
+        boton.setId("inicio-restaurar");
+        boton.setGraphic(Icons.icon("arrow-up", 16));
+        boton.setAccessibleText("Restaurar un respaldo: reemplaza toda la base");
+        boton.setMinWidth(Region.USE_PREF_SIZE);
+        boton.disableProperty().bind(ocupado.or(peleaSinCerrar));
+        boton.setOnAction(e -> iniciarRestauracion(boton));
+        return boton;
+    }
+
+    /** Elige el respaldo, lo revisa en segundo plano y pide confirmación con la opción segura enfocada. */
+    private void iniciarRestauracion(Button boton) {
+        if (ocupado.get() || db == null) {
+            return;
+        }
+        var owner = boton.getScene() == null ? null : boton.getScene().getWindow();
+        var elegido = dialogos.origen(owner);
+        if (elegido.isEmpty()) {
+            return;
+        }
+        var archivo = elegido.get();
+        ocupado.set(true);
+        mostrar("respaldo-curso", "Revisando el respaldo…", Icons.icon("clock", 16));
+        CompletableFuture.supplyAsync(() -> Respaldo.preparar(archivo, origen), trabajo)
+                .whenComplete((copia, error) -> Platform.runLater(() -> revisado(copia, error)));
+    }
+
+    private void revisado(Respaldo.Restauracion copia, Throwable error) {
+        if (error != null) {
+            ocupado.set(false);
+            mostrarFallo("No se restauró nada. ", error);
+            return;
+        }
+        boolean confirmada = dialogos.confirmarPeligroso(TITULO_DIALOGO, avisoRestaurar(copia.eventos()),
+                ACCION_DIALOGO, "Cancelar");
+        if (!confirmada) {
+            copia.close();
+            ocupado.set(false);
+            mostrar("respaldo-curso", "No se restauró nada.", Icons.icon("circle-alert", 16));
+            return;
+        }
+        mostrar("respaldo-curso", "Restaurando el respaldo…", Icons.icon("clock", 16));
+        var hecho = CompletableFuture.supplyAsync(() -> {
+            try (var r = copia) {
+                return Respaldo.restaurar(r, db, candado);
+            }
+        }, trabajo);
+        EN_CURSO.set(hecho);
+        hecho.whenComplete((resultado, fallo) -> Platform.runLater(() -> restaurado(resultado, fallo)));
+    }
+
+    private void restaurado(Respaldo.Resultado resultado, Throwable error) {
+        ocupado.set(false);
+        if (error != null) {
+            mostrarFallo("", error);
+            return;
+        }
+        var texto = "Base restaurada: " + Respaldo.cuantosEventos(resultado.eventos()) + ". La base anterior quedó en "
+                + "«" + resultado.copiaPrevia().getFileName() + "», junto a la base.";
+        try {
+            alRestaurar.run();
+        } catch (RuntimeException e) {
+            // La base ya cambió: la mesa tiene que saberlo aunque la pantalla no se haya redibujado.
+            mostrar("respaldo-fallo", texto + " La pantalla no se actualizó: cierra y abre la central antes de seguir.",
+                    Icons.icon("circle-alert", 16));
+            return;
+        }
+        mostrar("respaldo-exito", texto, Icons.icon("check", 16));
+    }
+
+    /**
+     * Los mensajes de {@link DbException} dicen por sí mismos qué quedó («No se restauró nada», o dónde está la base
+     * anterior); por eso no se añade ningún prefijo fijo a una restauración que ya falló.
+     */
+    private void mostrarFallo(String inicio, Throwable error) {
+        var causa = error instanceof CompletionException && error.getCause() != null ? error.getCause() : error;
+        var motivo = causa instanceof DbException ? causa.getMessage()
+                : "No se pudo terminar. Revisa la base y el respaldo antes de seguir.";
+        var texto = motivo.contains("No se restauró") ? motivo : inicio + motivo; // no repetir «No se restauró nada»
+        mostrar("respaldo-fallo", texto, Icons.icon("circle-alert", 16));
     }
 
     private void iniciar(Button boton) {
@@ -169,9 +330,7 @@ public final class RespaldoAccion {
             mostrar("respaldo-exito", "Respaldo guardado: " + nombre, Icons.icon("check", 16));
             return;
         }
-        var causa = error instanceof CompletionException && error.getCause() != null ? error.getCause() : error;
-        var motivo = causa instanceof DbException ? causa.getMessage() : "Revisa la carpeta y vuelve a intentarlo.";
-        mostrar("respaldo-fallo", "No se guardó el respaldo. " + motivo, Icons.icon("circle-alert", 16));
+        mostrarFallo("No se guardó el respaldo. ", error);
     }
 
     private void mostrar(String clase, String texto, Node icono) {

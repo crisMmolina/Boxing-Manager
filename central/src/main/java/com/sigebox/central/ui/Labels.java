@@ -65,6 +65,7 @@ public final class Labels {
             Map.entry("NEXT_FIGHT_SENT", "Siguiente pelea enviada"),
             Map.entry("PARTIAL_SUMMARY_VIEWED", "Resumen parcial consultado"),
             Map.entry("PELEA_CAMBIADA", "Pelea cambiada por otra"),
+            Map.entry("BASE_RESTAURADA", "Base restaurada desde un respaldo"),
             Map.entry("PELEA_SALTADA", "Pelea saltada"),
             Map.entry("RESULTADO_ANULADO", "Resultado anulado"),
             Map.entry("RESULTADO_PAPEL", "Resultado capturado desde papel"),

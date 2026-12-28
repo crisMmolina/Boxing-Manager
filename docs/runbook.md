@@ -142,4 +142,32 @@ No hace falta cerrar la pelea en vivo para respaldar: la copia incluye lo últim
 
 **Si la copia se interrumpe** (se apaga la laptop, se saca el USB o pasan los 30 segundos al cerrar): pueden quedar archivos `.sigebox-respaldo-*` en la carpeta del destino. Son una copia incompleta y se pueden borrar a mano. Un respaldo anterior con el mismo nombre no se toca.
 
-**Restaurar:** la app todavía no restaura un respaldo (DSK-134). Guarda la copia y no la pongas a mano en lugar de `sigebox.db`: junto a un `sigebox.db-wal` viejo puede dañar la base.
+### Restaurar un respaldo
+
+Restaurar **reemplaza toda la base** (todos los eventos, peleas y resultados). Antes de hacerlo, piensa si el respaldo es el que quieres.
+
+1. Cierra la pelea en curso. Con una pelea sin cerrar la central no restaura: **Restaurar respaldo** y **Nuevo evento** se quedan apagados.
+2. En **Inicio**, pulsa **Restaurar respaldo** y elige el archivo `.db`.
+3. La central lo revisa primero, sin tocar nada. Si está dañado, no es de SIGEBOX o es de una versión más nueva, lo dice y no cambia nada.
+4. El diálogo **¿Restaurar este respaldo?** dice cuántos eventos trae y que reemplaza lo actual. El foco empieza en **Cancelar**: para confirmar, elige **Restaurar respaldo**.
+5. Al terminar, la central usa la base restaurada. Los códigos de la base anterior ya no sirven: **todos los teléfonos de los jueces se vuelven a invitar** con códigos nuevos, y la mesa los aprueba de nuevo.
+
+Si la restauración se rechaza antes de copiar (una pelea sin cerrar, la base ocupada, o una copia previa que no se pudo guardar), nada cambia: los teléfonos conectados siguen conectados y los códigos siguen valiendo.
+
+Si el respaldo tiene una pelea abierta, la central la trae como activa, igual que tras reiniciarse en mitad de una pelea. Para esa pelea hay que invitar a los jueces otra vez.
+
+Si otra parte de la central está usando la base en ese momento (por ejemplo, una escritura en curso), la restauración espera unos segundos y, si no puede, dice que la base está ocupada y no cambia nada. Vuelve a intentarlo.
+
+**Volver atrás:** antes de reemplazar, la central guarda la base anterior junto a `sigebox.db`, con el nombre `sigebox-respaldo-antes-de-restaurar-AAAA-MM-DD-HHmm.db`. El mensaje final dice cómo se llama. Para volver, cierra antes la pelea abierta si la hay (la central no restaura con una pelea sin cerrar) y repite los pasos 2 a 4 con ese archivo.
+
+Si la restauración falla a mitad, la central vuelve a dejar la base anterior y dice que no restauró nada, pero solo cuando ha comprobado que la vuelta atrás funcionó. Si dice que **no pudo comprobar la vuelta atrás**, la base puede tener el respaldo elegido: no borres la copia previa que nombra el mensaje, porque es la base anterior.
+
+**Si la base viva está dañada** (la central no la abre): cierra la central, mueve `sigebox.db`, `sigebox.db-wal` y `sigebox.db-shm` a otra carpeta sin borrarlos, abre la central y restaura el respaldo. Lo que moviste queda ahí por si hace falta.
+
+**Después de restaurar, las peleas que no estaban cerradas en el respaldo:** las llaves y las aprobaciones de sus jueces se quitan. Cada lugar queda rechazado: el teléfono entra con una invitación nueva, sea el mismo teléfono u otro, y la mesa lo aprueba otra vez. Las tarjetas que ya estaban guardadas se conservan. Esto también vale para una pelea que en el respaldo estaba terminada pero no cerrada: sus llaves se quitan, así que no se puede volver a comprobar una firma de esa pelea contra la llave del lugar. Si hace falta esa comprobación, guarda antes el respaldo original.
+
+**Después de restaurar, las peleas ya cerradas del respaldo:** su clave pública se conserva, pero ningún teléfono queda aprobado en ellas. Sus jueces no entran a esas peleas ni mandan tarjetas, y las tarjetas que quedaban pendientes de una pelea cerrada **no se pueden entregar**. Si el respaldo se guardó entre dos peleas, la siguiente pelea empieza sin aprobaciones: cada juez entra con una invitación nueva.
+
+**Cuándo borrar las copias previas** (`sigebox-respaldo-antes-de-restaurar-*.db`): solo cuando el torneo esté cerrado y su resultado esté en un respaldo guardado. Antes, son la única forma de volver atrás.
+
+No copies archivos a mano sobre `sigebox.db`: junto a un `sigebox.db-wal` viejo puede dañar la base.
