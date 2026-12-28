@@ -19,6 +19,25 @@ import javafx.scene.control.TextInputDialog;
  */
 public final class Confirmacion {
 
+    /** Clave de {@code DialogPane.getProperties()}: un nodo (el cuadro de color de la esquina) que va antes del cuerpo. */
+    public static final String MARCA = "sigebox.marca";
+
+    /**
+     * Receta 28: el cuadro de color de una esquina con su nombre, en una fila con los dos centrados en vertical. El
+     * cuadro mide 12 px y no se estira; {@code claseCuadro} es {@code corner-red} o {@code corner-blue}.
+     */
+    public static javafx.scene.layout.HBox marca(String nombre, String claseCuadro) {
+        var cuadro = new javafx.scene.layout.Region();
+        cuadro.getStyleClass().add(claseCuadro);
+        cuadro.setMinSize(12, 12);
+        cuadro.setPrefSize(12, 12);
+        cuadro.setMaxSize(12, 12);
+        var fila = new javafx.scene.layout.HBox(8, cuadro, new javafx.scene.control.Label(nombre));
+        // Centrados en vertical: el cuadro y el texto comparten el centro de la fila.
+        fila.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        return fila;
+    }
+
     private Confirmacion() {
     }
 
@@ -79,10 +98,9 @@ public final class Confirmacion {
             pane.setContent(null);
             campo.setMaxWidth(Double.MAX_VALUE);
             var texto = pane.getContentText();
-            var caja = texto == null || texto.isBlank() ? new javafx.scene.layout.VBox(campo)
+            // Sin relleno: el campo empieza donde el título (v7 receta 26); el anillo de foco cae dentro del campo.
+            cuerpo = texto == null || texto.isBlank() ? new javafx.scene.layout.VBox(campo)
                     : new javafx.scene.layout.VBox(Ui.field(texto, campo));
-            caja.setPadding(new javafx.geometry.Insets(4, 4, 4, 4)); // el anillo de foco no se recorta
-            cuerpo = caja;
         } else if (dialog instanceof javafx.scene.control.ChoiceDialog
                 && cuerpo instanceof javafx.scene.layout.Pane p && p.getChildren().stream().anyMatch(n -> n instanceof javafx.scene.control.ComboBox)) {
             // El selector con su etiqueta arriba, como los campos de la app, sin la rejilla del diálogo.
@@ -91,16 +109,28 @@ public final class Confirmacion {
             p.getChildren().remove(combo);
             pane.setContent(null);
             combo.setMaxWidth(Double.MAX_VALUE);
+            com.sigebox.central.ui.theme.ActionMenu.vestirAlAbrir(combo); // receta 30: la lista desplegable, como el menú ⋯
             var etiqueta = pane.getContentText();
-            var caja = new javafx.scene.layout.VBox(Ui.field(etiqueta == null ? "" : etiqueta, combo));
-            caja.setPadding(new javafx.geometry.Insets(4, 4, 4, 4));
-            cuerpo = caja;
+            cuerpo = new javafx.scene.layout.VBox(Ui.field(etiqueta == null ? "" : etiqueta, combo));
         } else if (cuerpo != null) {
             pane.setContent(null); // el nodo pasa al modal: un nodo solo puede estar en un lugar
+            // La clase "content" del diálogo (app.css .content: relleno 24/32/32/32 y 24 px de hueco) no es la del modal.
+            cuerpo.getStyleClass().remove("content");
         } else {
-            var texto = Ui.body(pane.getContentText() == null ? "" : pane.getContentText());
+            var contenido = pane.getContentText() == null ? "" : pane.getContentText();
+            // Receta 28: la pregunta es el título y la consecuencia, el cuerpo. Solo se parte en «? »; no cambia palabras.
+            if (dialog instanceof Alert && (encabezado == null || encabezado.isBlank()) && contenido.indexOf("? ") > 0) {
+                var corte = contenido.indexOf("? ");
+                titulo = contenido.substring(0, corte + 1);
+                contenido = contenido.substring(corte + 2);
+            }
+            var texto = Ui.body(contenido);
             texto.setWrapText(true);
             cuerpo = texto;
+        }
+        // Una marca de esquina (cuadro de color, receta 28) va encima de la consecuencia, si el diálogo la trae.
+        if (pane.getProperties().get(MARCA) instanceof javafx.scene.Node marca) {
+            cuerpo = new javafx.scene.layout.VBox(12, marca, cuerpo);
         }
         var modal = new Modal(titulo, cuerpo, hacer.getText());
         if (pane.lookupButton(hacer) instanceof Button accion) {

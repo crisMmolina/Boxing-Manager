@@ -2,9 +2,12 @@ package com.sigebox.central.ui.result;
 
 import com.sigebox.central.service.ResultService;
 import com.sigebox.central.ui.rounds.Confirmacion;
+import com.sigebox.central.ui.theme.ActionMenu;
+import javafx.application.Platform;
 import com.sigebox.central.ui.theme.Ui;
 import com.sigebox.core.model.Esquina;
 import java.util.HashSet;
+import java.util.Locale;
 import javafx.geometry.Pos;
 import javafx.geometry.Side;
 import javafx.scene.Node;
@@ -22,14 +25,14 @@ import javafx.stage.Window;
  * capturar la elección de un teléfono perdido y, con las elecciones divididas a la mitad, decide la central. La
  * pantalla no calcula nada: todo sale de {@link ResultService}.
  */
-final class DesempatePanel {
+public final class DesempatePanel {
 
     private DesempatePanel() {
     }
 
     /** Confirma una acción del desempate; la app usa {@link Confirmacion#of} y las pruebas una respuesta fija. */
     @FunctionalInterface
-    interface Confirma {
+    public interface Confirma {
         boolean confirma(Window owner, String texto, String hacer, String quedarse);
     }
 
@@ -55,9 +58,12 @@ final class DesempatePanel {
         return eligieron + " de " + jueces + (eligieron == 1 ? " jueces eligió" : " jueces eligieron");
     }
 
-    static Node of(ResultService service, String fightId, int jueces, Confirma confirma, Label status,
+    public static Node of(ResultService service, String fightId, int jueces, Confirma confirma, Label status,
             Runnable refresh) {
-        var box = new VBox(12, Ui.cardTitle("Empate: los jueces deben elegir ganador"));
+        // Receta 29: el eyebrow DESEMPATE encima del título de la tarjeta.
+        var eyebrow = new Label("Desempate".toUpperCase(Locale.ROOT)); // en mayúsculas sin literal en mayúsculas (LabelsTest)
+        eyebrow.getStyleClass().add("eyebrow-desempate");
+        var box = new VBox(12, new VBox(4, eyebrow, Ui.cardTitle("Empate: los jueces deben elegir ganador")));
         box.setId("desempate");
         if (!service.desempatePedido(fightId)) {
             var pedir = Ui.primary("Pedir desempate a los jueces");
@@ -77,7 +83,9 @@ final class DesempatePanel {
         }
         var eligieron = new HashSet<Integer>();
         veredicto.elecciones().forEach(e -> eligieron.add(e.juez()));
-        var progreso = Ui.support(progreso(eligieron.size(), jueces));
+        // Receta 29: la cifra de jueces que ya eligieron es lo que se lee primero; su propia clase, la más pesada.
+        var progreso = new Label(progreso(eligieron.size(), jueces));
+        progreso.getStyleClass().add("desempate-progreso");
         progreso.setId("desempate-progreso");
         box.getChildren().add(progreso);
         for (int juez = 1; juez <= jueces; juez++) {
@@ -97,6 +105,11 @@ final class DesempatePanel {
         var boton = Ui.secondary("Capturar su elección");
         boton.setId("capturar-" + juez);
         var menu = new ContextMenu();
+        menu.showingProperty().addListener((o, antes, abierto) -> {
+            if (abierto) {
+                Platform.runLater(ActionMenu::vestirListasDeMenu); // receta 30: la misma lista que el menú ⋯
+            }
+        });
         for (var esquina : Esquina.values()) {
             var item = new MenuItem(nombre(esquina));
             item.setOnAction(e -> hacer(boton, confirma, status, refresh,
@@ -118,6 +131,8 @@ final class DesempatePanel {
             Label status, Runnable refresh) {
         var boton = Ui.secondary(nombre(esquina));
         boton.setId("decide-" + nombre(esquina).toLowerCase());
+        // v7 receta 29: contorno del color de su esquina (v7-dialogos.css), sin relleno de color.
+        boton.getStyleClass().add(esquina == Esquina.ROJA ? "corner-red" : "corner-blue");
         boton.setOnAction(e -> hacer(boton, confirma, status, refresh,
                 "Ganará " + nombre(esquina) + " y el acta dirá que el desempate lo decidió la central.",
                 "La central decide", "Desempate decidido por la central.",

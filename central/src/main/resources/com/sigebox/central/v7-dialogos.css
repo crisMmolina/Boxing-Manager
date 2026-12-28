@@ -1,1 +1,344 @@
-/* SIGEBOX · Central v7 (docs/design/v7.md §8.4 recetas 26 a 30, DSK-139). Modal, terminar pelea, confirmaciones, desempate y menú de acciones. Vacía hasta esa tarea (QA-016 la dejó importada en app.css). Solo variables -sg7-. */
+/* SIGEBOX · Central v7 (docs/design/v7.md §8.4 recetas 26 a 30, DSK-139). Modal, terminar pelea, confirmaciones, desempate y menú de acciones. Solo variables -sg7-. Va la última de las hojas v7 en app.css: sus reglas ganan a las de v7-evento.css en empate; las de app.css (v5) llevan más especificidad (.context-menu.context-menu, .button.secondary.corner-red). */
+
+/* ---------- 26. Modal (base de todos los diálogos) ---------- */
+
+.modal {
+    -fx-background-color: -sg7-superficie;
+    -fx-background-radius: 16px;
+    -fx-border-color: -sg7-linea;
+    -fx-border-radius: 16px;
+    -fx-border-width: 1px;
+}
+
+/* El cuerpo empieza en el mismo x que el título: sin borde ni relleno propios del desplazamiento. */
+.modal .modal-cuerpo {
+    -fx-padding: 0;
+    -fx-border-width: 0;
+    -fx-background-insets: 0;
+}
+
+/* Cancelar: contorno campo de 1,5 px y texto texto (§5.15). Sin rojo. */
+.modal .button.modal-cancelar {
+    -fx-background-color: -sg7-superficie;
+    -fx-background-radius: 14px;
+    -fx-background-insets: 0;
+    -fx-border-color: -sg7-campo;
+    -fx-border-width: 1.5px;
+    -fx-border-radius: 14px;
+    -fx-text-fill: -sg7-texto;
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 14px;
+    -fx-padding: 10px 20px 10px 20px;
+}
+
+.modal .button.modal-cancelar:hover {
+    -fx-background-color: -sg7-fondo;
+}
+
+/* Foco: anillo marino (claro en oscuro). -sg7-texto da el mismo tono en los dos temas. */
+.modal .button.modal-cancelar:focused {
+    -fx-border-color: -sg7-texto;
+    -fx-border-width: 2px;
+}
+
+/* El foco no cambia el tamaño del botón ni le come la separación: la hoja base (v5) saca el anillo 4 px fuera y
+   con radio 18 px. Aquí el anillo cae dentro del botón, con su radio de 14 px (§5.15). */
+.modal .button:focused,
+.modal .button.secondary:focused,
+.resultado-v7 .button:focused,
+.resultado-v7 .button.secondary:focused {
+    -fx-border-insets: 0;
+    -fx-border-radius: 14px;
+}
+
+/* Deshabilitada: colores propios y sin opacidad (§5.15), nunca rojo pálido. */
+.modal .button.accion-principal:disabled {
+    -fx-background-color: -sg7-gris-suave;
+    -fx-text-fill: -sg7-gris;
+    -fx-opacity: 1;
+}
+
+/* Campos del modal: superficie, borde campo, anillo de foco como los botones. */
+.modal .text-field,
+.modal .combo-box {
+    -fx-background-color: -sg7-superficie;
+    -fx-background-radius: 12px;
+    -fx-border-color: -sg7-campo;
+    -fx-border-width: 1.5px;
+    -fx-border-radius: 12px;
+    -fx-text-fill: -sg7-texto;
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 14px;
+}
+
+.modal .text-field:focused,
+.modal .combo-box:focused {
+    -fx-border-color: -sg7-texto;
+    -fx-border-width: 2px;
+}
+
+.modal .text-field:disabled,
+.modal .combo-box:disabled {
+    -fx-background-color: -sg7-gris-suave;
+    -fx-text-fill: -sg7-gris;
+    -fx-opacity: 1;
+}
+
+/* El valor de una lista lo pinta su celda, y el ejemplo de un campo tiene su propio color: sin esto salen en tinta v5. */
+.modal .combo-box .list-cell {
+    -fx-text-fill: -sg7-texto;
+}
+
+.modal .combo-box:disabled .list-cell {
+    -fx-text-fill: -sg7-gris;
+}
+
+.modal .text-field {
+    -fx-prompt-text-fill: -sg7-campo;
+}
+
+.modal .text-field:disabled {
+    -fx-prompt-text-fill: -sg7-gris;
+}
+
+/* Cuerpo del modal en la tinta v7 (§2.1, §8.4), no la tinta v5 de la hoja base: texto en «texto», las etiquetas de
+   campo y los avisos de apoyo en «texto-2». Las etiquetas no tocan el texto de los botones (no son .label). */
+.modal .label {
+    -fx-text-fill: -sg7-texto;
+}
+
+.modal .label.field-label,
+.modal .label.support {
+    -fx-text-fill: -sg7-texto-2;
+}
+
+/* Texto seleccionado en los campos del modal: marino en claro y claro en oscuro, donde marino no se distingue del
+   campo (1.2:1); nunca el dorado de la hoja base (§8.4). */
+.modal .text-field {
+    -fx-highlight-fill: -sg7-texto;
+    -fx-highlight-text-fill: -sg7-superficie;
+}
+
+/* Contadores (§5.15): cifra ExtraBold entre dos botones de contorno. El anillo de foco cae dentro, con su lugar ya
+   apartado: el cuerpo del modal recorta lo que sale de él y el contador no se mueve al enfocarse. */
+.modal .stepper {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-border-width: 2px;
+    -fx-border-insets: 0;
+    -fx-border-radius: 16px;
+    -fx-padding: 3px;
+    -fx-spacing: 8px;
+}
+
+.modal .stepper:focused {
+    -fx-border-color: -sg7-texto;
+}
+
+.modal .stepper .stepper-button {
+    -fx-background-color: -sg7-superficie;
+    -fx-background-insets: 0;
+    -fx-background-radius: 12px;
+    -fx-border-color: -sg7-texto;
+    -fx-border-width: 1.5px;
+    -fx-border-radius: 12px;
+    -fx-min-width: 44px;
+    -fx-min-height: 44px;
+    -fx-max-width: 44px;
+    -fx-max-height: 44px;
+    -fx-padding: 0;
+}
+
+.modal .stepper .stepper-button:hover {
+    -fx-background-color: -sg7-fondo;
+}
+
+.modal .stepper .stepper-button:disabled {
+    -fx-background-color: -sg7-gris-suave;
+    -fx-border-color: -sg7-gris-suave;
+    -fx-opacity: 1;
+}
+
+.modal .stepper .stepper-button .icon-shape {
+    -fx-stroke: -sg7-texto;
+}
+
+.modal .stepper .stepper-button:disabled .icon-shape {
+    -fx-stroke: -sg7-gris;
+}
+
+.modal .stepper .label.stepper-value {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 24px;
+    -fx-font-weight: normal;
+    -fx-text-fill: -sg7-texto;
+}
+
+/* Cuadro de color de la esquina (recetas 27 y 28): rojo solo en la Roja, azul solo en la Azul. */
+.modal .corner-red,
+.modal .corner-blue {
+    -fx-min-width: 12px;
+    -fx-min-height: 12px;
+    -fx-pref-width: 12px;
+    -fx-pref-height: 12px;
+    -fx-background-radius: 3px;
+}
+
+.modal .corner-red {
+    -fx-background-color: -sg7-rojo-esquina;
+}
+
+.modal .corner-blue {
+    -fx-background-color: -sg7-azul-esquina;
+}
+
+/* ---------- 27. Terminar pelea (pantalla): contorno campo, sin rojo (§5.15) ---------- */
+
+.button.secondary.terminar-pelea {
+    -fx-background-color: -sg7-superficie;
+    -fx-border-color: -sg7-campo;
+    -fx-border-width: 1.5px;
+    -fx-text-fill: -sg7-texto;
+    -fx-font-family: "Montserrat ExtraBold";
+}
+
+.button.secondary.terminar-pelea:focused {
+    -fx-border-color: -sg7-texto;
+    -fx-border-width: 2px;
+    -fx-border-insets: 0;
+    -fx-border-radius: 14px;
+}
+
+.button.secondary.terminar-pelea:disabled {
+    -fx-background-color: -sg7-gris-suave;
+    -fx-border-color: -sg7-gris-suave;
+    -fx-text-fill: -sg7-gris;
+    -fx-opacity: 1;
+}
+
+/* ---------- 29. Desempate: Roja y Azul en contorno de su color de esquina ---------- */
+
+.button.secondary.corner-red {
+    -fx-border-color: -sg7-rojo-esquina;
+    -fx-text-fill: -sg7-rojo-esquina;
+}
+
+.button.secondary.corner-blue {
+    -fx-border-color: -sg7-azul-esquina;
+    -fx-text-fill: -sg7-azul-esquina;
+}
+
+/* Foco de Roja y Azul: el anillo texto por fuera y el contorno de su color por dentro, así la esquina se sigue
+   leyendo como roja o azul, y el botón no cambia de tamaño. */
+.button.secondary.corner-red:focused {
+    -fx-border-color: -sg7-texto, -sg7-rojo-esquina;
+    -fx-border-width: 2px, 1.5px;
+    -fx-border-insets: 0, 2px;
+    -fx-border-radius: 14px, 12px;
+    -fx-padding: 0px 16px 0px 16px; /* compensa lo que ocupa el doble contorno: el botón no crece */
+}
+
+.button.secondary.corner-blue:focused {
+    -fx-border-color: -sg7-texto, -sg7-azul-esquina;
+    -fx-border-width: 2px, 1.5px;
+    -fx-border-insets: 0, 2px;
+    -fx-border-radius: 14px, 12px;
+    -fx-padding: 0px 16px 0px 16px; /* compensa lo que ocupa el doble contorno: el botón no crece */
+}
+
+/* ---------- 30. Menú ⋯ y listas de acciones (popup de ActionMenu y ContextMenu) ---------- */
+
+/* app.css (v5) define .context-menu después de esta hoja, con la misma especificidad. El envoltorio del popup
+   (CSSBridge) corta la cadena de ancestros, así que no sirve el ancestro .popup: se repite la clase para ganar
+   (.context-menu.context-menu, y .context-menu.context-menu .menu-item para las opciones). Radio 12, borde linea. */
+.context-menu.context-menu {
+    -fx-background-color: -sg7-superficie;
+    -fx-background-radius: 12px;
+    -fx-border-color: -sg7-linea;
+    -fx-border-radius: 12px;
+    -fx-padding: 6px;
+}
+
+.context-menu.context-menu .menu-item {
+    -fx-background-radius: 8px;
+    -fx-padding: 0 14px 0 14px;
+    -fx-min-height: 40px;
+    -fx-pref-height: 40px;
+}
+
+.context-menu.context-menu .menu-item .label {
+    -fx-text-fill: -sg7-texto;
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 14px;
+}
+
+.context-menu.context-menu .menu-item:focused,
+.context-menu.context-menu .menu-item:hover {
+    -fx-background-color: -sg7-gris-suave;
+}
+
+.context-menu.context-menu .menu-item:disabled .label {
+    -fx-text-fill: -sg7-gris;
+}
+
+/* Separador de la lista (receta 30): una línea de 1 px de «linea», con el relleno del menú a sus lados. */
+.context-menu.context-menu .separator {
+    -fx-padding: 5px 14px;
+}
+
+.context-menu.context-menu .separator .line {
+    -fx-background-color: -sg7-linea;
+    -fx-border-color: transparent;
+    -fx-background-insets: 0;
+    -fx-min-height: 1px;
+    -fx-pref-height: 1px;
+    -fx-max-height: 1px;
+}
+
+/* Listas desplegables (receta 30): la misma lista que el menú ⋯. Sus opciones, de 40 px en Montserrat Medium. */
+.combo-box-popup .list-view {
+    -fx-background-color: -sg7-superficie;
+    -fx-background-radius: 12px;
+    -fx-border-color: -sg7-linea;
+    -fx-border-radius: 12px;
+    -fx-border-width: 1px;
+    -fx-padding: 6px;
+}
+
+.combo-box-popup .list-view .virtual-flow,
+.combo-box-popup .list-view .virtual-flow > .clipped-container,
+.combo-box-popup .list-view .virtual-flow > .clipped-container > .sheet {
+    -fx-background-color: transparent;
+}
+
+.combo-box-popup .list-view .list-cell {
+    -fx-background-color: -sg7-superficie;
+    -fx-text-fill: -sg7-texto;
+    -fx-font-family: "Montserrat Medium";
+    -fx-font-size: 14px;
+    -fx-padding: 0 14px;
+    -fx-min-height: 40px;
+    -fx-pref-height: 40px;
+    -fx-background-radius: 8px;
+}
+
+.combo-box-popup .list-view .list-cell:hover,
+.combo-box-popup .list-view .list-cell:focused,
+.combo-box-popup .list-view .list-cell:filled:selected {
+    -fx-background-color: -sg7-gris-suave;
+    -fx-text-fill: -sg7-texto; /* el texto de la opción señalada es el de la guía, no el blanco de la hoja base */
+}
+
+/* Eyebrow de la tarjeta de Desempate (receta 29, §3.2): ExtraBold pequeño en «texto-2», encima del título. */
+.label.eyebrow-desempate {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 12px;
+    -fx-text-fill: -sg7-texto-2;
+}
+
+/* La cifra «N de M jueces eligieron» (receta 29): el texto más pesado de la tarjeta, en «texto». */
+.label.desempate-progreso {
+    -fx-font-family: "Montserrat ExtraBold";
+    -fx-font-size: 24px;
+    -fx-text-fill: -sg7-texto;
+}

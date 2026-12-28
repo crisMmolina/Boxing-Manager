@@ -48,6 +48,11 @@ final class DescuentosPanel {
 
         /** Motivo escrito; vacío si cancela. */
         Optional<String> motivo(String pregunta);
+
+        /** Receta 28: con la esquina del descuento, el diálogo de anular lleva su cuadro de color. */
+        default Optional<String> motivo(Esquina esquina, String pregunta) {
+            return motivo(pregunta);
+        }
     }
 
     /** Diálogos reales de JavaFX. */
@@ -64,7 +69,12 @@ final class DescuentosPanel {
 
         @Override
         public Optional<String> motivo(String pregunta) {
-            return Confirmacion.mostrar(motivoDialog(pregunta));
+            return motivo(null, pregunta);
+        }
+
+        @Override
+        public Optional<String> motivo(Esquina esquina, String pregunta) {
+            return Confirmacion.mostrar(motivoDialog(esquina, pregunta));
         }
     };
 
@@ -242,7 +252,7 @@ final class DescuentosPanel {
     }
 
     private void anular(Descuento d) {
-        ask.motivo("Anular: " + texto(d) + ". ¿Por qué?").ifPresent(motivo -> run(() -> service.anular(d.id(), motivo)));
+        ask.motivo(d.esquina(), "Anular: " + texto(d) + ". ¿Por qué?").ifPresent(motivo -> run(() -> service.anular(d.id(), motivo)));
     }
 
     private void run(Runnable action) {
@@ -317,6 +327,11 @@ final class DescuentosPanel {
         var aplicar = new ButtonType(aplicarTexto(esquina, actual), ButtonBar.ButtonData.OK_DONE);
         dialog.getDialogPane().getButtonTypes().setAll(new ButtonType("No aplicar", ButtonBar.ButtonData.CANCEL_CLOSE),
                 aplicar);
+        if (esquina != null) {
+            // Receta 28: el descuento lleva el cuadro de color de su esquina y su nombre, encima de la consecuencia.
+            dialog.getDialogPane().getProperties().put(Confirmacion.MARCA,
+                    Confirmacion.marca(Labels.of(esquina), esquina == Esquina.ROJA ? "corner-red" : "corner-blue"));
+        }
         var boton = (Button) dialog.getDialogPane().lookupButton(aplicar);
         dialog.selectedItemProperty().addListener((o, a, round) -> {
             if (round != null) {
@@ -333,12 +348,21 @@ final class DescuentosPanel {
 
     /** DSK-058: motivo de anular un descuento. */
     static TextInputDialog motivoDialog(String pregunta) {
+        return motivoDialog(null, pregunta);
+    }
+
+    /** DSK-058 y receta 28: el motivo de anular, con el cuadro de color de la esquina si la hay. */
+    static TextInputDialog motivoDialog(Esquina esquina, String pregunta) {
         var dialog = Theme.dialog(new TextInputDialog());
         dialog.setTitle("Anular descuento");
         dialog.setHeaderText(pregunta);
         dialog.setContentText("Motivo");
         dialog.getDialogPane().getButtonTypes().setAll(new ButtonType("No anular", ButtonBar.ButtonData.CANCEL_CLOSE),
                 new ButtonType("Anular descuento", ButtonBar.ButtonData.OK_DONE));
+        if (esquina != null) {
+            dialog.getDialogPane().getProperties().put(Confirmacion.MARCA,
+                    Confirmacion.marca(Labels.of(esquina), esquina == Esquina.ROJA ? "corner-red" : "corner-blue"));
+        }
         Confirmacion.seguro(dialog);
         return dialog;
     }

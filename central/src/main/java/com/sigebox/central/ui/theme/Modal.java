@@ -187,6 +187,7 @@ public final class Modal {
         botonAceptar.disableProperty().bind(listo.not());
         botonAceptar.setOnAction(e -> aceptar());
         botonCancelar = Ui.secondary(cancelar);
+        botonCancelar.getStyleClass().add("modal-cancelar"); // v7-dialogos.css: contorno campo, sin rojo (§5.15)
         botonCancelar.setOnAction(e -> cancelar());
         var relleno = new Region();
         HBox.setHgrow(relleno, Priority.ALWAYS);
