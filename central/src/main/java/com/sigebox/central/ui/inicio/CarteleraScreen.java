@@ -109,6 +109,9 @@ public final class CarteleraScreen {
         franjas.setMinWidth(Region.USE_PREF_SIZE);
         var line = new HBox(12, numero, franjas, nombres, Ui.grow(), estado);
         line.getStyleClass().add("cartelera-fila");
+        if (fila.estado() == FuncionService.Estado.EN_CURSO) {
+            line.getStyleClass().add("activa"); // §5.5: fila activa, fondo rojo-suave y número en rojo-esquina
+        }
         line.setAlignment(Pos.CENTER_LEFT);
         return line;
     }

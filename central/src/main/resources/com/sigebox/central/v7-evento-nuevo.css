@@ -234,11 +234,12 @@
 }
 .cartelera-v7 > .card { -fx-spacing: 0; -fx-padding: 20px 24px 12px 24px; }
 .cartelera-v7 .label.cartelera-resumen { -fx-padding: 0 0 12px 0; }
-.cartelera-v7 .cartelera-columnas { -fx-padding: 0 0 8px 0; }
+.cartelera-v7 .cartelera-columnas { -fx-padding: 0 8px 8px 8px; }
 .cartelera-v7 .cartelera-columnas > .label { -fx-font-family: "Montserrat ExtraBold"; -fx-font-size: 12px; -fx-text-fill: -sg7-texto-2; }
 .cartelera-v7 .cartelera-columnas > .label.cartelera-columna-numero { -fx-min-width: 28px; }
 .cartelera-v7 .cartelera-fila {
     -fx-min-height: 52px;
+    -fx-padding: 0 8px 0 8px;
     -fx-border-color: -sg7-linea transparent transparent transparent;
     -fx-border-width: 1px 0 0 0;
 }
@@ -249,6 +250,8 @@
     -fx-text-fill: -sg7-texto;
 }
 .cartelera-v7 .label.cartelera-numero { -fx-min-width: 28px; }
+.cartelera-v7 .cartelera-fila.activa { -fx-background-color: -sg7-rojo-suave; }
+.cartelera-v7 .cartelera-fila.activa > .label.cartelera-numero { -fx-text-fill: -sg7-rojo-esquina; }
 .cartelera-v7 .label.cartelera-estado { -fx-font-size: 13px; }
 .cartelera-franja-red,
 .cartelera-franja-blue {
