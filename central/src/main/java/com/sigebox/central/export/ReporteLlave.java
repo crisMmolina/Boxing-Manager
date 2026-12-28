@@ -189,23 +189,26 @@ public record ReporteLlave(String evento, String division, String fecha, int ins
     }
 
     private void hoja(Worksheet ws) {
+        int desde = SvgLogo.enExcel(ws);
+        ws.width(0, 16);
+        ws.width(1, 16); // un evento de nombre largo se extiende sobre las celdas vacías, no estira la columna
         if (soloCampeon()) {
             String[][] filas = {{"Evento", evento}, {"División", division}, {"Fecha", fecha},
                 {"Inscritos", String.valueOf(inscritos)}, {"Campeón", campeon},
                 {"Club", campeonClub == null ? "" : campeonClub}, {"Nota", SIN_COMBATES}};
             for (int i = 0; i < filas.length; i++) {
-                ws.value(i, 0, filas[i][0]);
-                ws.value(i, 1, filas[i][1]);
+                ws.value(desde + i, 0, filas[i][0]);
+                ws.value(desde + i, 1, filas[i][1]);
             }
             return;
         }
         String[][] arriba = {{"Evento", evento}, {"División", division}, {"Fecha", fecha},
             {"Inscritos", String.valueOf(inscritos)}, {"Campeón", campeon == null ? "En curso" : campeon}};
         for (int i = 0; i < arriba.length; i++) {
-            ws.value(i, 0, arriba[i][0]);
-            ws.value(i, 1, arriba[i][1]);
+            ws.value(desde + i, 0, arriba[i][0]);
+            ws.value(desde + i, 1, arriba[i][1]);
         }
-        int head = arriba.length + 1;
+        int head = desde + arriba.length + 1;
         for (int c = 0; c < COLUMNAS.length; c++) {
             ws.value(head, c, COLUMNAS[c]);
         }

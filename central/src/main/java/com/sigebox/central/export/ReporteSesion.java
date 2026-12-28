@@ -358,7 +358,7 @@ public record ReporteSesion(String evento, int sesion, String fechaHora, List<Fi
 
     private static final List<String> COLUMNAS = List.of("Orden", "Pelea", "División", "Roja", "Club roja", "Azul",
             "Club azul", "Ganador", "Esquina ganadora", "Método", "Decisión", "Papel");
-    private static final double[] ANCHOS = {8, 8, 28, 30, 28, 30, 28, 30, 16, 9, 14, 8};
+    private static final double[] ANCHOS = {16, 8, 28, 30, 28, 30, 28, 30, 16, 9, 14, 8};
 
     /** Excel: una hoja «Sesión N» con el evento, la sesión y la fecha arriba, y una fila por combate. */
     public byte[] xlsx() {
@@ -376,25 +376,26 @@ public record ReporteSesion(String evento, int sesion, String fechaHora, List<Fi
     private void hoja(Worksheet ws) {
         String[][] arriba = {{"Evento", evento}, {"Sesión", String.valueOf(sesion)}, {"Fecha y hora", fechaHora},
             {"Combates", conteo()}};
+        int desde = SvgLogo.enExcel(ws);
         for (int i = 0; i < arriba.length; i++) {
-            ws.value(i, 0, arriba[i][0]);
+            ws.value(desde + i, 0, arriba[i][0]);
             if (i == 1) {
-                ws.value(i, 1, sesion);
+                ws.value(desde + i, 1, sesion);
             } else {
-                ws.value(i, 1, arriba[i][1]);
+                ws.value(desde + i, 1, arriba[i][1]);
             }
-            ws.style(i, 0).bold().set();
+            ws.style(desde + i, 0).bold().set();
         }
-        int head = arriba.length + 1;
+        int head = desde + arriba.length + 1;
         for (int c = 0; c < COLUMNAS.size(); c++) {
             ws.value(head, c, COLUMNAS.get(c));
             var style = ws.style(head, c).bold().horizontalAlignment("center");
             if (c == 3 || c == 4) {
-                style.fillColor("FF9F2241").fontColor(org.dhatim.fastexcel.Color.WHITE);
+                style.fillColor(ExportService.XLSX_RED).fontColor(org.dhatim.fastexcel.Color.WHITE);
             } else if (c == 5 || c == 6) {
-                style.fillColor("FF266CB4").fontColor(org.dhatim.fastexcel.Color.WHITE);
+                style.fillColor(ExportService.XLSX_BLUE).fontColor(org.dhatim.fastexcel.Color.WHITE);
             } else {
-                style.fillColor("FFE8E6E1");
+                style.fillColor(ExportService.XLSX_HEAD);
             }
             style.set();
             ws.width(c, ANCHOS[c]);

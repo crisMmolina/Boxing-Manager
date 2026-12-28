@@ -133,11 +133,11 @@ public final class ExportService {
     }
 
     /** ARGB de las esquinas para la plantilla de Excel: Rojo y Azul de la marca v7, encabezado en Niebla. */
-    private static final String XLSX_RED = "FFB22234";
-    private static final String XLSX_BLUE = "FF1F4FA8";
-    private static final String XLSX_HEAD = "FFF3F5F9";
+    static final String XLSX_RED = "FFB22234";
+    static final String XLSX_BLUE = "FF1F4FA8";
+    static final String XLSX_HEAD = "FFF3F5F9";
 
-    /** Escribe los datos de la pelea desde la fila 0 y devuelve cuántas filas ocupó. */
+    /** El logo y, debajo, los datos de la pelea; devuelve cuántas filas ocupó. */
     private static int summarySheet(Worksheet ws, ResultSheet sheet) {
         var p = sheet.pelea();
         var r = sheet.resultado();
@@ -165,14 +165,15 @@ public final class ExportService {
                     + " -" + d.puntos()});
         }
         rows.addAll(desempate(sheet));
+        int desde = SvgLogo.enExcel(ws);
         for (int i = 0; i < rows.size(); i++) {
-            ws.value(i, 0, rows.get(i)[0]);
-            ws.value(i, 1, rows.get(i)[1] == null ? "" : rows.get(i)[1]);
-            ws.style(i, 0).bold().set();
+            ws.value(desde + i, 0, rows.get(i)[0]);
+            ws.value(desde + i, 1, rows.get(i)[1] == null ? "" : rows.get(i)[1]);
+            ws.style(desde + i, 0).bold().set();
         }
         ws.width(0, 16);
         ws.width(1, 48);
-        return rows.size();
+        return desde + rows.size();
     }
 
     /** La tabla de tarjetas con sus títulos en la fila {@code top}; en la fila 0 quedan congelados. */
@@ -877,16 +878,17 @@ public final class ExportService {
             {"Saltadas", ev.cuantas(ReporteEvento.Estado.SALTADA)},
             {"Sin cerrar", ev.faltan()},
         };
+        int desde = SvgLogo.enExcel(ws);
         for (int i = 0; i < top.length; i++) {
-            ws.value(i, 0, (String) top[i][0]);
+            ws.value(desde + i, 0, (String) top[i][0]);
             if (top[i][1] instanceof Number n) {
-                ws.value(i, 1, n);
+                ws.value(desde + i, 1, n);
             } else {
-                ws.value(i, 1, top[i][1] == null ? "" : top[i][1].toString());
+                ws.value(desde + i, 1, top[i][1] == null ? "" : top[i][1].toString());
             }
-            ws.style(i, 0).bold().set();
+            ws.style(desde + i, 0).bold().set();
         }
-        int head = top.length + 1;
+        int head = desde + top.length + 1;
         double[] widths = {8, 26, 26, 12, 40, 22, 22};
         for (int c = 0; c < RESUMEN_XLSX.size(); c++) {
             var fill = c == 1 ? XLSX_RED : c == 2 ? XLSX_BLUE : XLSX_HEAD;
@@ -1068,16 +1070,17 @@ public final class ExportService {
             {"Con resultado", ev.torneo().size() - ev.faltan()},
             {"Sin resultado", ev.faltan()},
         };
+        int desde = SvgLogo.enExcel(ws);
         for (int i = 0; i < top.length; i++) {
-            ws.value(i, 0, (String) top[i][0]);
+            ws.value(desde + i, 0, (String) top[i][0]);
             if (top[i][1] instanceof Number n) {
-                ws.value(i, 1, n);
+                ws.value(desde + i, 1, n);
             } else {
-                ws.value(i, 1, top[i][1] == null ? "" : top[i][1].toString());
+                ws.value(desde + i, 1, top[i][1] == null ? "" : top[i][1].toString());
             }
-            ws.style(i, 0).bold().set();
+            ws.style(desde + i, 0).bold().set();
         }
-        int head = top.length + 1;
+        int head = desde + top.length + 1;
         double[] widths = {16, 26, 26, 18, 26, 18, 14, 26, 10, 14, 10};
         for (int c = 0; c < TORNEO_COLUMNAS.size(); c++) {
             var fill = c == 2 || c == 3 ? XLSX_RED : c == 4 || c == 5 ? XLSX_BLUE : XLSX_HEAD;
