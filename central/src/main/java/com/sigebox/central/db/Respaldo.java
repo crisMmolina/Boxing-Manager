@@ -339,6 +339,11 @@ public final class Respaldo {
     /** Escribe el marcador de bitácora en la copia (antes del reemplazo): queda en la base restaurada. */
     private static void marcarEnCopia(Restauracion r) {
         try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + r.copia)) {
+            try (var st = c.createStatement()) {
+                // Un respaldo de versión actual puede venir en modo rollback: la base viva está en WAL y la copia lo
+                // tiene que estar también, para que el reemplazo no le cambie el modo de journal.
+                st.execute("PRAGMA journal_mode = WAL");
+            }
             try (var ps = c.prepareStatement("INSERT INTO funcion_log (funcion_id, type, detail, time_ms) "
                     + "VALUES (COALESCE((SELECT funcion_id FROM evento_abierto), "
                     + "(SELECT id FROM funcion ORDER BY created_ms DESC, id DESC LIMIT 1)), ?, ?, ?)")) {

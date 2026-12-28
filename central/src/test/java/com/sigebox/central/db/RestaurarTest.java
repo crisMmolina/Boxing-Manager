@@ -45,6 +45,10 @@ class RestaurarTest {
                 Respaldo.restaurar(r, db, trabajo -> trabajo.run());
             }
             assertEquals(List.of("ev-1", "ev-2"), ids(db), "la base debe quedar con los eventos del respaldo");
+            assertEquals("wal", db.pragma("journal_mode"), "la base restaurada sigue en WAL");
+            assertEquals("1", db.pragma("foreign_keys"), "las claves foráneas siguen activas");
+            new FuncionRepository(db).save(new FuncionRow("ev-4", "Velada cuatro", "2026-05-04", 6, 3));
+            assertEquals(List.of("ev-1", "ev-2", "ev-4"), ids(db), "una escritura normal funciona tras restaurar");
         }
     }
 
