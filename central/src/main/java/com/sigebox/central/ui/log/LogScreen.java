@@ -314,15 +314,13 @@ public final class LogScreen {
         columna.setCellFactory(c -> new javafx.scene.control.TableCell<>() {
             {
                 setWrapText(baja);
-                if (baja) {
-                    getStyleClass().add("bitacora-detalle");
-                }
             }
 
-            /** La fila pregunta sin ancho: la celda responde con el de su columna, donde el texto se parte. */
+            /** La fila pregunta sin ancho: la celda responde con el de su columna, donde el texto se parte, y 16 px de aire. */
             @Override
             protected double computePrefHeight(double ancho) {
-                return super.computePrefHeight(!baja || getTableColumn() == null ? ancho : getTableColumn().getWidth());
+                return !baja || getTableColumn() == null ? super.computePrefHeight(ancho)
+                        : super.computePrefHeight(getTableColumn().getWidth()) + 16;
             }
 
             @Override

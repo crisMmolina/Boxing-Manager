@@ -171,8 +171,6 @@
     -fx-padding: 0 8px 0 8px;
     -fx-border-color: transparent;
 }
-/* El detalle puede ocupar varios renglones: con aire arriba y abajo (DSK-150). */
-.bitacora-v7 .bitacora-tabla .table-cell.bitacora-detalle { -fx-padding: 8px 8px 8px 8px; }
 
 /* La barra de la tabla: solo el pulgar, como en el panel de ayuda. */
 .bitacora-v7 .bitacora-tabla .scroll-bar:vertical { -fx-background-color: transparent; -fx-pref-width: 10px; -fx-padding: 2px 0 2px 2px; }
