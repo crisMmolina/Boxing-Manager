@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1798479906
+Updated: 1798479975
 AVAILABLE: DSK-150 
 CLAIMED: -
 BLOCKED: -
@@ -10,7 +10,7 @@ INTEGRATED: (255; last 12) ... QA-005 QA-006 QA-007 QA-008 QA-009 QA-010 QA-011 
 CANCELLED: -
 
 Claims (first 24; status --task ID shows detail):
-QA-017 | REVIEW | zoe-3 | until 1798566021
+QA-017 | REVIEW | zoe-3 | until 1798566375
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
