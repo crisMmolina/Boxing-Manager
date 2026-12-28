@@ -127,13 +127,19 @@ En **Inicio**, **Guardar respaldo** copia toda la base (todos los eventos) a la 
 **Cuándo respaldar:**
 
 - Al terminar cada evento, antes de cerrar la laptop.
-- Antes de instalar una versión nueva de la central: la anterior no entiende las tablas nuevas.
+- Antes de instalar una versión nueva de la central. La versión anterior ignora las tablas nuevas (por ejemplo, la del evento abierto), así que esa copia es el punto al que volver a mano si hace falta.
 - Antes de pasar a **Volver a papel**, si una pelea sigue en curso.
 
 No hace falta cerrar la pelea en vivo para respaldar: la copia incluye lo último recibido aunque aún esté en el WAL, y los jueces siguen recibiendo ACK mientras se copia.
 
-**Cuidado:**
+**Qué contiene y cuidado:**
 
-- El archivo tiene nombres y clubes de los peleadores, también de menores. No va cifrado: guárdalo en un USB o una carpeta de confianza, no en un correo.
+- Todos los eventos; los datos de los peleadores (nombre, club, categoría, peso y resultados, también de menores), y los de los jueces (nombre, tarjetas y firmas).
+- No va cifrado. Guárdalo en un USB o en una carpeta local, nunca en una que se sincronice (OneDrive, Drive) ni en un correo.
 - No copies `sigebox.db` a mano con la central abierta: lo último escrito puede estar en `sigebox.db-wal`. Para una copia a mano, cierra la central y copia toda la carpeta `%APPDATA%\SIGEBOX`.
 - Si el respaldo falla, la central dice por qué (permiso, espacio o carpeta). No deja un archivo a medias ni toca un respaldo anterior con el mismo nombre.
+- Si cierras la central con una copia en curso, espera hasta 30 segundos a que termine.
+
+**Si la laptop se apaga a media copia:** puede quedar un archivo `.sigebox-respaldo-*.tmp` en la carpeta del destino. Es una copia incompleta y se puede borrar a mano. Un respaldo anterior con el mismo nombre no se toca.
+
+**Restaurar:** la app todavía no restaura un respaldo (DSK-134). Hoy la copia solo se guarda.
