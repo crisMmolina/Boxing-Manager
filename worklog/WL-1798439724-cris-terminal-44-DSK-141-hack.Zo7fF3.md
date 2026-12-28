@@ -11,3 +11,4 @@
 ## History
 - 1798439724 | CLAIMED | cris-terminal-44 | claim; next: Traer el borrador (origin/borrador/dsk-141), uak red y Verify; lessons shown #32,#29,#23 | Harness: unknown | Model: unknown
 - 1798440378 | REVIEW | cris-terminal-44 | done; PR none; evidence: En 7bdf5fa9: suite central completa, ui 785 y resto 503 pruebas, 0 fallos (81 omitidas); export 92 pruebas 0 fallos; rojo antes y verde despues; design-critic SHIP 7bdf5fa9 · red at 1add123:     org.opentest4j.AssertionFailedError at MarcaEnArchivosTest.java:180; reviewer: - | Harness: unknown | Model: unknown
+- 1798440581 | REVIEW | cris-terminal-31 | review; reject; SHA 7bdf5fa947c0ce110035c51d73060f2ee371b3a2; reviewer cris-terminal-31; cause test-does-not-test (checks unknown) | Harness: claude-code | Model: claude-opus-5-6
