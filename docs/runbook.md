@@ -142,4 +142,13 @@ No hace falta cerrar la pelea en vivo para respaldar: la copia incluye lo últim
 
 **Si la copia se interrumpe** (se apaga la laptop, se saca el USB o pasan los 30 segundos al cerrar): pueden quedar archivos `.sigebox-respaldo-*` en la carpeta del destino. Son una copia incompleta y se pueden borrar a mano. Un respaldo anterior con el mismo nombre no se toca.
 
-**Restaurar:** la app todavía no restaura un respaldo (DSK-134). Guarda la copia y no la pongas a mano en lugar de `sigebox.db`: junto a un `sigebox.db-wal` viejo puede dañar la base.
+**Restaurar un respaldo** (cambia de laptop, o la base se dañó): en **Inicio**, arriba a la derecha, **Restaurar respaldo**.
+
+1. Termina la pelea en curso: con una pelea sin cerrar no se restaura.
+2. Elige el archivo. La central lo revisa y dice cuántos eventos trae. Uno dañado, ajeno o de una versión más nueva se rechaza sin tocar nada.
+3. Confirma con **Reemplazar todo**. Se cambia **toda** la base: eventos, peleadores, peleas y resultados. Los teléfonos se desconectan unos segundos y vuelven solos.
+4. Lee el aviso: dice cuántos eventos quedaron y dónde está la copia de la base anterior (`sigebox-antes-de-restaurar-AAAA-MM-DD-HHmmss.db`, junto a `sigebox.db`).
+
+**Para deshacerlo**, restaura esa copia. Bórrala cuando ya no haga falta: lleva los mismos datos personales que la base. La restauración queda en la Bitácora.
+
+No pongas un respaldo a mano en lugar de `sigebox.db`: junto a un `sigebox.db-wal` viejo puede dañar la base.

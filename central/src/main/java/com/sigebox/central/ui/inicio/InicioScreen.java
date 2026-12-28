@@ -205,9 +205,7 @@ public final class InicioScreen {
         Node acciones = nuevo;
         Label resultado = null;
         if (respaldo != null) {
-            var grupo = new HBox(12, respaldo.boton());
-            respaldo.botonRestaurar().ifPresent(grupo.getChildren()::add); // DSK-134
-            grupo.getChildren().add(nuevo);
+            var grupo = new HBox(12, respaldo.boton(), nuevo);
             grupo.setAlignment(Pos.CENTER_LEFT);
             acciones = grupo;
             resultado = respaldo.estado();
@@ -274,6 +272,9 @@ public final class InicioScreen {
         terminos.getStyleClass().setAll("button", "inicio-terminos");
         terminos.setOnAction(e -> onTerminos.run());
         var barra = new HBox(14, logo, sep, marca, Ui.grow(), terminos, HelpButton.bar());
+        if (respaldo != null) { // DSK-134: se usa poco y reemplaza todo; va aparte de las acciones de cada día
+            respaldo.enlaceRestaurar().ifPresent(e -> barra.getChildren().add(barra.getChildren().indexOf(terminos), e));
+        }
         barra.getStyleClass().add("inicio-barra");
         barra.setAlignment(Pos.CENTER_LEFT);
         // Con la barra lateral en la ventana, la marca ya está arriba a la izquierda: aquí no se repite.

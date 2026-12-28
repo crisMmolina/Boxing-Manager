@@ -27,6 +27,7 @@ import javafx.beans.property.SimpleBooleanProperty;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.layout.Region;
 import javafx.stage.FileChooser;
 import javafx.stage.Window;
 
@@ -142,14 +143,18 @@ public final class RespaldoAccion {
         return this;
     }
 
-    /** El botón «Restaurar respaldo», o vacío si la app no lo activó. Se apaga mientras corre una copia, y al revés. */
-    public Optional<Button> botonRestaurar() {
+    /**
+     * «Restaurar respaldo» como enlace de la barra de Inicio, igual que «Términos»; vacío si la app no lo activó. Se
+     * apaga mientras corre una copia, y al revés.
+     */
+    public Optional<Button> enlaceRestaurar() {
         if (restaurar == null) {
             return Optional.empty();
         }
-        var boton = Ui.secondary(TITULO_RESTAURAR);
+        var boton = new Button(TITULO_RESTAURAR);
         boton.setId("inicio-restaurar");
-        boton.setGraphic(Icons.icon("arrow-up", 16));
+        boton.getStyleClass().setAll("button", "inicio-terminos");
+        boton.setMinWidth(Region.USE_PREF_SIZE);
         boton.setAccessibleText("Restaurar la base desde un respaldo");
         boton.disableProperty().bind(ocupado);
         boton.setOnAction(e -> elegir(boton));
