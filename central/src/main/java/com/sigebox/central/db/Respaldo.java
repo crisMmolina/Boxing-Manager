@@ -1,7 +1,9 @@
 package com.sigebox.central.db;
 
+import com.sigebox.core.model.EstadoPelea;
 import java.io.IOException;
 import java.nio.channels.FileChannel;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.AccessDeniedException;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
@@ -14,8 +16,12 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
 import org.sqlite.SQLiteConfig;
 
 /**
@@ -38,7 +44,17 @@ public final class Respaldo {
     /** Temporal de la copia: empieza con punto y no usa el nombre final hasta que la copia está completa. */
     private static final String TEMPORAL = ".sigebox-respaldo-";
 
+    /** Prefijo de la copia que se guarda antes de restaurar: {@code sigebox-antes-de-restaurar-AAAA-MM-DD-HHmmss.db}. */
+    public static final String PREFIJO_PREVIA = "sigebox-antes-de-restaurar-";
+
+    private static final DateTimeFormatter FECHA_SEGUNDOS = DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmmss", Locale.ROOT);
+    private static final byte[] ENCABEZADO = "SQLite format 3\0".getBytes(StandardCharsets.US_ASCII);
+    private static final String AJENO = "Ese archivo no es un respaldo de SIGEBOX.";
+    private static final String DANADO = "El respaldo está dañado. Usa otro.";
+    private static final String EN_USO = "La base está en uso. Cierra otras ventanas de la central y vuelve a intentarlo.";
+
     private static final int SQLITE_FULL = 13;
+    private static final int SQLITE_BUSY = 5;
     private static final int BUSY_TIMEOUT_MS = 5000;
     private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmm", Locale.ROOT);
 
@@ -91,6 +107,245 @@ public final class Respaldo {
         }
     }
 
+    /** Lo que trae un respaldo ya revisado. */
+    public record Contenido(int eventos) { }
+
+    /** Una restauración hecha: cuántos eventos quedaron y dónde está la copia de la base que había. */
+    public record Restaurado(int eventos, Path previa) { }
+
+    /**
+     * Revisa {@code archivo} sin tocar nada: dice cuántos eventos trae o lanza {@link DbException} si está dañado, no es
+     * de SIGEBOX o lo guardó una central más nueva. {@code base} es la base en uso.
+     */
+    public static Contenido revisar(Path base, Path archivo) {
+        Path candidata = null;
+        try {
+            candidata = copiarJuntoA(base, archivo);
+            return new Contenido(preparar(candidata, null));
+        } catch (IOException | SQLException e) {
+            throw traducir(e);
+        } finally {
+            borrarBase(candidata);
+        }
+    }
+
+    /**
+     * Reemplaza {@code base} por el respaldo {@code archivo} (DSK-134). Quien llama ya cerró su conexión: si alguien más
+     * la tiene abierta, se rechaza. Todo se prepara y se revisa en una copia; la base solo cambia en el último paso, con
+     * un movimiento atómico. Si algo falla antes, la base queda como estaba.
+     */
+    public static Restaurado restaurar(Path base, Path archivo, LocalDateTime ahora) {
+        Path candidata = null;
+        Path previa = null;
+        boolean hecho = false;
+        try {
+            candidata = copiarJuntoA(base, archivo);
+            preparar(candidata, null); // se rechaza antes de copiar la base actual
+            sinPeleaAbierta(base);
+            var destino = nombrePrevia(base, ahora);
+            guardar(base, destino);
+            previa = destino;
+            int eventos = preparar(candidata, previa.getFileName().toString());
+            sacarDeWal(base);
+            mover(candidata, base.toRealPath());
+            hecho = true;
+            return new Restaurado(eventos, previa);
+        } catch (IOException | SQLException e) {
+            throw traducir(e);
+        } finally {
+            borrarBase(candidata);
+            if (!hecho && previa != null) {
+                borrar(previa); // la base no cambió: su copia sobra
+            }
+        }
+    }
+
+    /**
+     * Copia {@code archivo} a un temporal en la carpeta de {@code base}. Desde aquí solo se usa esa copia: el archivo
+     * elegido nunca se abre como base, y lo que se revisa es exactamente lo que se instala.
+     */
+    private static Path copiarJuntoA(Path base, Path archivo) throws IOException {
+        if (!Files.isRegularFile(archivo)) {
+            throw new DbException("No se encontró el respaldo.", null);
+        }
+        var real = base.toRealPath();
+        try {
+            rechazarBase(real, archivo.toAbsolutePath().normalize());
+        } catch (DbException e) {
+            throw new DbException("Ese archivo es la base en uso. Elige un respaldo.", e);
+        }
+        var wal = archivo.resolveSibling(archivo.getFileName() + "-wal");
+        if (Files.isRegularFile(wal) && Files.size(wal) > 0) {
+            throw new DbException("Ese archivo se copió a mano y puede estar incompleto. Usa uno hecho con "
+                    + "«Guardar respaldo».", null);
+        }
+        var temporal = Files.createTempFile(real.getParent(), TEMPORAL, ".tmp");
+        boolean listo = false;
+        try (var in = Files.newInputStream(archivo); var out = Files.newOutputStream(temporal)) {
+            var inicio = in.readNBytes(ENCABEZADO.length);
+            if (!Arrays.equals(inicio, ENCABEZADO)) {
+                throw new DbException(AJENO, null);
+            }
+            out.write(inicio);
+            in.transferTo(out);
+            listo = true;
+        } finally {
+            if (!listo) {
+                borrar(temporal);
+            }
+        }
+        return temporal;
+    }
+
+    /**
+     * Revisa la copia, la lleva al esquema actual y cuenta sus eventos. Con {@code previa} anota además la restauración
+     * en su bitácora. La deja cerrada y sin {@code -wal}, lista para moverse.
+     */
+    private static int preparar(Path candidata, String previa) throws SQLException {
+        revisarAntesDeAbrir(candidata);
+        int eventos;
+        try (var db = Database.open(candidata)) { // aplica las migraciones que le falten
+            if (!esquema(db).equals(esquemaEsperado())) {
+                throw new DbException(AJENO, null);
+            }
+            new RecoveryService(db).load(); // lo mismo que hará la central al abrirla
+            eventos = db.inTransaction(c -> {
+                if (previa != null) {
+                    try (var ps = c.prepareStatement("INSERT INTO event_log (fight_id, type, detail, time_ms) "
+                            + "VALUES (NULL, 'BASE_RESTAURADA', ?, ?)")) {
+                        ps.setString(1, "La base anterior quedó en " + previa);
+                        ps.setLong(2, System.currentTimeMillis());
+                        ps.executeUpdate();
+                    }
+                }
+                return Integer.parseInt(valor(c, "SELECT COUNT(*) FROM funcion"));
+            });
+        } catch (DbException e) {
+            throw AJENO.equals(e.getMessage()) ? e : new DbException(DANADO, e);
+        } catch (RuntimeException e) { // un dato que la central no sabe leer
+            throw new DbException(DANADO, e);
+        }
+        sacarDeWal(candidata);
+        return eventos;
+    }
+
+    /** De solo lectura y antes de migrar: así un archivo vacío o ajeno no se convierte en una base válida. */
+    private static void revisarAntesDeAbrir(Path candidata) {
+        var config = new SQLiteConfig();
+        config.setReadOnly(true);
+        try (var c = DriverManager.getConnection("jdbc:sqlite:" + candidata, config.toProperties())) {
+            try (var st = c.createStatement()) {
+                st.execute("PRAGMA trusted_schema=OFF");
+            }
+            if (!"ok".equals(valor(c, "PRAGMA integrity_check(1)"))) {
+                throw new DbException(DANADO, null);
+            }
+            if (valor(c, "SELECT 1 FROM sqlite_master WHERE type IN ('trigger', 'view') OR sql LIKE 'CREATE VIRTUAL%'") != null
+                    || valor(c, "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'schema_version'") == null) {
+                throw new DbException(AJENO, null);
+            }
+            var versiones = new ArrayList<String>();
+            try (var st = c.createStatement();
+                    var rs = st.executeQuery("SELECT version, name FROM schema_version ORDER BY version")) {
+                while (rs.next()) {
+                    if (rs.getInt(1) > Database.MIGRATIONS.size()) {
+                        throw new DbException("El respaldo es de una versión más nueva de Box Central. "
+                                + "Actualiza la central para usarlo.", null);
+                    }
+                    versiones.add(rs.getString(2));
+                }
+            }
+            if (versiones.isEmpty() || !versiones.equals(Database.MIGRATIONS.subList(0, versiones.size()))) {
+                throw new DbException(AJENO, null);
+            }
+            if (valor(c, "PRAGMA foreign_key_check") != null) {
+                throw new DbException(DANADO, null);
+            }
+        } catch (SQLException e) {
+            throw new DbException(DANADO, e);
+        }
+    }
+
+    /** Tablas e índices con su definición, sin espacios de más. */
+    private static Map<String, String> esquema(Database db) {
+        return db.inTransaction(c -> {
+            var out = new TreeMap<String, String>();
+            try (var st = c.createStatement(); var rs = st.executeQuery(
+                    "SELECT type || ' ' || name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite\\_%' ESCAPE '\\'")) {
+                while (rs.next()) {
+                    out.put(rs.getString(1), String.valueOf(rs.getString(2)).replaceAll("\\s+", " "));
+                }
+            }
+            return out;
+        });
+    }
+
+    /** El esquema de una base recién creada por esta central. */
+    private static Map<String, String> esquemaEsperado() {
+        try {
+            var carpeta = Files.createTempDirectory("sigebox-esquema");
+            var nueva = carpeta.resolve("nueva.db");
+            try (var db = Database.open(nueva)) {
+                return esquema(db);
+            } finally {
+                borrarBase(nueva);
+                Files.deleteIfExists(carpeta);
+            }
+        } catch (IOException e) {
+            throw traducir(e);
+        }
+    }
+
+    private static void sinPeleaAbierta(Path base) throws SQLException {
+        try (var c = DriverManager.getConnection("jdbc:sqlite:" + base);
+                var ps = c.prepareStatement("SELECT 1 FROM fight WHERE state <> ? LIMIT 1")) {
+            ps.setString(1, EstadoPelea.CERRADA.name());
+            try (var rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    throw new DbException("Hay una pelea sin cerrar. Termínala antes de restaurar.", null);
+                }
+            }
+        }
+    }
+
+    /**
+     * Pasa todo a un solo archivo y quita {@code -wal} y {@code -shm}: junto a otra base la dañarían. SQLite solo lo
+     * permite si nadie más la tiene abierta; si no, se rechaza. {@link Database#open} la regresa a WAL.
+     */
+    private static void sacarDeWal(Path base) throws SQLException {
+        try (var c = DriverManager.getConnection("jdbc:sqlite:" + base)) {
+            if (!"delete".equalsIgnoreCase(valor(c, "PRAGMA journal_mode=DELETE"))) {
+                throw new DbException(EN_USO, null);
+            }
+        } catch (SQLException e) {
+            if (e.getErrorCode() == SQLITE_BUSY) {
+                throw new DbException(EN_USO, e);
+            }
+            throw e;
+        }
+        if (Files.exists(base.resolveSibling(base.getFileName() + "-wal"))) {
+            throw new DbException(EN_USO, null);
+        }
+    }
+
+    /** Un nombre libre junto a la base: dos restauraciones seguidas no se pisan la copia. */
+    private static Path nombrePrevia(Path base, LocalDateTime ahora) throws IOException {
+        var carpeta = base.toRealPath().getParent();
+        var nombre = PREFIJO_PREVIA + ahora.format(FECHA_SEGUNDOS);
+        var libre = carpeta.resolve(nombre + ".db");
+        for (int i = 2; Files.exists(libre); i++) {
+            libre = carpeta.resolve(nombre + "-" + i + ".db");
+        }
+        return libre;
+    }
+
+    /** El primer valor de la consulta, o {@code null} si no da filas. */
+    private static String valor(Connection c, String sql) throws SQLException {
+        try (var st = c.createStatement(); var rs = st.executeQuery(sql)) {
+            return rs.next() ? rs.getString(1) : null;
+        }
+    }
+
     /** Copia la base con su propia conexión de solo lectura; {@code VACUUM} no corre dentro de una transacción. */
     private static void vacuumInto(Path base, Path temporal) throws SQLException {
         var config = new SQLiteConfig();
@@ -138,6 +393,17 @@ public final class Respaldo {
             return Files.exists(a) && Files.exists(b) && Files.isSameFile(a, b);
         } catch (IOException e) {
             return false;
+        }
+    }
+
+    /** Borra una base temporal propia con sus {@code -wal}, {@code -shm} y {@code -journal}. */
+    private static void borrarBase(Path temporal) {
+        if (temporal == null) {
+            return;
+        }
+        borrar(temporal);
+        for (var sufijo : List.of("-wal", "-shm")) {
+            borrar(temporal.resolveSibling(temporal.getFileName() + sufijo));
         }
     }
 
