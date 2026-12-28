@@ -377,6 +377,7 @@ public final class ConcentradoScreen {
         ancho(rama, 80);
         ((Region) rama).setMinWidth(72); // «Femenil» y «Varonil» completas a 1100 px
         ancho(categoria, 110);
+        ((Region) categoria).setMinWidth(88); // su encabezado completo a 1100 px (DSK-150)
         ancho(peso, 56);
         ancho(estado, 120);
         if (estado instanceof Region r) {

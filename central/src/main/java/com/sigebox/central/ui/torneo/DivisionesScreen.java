@@ -363,8 +363,10 @@ public final class DivisionesScreen {
         var mas = noSeCorta(new Button());
         mas.getStyleClass().add("filtro-mas");
         var fila = new HBox(8, buscar, chip(Filtro.TODAS, "Todas"), chip(Filtro.VARONIL, "Varonil"),
-                chip(Filtro.FEMENIL, "Femenil"), chip(Filtro.SIN_SORTEAR, "Sin sortear"), mas);
+                chip(Filtro.FEMENIL, "Femenil"), mas);
         fila.setAlignment(Pos.CENTER_LEFT);
+        // Con la segunda fila abierta, los tres estados van juntos ahí y el buscador recupera su ancho (DSK-150).
+        var sinSortear = chip(Filtro.SIN_SORTEAR, "Sin sortear");
         var segunda = new HBox(8, chip(Filtro.EN_CURSO, "En curso"), chip(Filtro.TERMINADAS, "Terminadas"));
         segunda.setAlignment(Pos.CENTER_LEFT);
         var barra = new VBox(8, fila, segunda);
@@ -372,7 +374,14 @@ public final class DivisionesScreen {
         barra.setAlignment(Pos.CENTER_LEFT);
         Runnable pintar = () -> {
             mas.setText(masFiltros ? "Menos filtros" : "Más filtros");
+            fila.getChildren().remove(sinSortear);
+            segunda.getChildren().remove(sinSortear);
             segunda.getChildren().forEach(c -> mostrar(c, masFiltros));
+            if (masFiltros) {
+                segunda.getChildren().add(0, sinSortear);
+            } else {
+                fila.getChildren().add(fila.getChildren().indexOf(mas), sinSortear);
+            }
             mostrar(segunda, masFiltros);
         };
         mas.setOnAction(e -> {

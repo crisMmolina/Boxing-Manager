@@ -707,7 +707,7 @@
 }
 
 .icon.on-primary .icon-shape {
-    -fx-stroke: -sg-on-primary;
+    -fx-stroke: -sg7-sobre; /* los botones principales van en marino en los dos temas (DSK-150) */
 }
 
 .icon.success .icon-shape {
@@ -782,7 +782,7 @@
 
 .action-menu:hover,
 .action-menu:showing {
-    -fx-background-color: -sg-surface-2;
+    -fx-background-color: -sg7-fondo;
 }
 
 .action-menu > .arrow-button {

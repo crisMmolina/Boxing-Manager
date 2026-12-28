@@ -109,11 +109,12 @@ public final class LogScreen {
         table.getColumns().add(column("Hora", e -> TIME.format(Instant.ofEpochMilli(e.horaMs()))));
         // Spec 005: la pelea se nombra por su lugar y sus esquinas; el id interno no se muestra.
         var nombres = new AtomicReference<java.util.Map<String, String>>(java.util.Map.of());
-        table.getColumns().add(conTooltip(column("Pelea", e -> LogQuery.nombre(nombres.get(), e.peleaId()))));
-        // Hora y Tipo siempre completas; Pelea y Detalle se reparten el resto y ceden con «…» (receta 17).
+        table.getColumns().add(conTooltip(column("Pelea", e -> LogQuery.nombre(nombres.get(), e.peleaId())), false));
+        // Hora y Tipo siempre completas; Pelea y Detalle se reparten el resto (receta 17):
+        // el detalle baja de renglón y se lee completo; la pelea cede con «…», para que la fila siga en 48 px (§5.5).
         fija(table.getColumns().get(0), 152);
         table.getColumns().get(1).setMinWidth(130);
-        table.getColumns().get(1).setPrefWidth(300);
+        table.getColumns().get(1).setPrefWidth(200);
         fight.setConverter(new StringConverter<>() { // muestra el nombre; el valor sigue siendo el id
             @Override
             public String toString(String id) {
@@ -137,9 +138,9 @@ public final class LogScreen {
         fija(tipo, 300); // completo: el más largo, "Divisiones creadas del concentrado", y "Resultado capturado desde papel"
         table.getColumns().add(tipo);
         var detalle = conTooltip(column("Detalle", e -> sinIds(
-                Labels.mensaje(e.tipo(), e.detalle()).replace("función ", "evento "), nombres.get())));
+                Labels.mensaje(e.tipo(), e.detalle()).replace("función ", "evento "), nombres.get())), true);
         detalle.setMinWidth(130);
-        detalle.setPrefWidth(300);
+        detalle.setPrefWidth(400);
         table.getColumns().add(detalle);
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         VBox.setVgrow(table, Priority.ALWAYS);
@@ -307,9 +308,21 @@ public final class LogScreen {
         columna.setMaxWidth(ancho);
     }
 
-    /** El texto completo en un tooltip, porque la columna puede cortarlo con «…». */
-    private static TableColumn<EventoBitacora, String> conTooltip(TableColumn<EventoBitacora, String> columna) {
+    /** El texto completo en un tooltip. Si no cabe, con {@code baja} sigue en otro renglón; sin él, se corta con «…». */
+    private static TableColumn<EventoBitacora, String> conTooltip(TableColumn<EventoBitacora, String> columna,
+            boolean baja) {
         columna.setCellFactory(c -> new javafx.scene.control.TableCell<>() {
+            {
+                setWrapText(baja);
+            }
+
+            /** La fila pregunta sin ancho: la celda responde con el de su columna, donde el texto se parte, y 16 px de aire. */
+            @Override
+            protected double computePrefHeight(double ancho) {
+                return !baja || getTableColumn() == null ? super.computePrefHeight(ancho)
+                        : super.computePrefHeight(getTableColumn().getWidth()) + 16;
+            }
+
             @Override
             protected void updateItem(String texto, boolean empty) {
                 super.updateItem(texto, empty);

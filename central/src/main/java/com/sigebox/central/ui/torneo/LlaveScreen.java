@@ -83,6 +83,8 @@ public final class LlaveScreen {
     static final double ZOOM_AJUSTE_MAX = 2.5;
     /** Ancho que se resta al ajustar: la barra vertical del desplazamiento. */
     static final double MARGEN_BARRA = 16;
+    /** Aire bajo la llave, para la barra de desplazamiento horizontal. */
+    private static final double AIRE_BARRA = 32;
 
     static final String ERROR_SORTEO = "No se guardó el sorteo. La llave quedó como estaba.";
     static final String SIN_DIVISION = "Elige una división en Divisiones para ver su llave.";
@@ -470,6 +472,9 @@ public final class LlaveScreen {
         if (llave != null && lv.isPresent()) {
             var barra = new HBox(16);
             barra.getStyleClass().add("llave-barra");
+            // Sin combate elegido (antes de sortear) la barra no ocupa lugar.
+            barra.visibleProperty().bind(javafx.beans.binding.Bindings.isNotEmpty(barra.getChildren()));
+            barra.managedProperty().bind(barra.visibleProperty());
             elegido(lv.get()).ifPresent(v -> {
                 seleccionado = v.combate().id();
                 llave.seleccionar(seleccionado);
@@ -648,7 +653,9 @@ public final class LlaveScreen {
         var nombres = new Label((Optional.ofNullable(roja).orElse("Por definir") + " vs "
                 + Optional.ofNullable(azul).orElse("Por definir")).toUpperCase(Locale.ROOT));
         nombres.getStyleClass().add("llave-barra-nombres");
-        // Los nombres se cortan a lo ancho de la barra: el tooltip dice los dos completos.
+        // Si no caben en un renglón, bajan a otro: los dos nombres se leen siempre completos.
+        nombres.setWrapText(true);
+        nombres.setMinHeight(Region.USE_PREF_SIZE);
         nombres.setTooltip(new Tooltip((Optional.ofNullable(roja).orElse("Por definir") + " vs "
                 + Optional.ofNullable(azul).orElse("Por definir"))));
         var izquierda = new VBox(2, eyebrow, nombres);
@@ -798,6 +805,8 @@ public final class LlaveScreen {
     private static Label contexto(String texto) {
         var l = new Label(texto);
         l.getStyleClass().add("llave-contexto");
+        l.setWrapText(true); // la semilla o la línea del bloqueo se leen completas a 1100 px (DSK-150)
+        l.setMinHeight(Region.USE_PREF_SIZE);
         return l;
     }
 
@@ -1003,13 +1012,29 @@ public final class LlaveScreen {
         if (llave == null) {
             return new VBox();
         }
-        var desplazable = new ScrollPane(new Group(llave));
+        // El alto sale del ancho que recibe: la escala depende del ancho y el alto de la llave, de la escala. Pedirlo
+        // después de medir dejaba el área del tamaño de la escala anterior (cortaba la última fila o sobraba espacio).
+        var desplazable = new ScrollPane(new Group(llave)) {
+            @Override
+            public javafx.geometry.Orientation getContentBias() {
+                return javafx.geometry.Orientation.HORIZONTAL;
+            }
+
+            @Override
+            protected double computePrefHeight(double ancho) {
+                double escala = ajuste && ancho > 0
+                        ? escalaAjustada(llave.getPrefWidth(), llave.getPrefHeight(), ancho - MARGEN_BARRA, ALTO_LLAVE)
+                        : llave.getScaleY();
+                // ALTO_LLAVE es lo que se ve de la llave: si no cabe a lo ancho, su barra horizontal va aparte.
+                double barra = ancho > 0 && escala * llave.getPrefWidth() > ancho ? MARGEN_BARRA : 0;
+                return Math.min(ALTO_LLAVE, escala * llave.getPrefHeight() + AIRE_BARRA) + barra
+                        + getInsets().getTop() + getInsets().getBottom();
+            }
+        };
         desplazable.setFitToWidth(false);
         desplazable.setFitToHeight(false);
         desplazable.setPannable(true);
-        // El área mide lo que la llave ya escalada (con aire para la barra de desplazamiento), hasta ALTO_LLAVE.
-        desplazable.prefViewportHeightProperty().bind(javafx.beans.binding.Bindings.min(ALTO_LLAVE,
-                llave.scaleYProperty().multiply(llave.getPrefHeight()).add(32)));
+        llave.scaleYProperty().addListener((o, a, b) -> desplazable.requestLayout()); // el zoom a mano también la mide
         HBox.setHgrow(desplazable, Priority.ALWAYS);
         // Mientras no se toque el zoom, la llave cabe a lo ancho (entre 85 % y 100 %; lo demás se desplaza).
         desplazable.widthProperty().addListener((o, viejo, nuevo) -> {
