@@ -222,7 +222,19 @@ public final class LlaveView extends Pane {
         return club == null || club.isBlank() ? null : club;
     }
 
+    /** Un cruce al que se le quitó a su gente después del sorteo (spec 011 §C). */
+    static final String LIBRE = "Lugar libre";
+    /** La esquina a la que no llegará nadie, porque su cruce quedó libre. */
+    static final String SIN_RIVAL = "Sin rival";
+
+    private static boolean sinNadie(Renglon r) {
+        return LIBRE.equals(r.texto()) || SIN_RIVAL.equals(r.texto());
+    }
+
     private Renglon lugar(int lugar) {
+        if (lugar == 0) {
+            return new Renglon(LIBRE, Tipo.DESCANSO);
+        }
         return new Renglon(nombreDe(lugar), clubDe(lugar), tieneNombre(lugar) ? Tipo.NOMBRE : Tipo.LUGAR, lugar);
     }
 
@@ -240,7 +252,7 @@ public final class LlaveView extends Pane {
                 if (k == 0) {
                     var cruce = llave.primeraRonda().get(j);
                     var abajo = cruce.segundo() == null
-                            ? new Renglon("Descanso", Tipo.DESCANSO)
+                            ? new Renglon(cruce.vacio() ? LIBRE : "Descanso", Tipo.DESCANSO)
                             : lugar(cruce.segundo());
                     c = new Combate(k + 1, nombre, j + 1, jugadores / 2, lugar(cruce.primero()), abajo);
                 } else {
@@ -257,6 +269,9 @@ public final class LlaveView extends Pane {
 
     /** Quién ocupa un lado de la ronda siguiente: el inscrito de un descanso pasa solo; el resto, por definir. */
     private static Renglon pasa(Combate previo) {
+        if (sinNadie(previo.arriba()) && sinNadie(previo.abajo())) {
+            return new Renglon(SIN_RIVAL, Tipo.POR_DEFINIR);
+        }
         return previo.descanso() ? previo.arriba() : new Renglon("Por definir", Tipo.POR_DEFINIR);
     }
 
@@ -276,7 +291,8 @@ public final class LlaveView extends Pane {
     /** El renglón con el nombre {@code nombre}, conservando el lugar del renglón original; «Por definir» si falta. */
     private static Renglon nombreEn(Renglon original, String nombre, String club) {
         if (nombre == null) {
-            return new Renglon("Por definir", Tipo.POR_DEFINIR);
+            // De un cruce libre no llega nadie: no está «por definir».
+            return sinNadie(original) ? original : new Renglon("Por definir", Tipo.POR_DEFINIR);
         }
         return new Renglon(nombre, club != null ? club : original.club(), Tipo.NOMBRE, original.lugar());
     }

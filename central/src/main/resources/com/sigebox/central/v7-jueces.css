@@ -128,3 +128,48 @@
     -fx-text-fill: -sg7-texto-2;
     -fx-opacity: 1;
 }
+
+/* DSK-146 · Sin restos del tema anterior: la lista «Red de esta laptop», los textos de apoyo y los títulos usan
+   componentes compartidos con los tokens anteriores; dentro de Jueces valen lo que su par de la guía v7. */
+.jueces {
+    -sg-surface: -sg7-superficie;
+    -sg-surface-2: -sg7-gris-suave;
+    -sg-line: -sg7-linea;
+    -sg-ink: -sg7-texto;
+    -sg-ink-2: -sg7-texto-2;
+    -sg-ink-3: -sg7-texto-2;
+    -sg-field-border: -sg7-campo;
+    -sg-accent: -sg7-texto;
+    -sg-accent-soft: -sg7-ambar-suave;
+    -sg-pending-ink: -sg7-ambar;
+    -sg-success-soft: -sg7-verde-suave;
+    -sg-success-ink: -sg7-verde;
+    -sg-connected: -sg7-verde;
+    -sg-disconnected: -sg7-texto-2;
+}
+.jueces .combo-box .arrow,
+.jueces .combo-box:hover .arrow,
+.jueces .combo-box:focused .arrow {
+    -fx-background-color: -sg7-texto-2;
+}
+.jueces .label.jueces-aviso {
+    -fx-text-fill: -sg7-texto;
+}
+/* La lista abierta: app.css iguala -fx-accent (el fondo de lo elegido) con -sg-accent, que aquí es el color del texto;
+   sin esto, la red elegida quedaría del color de su fondo. Lo elegido va en marino, como los filtros activos. */
+.jueces { -fx-accent: -sg7-marino; }
+.jueces .combo-box-popup .list-view {
+    -fx-background-color: -sg7-superficie;
+    -fx-border-color: -sg7-linea;
+}
+.jueces .combo-box-popup .list-cell {
+    -fx-background-color: -sg7-superficie;
+    -fx-text-fill: -sg7-texto;
+    -fx-padding: 10px 14px 10px 14px;
+}
+.jueces .combo-box-popup .list-cell:filled:hover { -fx-background-color: -sg7-fondo; }
+.jueces .combo-box-popup .list-cell:filled:selected,
+.jueces .combo-box-popup .list-cell:filled:selected:hover {
+    -fx-background-color: -sg7-marino;
+    -fx-text-fill: -sg7-sobre;
+}

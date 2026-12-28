@@ -1,13 +1,13 @@
 package com.sigebox.central.ui.torneo;
 
+import com.sigebox.central.ui.theme.Modal;
 import com.sigebox.central.ui.theme.Theme;
 import com.sigebox.central.ui.theme.Ui;
 import com.sigebox.core.torneo.Metodo;
-import com.sigebox.core.torneo.ResultadoCombate;
 import com.sigebox.core.torneo.ResultadoCombate.Ganador;
 import com.sigebox.core.torneo.ResultadoCombate.Origen;
 import com.sigebox.core.torneo.ResultadoCombate.Votos;
-import com.sigebox.central.ui.theme.Modal;
+import com.sigebox.core.torneo.ResultadoCombate;
 import java.util.Optional;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.BooleanProperty;
@@ -18,10 +18,9 @@ import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Dialog;
-import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.TextField;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
 
@@ -34,6 +33,7 @@ public final class ResultadoPapelDialog {
 
     static final ButtonType GUARDAR = new ButtonType("Guardar resultado", ButtonBar.ButtonData.OK_DONE);
 
+    private final String pelea;
     private final String roja;
     private final String azul;
     private final int maxRound;
@@ -47,6 +47,12 @@ public final class ResultadoPapelDialog {
 
     /** @param maxRound el round máximo que se puede capturar (el de los rounds del evento) */
     public ResultadoPapelDialog(String roja, String azul, int maxRound) {
+        this("", roja, azul, maxRound);
+    }
+
+    /** @param pelea qué pelea es, «Pelea 7 · Femenil · Sub 15 · 54 kg»; {@code ""} si quien abre no lo dice */
+    ResultadoPapelDialog(String pelea, String roja, String azul, int maxRound) {
+        this.pelea = pelea;
         this.roja = roja;
         this.azul = azul;
         this.maxRound = maxRound;
@@ -152,6 +158,8 @@ public final class ResultadoPapelDialog {
             case AZUL -> "Azul · " + azul;
             case NINGUNO -> "Ninguno";
         }));
+        esquinas.setCellFactory(l -> new CeldaEsquina(esquinas, false));
+        esquinas.setButtonCell(new CeldaEsquina(esquinas, true));
         esquinas.setPromptText("Elige el ganador");
         esquinas.setMaxWidth(Double.MAX_VALUE);
         esquinas.valueProperty().addListener((o, x, y) -> ganador(y));
@@ -198,10 +206,12 @@ public final class ResultadoPapelDialog {
 
         var ganadorCampo = Ui.field("Ganador", esquinas);
         var metodoCampo = Ui.field("Método", metodos);
-        HBox.setHgrow(ganadorCampo, Priority.ALWAYS);
-        HBox.setHgrow(metodoCampo, Priority.ALWAYS);
-        var box = new VBox(16, Ui.body("Lo que escribió la mesa de papel. Queda marcado como papel, con quién y cuándo."),
-                new HBox(16, ganadorCampo, metodoCampo), roundCampo, votacionCampo, falta);
+        var cual = Ui.body(pelea);
+        cual.setManaged(!pelea.isEmpty());
+        cual.setVisible(!pelea.isEmpty());
+        var box = new VBox(16, cual, Ui.support("Lo que escribió la mesa de papel. Queda marcado como papel, con quién y cuándo."),
+                ganadorCampo, metodoCampo, roundCampo, votacionCampo, falta); // el ganador, solo: el nombre va completo
+        box.getStyleClass().add("torneo-dialogo");
         box.setPrefWidth(512);
         return box;
     }
@@ -212,15 +222,22 @@ public final class ResultadoPapelDialog {
         motivo.setPromptText("Ej. se capturó el combate equivocado");
         var conMotivo = Bindings.createBooleanBinding(
                 () -> motivo.getText() != null && !motivo.getText().isBlank(), motivo.textProperty());
-        var aceptado = new Modal("Anular resultado", new VBox(16,
+        var contenido = new VBox(16,
                 Ui.body("El resultado queda anulado, con su motivo, y el avance se rehace. No se borra."),
-                Ui.field("Motivo", motivo)), "Anular resultado").aceptable(conMotivo).mostrar();
+                Ui.field("Motivo", motivo));
+        contenido.getStyleClass().add("torneo-dialogo");
+        var aceptado = new Modal("Anular resultado", contenido, "Anular resultado").aceptable(conMotivo).mostrar();
         return aceptado ? Optional.of(motivo.getText().strip()).filter(s -> !s.isEmpty()) : Optional.empty();
     }
 
     /** Muestra el modal en la misma ventana y devuelve el resultado guardado; vacío si se cancela. */
     static Optional<ResultadoCombate> mostrar(String roja, String azul, int maxRound) {
         return capturar(new ResultadoPapelDialog(roja, azul, maxRound));
+    }
+
+    /** Como el anterior, diciendo qué {@code pelea} es (v7, receta 25). */
+    static Optional<ResultadoCombate> mostrar(String pelea, String roja, String azul, int maxRound) {
+        return capturar(new ResultadoPapelDialog(pelea, roja, azul, maxRound));
     }
 
     /** El modal con {@code d} (quizá ya capturado en parte); vacío si se cancela. */
@@ -235,6 +252,33 @@ public final class ResultadoPapelDialog {
             guardar.setDisable(!listo());
         }
         aceptable.set(listo());
+    }
+
+    /** Una opción de «Ganador»: el cuadro del color de su esquina y el nombre completo (v7, receta 25). */
+    private static final class CeldaEsquina extends ListCell<Ganador> {
+
+        private final ComboBox<Ganador> combo;
+
+        /** Sin valor, el botón dice qué elegir; una celda vacía de la lista no dice nada. */
+        private final boolean boton;
+
+        CeldaEsquina(ComboBox<Ganador> combo, boolean boton) {
+            this.combo = combo;
+            this.boton = boton;
+        }
+
+        @Override
+        protected void updateItem(Ganador g, boolean vacia) {
+            super.updateItem(g, vacia);
+            setText(vacia || g == null ? boton ? combo.getPromptText() : null : combo.getConverter().toString(g));
+            Region cuadro = null;
+            if (!vacia && g != null && g != Ganador.NINGUNO) {
+                cuadro = new Region();
+                cuadro.getStyleClass().add(g == Ganador.ROJA ? "torneo-esquina-red" : "torneo-esquina-blue");
+            }
+            setGraphic(cuadro);
+            setGraphicTextGap(10);
+        }
     }
 
     private static <T> StringConverter<T> conversor(java.util.function.Function<T, String> texto) {

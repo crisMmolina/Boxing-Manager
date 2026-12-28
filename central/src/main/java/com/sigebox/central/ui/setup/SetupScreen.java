@@ -451,6 +451,7 @@ public final class SetupScreen {
     private Node tarjetaDireccion() {
         var grande = new Label(direccion().replace(":", " : "));
         grande.getStyleClass().add("direccion-ip");
+        grande.setMinWidth(Region.USE_PREF_SIZE); // es lo que el juez teclea: nunca se corta; cede la nota (DSK-147)
         var izquierda = new VBox(8, eyebrow("DIRECCIÓN PARA LOS JUECES"), grande);
         var addresses = FightService.localAddresses();
         if (addresses.size() > 1) {

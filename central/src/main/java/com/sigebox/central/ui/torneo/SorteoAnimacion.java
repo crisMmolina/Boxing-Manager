@@ -8,6 +8,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
@@ -81,6 +82,8 @@ final class SorteoAnimacion {
 
     private final Map<Integer, Label> fantasmas = new HashMap<>();
     private final Set<Integer> sinViaje = new HashSet<>();
+    /** La franja de esquina de cada nombre, si su renglón la tiene. */
+    private final Map<Integer, Optional<Node>> franjas = new HashMap<>();
     private final DoubleProperty tiempo = new SimpleDoubleProperty(0);
     private Timeline guion;
     private boolean corriendo;
@@ -227,6 +230,7 @@ final class SorteoAnimacion {
 
     /** El nombre {@code i} con su llegada al {@code p} (0 a 1). */
     private void nombre(int i, double p) {
+        pintarFranja(i, p >= 1); // el color de la esquina llega con el nombre (v7, receta 23)
         if (p <= 0 || p >= 1) {
             quitarFantasma(i);
             opacidad(i, p >= 1 ? 1 : 0);
@@ -258,6 +262,21 @@ final class SorteoAnimacion {
                 hermano.setOpacity(o);
             }
         }
+    }
+
+    private void pintarFranja(int i, boolean pintada) {
+        franjas.computeIfAbsent(i, n -> franja(nombres.get(n))).ifPresent(f -> f.setOpacity(pintada ? 1 : 0));
+    }
+
+    /** La franja del renglón de {@code nombre} ({@code LlaveView}); un descanso no tiene. */
+    private static Optional<Node> franja(Node nombre) {
+        for (var p = nombre.getParent(); p != null; p = p.getParent()) {
+            if (p.getStyleClass().contains("llave-renglon")) {
+                return p.getChildrenUnmodifiable().stream().filter(n -> n.getStyleClass().stream()
+                        .anyMatch(c -> c.startsWith("llave-franja-"))).findFirst();
+            }
+        }
+        return Optional.empty();
     }
 
     /** El nombre que vuela del panel a su lugar en la capa de encima; {@code null} si no se puede dibujar. */
@@ -397,6 +416,7 @@ final class SorteoAnimacion {
         }
         for (int i = 0; i < nombres.size(); i++) {
             opacidad(i, 1);
+            pintarFranja(i, true);
         }
         for (var lista : List.of(nombres, cruces, pasan)) {
             for (var n : lista) {
