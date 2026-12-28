@@ -19,6 +19,7 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -30,6 +31,7 @@ import javax.imageio.ImageIO;
 import org.dhatim.fastexcel.reader.ReadableWorkbook;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.openpdf.text.pdf.PdfReader;
 
 /**
  * DSK-141 (spec 014 §E, punto 11): el logo va en todos los PDF y Excel, sin encimarse con el título ni tapar celdas. El
@@ -175,9 +177,68 @@ class MarcaEnArchivosTest {
         assertTrue(ancho.find() && Double.parseDouble(ancho.group(1)) >= division.length(), "columna A");
     }
 
+    /** Un texto pintado en el encabezado: dónde empieza, su línea base, su cuerpo y su ancho. */
+    private record Pintado(String texto, float x, float y, float cuerpo, float ancho) { }
+
+    private static final Pattern PINTADO = Pattern.compile(
+            "1 0 0 1 (-?[0-9.]+) ([0-9.]+) Tm\\s+/F\\d+ ([0-9.]+) Tf\\s+(?:[0-9. ]+rg\\s+)?\\((.*?)\\)Tj");
+
+    /** Lo que el PDF pinta en el encabezado de su primera página, de «Box Central» al filete, en orden. */
+    private static List<Pintado> encabezado(byte[] pdf) throws Exception {
+        var reader = new PdfReader(pdf);
+        var pagina = new String(reader.getPageContent(1), StandardCharsets.ISO_8859_1);
+        reader.close();
+        int desde = pagina.lastIndexOf("BT", pagina.indexOf("(Box Central)"));
+        var out = new ArrayList<Pintado>();
+        var m = PINTADO.matcher(pagina.substring(desde, pagina.indexOf(" RG", desde)));
+        while (m.find()) {
+            float cuerpo = Float.parseFloat(m.group(3));
+            // «Box Central» y el dato de arriba van en ExtraBold; las líneas de abajo, en Medium.
+            var fuente = out.size() == 1 ? HojaMembretada.MONTSERRAT_MEDIUM : HojaMembretada.MONTSERRAT_EXTRABOLD;
+            out.add(new Pintado(m.group(4), Float.parseFloat(m.group(1)), Float.parseFloat(m.group(2)), cuerpo,
+                    fuente.getWidthPoint(m.group(4), cuerpo)));
+        }
+        return out;
+    }
+
+    /** En la hoja de verdad: ningún renglón de la derecha llega al bloque de la izquierda ni se pinta sobre otro. */
+    @Test
+    void elMembreteNoSeEncimaConElTitulo() throws Exception {
+        var largo = LARGO + " · " + LARGO;
+        var hojas = new LinkedHashMap<String, byte[]>();
+        for (var nombre : List.of("Copa Inventada", LARGO, largo)) {
+            hojas.put("evento · " + nombre, new ExportService(RELOJ).pdf(evento(nombre)));
+            hojas.put("avance · " + nombre, avance(nombre).pdf(RELOJ));
+            hojas.put("sesión · " + nombre, new ReporteSesion(nombre, 1, "20/12/2026 16:15", peleas()).pdf(RELOJ));
+            hojas.put("llave · " + nombre,
+                    new ReporteLlave(nombre, nombre, "20/12/2026", 2, combates(), "Ana Ficticia").pdf(RELOJ));
+        }
+        for (var hoja : hojas.entrySet()) {
+            var que = hoja.getKey();
+            var textos = encabezado(hoja.getValue());
+            assertTrue(textos.size() >= 4, que + ": " + textos);
+            assertEquals("Box Central", textos.get(0).texto(), que);
+            float izquierda = Math.max(textos.get(0).x() + textos.get(0).ancho(), textos.get(1).x() + textos.get(1).ancho());
+            var derecha = textos.subList(2, textos.size());
+            for (int i = 0; i < derecha.size(); i++) {
+                var t = derecha.get(i);
+                assertTrue(t.x() >= izquierda + 8, que + ": se encima con «Box Central»: " + t);
+                assertTrue(t.cuerpo() >= 10, que + ": se lee impreso: " + t);
+                if (i > 0) {
+                    var arriba = derecha.get(i - 1);
+                    assertTrue(arriba.y() - t.y() >= t.cuerpo(), que + ": renglones encimados: " + arriba + " " + t);
+                }
+            }
+        }
+        // El nombre largo del evento sale completo, en dos renglones; lo que ni así cabe termina en «...».
+        var completo = encabezado(hojas.get("evento · " + LARGO));
+        assertEquals(LARGO, completo.get(2).texto() + " " + completo.get(3).texto());
+        assertTrue(encabezado(hojas.get("evento · " + largo)).get(3).texto().endsWith("..."));
+    }
+
     /** El dato de la derecha se achica, luego baja a dos renglones y solo entonces se corta: nunca llega al de la app. */
     @Test
-    void elMembreteNoSeEncimaConElTitulo() {
+    void elDatoDeLaDerechaSeAjustaASuAncho() {
         var corto = HojaMembretada.ajustar("Pelea 12", 300);
         assertEquals(List.of("Pelea 12"), corto.renglones());
         assertEquals(16, corto.cuerpo());
