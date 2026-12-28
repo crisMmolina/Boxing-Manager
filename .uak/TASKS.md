@@ -4278,6 +4278,28 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.db.*' --tests '*RestaurarAppTest' --tests 'com.sigebox.central.ui.inicio.*' --tests '*LabelsTest'`
 - **Next step:** `RestaurarTest`: restaurar un archivo de texto y comprobar que la base sigue igual
 
+## DSK-151 · Tras restaurar un respaldo no queda nada de la base anterior
+
+- **Type:** fix
+- **Priority:** P1
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/014-correcciones-uso/spec.md · punto 10 · revisión de seguridad de DSK-134 (a6af0a88)
+- **Depends on:** DSK-134, DSK-149
+- **Paths:** central/src/main/java/com/sigebox/central/service/PeleasDelEvento.java, central/src/main/java/com/sigebox/central/server/JudgeHub.java, central/src/main/java/com/sigebox/central/App.java, central/src/main/java/com/sigebox/central/db/Respaldo.java, central/src/main/java/com/sigebox/central/ui/inicio/RespaldoAccion.java, docs/runbook.md, central/src/test/java/com/sigebox/central/server/TrasRestaurarTest.java, central/src/test/java/com/sigebox/central/db/RespaldoManipuladoTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/db/Database.java, central/src/main/java/com/sigebox/central/db/ResultadoRepository.java, central/src/main/java/com/sigebox/central/ui/result/ReporteDelEvento.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Después de restaurar, la lista de peleas del evento y su reporte salen de la base restaurada, sin esperar a otra escritura
+  - Al restaurar se cierran todas las conexiones de jueces, también las que estaban pasando de una pelea a otra: ninguna guarda una tarjeta sin que la aprueben otra vez
+  - Un respaldo con un contador o un id que impediría guardar tarjetas o líneas de bitácora, o con un resultado que no se puede leer, se rechaza antes de tocar la base y el mensaje dice la causa real
+  - Antes de confirmar se avisa si el respaldo trae una pelea sin cerrar; ningún mensaje muestra la ruta de un archivo temporal
+  - Una copia a mano que puede haber perdido lo último (modo WAL sin su `-wal`) se avisa antes de restaurar
+  - Un respaldo a medio guardar que quedó junto a la base se borra al arrancar, solo si es de la central y tiene más de un día
+  - Las pruebas existentes siguen verdes sin editarlas; security-reviewer sin hallazgos que bloqueen
+- **Tests:** trasRestaurarLaListaSaleDeLaBaseRestaurada, unTelefonoEnTraspasoNoGuardaTrasRestaurar, unContadorAlTopeSeRechaza, unResultadoIlegibleSeRechaza, seAvisaSiTraeUnaPeleaSinCerrar
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.db.*' --tests 'com.sigebox.central.server.*' --tests 'com.sigebox.central.service.*' --tests 'com.sigebox.central.RestaurarAppTest'`
+- **Next step:** `TrasRestaurarTest`: leer la lista, guardar, cerrar una pelea, leer, restaurar y volver a leer
+
 ## DSK-135 · Sesiones se explica sola: qué ronda es, qué falta y quién espera rival
 
 - **Type:** feature
