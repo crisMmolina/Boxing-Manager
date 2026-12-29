@@ -404,17 +404,21 @@ public final class App {
             SesionesScreen.register(screens, torneo, sesiones, id -> show(screens, root, content, id),
                     SesionesScreen.acciones(() -> show(screens, root, content, JUECES)));
             var current = new String[1];
-            screens.onChange(s -> {
-                current[0] = s.id();
-                Nav.apply(bar, s.id()); // spec 005: Inicio sin barra del evento
-                bar.setDisable(TermsScreen.ID.equals(s.id()));
-                refreshNav(bar, s.id(), flow, service, delEvento, rounds, fightId);
+            Runnable chip = () -> {
                 try {
                     conexion(bar, peleas.findActive(), setup.direccion());
                 } catch (RuntimeException e) {
                     bar.showConexion(null, 0, ""); // el chip nunca tumba la navegación
                 }
+            };
+            screens.onChange(s -> {
+                current[0] = s.id();
+                Nav.apply(bar, s.id()); // spec 005: Inicio sin barra del evento
+                bar.setDisable(TermsScreen.ID.equals(s.id()));
+                refreshNav(bar, s.id(), flow, service, delEvento, rounds, fightId);
+                chip.run();
             });
+            setup.alCambiarDireccion(chip); // DSK-154: con Jueces abierta, la barra dice la misma IP
 
             show(screens, root, content, firstScreen(gate));
             scene.setRoot(root);

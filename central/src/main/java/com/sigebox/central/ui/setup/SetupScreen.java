@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
@@ -68,12 +69,21 @@ public final class SetupScreen {
     private final Map<String, FightService.Invitation> invitations = new ConcurrentHashMap<>();
     /** Códigos de vuelta (DSK-055) por lugar; se emiten solo al pulsar «Nuevo código». */
     private final Map<String, FightService.Invitation> rejoins = new ConcurrentHashMap<>();
+    /** La red preferida: la que eligió la mesa o, si no eligió, la primera que se dio. */
     private volatile String host;
+    /** La IP que llevan los QR dibujados; se escribe en el hilo de JavaFX. */
+    private volatile String dibujada;
+    /** Lo que da {@link FightService#localAddresses} cuando la laptop no tiene ninguna red. */
+    private static final String SIN_RED = "127.0.0.1";
     /** Lleva a Evento (spec 005 §Jueces); sin él, la pantalla sin pelea no tiene botón. */
     private volatile Runnable toEvento;
     /** Número de pelea del evento (spec 012); por defecto, ninguno. Ver {@link #alNumeroDePelea}. */
     private volatile Function<String, Optional<Integer>> numeroDePelea = id -> Optional.empty();
     private volatile ElegirPelea.Cambio cambio;
+    /** Las IP de la laptop, la más probable primero; las pruebas ponen las suyas. */
+    private volatile Supplier<List<String>> redes = FightService::localAddresses;
+    /** Avisa que la dirección para los jueces cambió (DSK-154); corre en el hilo de JavaFX. */
+    private volatile Runnable alCambiarDireccion = () -> { };
 
     /** Lo que la pantalla dibuja; con otro valor se redibuja, con el mismo no se pierde el foco. */
     private record Snapshot(Pelea pelea, List<Integer> connected, List<FightService.Seat> seats,
@@ -108,6 +118,15 @@ public final class SetupScreen {
      */
     public void alNumeroDePelea(Function<String, Optional<Integer>> numero) {
         this.numeroDePelea = numero;
+    }
+
+    /** DSK-154: corre {@code aviso} cuando la laptop cambia de red y la dirección para los jueces es otra. */
+    public void alCambiarDireccion(Runnable aviso) {
+        this.alCambiarDireccion = aviso;
+    }
+
+    void redes(Supplier<List<String>> redes) {
+        this.redes = redes;
     }
 
     /** DSK-132: «Cambiar pelea» junto a «Iniciar pelea →» mientras no se abra el primer round. */
@@ -183,6 +202,7 @@ public final class SetupScreen {
                 return;
             }
             var id = s.pelea().id();
+            adoptar(host()); // la de ahora: la mesa pudo elegir otra desde la lectura
             Ui.next(next, nextStep(s));
             header.paso(2, numeroDePelea.apply(id).orElse(null)).context(contexto(s.pelea()));
             estados.clear();
@@ -242,7 +262,7 @@ public final class SetupScreen {
             hub.huellaDelLugar(id, seat.seat()).ifPresent(h -> huellas.put(seat.seat(), h));
         }
         var cambioActual = cambio;
-        return new Snapshot(active.get(), connected, seats, List.copyOf(invitations.values()), host,
+        return new Snapshot(active.get(), connected, seats, List.copyOf(invitations.values()), host(),
                 List.copyOf(rejoins.values()), Map.copyOf(replacements), Map.copyOf(enlaces), Map.copyOf(huellas),
                 cambioActual != null && cambioActual.sePuede().test(id));
     }
@@ -479,7 +499,7 @@ public final class SetupScreen {
         grande.getStyleClass().add("direccion-ip");
         grande.setMinWidth(Region.USE_PREF_SIZE); // es lo que el juez teclea: nunca se corta; cede la nota (DSK-147)
         var izquierda = new VBox(8, eyebrow("DIRECCIÓN PARA LOS JUECES"), grande);
-        var addresses = FightService.localAddresses();
+        var addresses = redes.get();
         if (addresses.size() > 1) {
             // Con varias redes, la laptop elige cuál da a los jueces; el QR lleva esa IP.
             var choose = new ComboBox<>(FXCollections.observableArrayList(addresses));
@@ -531,11 +551,32 @@ public final class SetupScreen {
         return host() + ":" + port;
     }
 
+    /**
+     * La IP que se da ahora: la preferida mientras la laptop la tenga; si no, la más probable (DSK-154). Así regresa
+     * sola cuando el hotspot vuelve, aunque haya otro adaptador. Sin ninguna red se queda la última dibujada: un corte
+     * breve no cambia los QR.
+     */
     private String host() {
-        if (host == null) {
-            host = FightService.localAddresses().getFirst();
+        var preferida = host;
+        var activas = redes.get();
+        var ultima = dibujada;
+        if (SIN_RED.equals(activas.getFirst())) {
+            return ultima == null ? SIN_RED : ultima;
         }
-        return host;
+        return preferida != null && activas.contains(preferida) ? preferida : activas.getFirst();
+    }
+
+    /** Al dibujar: si la IP cambió, olvida los QR (la llevan dentro) y avisa. En el hilo de JavaFX. */
+    private void adoptar(String actual) {
+        if (host == null && !SIN_RED.equals(actual)) {
+            host = actual;
+        }
+        boolean otra = dibujada != null && !dibujada.equals(actual);
+        dibujada = actual;
+        if (otra) {
+            olvidarCodigos();
+            alCambiarDireccion.run();
+        }
     }
 
     private static String key(String fightId, int seat) {
