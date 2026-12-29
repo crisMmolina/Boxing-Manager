@@ -4751,17 +4751,19 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 0.25 d
 - **Rubric / Spec:** docs/specs/014-correcciones-uso/ · docs/specs/008-box-central/spec.md §Volver al lugar · encontrado al comprobar el runbook (PR #382)
 - **Depends on:** none
-- **Paths:** android/app/src/main/java/com/sigebox/juez/finalcard/AutoFinalCard.java, android/app/src/test/java/com/sigebox/juez/finalcard/AutoFinalCardRepuestoTest.java, central/src/test/java/com/sigebox/central/server/RepuestoTarjetaFinalTest.java
-- **Reads:** android/app/src/main/java/com/sigebox/juez/score/OwnCards.java, central/src/main/java/com/sigebox/central/server/JudgeHub.java
+- **Paths:** android/app/src/main/java/com/sigebox/juez/finalcard/AutoFinalCard.java, android/app/src/main/java/com/sigebox/juez/finalcard/FinalCardStatus.java, android/app/src/main/java/com/sigebox/juez/score/OwnCards.java, docs/specs/004-eventos/plan.md, android/app/src/test/java/com/sigebox/juez/finalcard/AutoFinalCardRepuestoTest.java, central/src/test/java/com/sigebox/central/server/RepuestoTarjetaFinalTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/server/JudgeHub.java
 - **Freeze-Allowed:** no
 - **Acceptance:**
   - Un teléfono sin rounds en su bandeja arma la tarjeta final con las tarjetas propias que trae el `STATE`, tanto si llega con la pelea terminada como a media pelea (prueba)
   - Lo que el juez marcó en ese teléfono manda siempre sobre el `STATE`; un round sin `ACK` hace esperar; si falta un round en los dos lados no se manda (prueba)
-  - Las tarjetas de una pelea o de otro lugar nunca se usan (prueba)
+  - Las tarjetas de una pelea o de otro lugar nunca se usan, tampoco las que ese teléfono mandó desde otro lugar (prueba)
+  - Si la central rechazó un round marcado en ese teléfono y guarda otro puntaje, no se firma (prueba)
+  - El repuesto firma los rounds que la central ya tenía de ese lugar sin que el juez los confirme otra vez; queda escrito en la tabla de amenazas de `docs/specs/004-eventos/plan.md`
   - La central deja cambiar el teléfono tras el último round y acepta la tarjeta final firmada con la llave nueva (prueba; la central no cambia)
   - `core` y el protocolo no cambian; revisión de security-reviewer
-- **Tests:** elRepuestoQueLlegaConLaPeleaTerminadaMandaLaTarjetaFinal, elRepuestoAMediaPeleaJuntaLosRoundsDeLaCentralConLosSuyos, loQueElJuezMarcoEnEsteTelefonoMandaSobreElState, elRepuestoAprobadoTrasElUltimoRoundFirmaConLasTarjetasQueLeDevuelveLaCentral
-- **Verify:** `android/gradlew -p android :app:testDebugUnitTest --tests 'com.sigebox.juez.finalcard.*' && central/gradlew -p central test --tests '*RepuestoTarjetaFinalTest' --tests '*JudgeHubVueltaTest'`
+- **Tests:** elRepuestoQueLlegaConLaPeleaTerminadaMandaLaTarjetaFinal, elRepuestoAMediaPeleaJuntaLosRoundsDeLaCentralConLosSuyos, loQueElJuezMarcoEnEsteTelefonoMandaSobreElState, unRoundRechazadoNoSeFirmaConOtroPuntaje, elRepuestoAprobadoTrasElUltimoRoundFirmaConLasTarjetasQueLeDevuelveLaCentral
+- **Verify:** `android/gradlew -p android :app:testDebugUnitTest --tests 'com.sigebox.juez.finalcard.*' --tests 'com.sigebox.juez.score.*' && central/gradlew -p central test --tests '*RepuestoTarjetaFinalTest' --tests '*JudgeHubVueltaTest'`
 - **Next step:** `AutoFinalCardRepuestoTest`: bandeja vacía, `STATE` terminado con tres tarjetas y se espera una tarjeta final
 
 ## DSK-153 · Una pelea cerrada sin ganador no detiene su llave
@@ -4794,8 +4796,8 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Estimate:** 0.25 d
 - **Rubric / Spec:** docs/specs/014-correcciones-uso/ · visto en uso el 2026-12-29: la central mostraba una IP del día anterior y ningún teléfono la encontraba
 - **Depends on:** none
-- **Paths:** central/src/main/java/com/sigebox/central/ui/setup/SetupScreen.java, central/src/test/java/com/sigebox/central/ui/setup/DireccionDeRedTest.java
-- **Reads:** central/src/main/java/com/sigebox/central/service/FightService.java#localAddresses, central/src/main/java/com/sigebox/central/App.java
+- **Paths:** central/src/main/java/com/sigebox/central/ui/setup/SetupScreen.java, central/src/main/java/com/sigebox/central/App.java, central/src/test/java/com/sigebox/central/ui/setup/DireccionDeRedTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/service/FightService.java#localAddresses
 - **Freeze-Allowed:** no
 - **Acceptance:**
   - Si la IP que muestra la central ya no es de la laptop, Jueces, la barra lateral y la ayuda pasan solas a la IP actual, sin reiniciar (prueba)
