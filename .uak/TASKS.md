@@ -4782,6 +4782,26 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
   - La llave sigue sin poder desbloquearse, y el motivo no dice que hay una pelea en vivo (prueba)
   - «Sin ganador» queda en la tabla de estados de `docs/DESIGN.md`; capturas en claro y oscuro y design-critic SHIP
   - `docs/runbook.md` (después de fusionar el PR #382) deja de avisar de las dos fallas y dice que cada teléfono necesita el APK nuevo
+  - `docs/runbook.md` dice qué hacer si la IP de la laptop cambia (DSK-154): los jueces ya unidos vuelven con «Nuevo código» y la dirección nueva
 - **Tests:** unaPeleaCerradaSinGanadorNoSigueEnVivoYSeCapturaEnPapel, alAnularElPapelVuelveASinGanador, laPeleaCerradaSinGanadorOfreceSoloCapturarElPapel, elCombateSinGanadorSeCapturaEnPapelYSuGanadorAvanza, elEventoDiceSinGanadorYPideCapturarSuPapel
 - **Verify:** `central/gradlew -p central test --tests '*SinGanadorTest' --tests 'com.sigebox.central.service.*' --tests 'com.sigebox.central.ui.torneo.*' --tests 'com.sigebox.central.ui.funcion.*' --tests 'com.sigebox.central.export.*'`
 - **Next step:** `PeleaSinGanadorTest`: cerrar en vivo con «Sin decisión» y esperar «Sin ganador»
+
+## DSK-154 · La dirección para los jueces sigue a la red de la laptop
+
+- **Type:** bug
+- **Priority:** P0
+- **Estimate:** 0.25 d
+- **Rubric / Spec:** docs/specs/014-correcciones-uso/ · visto en uso el 2026-12-29: la central mostraba una IP del día anterior y ningún teléfono la encontraba
+- **Depends on:** none
+- **Paths:** central/src/main/java/com/sigebox/central/ui/setup/SetupScreen.java, central/src/test/java/com/sigebox/central/ui/setup/DireccionDeRedTest.java
+- **Reads:** central/src/main/java/com/sigebox/central/service/FightService.java#localAddresses, central/src/main/java/com/sigebox/central/App.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Si la IP que muestra la central ya no es de la laptop, Jueces, la barra lateral y la ayuda pasan solas a la IP actual, sin reiniciar (prueba)
+  - Los QR y los códigos se emiten otra vez con la IP nueva (prueba)
+  - Si la red elegida en «Red de esta laptop» sigue activa, no cambia aunque aparezca otra (prueba)
+  - Un corte breve sin ninguna red no cambia la dirección ni los códigos (prueba)
+- **Tests:** alCambiarLaRedLaDireccionYLosQrUsanLaIpNueva, laRedElegidaSeConservaMientrasSigaActiva, unCorteBreveNoCambiaLaDireccionNiLosCodigos
+- **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.setup.*' --tests '*LiveRefreshTest'`
+- **Next step:** `DireccionDeRedTest`: abrir Jueces con una IP, cambiar la lista de IP y esperar la nueva
