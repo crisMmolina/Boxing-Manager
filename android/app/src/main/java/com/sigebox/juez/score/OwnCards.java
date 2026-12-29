@@ -38,6 +38,15 @@ public final class OwnCards {
 
     /** Hace I/O: llamar fuera del hilo principal. */
     public static Map<Integer, Row> load(SupportSQLiteDatabase db, String fightId) {
+        return load(db, fightId, null, new HashMap<>());
+    }
+
+    /**
+     * Las tarjetas mandadas desde {@code seat} (cualquiera si es {@code null}). En {@code rejected} deja, por round,
+     * la última que la central rechazó: el juez la marcó, aunque no cuente. Hace I/O.
+     */
+    public static Map<Integer, Row> load(SupportSQLiteDatabase db, String fightId, Integer seat,
+            Map<Integer, Row> rejected) {
         Map<Integer, Row> rows = new HashMap<>();
         try (Cursor cursor = db.query("SELECT message_id, payload, acked, ack_ok, ack_status FROM outbox"
                 + " WHERE type = ? ORDER BY created_at, rowid", new Object[] {SubmitRound.TYPE})) {
@@ -49,12 +58,14 @@ public final class OwnCards {
                     continue;
                 }
                 SubmitRound submit = (SubmitRound) message;
-                if (!fightId.equals(submit.fightId())) {
+                if (!fightId.equals(submit.fightId()) || (seat != null && !seat.equals(submit.seat()))) {
                     continue;
                 }
                 boolean acked = cursor.getInt(2) != 0;
                 boolean ok = !cursor.isNull(3) && cursor.getInt(3) != 0;
                 if (acked && !ok) {
+                    rejected.put(submit.round(),
+                            new Row(submit.round(), submit.red(), submit.blue(), null, cursor.getString(0)));
                     continue;
                 }
                 ScoreUi.CardStatus status = acked

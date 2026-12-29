@@ -36,8 +36,9 @@ import java.util.function.Supplier;
  * teléfono no estaba aprobado), la vuelve a mandar cuando la pelea termina; con cualquier otro rechazo, no.
  *
  * <p>Un teléfono de repuesto no tiene en su bandeja los rounds que mandó el anterior (AND-059): los toma de las
- * tarjetas propias que trae el {@code STATE}. Solo llenan un round que la bandeja no tiene; lo que el juez marcó en
- * este teléfono manda siempre, también sin {@code ACK}, y si la central guarda otra cosa rechaza la firma.
+ * tarjetas propias que trae el {@code STATE}. Solo llenan un round que el juez no marcó en este teléfono desde este
+ * lugar: lo que marcó manda siempre, también sin {@code ACK}. Si la central rechazó un round y guarda otro puntaje, no
+ * firma: el juez nunca queda firmando algo distinto de lo que marcó aquí.
  */
 public final class AutoFinalCard implements JudgeListener {
 
@@ -65,7 +66,7 @@ public final class AutoFinalCard implements JudgeListener {
     private List<State.OwnCard> received = List.of();
 
     /**
-     * Pelea → tarjetas finales que debe tener la bandeja tras el último envío de este proceso; solo en {@code io}.
+     * Pelea y lugar → tarjetas finales que debe tener la bandeja tras el último envío de este proceso; solo en {@code io}.
      * Cubre el rato en que {@code submit} aún no la escribe.
      */
     private final Map<String, Integer> submitted = new HashMap<>();
@@ -160,16 +161,22 @@ public final class AutoFinalCard implements JudgeListener {
             return; // un STATE de otra pelea u otro lugar no hace firmar nada
         }
         SupportSQLiteDatabase database = db.get();
-        FinalCardStatus status = FinalCardStatus.load(database, fight);
-        Integer expected = submitted.get(fight);
+        FinalCardStatus status = FinalCardStatus.load(database, fight, judgeSeat);
+        String key = fight + "/" + judgeSeat;
+        Integer expected = submitted.get(key);
         if (expected != null && status.count < expected) {
             return; // el envío anterior aún no llega a la bandeja
         }
         if (status.stored && !(retry && status.retryable)) {
             return;
         }
-        Map<Integer, OwnCards.Row> all = OwnCards.load(database, fight);
+        Map<Integer, OwnCards.Row> rejected = new HashMap<>();
+        Map<Integer, OwnCards.Row> all = OwnCards.load(database, fight, judgeSeat, rejected);
         for (State.OwnCard card : known) {
+            OwnCards.Row marked = rejected.get(card.round());
+            if (marked != null && !(card.red().equals(marked.red) && card.blue().equals(marked.blue))) {
+                continue; // la central guarda otro puntaje: ese round queda sin tarjeta y no se firma
+            }
             all.putIfAbsent(card.round(), new OwnCards.Row(card.round(), card.red(), card.blue(),
                     ScoreUi.CardStatus.from(card.status()), null));
         }
@@ -182,7 +189,7 @@ public final class AutoFinalCard implements JudgeListener {
             rows.put(round, row);
         }
         SubmitFinalCard card = FinalCard.build(fight, judgeSeat, FinalCard.toOwnCards(rows), signer);
-        submitted.put(fight, status.count + 1);
+        submitted.put(key, status.count + 1);
         submitter.submit(card);
     }
 }

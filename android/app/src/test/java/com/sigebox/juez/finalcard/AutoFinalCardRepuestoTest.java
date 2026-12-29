@@ -196,4 +196,47 @@ public class AutoFinalCardRepuestoTest {
                 EstadoRound.CERRADO, List.of(card(1, 10, 9), card(2, 10, 9), card(3, 10, 9)), false));
         assertEquals(0, finals().size());
     }
+
+    /** El juez marcó 10-9 sin conexión, la mesa capturó otro puntaje y la central rechazó el del juez. */
+    @Test
+    public void unRoundRechazadoNoSeFirmaConOtroPuntaje() {
+        send(1, true);
+        send(2, true);
+        SubmitRound third = send(3, false);
+        auto.onMessage(state(EstadoPelea.TERMINADA, 3, EstadoRound.CERRADO, card(1, 10, 9), card(2, 10, 9),
+                new State.OwnCard(3, 8, 10, EstadoTarjeta.CAPTURADA)));
+        Ack rejected = new Ack(third.id(), false, null, Ack.Error.ROUND_NOT_OPEN);
+        outbox.onAck(rejected);
+        auto.onMessage(rejected);
+        assertEquals("el juez nunca marcó 8-10", 0, finals().size());
+    }
+
+    @Test
+    public void unRoundRechazadoSeFirmaSiLaCentralTieneElMismoPuntaje() {
+        send(1, true);
+        send(2, true);
+        SubmitRound third = send(3, false);
+        outbox.onAck(new Ack(third.id(), false, null, Ack.Error.ROUND_NOT_OPEN));
+        auto.onMessage(state(EstadoPelea.TERMINADA, 3, EstadoRound.CERRADO, card(1, 10, 9), card(2, 10, 9),
+                card(3, 10, 9)));
+        assertFinal(card(1, 10, 9), card(2, 10, 9), card(3, 10, 9));
+    }
+
+    /** El mismo teléfono fue antes el juez 1 de esta pelea y ya había mandado su tarjeta final. */
+    @Test
+    public void loQueMandoDesdeOtroLugarNoCuentaParaEste() {
+        for (int round = 1; round <= 3; round++) {
+            SubmitRound other = new SubmitRound("F1", 1, round, 8, 10);
+            outbox.enqueue(other);
+            outbox.onAck(new Ack(other.id(), true, EstadoTarjeta.ENVIADA, null));
+        }
+        SubmitFinalCard previous = FinalCard.build("F1", 1,
+                List.of(card(1, 8, 10), card(2, 8, 10), card(3, 8, 10)), this::sign);
+        outbox.enqueue(previous);
+        outbox.onAck(new Ack(previous.id(), true, null, null));
+
+        auto.onMessage(state(EstadoPelea.TERMINADA, 3, EstadoRound.CERRADO, card(1, 10, 9), card(2, 10, 9),
+                card(3, 10, 9)));
+        assertFinal(card(1, 10, 9), card(2, 10, 9), card(3, 10, 9));
+    }
 }

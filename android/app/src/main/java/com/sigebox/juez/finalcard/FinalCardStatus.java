@@ -48,6 +48,11 @@ public final class FinalCardStatus {
 
     /** Hace I/O: llamar fuera del hilo principal. */
     public static FinalCardStatus load(SupportSQLiteDatabase db, String fightId) {
+        return load(db, fightId, null);
+    }
+
+    /** Solo las mandadas desde {@code seat} (cualquiera si es {@code null}). Hace I/O. */
+    public static FinalCardStatus load(SupportSQLiteDatabase db, String fightId, Integer seat) {
         FinalCardStatus status = new FinalCardStatus(State.NOT_SENT, null, false, false);
         int count = 0;
         try (Cursor cursor = db.query("SELECT message_id, payload, acked, ack_ok, ack_error FROM outbox"
@@ -59,7 +64,8 @@ public final class FinalCardStatus {
                 } catch (RuntimeException e) {
                     continue;
                 }
-                if (!fightId.equals(((SubmitFinalCard) message).fightId())) {
+                SubmitFinalCard card = (SubmitFinalCard) message;
+                if (!fightId.equals(card.fightId()) || (seat != null && !seat.equals(card.seat()))) {
                     continue;
                 }
                 status = fromRow(cursor);
