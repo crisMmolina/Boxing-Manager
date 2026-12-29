@@ -19,6 +19,7 @@ import com.sigebox.juez.score.OwnCards;
 import com.sigebox.juez.score.ScoreUi;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
@@ -33,6 +34,10 @@ import java.util.function.Supplier;
  * {@code STATE}. Espera a que cada round programado tenga su {@code ACK}; una terminación anticipada (faltan rounds)
  * no manda tarjeta. Nunca la manda dos veces. Si la central la rechazó porque la pelea aún no estaba terminada (o el
  * teléfono no estaba aprobado), la vuelve a mandar cuando la pelea termina; con cualquier otro rechazo, no.
+ *
+ * <p>Un teléfono de repuesto no tiene en su bandeja los rounds que mandó el anterior (AND-059): los toma de las
+ * tarjetas propias que trae el {@code STATE}. Solo llenan un round que la bandeja no tiene; lo que el juez marcó en
+ * este teléfono manda siempre, también sin {@code ACK}, y si la central guarda otra cosa rechaza la firma.
  */
 public final class AutoFinalCard implements JudgeListener {
 
@@ -56,6 +61,8 @@ public final class AutoFinalCard implements JudgeListener {
     private boolean ended;
     /** La central ya dio la pelea por terminada ({@code FIGHT_ENDED} o {@code STATE}): se puede reintentar. */
     private boolean over;
+    /** Las tarjetas propias del último {@code STATE} de {@link #fightId}; la lista no cambia. */
+    private List<State.OwnCard> received = List.of();
 
     /**
      * Pelea → tarjetas finales que debe tener la bandeja tras el último envío de este proceso; solo en {@code io}.
@@ -109,6 +116,7 @@ public final class AutoFinalCard implements JudgeListener {
             fightId = state.fightId();
             seat = state.seat();
             rounds = state.rounds();
+            received = List.copyOf(state.cards());
             boolean terminated = state.fightStatus() == EstadoPelea.TERMINADA
                     || state.fightStatus() == EstadoPelea.CERRADA;
             over = over || (terminated && !state.finalCardSent());
@@ -128,6 +136,7 @@ public final class AutoFinalCard implements JudgeListener {
             }
         } else if (message instanceof NextFight) {
             fightId = null;
+            received = List.of();
             ended = false;
             over = false;
             return;
@@ -140,11 +149,12 @@ public final class AutoFinalCard implements JudgeListener {
             int judgeSeat = seat;
             int total = rounds;
             boolean retry = over;
-            io.execute(() -> trySend(fight, judgeSeat, total, retry));
+            List<State.OwnCard> known = received;
+            io.execute(() -> trySend(fight, judgeSeat, total, retry, known));
         }
     }
 
-    private void trySend(String fight, int judgeSeat, int total, boolean retry) {
+    private void trySend(String fight, int judgeSeat, int total, boolean retry, List<State.OwnCard> known) {
         SessionEntity paired = session.get();
         if (paired == null || !fight.equals(paired.fightId) || paired.seat != judgeSeat) {
             return; // un STATE de otra pelea u otro lugar no hace firmar nada
@@ -159,6 +169,10 @@ public final class AutoFinalCard implements JudgeListener {
             return;
         }
         Map<Integer, OwnCards.Row> all = OwnCards.load(database, fight);
+        for (State.OwnCard card : known) {
+            all.putIfAbsent(card.round(), new OwnCards.Row(card.round(), card.red(), card.blue(),
+                    ScoreUi.CardStatus.from(card.status()), null));
+        }
         Map<Integer, OwnCards.Row> rows = new HashMap<>();
         for (int round = 1; round <= total; round++) {
             OwnCards.Row row = all.get(round);
