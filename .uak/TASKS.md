@@ -4743,3 +4743,45 @@ En Windows (zoe) los comandos `Verify` se corren en Git Bash.
 - **Tests:** losIconosSeLeenSobreElMarinoEnOscuro, losContadoresDeLaBaseSonV7, laLlaveDeCuatroSeVeCompleta, losNombresNoSeCortanSiHayEspacio, laBarraDelCombateMuestraLosDosNombres, elAvisoDiceDelJuez, elDialogoLargoSeVeSinBarraSiCabe
 - **Verify:** `central/gradlew -p central test --tests 'com.sigebox.central.ui.*'`
 - **Next step:** `DetallesBarridoV7Test`: medir el trazo del ícono de «Bloquear sorteo» en oscuro
+
+## AND-059 · Un teléfono de repuesto manda la tarjeta final
+
+- **Type:** bug
+- **Priority:** P0
+- **Estimate:** 0.25 d
+- **Rubric / Spec:** docs/specs/014-correcciones-uso/ · docs/specs/008-box-central/spec.md §Volver al lugar · encontrado al comprobar el runbook (PR #382)
+- **Depends on:** none
+- **Paths:** android/app/src/main/java/com/sigebox/juez/finalcard/AutoFinalCard.java, android/app/src/test/java/com/sigebox/juez/finalcard/AutoFinalCardRepuestoTest.java, central/src/test/java/com/sigebox/central/server/RepuestoTarjetaFinalTest.java
+- **Reads:** android/app/src/main/java/com/sigebox/juez/score/OwnCards.java, central/src/main/java/com/sigebox/central/server/JudgeHub.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Un teléfono sin rounds en su bandeja arma la tarjeta final con las tarjetas propias que trae el `STATE`, tanto si llega con la pelea terminada como a media pelea (prueba)
+  - Lo que el juez marcó en ese teléfono manda siempre sobre el `STATE`; un round sin `ACK` hace esperar; si falta un round en los dos lados no se manda (prueba)
+  - Las tarjetas de una pelea o de otro lugar nunca se usan (prueba)
+  - La central deja cambiar el teléfono tras el último round y acepta la tarjeta final firmada con la llave nueva (prueba; la central no cambia)
+  - `core` y el protocolo no cambian; revisión de security-reviewer
+- **Tests:** elRepuestoQueLlegaConLaPeleaTerminadaMandaLaTarjetaFinal, elRepuestoAMediaPeleaJuntaLosRoundsDeLaCentralConLosSuyos, loQueElJuezMarcoEnEsteTelefonoMandaSobreElState, elRepuestoAprobadoTrasElUltimoRoundFirmaConLasTarjetasQueLeDevuelveLaCentral
+- **Verify:** `android/gradlew -p android :app:testDebugUnitTest --tests 'com.sigebox.juez.finalcard.*' && central/gradlew -p central test --tests '*RepuestoTarjetaFinalTest' --tests '*JudgeHubVueltaTest'`
+- **Next step:** `AutoFinalCardRepuestoTest`: bandeja vacía, `STATE` terminado con tres tarjetas y se espera una tarjeta final
+
+## DSK-153 · Una pelea cerrada sin ganador no detiene su llave
+
+- **Type:** bug
+- **Priority:** P0
+- **Estimate:** 0.5 d
+- **Rubric / Spec:** docs/specs/014-correcciones-uso/ · docs/specs/012-evento-torneo/ · encontrado al comprobar el runbook (PR #382)
+- **Depends on:** AND-059
+- **Paths:** central/src/main/java/com/sigebox/central/service/CombateService.java, central/src/main/java/com/sigebox/central/service/SesionService.java, central/src/main/java/com/sigebox/central/service/PeleasDelEvento.java, central/src/main/java/com/sigebox/central/export/ReporteSesion.java, central/src/main/java/com/sigebox/central/ui/funcion/FuncionScreen.java, central/src/main/java/com/sigebox/central/ui/funcion/FuncionView.java, central/src/main/java/com/sigebox/central/ui/inicio/InicioQuery.java, central/src/main/java/com/sigebox/central/ui/result/ReporteDelEvento.java, central/src/main/java/com/sigebox/central/ui/torneo/DivisionesScreen.java, central/src/main/java/com/sigebox/central/ui/torneo/LlaveScreen.java, central/src/main/java/com/sigebox/central/ui/torneo/LlaveView.java, central/src/main/java/com/sigebox/central/ui/torneo/SesionesScreen.java, central/src/main/java/com/sigebox/central/ui/torneo/TorneoQuery.java, central/src/main/resources/com/sigebox/central/v7-llave.css, central/src/main/resources/com/sigebox/central/v7-sesiones.css, central/src/test/java/com/sigebox/central/service/PeleaSinGanadorTest.java, central/src/test/java/com/sigebox/central/ui/torneo/SesionSinGanadorTest.java, central/src/test/java/com/sigebox/central/ui/torneo/LlaveSinGanadorTest.java, central/src/test/java/com/sigebox/central/ui/funcion/EventoSinGanadorTest.java, docs/DESIGN.md, docs/runbook.md
+- **Reads:** central/src/main/java/com/sigebox/central/service/TorneoService.java, central/src/main/java/com/sigebox/central/service/TerminationService.java
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Es una sola tarea porque el estado nuevo entra en un `switch` que no compila si le falta una pantalla; cada archivo cambia pocas líneas
+  - Una pelea cerrada con «Sin decisión» u «Otro» dice «Sin ganador», no «En vivo», en Evento, Sesiones, Llave y los reportes; cuenta como evento empezado y no como resuelta (prueba)
+  - Sesiones y Llave ofrecen «Capturar resultado de papel» para ella y no «Pelear en vivo»; al capturarlo el ganador avanza y el reporte del evento se habilita (prueba)
+  - Al anular ese papel vuelve a «Sin ganador» y se puede capturar otra vez (prueba)
+  - La llave sigue sin poder desbloquearse, y el motivo no dice que hay una pelea en vivo (prueba)
+  - «Sin ganador» queda en la tabla de estados de `docs/DESIGN.md`; capturas en claro y oscuro y design-critic SHIP
+  - `docs/runbook.md` (después de fusionar el PR #382) deja de avisar de las dos fallas y dice que cada teléfono necesita el APK nuevo
+- **Tests:** unaPeleaCerradaSinGanadorNoSigueEnVivoYSeCapturaEnPapel, alAnularElPapelVuelveASinGanador, laPeleaCerradaSinGanadorOfreceSoloCapturarElPapel, elCombateSinGanadorSeCapturaEnPapelYSuGanadorAvanza, elEventoDiceSinGanadorYPideCapturarSuPapel
+- **Verify:** `central/gradlew -p central test --tests '*SinGanadorTest' --tests 'com.sigebox.central.service.*' --tests 'com.sigebox.central.ui.torneo.*' --tests 'com.sigebox.central.ui.funcion.*' --tests 'com.sigebox.central.export.*'`
+- **Next step:** `PeleaSinGanadorTest`: cerrar en vivo con «Sin decisión» y esperar «Sin ganador»
